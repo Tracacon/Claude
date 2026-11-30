@@ -14,9 +14,10 @@ export type UserMenuData = {
   unread: number;
   requests: number;
   reports: number;
+  feedback: number;
   labels: Record<
     | "menu" | "myProfile" | "myListings" | "messages" | "followers" | "following" | "requests"
-    | "badges" | "settings" | "moderation" | "teamStats" | "teamEvents" | "admin" | "logout" | "profile" | "close",
+    | "badges" | "settings" | "moderation" | "feedback" | "teamFeedback" | "teamStats" | "teamEvents" | "admin" | "logout" | "profile" | "close",
     string
   >;
 };
@@ -92,7 +93,9 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
       {item("/profil?tab=abzeichen", "🏅", L.badges)}
       <div className="my-1 border-t border-line" />
       {item("/einstellungen", "⚙", L.settings)}
+      {item(`/kummerkasten?von=${encodeURIComponent(pathname)}`, "📮", L.feedback)}
       {(data.role === "team" || data.role === "admin") && item("/moderation", "⚑", L.moderation, data.reports)}
+      {(data.role === "team" || data.role === "admin") && item("/team/kummerkasten", "🗂", L.teamFeedback, data.feedback)}
       {(data.role === "team" || data.role === "admin") && item("/team/zahlen", "📊", L.teamStats)}
       {(data.role === "team" || data.role === "admin") && item("/team/termine", "📅", L.teamEvents)}
       {data.role === "admin" && item("/admin", "🛡", L.admin)}
@@ -158,7 +161,7 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
         <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
           <path d="M4 7h16M4 12h16M4 17h16" />
         </svg>
-        {data.requests + data.reports > 0 && <span className="absolute right-1.5 top-1.5 size-2.5 rounded-full bg-danger" />}
+        {data.requests + data.reports + data.feedback > 0 && <span className="absolute right-1.5 top-1.5 size-2.5 rounded-full bg-danger" />}
       </button>
       {open && (
         <>

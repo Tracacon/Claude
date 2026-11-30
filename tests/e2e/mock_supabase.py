@@ -26,6 +26,7 @@ sent_codes: list[str] = []
 listings: dict[str, dict] = {}  # id -> listing
 photos: dict[str, dict] = {}  # id -> {listing_id, owner_id, position}
 reports: dict[str, dict] = {}
+feedback: dict[str, dict] = {}  # Kummerkasten
 files: dict[str, bytes] = {}  # storage path -> bytes
 conversations: dict[str, dict] = {}
 messages: list[dict] = []
@@ -900,6 +901,35 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(204)
         if name == "open_report_count":
             return self.send(200, sum(1 for r in reports.values() if r["status"] == "open") if is_team(u["id"]) else 0)
+        if name == "submit_feedback":
+            fid = str(uuid.uuid4())
+            feedback[fid] = {"id": fid, "author_id": u["id"], "kind": data["p_kind"], "body": data["p_body"].strip(), "page": data.get("p_page"),
+                             "device": data.get("p_device"), "status": "new", "note": None, "handled_by": None, "created_at": now_iso()}
+            return self.send(200, fid)
+        if name == "my_feedback":
+            mine = sorted((f for f in feedback.values() if f["author_id"] == u["id"]), key=lambda f: f["created_at"], reverse=True)
+            return self.send(200, [{k: f[k] for k in ("id", "kind", "body", "status", "created_at")} for f in mine])
+        if name == "new_feedback_count":
+            return self.send(200, sum(1 for f in feedback.values() if f["status"] == "new") if is_team(u["id"]) else 0)
+        if name == "list_feedback":
+            if not is_team(u["id"]):
+                raise RpcError(403, "42501", "forbidden")
+            rows = sorted((f for f in feedback.values() if (f["status"] == "done") == bool(data.get("p_done"))), key=lambda f: f["created_at"], reverse=True)
+            out = []
+            for f in rows:
+                a, h = profiles.get(f["author_id"] or "", {}), profiles.get(f["handled_by"] or "", {})
+                out.append({**{k: f[k] for k in ("id", "kind", "body", "page", "device", "status", "note", "created_at")}, "updated_at": f["created_at"],
+                            "author_id": f["author_id"], "author_nickname": a.get("nickname"), "author_avatar_id": a.get("avatar_id"),
+                            "handled_by_nickname": h.get("nickname"), "total_count": len(rows)})
+            return self.send(200, out)
+        if name == "set_feedback_status":
+            if not is_team(u["id"]):
+                raise RpcError(403, "42501", "forbidden")
+            f = feedback.get(data["p_id"])
+            if not f:
+                raise RpcError(404, "P0002", "not_found")
+            f.update(status=data["p_status"], handled_by=u["id"], note=(data.get("p_note") or f["note"]))
+            return self.send(204)
         if name == "list_open_reports":
             if not is_team(u["id"]):
                 raise RpcError(403, "42501", "forbidden")

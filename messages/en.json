@@ -43,7 +43,9 @@
     "createCollection": "Add to collection",
     "createCollectionHint": "Add and show off your cards",
     "themeLight": "Switch to day mode",
-    "themeDark": "Switch to night mode"
+    "themeDark": "Switch to night mode",
+    "feedback": "Feedback box",
+    "teamFeedback": "Feedback box (team)"
   },
   "Home": {
     "claim": "Trading · Dealing · Connecting",
@@ -230,7 +232,9 @@
     "binder_name_required": "Please give the binder a name.",
     "front_required": "Please add a photo of the front.",
     "title_required": "To trade or sell, the card needs a title.",
-    "too_many_highlights": "You can create up to 20 highlights."
+    "too_many_highlights": "You can create up to 20 highlights.",
+    "feedback_kind_required": "Please choose what it is about.",
+    "feedback_too_short": "Please write a few words."
   },
   "Tcg": {
     "pokemon": "Pokémon",
@@ -925,7 +929,7 @@
   },
   "Privacy": {
     "title": "Privacy policy",
-    "updated": "Last updated: 25 November 2026",
+    "updated": "Last updated: 30 November 2026",
     "draft": "Draft: This privacy policy describes the app as it works today. It should be reviewed by a lawyer before the official launch. The German version is authoritative.",
     "responsible": "Controller",
     "responsibleMissing": "Operator details will be added before launch (see imprint).",
@@ -971,6 +975,13 @@
           "We store who follows whom and which follow requests are open. We store messages about listings so you can talk to each other. If you block someone, we store this so they can no longer contact you.",
           "If you report a listing, profile, post or conversation, we store the report and the reason. The Tracacon team can view reported content and – only when reported – the conversation concerned, to check for violations of the community rules.",
           "Legal basis: Art. 6(1)(b) and (f) GDPR (a safe community)."
+        ]
+      },
+      {
+        "h": "Feedback box",
+        "p": [
+          "If you send us an idea, bug or wish through the feedback box, we store your text, the type of message, your nickname, the time, the page you opened the feedback box from and a short device description (e.g. “iPhone · Safari”). The Tracacon team sees this to improve the app and may message you with follow-up questions. You can see your own messages and their status in the feedback box.",
+          "Legal basis: legitimate interest in a working, improving app (Art. 6(1)(f) GDPR). Sending feedback is voluntary."
         ]
       },
       {
@@ -1238,5 +1249,50 @@
     "saved": "Saved",
     "title": "Mark",
     "opening": "Opening …"
+  },
+  "Feedback": {
+    "title": "Feedback box",
+    "intro": "You are one of the first to test the Tracacon App – thank you! Send us ideas, bugs and wishes here. The team sees your name and will message you if we have questions.",
+    "kindLabel": "What is it about?",
+    "kind": {
+      "idea": "Idea",
+      "bug": "Bug",
+      "other": "Other"
+    },
+    "bodyLabel": "Your message",
+    "bodyPlaceholder": "What did you notice? What would you like?",
+    "bodyHint": "For a bug it helps to know: what did you do, and what happened then? You can send us a screenshot in the chat afterwards.",
+    "send": "Send",
+    "sending": "Sending …",
+    "thanksTitle": "Thanks, we got it!",
+    "thanksText": "We read every message. If we have questions, we will send you a message.",
+    "again": "Send something else",
+    "mineTitle": "Your messages",
+    "mineStatus": {
+      "new": "Received",
+      "seen": "Seen",
+      "done": "Done"
+    },
+    "teamTitle": "Feedback box",
+    "teamIntro": "Ideas, bugs and wishes from members, newest first. Use “Message” to ask follow-up questions.",
+    "newCount": "{count, plural, one {# new message} other {# new messages}}",
+    "tabOpen": "Open",
+    "tabDone": "Done",
+    "emptyOpen": "No open messages. 🎉",
+    "emptyDone": "Nothing done yet.",
+    "status": {
+      "new": "New",
+      "seen": "Seen",
+      "done": "Done"
+    },
+    "authorGone": "Account deleted",
+    "fromPage": "Sent from",
+    "noteShown": "Note by {nickname}",
+    "noteLabel": "Team note (optional, only the team sees it)",
+    "notePlaceholder": "e.g. “Coming in the next update”",
+    "markSeen": "Seen",
+    "markDone": "Done",
+    "reopen": "Reopen",
+    "more": "{count, plural, one {# more message} other {# more messages}} (older ones are not shown)"
   }
 }

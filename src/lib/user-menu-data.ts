@@ -18,8 +18,9 @@ export const getUserMenu = cache(async () => {
   const profile = await getMyProfile();
   const isTeam = profile?.role === "team" || profile?.role === "admin";
   const onboarded = Boolean(profile?.nickname);
-  const [reports, unread, requests, notes] = await Promise.all([
+  const [reports, feedback, unread, requests, notes] = await Promise.all([
     isTeam ? rpcCount("open_report_count") : 0,
+    isTeam ? rpcCount("new_feedback_count") : 0,
     onboarded ? rpcCount("unread_message_count") : 0,
     onboarded ? rpcCount("pending_follow_request_count") : 0,
     onboarded ? unreadNotificationCount() : 0,
@@ -36,6 +37,7 @@ export const getUserMenu = cache(async () => {
           unread,
           requests: activity,
           reports,
+          feedback,
           labels: {
             menu: t("menu"),
             myProfile: t("myProfile"),
@@ -47,6 +49,8 @@ export const getUserMenu = cache(async () => {
             badges: t("badges"),
             settings: t("settings"),
             moderation: t("moderation"),
+            feedback: t("feedback"),
+            teamFeedback: t("teamFeedback"),
             teamStats: t("teamStats"),
             teamEvents: t("teamEvents"),
             admin: t("admin"),

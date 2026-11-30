@@ -43,7 +43,9 @@
     "createCollection": "Zur Sammlung",
     "createCollectionHint": "Karten einpflegen und zeigen",
     "themeLight": "Zum Tagmodus wechseln",
-    "themeDark": "Zum Nachtmodus wechseln"
+    "themeDark": "Zum Nachtmodus wechseln",
+    "feedback": "Kummerkasten",
+    "teamFeedback": "Kummerkasten (Team)"
   },
   "Home": {
     "claim": "Trading · Dealing · Connecting",
@@ -230,7 +232,9 @@
     "binder_name_required": "Bitte gib dem Binder einen Namen.",
     "front_required": "Bitte füge ein Foto der Vorderseite hinzu.",
     "title_required": "Zum Tauschen oder Verkaufen braucht die Karte einen Titel.",
-    "too_many_highlights": "Du kannst höchstens 20 Highlights anlegen."
+    "too_many_highlights": "Du kannst höchstens 20 Highlights anlegen.",
+    "feedback_kind_required": "Bitte wähle aus, worum es geht.",
+    "feedback_too_short": "Bitte schreib ein paar Worte dazu."
   },
   "Tcg": {
     "pokemon": "Pokémon",
@@ -925,7 +929,7 @@
   },
   "Privacy": {
     "title": "Datenschutzerklärung",
-    "updated": "Stand: 25. November 2026",
+    "updated": "Stand: 30. November 2026",
     "draft": "Entwurf: Diese Datenschutzerklärung beschreibt die App so, wie sie heute funktioniert. Vor dem offiziellen Start sollte sie juristisch geprüft werden.",
     "responsible": "Verantwortlich",
     "responsibleMissing": "Die Angaben zum Betreiber werden vor dem Start ergänzt (siehe Impressum).",
@@ -971,6 +975,13 @@
           "Wir speichern, wer wem folgt und welche Folgeanfragen offen sind. Nachrichten zu Inseraten speichern wir, damit ihr euch austauschen könnt. Wenn du jemanden blockierst, speichern wir das, damit die Person dich nicht mehr kontaktieren kann.",
           "Meldest du ein Inserat, ein Profil, einen Beitrag oder eine Unterhaltung, speichern wir die Meldung und den Grund. Das Tracacon-Team kann gemeldete Inhalte und – nur bei einer Meldung – die betroffene Unterhaltung einsehen, um Verstöße gegen die Community-Regeln zu prüfen.",
           "Rechtsgrundlage: Art. 6 Abs. 1 lit. b und f DSGVO (sichere Community)."
+        ]
+      },
+      {
+        "h": "Kummerkasten",
+        "p": [
+          "Schickst du uns über den Kummerkasten eine Idee, einen Fehler oder einen Wunsch, speichern wir deinen Text, die Art der Einsendung, deinen Nickname, den Zeitpunkt, die Seite, von der aus du den Kummerkasten geöffnet hast, und eine kurze Gerätebeschreibung (z. B. „iPhone · Safari“). Das Tracacon-Team sieht diese Angaben, um die App zu verbessern, und kann dir bei Rückfragen eine Nachricht schreiben. Du siehst deine eigenen Einsendungen und ihren Stand im Kummerkasten.",
+          "Rechtsgrundlage: berechtigtes Interesse an einer funktionierenden, verbesserten App (Art. 6 Abs. 1 lit. f DSGVO). Die Einsendung ist freiwillig."
         ]
       },
       {
@@ -1238,5 +1249,50 @@
     "saved": "Gespeichert",
     "title": "Markieren",
     "opening": "Wird geöffnet …"
+  },
+  "Feedback": {
+    "title": "Kummerkasten",
+    "intro": "Du testest die Tracacon App als eine der Ersten – danke! Hier kannst du uns Ideen, Fehler und Wünsche schicken. Das Team sieht deinen Namen und meldet sich bei Rückfragen per Nachricht bei dir.",
+    "kindLabel": "Worum geht es?",
+    "kind": {
+      "idea": "Idee",
+      "bug": "Fehler",
+      "other": "Sonstiges"
+    },
+    "bodyLabel": "Deine Nachricht",
+    "bodyPlaceholder": "Was ist dir aufgefallen? Was wünschst du dir?",
+    "bodyHint": "Bei einem Fehler hilft: Was hast du gemacht, und was ist dann passiert? Ein Bildschirmfoto kannst du uns danach im Chat schicken.",
+    "send": "Abschicken",
+    "sending": "Wird gesendet …",
+    "thanksTitle": "Danke, ist angekommen!",
+    "thanksText": "Wir lesen jede Einsendung. Bei Rückfragen schreiben wir dir eine Nachricht.",
+    "again": "Noch etwas melden",
+    "mineTitle": "Deine Einsendungen",
+    "mineStatus": {
+      "new": "Eingegangen",
+      "seen": "Angesehen",
+      "done": "Erledigt"
+    },
+    "teamTitle": "Kummerkasten",
+    "teamIntro": "Ideen, Fehler und Wünsche der Mitglieder, die neuesten zuerst. Mit „Nachricht“ kannst du direkt nachfragen.",
+    "newCount": "{count, plural, one {# neue Einsendung} other {# neue Einsendungen}}",
+    "tabOpen": "Offen",
+    "tabDone": "Erledigt",
+    "emptyOpen": "Keine offenen Einsendungen. 🎉",
+    "emptyDone": "Noch nichts erledigt.",
+    "status": {
+      "new": "Neu",
+      "seen": "Angesehen",
+      "done": "Erledigt"
+    },
+    "authorGone": "Konto gelöscht",
+    "fromPage": "Geschickt von",
+    "noteShown": "Notiz von {nickname}",
+    "noteLabel": "Notiz fürs Team (optional, nur das Team sieht sie)",
+    "notePlaceholder": "z. B. „Kommt ins nächste Update“",
+    "markSeen": "Angesehen",
+    "markDone": "Erledigt",
+    "reopen": "Wieder öffnen",
+    "more": "{count, plural, one {# weitere Einsendung} other {# weitere Einsendungen}} (ältere werden nicht angezeigt)"
   }
 }
