@@ -1,7 +1,8 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useActionState } from "react";
+import { BotCheck } from "@/components/bot-check";
 import { CodeInput } from "@/components/code-input";
 import { FormError } from "@/components/form-error";
 import { Link } from "@/i18n/navigation";
@@ -11,6 +12,7 @@ import { confirmRegistration, register, resendRegistration, type RegisterState }
 export function RegisterForm() {
   const t = useTranslations("Register");
   const tO = useTranslations("Onboarding");
+  const locale = useLocale();
   const [state, action, pending] = useActionState<RegisterState, FormData>(register, { step: "form" });
   const [confirmState, confirmAction, confirming] = useActionState<RegisterState, FormData>(confirmRegistration, { step: "code" });
   const [resendState, resendAction, resending] = useActionState<RegisterState, FormData>(resendRegistration, { step: "code" });
@@ -32,6 +34,7 @@ export function RegisterForm() {
           <input type="hidden" name="email" value={state.email} />
           <input type="hidden" name="nickname" value={state.nickname} />
           <p className="text-cream/60">{t("noMail")}</p>
+          <BotCheck resetKey={resendState} locale={locale} />
           <button type="submit" className="link" disabled={resending}>{t("resend")}</button>
           {resendState.resent && !resending && <span role="status" className="ml-2 text-ok">{t("resent")}</span>}
           <FormError code={resendState.errors?.token} />
@@ -110,6 +113,7 @@ export function RegisterForm() {
           <input type="checkbox" name="showSignup" defaultChecked className="mt-1 size-5 accent-brand" />
           <span className="text-sm text-cream/85">{t("showSignup")}</span>
         </label>
+        <BotCheck resetKey={state} locale={locale} />
         <FormError code={e._form} />
         <button type="submit" className="btn-primary w-full" disabled={pending}>
           {pending ? t("submitting") : t("submit")}

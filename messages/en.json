@@ -230,7 +230,8 @@
     "binder_name_required": "Please give the binder a name.",
     "front_required": "Please add a photo of the front.",
     "title_required": "To trade or sell, the card needs a title.",
-    "too_many_highlights": "You can create up to 20 highlights."
+    "too_many_highlights": "You can create up to 20 highlights.",
+    "captcha_failed": "The security check didn't work. Please try again in a moment."
   },
   "Tcg": {
     "pokemon": "Pokémon",

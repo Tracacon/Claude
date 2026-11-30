@@ -39,6 +39,16 @@ async function afterLogin(userId: string, href?: string): Promise<never> {
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "");
 
+/** Ergebnis des Botschutzes (Cloudflare Turnstile); Supabase prüft es, sobald dort eingeschaltet. */
+function captcha(fd: FormData): { captchaToken?: string } {
+  const token = str(fd, "cf-turnstile-response");
+  return token ? { captchaToken: token } : {};
+}
+
+function isCaptchaFailed(code?: string) {
+  return code === "captcha_failed";
+}
+
 // ---------------------------------------------------------------------------
 // Anmelden mit E-Mail und Passwort
 // ---------------------------------------------------------------------------
@@ -51,8 +61,9 @@ export async function signInWithPassword(_prev: PasswordLoginState, formData: Fo
   if (!parsed.success) return { email, errors: toFieldErrors(parsed.error) };
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { data, error } = await supabase.auth.signInWithPassword({ ...parsed.data, options: captcha(formData) });
   if (error || !data.user) {
+    if (isCaptchaFailed(error?.code)) return { email, errors: { _form: "captcha_failed" } };
     if (error?.code === "email_not_confirmed") return { email, errors: { _form: "email_not_confirmed" } };
     return { email, errors: { _form: isRateLimited(error?.status, error?.code) ? "rate_limited" : "login_wrong" } };
   }
@@ -94,10 +105,14 @@ export async function register(_prev: RegisterState, formData: FormData): Promis
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
-    options: { data: { locale, nickname: parsed.data.nickname, show_signup: formData.get("showSignup") === "on" } },
+    options: {
+      data: { locale, nickname: parsed.data.nickname, show_signup: formData.get("showSignup") === "on" },
+      ...captcha(formData),
+    },
   });
 
   if (error) {
+    if (isCaptchaFailed(error.code)) return { step: "form", values, errors: { _form: "captcha_failed" } };
     if (error.code === "user_already_exists" || error.code === "email_exists") {
       return { step: "form", values, errors: { email: "email_taken" } };
     }
@@ -166,7 +181,8 @@ export async function resendRegistration(_prev: RegisterState, formData: FormDat
   const email = str(formData, "email");
   const nickname = str(formData, "nickname");
   const supabase = await createClient();
-  const { error } = await supabase.auth.resend({ type: "signup", email });
+  const { error } = await supabase.auth.resend({ type: "signup", email, options: captcha(formData) });
+  if (error && isCaptchaFailed(error.code)) return { step: "code", email, nickname, errors: { token: "captcha_failed" } };
   if (error && isRateLimited(error.status, error.code)) {
     return { step: "code", email, nickname, errors: { token: "rate_limited" } };
   }
@@ -185,7 +201,13 @@ export async function requestResetCode(_prev: ResetState, formData: FormData): P
 
   const supabase = await createClient();
   // shouldCreateUser: false – hier entstehen keine neuen Konten
-  const { error } = await supabase.auth.signInWithOtp({ email: parsed.data.email, options: { shouldCreateUser: false } });
+  const { error } = await supabase.auth.signInWithOtp({
+    email: parsed.data.email,
+    options: { shouldCreateUser: false, ...captcha(formData) },
+  });
+  if (error && isCaptchaFailed(error.code)) {
+    return { step: "email", email: parsed.data.email, errors: { _form: "captcha_failed" } };
+  }
   if (error && isRateLimited(error.status, error.code)) {
     return { step: "email", email: parsed.data.email, errors: { _form: "rate_limited" } };
   }

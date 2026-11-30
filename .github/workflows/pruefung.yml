@@ -19,6 +19,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Sicherheitslücken in Paketen
+        # Bricht ab, wenn ein Paket, das in der App landet, eine schwere bekannte Lücke hat
+        run: npm audit --omit=dev --audit-level=high
       - name: Typen, Lint, Datenbanktests
         run: npm run check
       - name: Bau für Cloudflare
