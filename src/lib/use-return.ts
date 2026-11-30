@@ -1,24 +1,27 @@
 "use client";
 
 import { useRouter } from "@/i18n/navigation";
-import { navDepth, prevPath } from "@/lib/nav-history";
+import { pathOf, readTrail } from "@/lib/nav-history";
 
 /**
  * Nach dem Speichern zu einer Seite wechseln, ohne den Verlauf aufzublähen:
- * War man gerade von genau dieser Seite gekommen, geht es dorthin zurück (wie "Zurück").
- * Sonst ersetzt die Zielseite das Formular im Verlauf. So landet "Zurück" danach nie
- * wieder im Formular.
+ * Liegt genau diese Seite schon im Verlauf vor dem Formular, springt die App dorthin zurück.
+ * Sonst ersetzt die Zielseite das Formular. So landet Zurück danach nie wieder im Formular.
  */
 export function useReturn() {
   const router = useRouter();
   return (href: string) => {
-    const path = href.split("?")[0];
-    if (navDepth() > 0 && prevPath() === path && !href.includes("?")) {
-      router.back();
-      // Daten der Zielseite auffrischen (z. B. neue Fotos)
-      window.setTimeout(() => router.refresh(), 300);
-    } else {
-      router.replace(href);
+    const { trail, pos } = readTrail();
+    const target = pathOf(href);
+    const sameQuery = (entry: string) => !href.includes("?") || entry === href;
+    for (let i = pos - 1; i >= 0; i--) {
+      if (pathOf(trail[i]) === target && sameQuery(trail[i])) {
+        window.history.go(i - pos);
+        // Daten der Zielseite auffrischen (z. B. neue Fotos)
+        window.setTimeout(() => router.refresh(), 300);
+        return;
+      }
     }
+    router.replace(href);
   };
 }

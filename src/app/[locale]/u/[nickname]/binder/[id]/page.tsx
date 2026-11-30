@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BackLink } from "@/components/back-link";
+import { BackTarget } from "@/components/back-target";
 import { BinderView, type PocketCard } from "@/components/binder/binder-view";
 import type { PickCard } from "@/components/binder/add-to-binder-sheet";
 import { Link } from "@/i18n/navigation";
@@ -69,7 +70,8 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
 
   return (
     <div className="space-y-4">
-      <BackLink fallback={profilePath} label={t("back")} />
+      <BackTarget href={`${profilePath}?tab=sammlung`} />
+      <BackLink fallback={`${profilePath}?tab=sammlung`} label={t("back")} />
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-bold normal-case">{name}</h1>

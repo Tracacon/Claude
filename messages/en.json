@@ -45,7 +45,8 @@
     "themeLight": "Switch to day mode",
     "themeDark": "Switch to night mode",
     "feedback": "Feedback box",
-    "teamFeedback": "Feedback box (team)"
+    "teamFeedback": "Feedback box (team)",
+    "refreshing": "Refreshing …"
   },
   "Home": {
     "claim": "Trading · Dealing · Connecting",

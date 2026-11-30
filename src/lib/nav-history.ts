@@ -1,63 +1,152 @@
 /**
- * Merkt sich, wie viele Schritte man innerhalb der App gegangen ist (pro Browser-Tab).
- * So weiß der Zurück-Knopf, ob es eine vorherige App-Seite gibt – auch in der installierten
- * App auf dem iPhone, wo es keine Browser-Leiste mit Zurück-Pfeil gibt.
+ * Zurück wie in Instagram: Der Zurück-Pfeil, das Wischen vom linken Rand und die „← Zurück“-Links
+ * führen zur übergeordneten Seite („eine Ebene höher“), nicht Schritt für Schritt den Weg zurück,
+ * den man getippt hat. Reiter- und Filterwechsel, Formulare und Seiten „unterhalb“ der aktuellen
+ * werden übersprungen.
+ *
+ * Dafür merkt sich die App die besuchten Seiten (pro Browser-Tab) als Spur, passend zum Verlauf
+ * des Browsers. Liegt das Ziel in dieser Spur, springt sie im Verlauf direkt dorthin (mit
+ * Scrollposition); sonst ersetzt sie die aktuelle Seite durch das Ziel.
  */
-const KEY = "tc-nav-depth";
 
-export function navDepth() {
-  try {
-    return Math.max(0, Number(sessionStorage.getItem(KEY) ?? "0") || 0);
-  } catch {
-    return 0;
-  }
+const TRAIL = "tc-trail";
+const POS = "tc-trail-pos";
+
+/** Seiten der unteren Leiste: dort gibt es keinen Zurück-Pfeil und kein Zurück-Wischen */
+export const TOP_LEVEL = new Set(["/", "/marktplatz", "/nachrichten", "/suche", "/profil"]);
+
+const FORM = /^\/(anmelden|registrieren|passwort-vergessen|willkommen)$|\/(neu|bearbeiten)$/;
+
+/** Formulare: Zu ihnen führt Zurück nie (nach dem Speichern will niemand wieder ins Formular). */
+export function isForm(path: string) {
+  return FORM.test(path);
 }
 
-export function setNavDepth(n: number) {
-  try {
-    sessionStorage.setItem(KEY, String(Math.max(0, n)));
-  } catch {
-    // ohne Speicher geht der Knopf einfach zur übergeordneten Seite
-  }
-}
-
-/** Seiten der unteren Leiste: dort gibt es keinen Zurück-Knopf */
-export const TOP_LEVEL = new Set(["/", "/marktplatz", "/nachrichten", "/suche"]);
-
-/** Übergeordnete Seite, falls man von außen (z. B. geteilter Link) direkt hier gelandet ist */
-export function parentPath(pathname: string) {
-  const parts = pathname.split("/").filter(Boolean);
-  parts.pop();
-  const parent = `/${parts.join("/")}`;
-  // Für diese Adressen gibt es keine eigene Übersichtsseite
-  if (["/p", "/u", "/beitrag", "/checkin"].includes(parent)) return "/";
-  return parent;
-}
-
-const PREV = "tc-prev-path";
-
-/** Vorherige App-Seite merken (für gezielte Zurück-Ziele) */
-export function setPrevPath(path: string) {
-  try {
-    sessionStorage.setItem(PREV, path);
-  } catch {}
-}
-export function prevPath() {
-  try {
-    return sessionStorage.getItem(PREV);
-  } catch {
-    return null;
-  }
+function strip(href: string) {
+  return href.split(/[?#]/)[0] || "/";
 }
 
 /**
- * Eine Seite kann festlegen, wohin der Zurück-Pfeil führt (z. B. Karte einpflegen → Binder).
+ * Feste übergeordnete Seite (Menüstruktur der App). null = hängt davon ab, woher man kam
+ * (z. B. ein Inserat aus dem Feed, aus dem Marktplatz oder aus einem Binder).
+ */
+export function fixedParent(path: string): string | null {
+  if (TOP_LEVEL.has(path)) return null;
+  const p = path.split("/").filter(Boolean);
+  // Bereiche aus dem Profilmenü
+  if (
+    ["/einstellungen", "/kummerkasten", "/highlights", "/meine-inserate", "/admin", "/moderation"].includes(path) ||
+    (p[0] === "team" && p.length === 2)
+  ) {
+    return "/profil";
+  }
+  if (path === "/binder/neu") return "/profil?tab=sammlung";
+  if (path === "/aktivitaet" || path === "/termine") return "/";
+  if (path === "/anfragen") return "/aktivitaet";
+  if (p[0] === "termine" && p.length === 2) return "/termine";
+  if (p[0] === "team" && p[1] === "termine" && p.length === 4) return "/team/termine";
+  if (p[0] === "moderation" && p[1] === "unterhaltung") return "/moderation";
+  if (p[0] === "u" && (p[2] === "follower" || p[2] === "folgt") && p.length === 3) return `/u/${p[1]}`;
+  if (p[0] === "u" && p[2] === "binder" && p.length === 4) return `/u/${p[1]}?tab=sammlung`;
+  if (p[0] === "marktplatz" && p[2] === "bearbeiten" && p.length === 3) return `/marktplatz/${p[1]}`;
+  return null;
+}
+
+/** Ersatzziel, wenn nichts Passendes in der Spur liegt (z. B. Seite über einen geteilten Link geöffnet). */
+export function defaultParent(path: string): string {
+  const fixed = fixedParent(path);
+  if (fixed) return fixed;
+  const p = path.split("/").filter(Boolean);
+  if (p[0] === "marktplatz") return "/marktplatz";
+  if (p[0] === "nachrichten") return "/nachrichten";
+  if (p[0] === "binder") return "/profil?tab=sammlung";
+  return "/";
+}
+
+/** Ist `entry` eine Seite „unterhalb“ von `current` (z. B. dessen Bearbeiten-Seite oder Follower-Liste)? */
+function isBelow(entry: string, current: string) {
+  const parent = fixedParent(entry);
+  return Boolean(parent && strip(parent) === current) || entry.startsWith(`${current}/`);
+}
+
+export type BackDecision = { kind: "go"; delta: number } | { kind: "replace"; href: string } | { kind: "none" };
+
+/**
+ * Wohin Zurück führt.
+ * @param trail besuchte Seiten (Pfad mit Suchteil, ohne Sprachkürzel), trail[pos] = aktuelle Seite
+ * @param declared von der Seite festgelegtes Ziel: fixed = immer dorthin, fallback = nur als Ersatz
+ */
+export function decideBack(
+  trail: string[],
+  pos: number,
+  currentPath: string,
+  declared: { href: string; fixed: boolean } | null = null,
+): BackDecision {
+  if (TOP_LEVEL.has(currentPath)) return { kind: "none" };
+  const before = trail.slice(0, Math.max(0, Math.min(pos, trail.length)));
+
+  // Ein festes Ziel: im Verlauf dorthin springen, falls es dort liegt, sonst ersetzen
+  const fixed = declared?.fixed ? declared.href : fixedParent(currentPath);
+  if (fixed) {
+    // Mit Suchteil (z. B. ?tab=sammlung) muss der Eintrag genau passen, sonst landet man im falschen Reiter
+    const matches = fixed.includes("?") ? (e: string) => e === fixed : (e: string) => strip(e) === fixed;
+    for (let i = before.length - 1; i >= 0; i--) {
+      if (matches(before[i])) return { kind: "go", delta: i - pos };
+    }
+    return { kind: "replace", href: fixed };
+  }
+
+  // Sonst: die Seite, von der man hierher kam – ohne Formulare, Reiterwechsel und Unterseiten
+  for (let i = before.length - 1; i >= 0; i--) {
+    const path = strip(before[i]);
+    if (path === currentPath || isForm(path) || isBelow(path, currentPath)) continue;
+    return { kind: "go", delta: i - pos };
+  }
+  return { kind: "replace", href: declared?.href ?? defaultParent(currentPath) };
+}
+
+/* ---------- Spur im Browser (sessionStorage) ---------- */
+
+export function readTrail(): { trail: string[]; pos: number } {
+  try {
+    const trail = JSON.parse(sessionStorage.getItem(TRAIL) ?? "[]") as string[];
+    const pos = Number(sessionStorage.getItem(POS) ?? "-1");
+    if (Array.isArray(trail) && Number.isInteger(pos) && pos >= 0 && pos < trail.length) return { trail, pos };
+  } catch {
+    // ohne Speicher geht Zurück einfach zur übergeordneten Seite
+  }
+  return { trail: [], pos: -1 };
+}
+
+export function writeTrail(trail: string[], pos: number) {
+  try {
+    // Die Positionen stehen auch im Browser-Verlauf, deshalb wird nichts vorne abgeschnitten
+    sessionStorage.setItem(TRAIL, JSON.stringify(trail));
+    sessionStorage.setItem(POS, String(pos));
+  } catch {}
+}
+
+/** Zahl der App-Seiten vor der aktuellen (für „nach dem Speichern zurück“). */
+export function navDepth() {
+  return Math.max(0, readTrail().pos);
+}
+
+/** Die App-Seite direkt vor der aktuellen (Pfad ohne Suchteil). */
+export function prevPath() {
+  const { trail, pos } = readTrail();
+  return pos > 0 ? strip(trail[pos - 1]) : null;
+}
+
+/**
+ * Eine Seite kann festlegen, wohin Zurück führt (z. B. Inserat bearbeiten → zurück zum Binder).
  * Gilt nur, solange man auf dieser Seite ist.
  */
-let backTarget: { path: string; href: string } | null = null;
-export function setBackTarget(t: { path: string; href: string } | null) {
-  backTarget = t;
+let declared: { path: string; href: string; fixed: boolean } | null = null;
+export function setBackTarget(t: { path: string; href: string; fixed?: boolean } | null) {
+  declared = t ? { ...t, fixed: t.fixed !== false } : null;
 }
 export function getBackTarget(path: string) {
-  return backTarget && backTarget.path === path ? backTarget.href : null;
+  return declared && declared.path === path ? { href: declared.href, fixed: declared.fixed } : null;
 }
+
+export { strip as pathOf };

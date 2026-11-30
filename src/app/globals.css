@@ -82,6 +82,10 @@ body {
 }
 
 @layer base {
+  /* Neuladen durch Herunterziehen macht die App selbst (wie Instagram); Browser-Eigenes abschalten */
+  html {
+    overscroll-behavior-y: none;
+  }
   h1,
   h2,
   h3,
