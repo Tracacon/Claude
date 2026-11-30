@@ -64,7 +64,7 @@ export function PhotoSourceSheet({
   }
 
   const row = (htmlFor: string, icon: string, label: ReactNode) => (
-    <label htmlFor={htmlFor} className="flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3.5 text-base hover:bg-tint/5">
+    <label htmlFor={htmlFor} className="flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3.5 text-[1rem]/6 hover:bg-tint/5">
       <span aria-hidden className="w-7 text-center text-xl">{icon}</span>
       {label}
     </label>
@@ -109,7 +109,7 @@ export function PhotoSourceSheet({
                   onClose();
                   onRemove();
                 }}
-                className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-base text-danger hover:bg-tint/5"
+                className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-[1rem]/6 text-danger hover:bg-tint/5"
               >
                 <span aria-hidden className="w-7 text-center text-xl">🗑</span>
                 {removeLabel ?? t("remove")}

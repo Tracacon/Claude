@@ -88,7 +88,7 @@ export default async function PosterPage({ params }: PageProps<"/[locale]/team/t
           className="mx-auto my-6 w-full max-w-sm [&>svg]:h-auto [&>svg]:w-full"
           dangerouslySetInnerHTML={{ __html: svg }}
         />
-        <ol className="mx-auto max-w-sm space-y-1 text-left text-base">
+        <ol className="mx-auto max-w-sm space-y-1 text-left text-[1rem]/6">
           <li>1. {t("posterStep1")}</li>
           <li>2. {t("posterStep2")}</li>
           <li>3. {t("posterStep3")}</li>

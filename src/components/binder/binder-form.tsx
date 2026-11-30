@@ -256,7 +256,7 @@ export function BinderForm({
             onChange={(e) => setName(e.target.value.slice(0, 40))}
             maxLength={40}
             placeholder={t("namePlaceholder")}
-            className="min-w-0 flex-1 bg-transparent py-1 text-base font-semibold outline-none placeholder:font-normal placeholder:text-cream/40"
+            className="min-w-0 flex-1 bg-transparent py-1 text-[1rem]/6 font-semibold outline-none placeholder:font-normal placeholder:text-cream/40"
             aria-label={t("name")}
           />
         </label>

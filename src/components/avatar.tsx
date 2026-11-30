@@ -4,7 +4,7 @@ import { avatarUrl } from "@/lib/social";
 const sizes = {
   "2xs": "size-5 text-[10px]",
   xs: "size-7 text-xs",
-  sm: "size-10 text-base",
+  sm: "size-10 text-[1rem]/6",
   md: "size-12 text-lg",
   lg: "size-20 text-3xl sm:size-24",
 } as const;

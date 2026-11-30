@@ -148,7 +148,7 @@ export async function ProfileView({
         </div>
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-base font-bold normal-case">{p.nickname}</h1>
+            <h1 className="text-[1rem]/6 font-bold normal-case">{p.nickname}</h1>
             {p.role !== "member" && (
               <span className="rounded-full bg-brand/15 px-2 py-0.5 text-xs font-semibold text-brand-ink">{tRoles(p.role)}</span>
             )}
