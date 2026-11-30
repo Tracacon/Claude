@@ -12,7 +12,7 @@
   --color-on-brand: #061215;
   --color-line: rgb(92 229 233 / 0.14);
   --color-brand-ink: #5ce5e9; /* Markenfarbe als Schrift; im Tagmodus dunkler, damit sie auf Weiß lesbar ist */
-  --color-base: #000; /* Kopfzeile, untere Leiste, Fußzeile */
+  --color-bar: #000; /* Kopfzeile, untere Leiste, Fußzeile. Nicht "base" nennen: das kollidiert mit der Schriftgröße text-base */
   --color-tint: #fff; /* leichte Aufhellung von Flächen; im Tagmodus leichte Abdunklung */
   --color-danger: #ff5d6c;
   --color-ok: #3ddc97;
@@ -40,7 +40,7 @@
   --color-cream: #0a0d11;
   --color-line: rgb(10 13 17 / 0.12);
   --color-brand-ink: #0a7f84;
-  --color-base: #ffffff;
+  --color-bar: #ffffff;
   --color-tint: #0a0d11;
   --color-danger: #d92f42;
   --color-ok: #138a57;
@@ -54,7 +54,7 @@
     --color-cream: #0a0d11;
     --color-line: rgb(10 13 17 / 0.12);
     --color-brand-ink: #0a7f84;
-    --color-base: #ffffff;
+    --color-bar: #ffffff;
     --color-tint: #0a0d11;
     --color-danger: #d92f42;
     --color-ok: #138a57;
@@ -69,7 +69,7 @@
   --color-cream: #eef7f8;
   --color-line: rgb(92 229 233 / 0.14);
   --color-brand-ink: #5ce5e9;
-  --color-base: #000;
+  --color-bar: #000;
   --color-tint: #fff;
   --color-danger: #ff5d6c;
   --color-ok: #3ddc97;

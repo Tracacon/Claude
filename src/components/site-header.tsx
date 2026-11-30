@@ -23,7 +23,7 @@ export async function SiteHeader() {
   return (
     <>
       <NavTracker />
-      <header className="sticky top-0 z-20 border-b border-line bg-base/90 pt-[env(safe-area-inset-top)] backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-line bg-bar/90 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
           <BackButton label={t("back")} />
           <Link href="/" className="shrink-0" aria-label="Tracacon">
