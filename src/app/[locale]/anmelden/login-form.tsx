@@ -1,7 +1,8 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useActionState } from "react";
+import { BotCheck } from "@/components/bot-check";
 import { FormError } from "@/components/form-error";
 import { Link } from "@/i18n/navigation";
 import { signInWithPassword, type PasswordLoginState } from "@/lib/actions/auth";
@@ -9,6 +10,7 @@ import { signInWithPassword, type PasswordLoginState } from "@/lib/actions/auth"
 /** Klassische Anmeldung mit E-Mail und Passwort. */
 export function LoginForm() {
   const t = useTranslations("Login");
+  const locale = useLocale();
   const [state, action, pending] = useActionState<PasswordLoginState, FormData>(signInWithPassword, {});
 
   return (
@@ -37,6 +39,7 @@ export function LoginForm() {
           <input id="password" name="password" type="password" autoComplete="current-password" required className="input" />
           <FormError code={state.errors?.password} />
         </div>
+        <BotCheck resetKey={state} locale={locale} />
         <FormError code={state.errors?._form} />
         <button type="submit" className="btn-primary w-full" disabled={pending}>
           {pending ? t("verifying") : t("submit")}

@@ -230,7 +230,8 @@
     "binder_name_required": "Bitte gib dem Binder einen Namen.",
     "front_required": "Bitte füge ein Foto der Vorderseite hinzu.",
     "title_required": "Zum Tauschen oder Verkaufen braucht die Karte einen Titel.",
-    "too_many_highlights": "Du kannst höchstens 20 Highlights anlegen."
+    "too_many_highlights": "Du kannst höchstens 20 Highlights anlegen.",
+    "captcha_failed": "Die Sicherheitsprüfung hat nicht geklappt. Bitte versuch es gleich noch einmal."
   },
   "Tcg": {
     "pokemon": "Pokémon",

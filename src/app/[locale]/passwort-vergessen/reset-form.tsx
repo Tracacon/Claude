@@ -1,7 +1,8 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
+import { BotCheck } from "@/components/bot-check";
 import { CodeInput } from "@/components/code-input";
 import { FormError } from "@/components/form-error";
 import { Link } from "@/i18n/navigation";
@@ -11,6 +12,7 @@ import { requestResetCode, saveNewPassword, verifyResetCode, type ResetState } f
 export function ResetForm() {
   const t = useTranslations("Reset");
   const tO = useTranslations("Onboarding");
+  const locale = useLocale();
   const [requestState, requestAction, requesting] = useActionState<ResetState, FormData>(requestResetCode, { step: "email" });
   const [verifyState, verifyAction, verifying] = useActionState<ResetState, FormData>(verifyResetCode, { step: "code" });
   const [saveState, saveAction, saving] = useActionState<ResetState, FormData>(saveNewPassword, { step: "password" });
@@ -32,6 +34,7 @@ export function ResetForm() {
               <input id="email" name="email" type="email" inputMode="email" autoComplete="email" required defaultValue={email} className="input" />
               <FormError code={requestState.errors?.email} />
             </div>
+            <BotCheck resetKey={requestState} locale={locale} />
             <FormError code={requestState.errors?._form} />
             <button type="submit" className="btn-primary w-full" disabled={requesting}>{t("sendCode")}</button>
           </form>
@@ -52,6 +55,7 @@ export function ResetForm() {
             <form action={requestAction}>
               <input type="hidden" name="email" value={email} />
               <input type="hidden" name="resend" value="1" />
+              <BotCheck resetKey={requestState} locale={locale} />
               <button type="submit" className="link" disabled={requesting}>{t("resend")}</button>
             </form>
           </div>

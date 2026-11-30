@@ -1,0 +1,21 @@
+# Automatischer Scan der fremden Bausteine (Pakete):
+# GitHub prüft jede Woche, ob es Aktualisierungen gibt, und meldet Sicherheitslücken sofort.
+# Für jede nötige Aktualisierung öffnet GitHub einen Vorschlag (Pull Request) zum Zusammenführen.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 5
+    groups:
+      # Kleine Aktualisierungen gesammelt in einem Vorschlag statt vielen einzelnen
+      kleine-aktualisierungen:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
