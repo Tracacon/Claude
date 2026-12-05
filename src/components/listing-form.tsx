@@ -197,7 +197,7 @@ export function ListingForm({
             maxLength={100}
             defaultValue={val("title")}
             placeholder={forMarket ? t("titlePlaceholder") : t("titlePlaceholderOptional")}
-            className="w-full bg-transparent py-1 text-base font-semibold outline-none placeholder:font-normal placeholder:text-cream/40"
+            className="w-full bg-transparent py-1 text-[1rem]/6 font-semibold outline-none placeholder:font-normal placeholder:text-cream/40"
             aria-describedby="title-hint"
           />
           <p id="title-hint" className="text-xs text-cream/50">{forMarket ? t("titleHint") : t("titleHintOptional")}</p>
@@ -234,7 +234,7 @@ export function ListingForm({
               inputMode="decimal"
               placeholder={t("priceHint")}
               defaultValue={val("price")}
-              className="min-w-0 flex-1 bg-transparent py-2 text-2xl font-black outline-none placeholder:text-base placeholder:font-normal placeholder:text-cream/40"
+              className="min-w-0 flex-1 bg-transparent py-2 text-2xl font-black outline-none placeholder:text-[1rem] placeholder:font-normal placeholder:text-cream/40"
             />
             <label className="flex shrink-0 items-center gap-2 text-sm">
               <input type="checkbox" name="negotiable" defaultChecked={checked("negotiable")} className="size-5 accent-brand" />

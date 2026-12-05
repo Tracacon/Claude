@@ -125,7 +125,7 @@ export function QuickMarkPanel({
             inputMode="decimal"
             placeholder={tL("priceHint")}
             aria-label={tL("price")}
-            className="min-w-0 flex-1 bg-transparent py-1.5 text-2xl font-black outline-none placeholder:text-base placeholder:font-normal placeholder:text-cream/40"
+            className="min-w-0 flex-1 bg-transparent py-1.5 text-2xl font-black outline-none placeholder:text-[1rem] placeholder:font-normal placeholder:text-cream/40"
           />
           <label className="flex shrink-0 items-center gap-2 text-sm">
             <input type="checkbox" checked={negotiable} onChange={(e) => setNegotiable(e.target.checked)} className="size-5 accent-brand" />
