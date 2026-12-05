@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { MoonIcon, SunIcon } from "./icons";
 import { THEME_COLOR, THEME_COOKIE, type Theme } from "@/lib/theme";
 
@@ -9,13 +9,14 @@ function current(): Theme {
   return set === "light" ? "light" : "dark"; // ohne eigene Wahl: Nachtmodus wie tracacon.de
 }
 
+const subscribeNone = () => () => {};
+
 // Knopf oben in der Kopfzeile: Sonne = zum Tagmodus wechseln, Mond = zum Nachtmodus wechseln
 export function ThemeToggle({ labels }: { labels: { toLight: string; toDark: string } }) {
-  const [theme, setTheme] = useState<Theme | null>(null);
-
-  useEffect(() => {
-    setTheme(current());
-  }, []);
+  const [chosen, setTheme] = useState<Theme | null>(null);
+  // Auf dem Server unbekannt (null), im Browser aus data-theme gelesen
+  const detected = useSyncExternalStore(subscribeNone, current, () => null);
+  const theme = chosen ?? detected;
 
   const next: Theme = theme === "light" ? "dark" : "light";
 
