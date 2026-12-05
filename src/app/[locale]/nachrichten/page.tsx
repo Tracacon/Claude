@@ -37,7 +37,7 @@ export default async function InboxPage({ params }: PageProps<"/[locale]/nachric
           <Link href="/marktplatz" className="link text-sm">{t("toMarket")} →</Link>
         </div>
       ) : (
-        <ul className="divide-y divide-tint/10 overflow-hidden rounded-2xl border border-line bg-night-2">
+        <ul className="divide-y divide-tint/10 overflow-hidden rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop">
           {items.map((c) => {
             const d = new Date(c.last_message_at);
             const when = d.toDateString() === today

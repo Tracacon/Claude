@@ -72,7 +72,7 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
       aria-label={L.menu}
       className={
         variant === "header"
-          ? "absolute right-0 top-12 z-40 w-72 rounded-2xl border border-line bg-night-2 p-2 shadow-2xl"
+          ? "absolute right-0 top-12 z-40 w-72 rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop p-2 shadow-2xl"
           : "fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-3xl border-t border-line bg-night-2 p-3 pb-[calc(env(safe-area-inset-bottom)+1rem)] shadow-2xl"
       }
     >

@@ -46,7 +46,7 @@ export function tooManyRequests(locale: "de" | "en") {
     locale === "en"
       ? "Too many requests in a short time. Please wait a minute and try again."
       : "Zu viele Anfragen in kurzer Zeit. Bitte warte eine Minute und versuch es dann noch einmal.";
-  const html = `<!doctype html><html lang="${locale}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tracacon App</title><body style="background:#0a0d11;color:#f4efe6;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;padding:24px;text-align:center"><p style="max-width:28rem;font-size:1.1rem;line-height:1.5">${text}</p></body></html>`;
+  const html = `<!doctype html><html lang="${locale}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tracacon App</title><body style="background:#120d17;color:#f1ecf7;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;padding:24px;text-align:center"><p style="max-width:28rem;font-size:1.1rem;line-height:1.5">${text}</p></body></html>`;
   return new Response(html, {
     status: 429,
     headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "60", "Cache-Control": "no-store" },

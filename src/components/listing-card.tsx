@@ -25,9 +25,9 @@ export function ListingCard({ item }: { item: ListingSummary }) {
   return (
     <Link
       href={`/marktplatz/${item.id}`}
-      className="card-hover group flex flex-col overflow-hidden rounded-2xl border border-line bg-night-2"
+      className="card-hover group flex flex-col overflow-hidden rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop"
     >
-      <div className="relative aspect-[3/4] bg-night-3">
+      <div className="relative aspect-[3/4] border-b-[3px] border-ink bg-night-3">
         {item.cover_photo_id ? (
           <img
             src={photoUrl(item.owner_id, item.cover_photo_id, "thumb")}
@@ -40,12 +40,12 @@ export function ListingCard({ item }: { item: ListingSummary }) {
           <div className="flex h-full items-center justify-center text-xs text-cream/40">{t("noPhoto")}</div>
         )}
         {item.status === "reserved" && (
-          <span className="absolute left-2 top-2 rounded-full bg-night/85 px-2 py-0.5 text-xs font-semibold text-brand-ink">
+          <span className="absolute left-2 top-2 rounded-full border-2 border-ink bg-night-2 px-2 py-0.5 text-xs font-extrabold text-brand-ink">
             {tStatus("reserved")}
           </span>
         )}
         {item.offer !== "sell" && (
-          <span className="absolute right-2 top-2 rounded-full bg-night/85 px-2 py-0.5 text-xs">{tOffer(item.offer)}</span>
+          <span className="absolute right-2 top-2 rounded-full border-2 border-ink bg-sun px-2 py-0.5 text-xs font-extrabold text-[#120d17]">{tOffer(item.offer)}</span>
         )}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3">

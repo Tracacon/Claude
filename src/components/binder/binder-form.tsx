@@ -246,7 +246,7 @@ export function BinderForm({
         {save === "error" && <div className="text-center"><FormError code={saveError} /></div>}
       </div>
 
-      <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-night-2">
+      <div className="divide-y divide-line overflow-hidden rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop">
         {/* Name */}
         <label className="flex items-center gap-3 px-4 py-3">
           <span className="w-7 text-center text-lg" aria-hidden>✏️</span>
@@ -352,7 +352,7 @@ export function BinderForm({
       )}
 
       {id && (
-        <section className="rounded-2xl border border-line bg-night-2 px-4 py-3">
+        <section className="rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop px-4 py-3">
           {!confirm ? (
             <button type="button" className="flex items-center gap-3 text-sm text-danger hover:underline" onClick={() => setConfirm(true)}>
               <span aria-hidden>🗑</span> {t("delete")}
