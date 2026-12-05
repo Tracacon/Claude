@@ -117,7 +117,7 @@ export function QuickMarkPanel({
     <div className="space-y-3">
       <MarkButtons value={choice} onPick={pick} disabled={pending} />
       {needsPrice && (
-        <div className="flex items-center gap-3 rounded-2xl border border-line bg-night-2 px-4 py-2">
+        <div className="flex items-center gap-3 rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop px-4 py-2">
           <span className="text-2xl font-black text-brand-ink" aria-hidden>€</span>
           <input
             value={price}

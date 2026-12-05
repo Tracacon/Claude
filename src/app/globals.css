@@ -1,84 +1,109 @@
 @import "tailwindcss";
 
-/* Tracacon-Design wie auf tracacon.de: fast Schwarz, Türkis, Schrift Chakra Petch und Inter */
+/* Tracacon-Design wie auf tracacon.de (Kritzel-Messe von Zebi Art):
+   Papier-Weiß, Tinten-Schwarz, Türkis und Gelb, dicke schwarze Rahmen mit versetztem Schatten,
+   Überschriften Barlow Condensed, Fließtext Nunito. Tagmodus ist der Grundzustand der Homepage,
+   der Nachtmodus entspricht ihren dunklen Abschnitten. */
 @theme {
-  --color-night: #0a0d11;
-  --color-night-2: #151a20;
-  --color-night-3: #1c232b;
-  --color-cream: #eef7f8;
+  --color-night: #fbf8f3; /* Seitenhintergrund (Papier) */
+  --color-night-2: #ffffff; /* Karten */
+  --color-night-3: #ffffff; /* Eingabefelder */
+  --color-cream: #120d17; /* Schrift */
   --color-brand: #5ce5e9; /* Tracacon-Markenfarbe */
   --color-brand-light: #a6f2f4;
   --color-brand-dark: #2cc9ce;
-  --color-on-brand: #061215;
-  --color-line: rgb(92 229 233 / 0.14);
-  --color-brand-ink: #5ce5e9; /* Markenfarbe als Schrift; im Tagmodus dunkler, damit sie auf Weiß lesbar ist */
+  --color-on-brand: #120d17;
+  --color-sun: #f6c430; /* Gelb der Aufkleber */
+  --color-ink: #120d17; /* dicke Rahmen */
+  --color-pop: #5ce5e9; /* versetzter Schatten unter Karten */
+  --color-btn: #120d17; /* Hauptknopf */
+  --color-on-btn: #ffffff;
+  --color-line: rgb(18 13 23 / 0.22);
+  --color-brand-ink: #0a6b70; /* Markenfarbe als Schrift, auf Weiß lesbar */
   --color-bar: #000; /* Kopfzeile, untere Leiste, Fußzeile. Nicht "base" nennen: das kollidiert mit der Schriftgröße text-base */
-  --color-tint: #fff; /* leichte Aufhellung von Flächen; im Tagmodus leichte Abdunklung */
-  --color-danger: #ff5d6c;
-  --color-ok: #3ddc97;
-  --font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-display: "Chakra Petch", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --shadow-glow: 0 0 0 1px rgb(92 229 233 / 0.35), 0 12px 40px -12px rgb(92 229 233 / 0.45);
-  --shadow-cta: 0 8px 28px -10px rgb(92 229 233 / 0.8);
+  --color-tint: #120d17; /* leichte Abdunklung von Flächen */
+  --color-danger: #d92f42;
+  --color-ok: #138a57;
+  --font-sans: "Nunito Variable", Nunito, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: "Barlow Condensed", "Nunito Variable", ui-sans-serif, system-ui, sans-serif;
+  --shadow-glow: 7px 7px 0 var(--color-sun);
+  --shadow-cta: 4px 4px 0 var(--color-sun);
+  --shadow-pop: 6px 6px 0 var(--color-pop);
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 /* ---------------------------------------------------------------------------
    Tag- und Nachtmodus
-   Nacht ist das gewohnte Tracacon-Aussehen. Im Tagmodus werden nur die Farben
-   getauscht: weißer Hintergrund, dunkle Schrift, Türkis bleibt.
+   Tag = heller Papier-Look der Homepage. Nacht = ihre dunklen Abschnitte
+   (Tinten-Schwarz, helle Rahmen, Türkis-Knöpfe).
    data-theme="light" / "dark" setzt der Knopf oben; ohne Wahl gilt die Einstellung am Gerät.
    --------------------------------------------------------------------------- */
-:root[data-theme="light"] {
-  color-scheme: light;
-  --color-night: #ffffff;
-  --color-night-2: #f2f6f7;
-  --color-night-3: #e7eef0;
-  --color-cream: #0a0d11;
-  --color-line: rgb(10 13 17 / 0.12);
-  --color-brand-ink: #0a7f84;
-  --color-bar: #ffffff;
-  --color-tint: #0a0d11;
-  --color-danger: #d92f42;
-  --color-ok: #138a57;
-}
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme]) {
-    color-scheme: light;
-    --color-night: #ffffff;
-    --color-night-2: #f2f6f7;
-    --color-night-3: #e7eef0;
-    --color-cream: #0a0d11;
-    --color-line: rgb(10 13 17 / 0.12);
-    --color-brand-ink: #0a7f84;
-    --color-bar: #ffffff;
-    --color-tint: #0a0d11;
-    --color-danger: #d92f42;
-    --color-ok: #138a57;
-  }
-}
-/* Bereiche, die immer dunkel bleiben (Binderseiten, Foto-Bearbeitung) */
+:root[data-theme="dark"],
 .theme-dark {
   color-scheme: dark;
-  --color-night: #0a0d11;
-  --color-night-2: #151a20;
-  --color-night-3: #1c232b;
-  --color-cream: #eef7f8;
-  --color-line: rgb(92 229 233 / 0.14);
+  --color-night: #120d17;
+  --color-night-2: #1d1626;
+  --color-night-3: #261d31;
+  --color-cream: #f1ecf7;
+  --color-ink: #fbf8f3;
+  --color-pop: #5ce5e9;
+  --color-btn: #5ce5e9;
+  --color-on-btn: #120d17;
+  --color-line: rgb(241 236 247 / 0.2);
   --color-brand-ink: #5ce5e9;
   --color-bar: #000;
   --color-tint: #fff;
-  --color-danger: #ff5d6c;
+  --color-danger: #ff6b79;
   --color-ok: #3ddc97;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --color-night: #120d17;
+    --color-night-2: #1d1626;
+    --color-night-3: #261d31;
+    --color-cream: #f1ecf7;
+    --color-ink: #fbf8f3;
+    --color-pop: #5ce5e9;
+    --color-btn: #5ce5e9;
+    --color-on-btn: #120d17;
+    --color-line: rgb(241 236 247 / 0.2);
+    --color-brand-ink: #5ce5e9;
+    --color-bar: #000;
+    --color-tint: #fff;
+    --color-danger: #ff6b79;
+    --color-ok: #3ddc97;
+  }
+}
+/* Bereiche, die immer dunkel bleiben (Kopfzeile, untere Leiste, Fußzeile, Binderseiten, Foto-Bearbeitung) */
+.theme-dark {
   color: var(--color-cream);
 }
 
 body {
   background: var(--color-night);
   color: var(--color-cream);
+}
+/* Kritzelmuster von Zebi Art, ganz zart hinter allem */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/kritzel-muster.webp") center / 700px auto repeat;
+  opacity: 0.06;
+}
+:root[data-theme="dark"] body::before {
+  opacity: 0.1;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) body::before {
+    opacity: 0.1;
+  }
 }
 
 @layer base {
@@ -87,10 +112,10 @@ body {
   h3,
   h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.01em;
-  }
-  h1 {
+    font-weight: 800;
     text-transform: uppercase;
+    line-height: 1.05;
+    letter-spacing: 0.01em;
   }
   /* Gruppen von Feldern dürfen nicht breiter als der Bildschirm werden (lange Eventnamen) */
   fieldset {
@@ -100,16 +125,16 @@ body {
 
 /* Bausteine der Oberfläche */
 @utility card {
-  @apply rounded-2xl border border-line bg-night-2 p-5 sm:p-6;
+  @apply rounded-2xl border-[3px] border-ink bg-night-2 p-5 shadow-pop sm:p-6;
 }
 
-/* Kleine Überzeile über Überschriften, wie "Trade · Card · Convention" */
+/* Gelber Aufkleber über Überschriften, wie "Trade · Card · Convention" auf der Homepage */
 @utility kicker {
-  @apply inline-block font-display text-xs font-semibold uppercase tracking-[0.22em] text-brand-ink;
+  @apply inline-block rounded-md border-2 border-[#120d17] bg-sun px-2.5 py-0.5 font-display text-sm font-extrabold uppercase tracking-[0.14em] text-[#120d17];
 }
 
 @utility label {
-  @apply mb-1 block text-sm font-medium text-cream/90;
+  @apply mb-1 block text-sm font-bold text-cream/90;
 }
 
 @utility hint {
@@ -117,36 +142,49 @@ body {
 }
 
 @utility input {
-  @apply w-full rounded-lg border border-line bg-night-3 px-3 py-2.5 text-base text-cream placeholder:text-cream/40 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/40;
+  @apply w-full rounded-lg border-2 border-ink bg-night-3 px-3 py-2.5 text-base text-cream placeholder:text-cream/45 focus:border-brand-ink focus:outline-none focus:ring-2 focus:ring-brand/50;
 }
 
 @utility btn {
-  @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60;
+  @apply inline-flex items-center justify-center gap-1.5 rounded-[10px] border-[3px] border-[#120d17] px-4 py-2 font-display text-[17px] font-extrabold uppercase tracking-wide transition active:translate-x-px active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60;
 }
 
 @utility btn-primary {
-  @apply btn bg-brand text-on-brand shadow-cta hover:bg-brand-light;
+  @apply btn bg-btn text-on-btn shadow-cta hover:-translate-y-px;
 }
 
 @utility btn-ghost {
-  @apply btn border border-cream/35 text-cream hover:border-brand hover:bg-brand/5 hover:text-brand-ink;
+  @apply btn border-ink bg-night-2 text-cream shadow-[4px_4px_0_var(--color-ink)] hover:-translate-y-px hover:text-brand-ink;
 }
 
 @utility btn-danger {
-  @apply btn bg-danger text-white hover:bg-danger/85;
+  @apply btn bg-danger text-white shadow-[4px_4px_0_#120d17] hover:bg-danger/85;
 }
 
 @utility error {
-  @apply mt-1 text-sm text-danger;
+  @apply mt-1 text-sm font-bold text-danger;
 }
 
 @utility link {
-  @apply text-brand-ink underline-offset-2 hover:underline;
+  @apply font-bold text-brand-ink underline-offset-2 hover:underline;
 }
 
-/* Karte, die beim Darüberfahren leicht anhebt und leuchtet */
+/* Karte, die beim Darüberfahren leicht anhebt; der Schatten wird gelb */
 @utility card-hover {
-  @apply transition duration-200 hover:-translate-y-1 hover:border-brand/50 hover:shadow-glow;
+  @apply transition duration-200 hover:-translate-y-1 hover:shadow-glow;
+}
+
+/* Heller Kopfbereich wie der Hero der Homepage: Verlauf Weiß → Türkis mit Kritzelmuster */
+.kritzel-hero {
+  background: linear-gradient(135deg, #fff 0%, #c9f6f8 40%, #5ce5e9 100%);
+}
+.kritzel-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("/kritzel-muster.webp") center / 520px auto repeat;
+  opacity: 0.22;
 }
 
 /* Drucken (z. B. Check-in-Aushang): nur der Inhalt, weißer Hintergrund */

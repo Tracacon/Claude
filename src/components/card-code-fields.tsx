@@ -84,7 +84,7 @@ export function CardCodeFields({
             aria-describedby="card-code-hint"
           />
           {suggestions.length > 0 && (
-            <ul className="absolute left-0 top-full z-20 mt-1 max-h-64 w-[min(18rem,calc(100vw-3rem))] overflow-y-auto rounded-xl border border-line bg-night-2 p-1 shadow-lg">
+            <ul className="absolute left-0 top-full z-20 mt-1 max-h-64 w-[min(18rem,calc(100vw-3rem))] overflow-y-auto rounded-xl border-2 border-ink bg-night-2 p-1 shadow-pop">
               {suggestions.map((s) => (
                 <li key={s.id}>
                   <button

@@ -33,12 +33,12 @@ export function EventCard({
       {event.cover_url && (
         <img src={event.cover_url} alt="" aria-hidden className="pointer-events-none absolute inset-0 size-full object-cover opacity-20" loading="lazy" />
       )}
-      <span aria-hidden className="relative flex w-14 shrink-0 flex-col items-center rounded-xl bg-brand py-1.5 font-display text-on-brand">
+      <span aria-hidden className="relative flex w-14 shrink-0 flex-col items-center rounded-xl border-2 border-[#120d17] bg-brand py-1.5 font-display text-on-brand">
         <span className="text-xs font-bold uppercase">{sheet.month}</span>
         <span className="text-2xl font-black leading-none">{sheet.day}</span>
       </span>
       <span className="relative min-w-0 flex-1">
-        <span className="block font-display text-lg font-medium leading-snug">{event.name}</span>
+        <span className="block font-display text-xl font-extrabold uppercase leading-tight">{event.name}</span>
         <span className="block text-sm text-cream/70">{eventWhen(event, locale)}</span>
         {(event.venue || event.city) && (
           <span className="block truncate text-sm text-cream/60">{[event.venue, event.city].filter(Boolean).join(" · ")}</span>

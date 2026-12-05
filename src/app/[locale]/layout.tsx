@@ -7,10 +7,9 @@ import { routing } from "@/i18n/routing";
 import { SiteFooter } from "@/components/site-footer";
 import { InstallBanner } from "@/components/install-banner";
 import { SiteHeader } from "@/components/site-header";
-import "@fontsource-variable/inter";
-import "@fontsource/chakra-petch/latin-500.css";
-import "@fontsource/chakra-petch/latin-600.css";
-import "@fontsource/chakra-petch/latin-700.css";
+import "@fontsource-variable/nunito";
+import "@fontsource/barlow-condensed/latin-700.css";
+import "@fontsource/barlow-condensed/latin-800.css";
 import { parseTheme, THEME_COLOR, THEME_COOKIE } from "@/lib/theme";
 import "../globals.css";
 

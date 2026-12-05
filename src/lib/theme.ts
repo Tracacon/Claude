@@ -8,4 +8,4 @@ export function parseTheme(value: string | undefined): Theme | undefined {
 }
 
 // Farbe der Statusleiste am Handy
-export const THEME_COLOR: Record<Theme, string> = { dark: "#0a0d11", light: "#ffffff" };
+export const THEME_COLOR: Record<Theme, string> = { dark: "#000000", light: "#000000" } // Kopfzeile ist in beiden Modi schwarz wie auf tracacon.de;

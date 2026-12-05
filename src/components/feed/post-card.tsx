@@ -84,7 +84,7 @@ export function PostCard({
   const long = caption.length > 120 || caption.split("\n").length > 2;
 
   return (
-    <article className="border-b border-line pb-4 sm:rounded-2xl sm:border sm:bg-night-2" aria-label={t("postBy", { nickname: post.author.nickname })}>
+    <article className="border-b border-line pb-4 sm:rounded-2xl sm:border-[3px] sm:border-ink sm:bg-night-2 sm:shadow-pop" aria-label={t("postBy", { nickname: post.author.nickname })}>
       <header className="flex items-center gap-3 px-3 py-2.5">
         <Link href={`/u/${post.author.nickname}`} className="flex min-w-0 items-center gap-3">
           <span className="rounded-full bg-gradient-to-tr from-brand to-brand-light p-[2px]">
