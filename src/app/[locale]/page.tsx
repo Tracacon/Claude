@@ -32,15 +32,19 @@ export default async function FeedPage({ params }: PageProps<"/[locale]">) {
       <h1 className="sr-only">{t("title")}</h1>
 
       {!profile && (
-        <section className="card space-y-3 bg-[radial-gradient(ellipse_at_10%_0%,rgb(34_205_215/0.22),transparent_60%)]">
-          <p className="kicker">Trade · Card · Convention</p>
-          <p className="font-display text-2xl font-bold leading-tight">
-            Trading · <span className="text-brand-ink">Dealing</span> · Connecting
-          </p>
-          <p className="text-sm text-cream/75">{tHome("intro")}</p>
-          <div className="flex flex-wrap gap-2">
-            <Link href="/registrieren" className="btn-primary">{tHome("ctaRegister")}</Link>
-            <Link href="/anmelden" className="btn-ghost">{tHome("ctaLogin")}</Link>
+        <section className="kritzel-hero relative isolate overflow-hidden rounded-2xl border-[3px] border-[#120d17] p-5 pb-6 text-[#120d17] shadow-[7px_7px_0_#120d17] sm:p-6">
+          {/* Maskottchen Tracacon von Zebi Art auf gelber Scheibe, wie auf der Homepage */}
+          <span aria-hidden className="absolute -bottom-10 -right-10 size-44 rounded-full border-[3px] border-[#120d17] bg-sun" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/tracacon-axolotl.webp" alt="" aria-hidden width={260} height={345} className="pointer-events-none absolute -bottom-2 right-0 w-32 select-none" />
+          <div className="relative space-y-3 pr-24">
+            <p className="kicker whitespace-nowrap text-xs">Trade · Card · Convention</p>
+            <p className="font-display text-3xl font-extrabold uppercase leading-none">Trading · Dealing · Connecting</p>
+            <p className="text-sm font-bold">{tHome("intro")}</p>
+          </div>
+          <div className="relative mt-4 flex flex-wrap gap-3">
+            <Link href="/registrieren" className="btn bg-[#120d17] text-white shadow-cta">{tHome("ctaRegister")}</Link>
+            <Link href="/anmelden" className="btn bg-white text-[#120d17] shadow-[4px_4px_0_#120d17]">{tHome("ctaLogin")}</Link>
           </div>
         </section>
       )}
@@ -56,7 +60,7 @@ export default async function FeedPage({ params }: PageProps<"/[locale]">) {
 
       {items.length === 0 ? (
         <section className="card space-y-3 text-center">
-          <p className="font-display text-lg font-semibold">{t("emptyTitle")}</p>
+          <p className="font-display text-2xl font-extrabold uppercase">{t("emptyTitle")}</p>
           <p className="text-sm text-cream/70">{t("emptyText")}</p>
           <div className="flex flex-wrap justify-center gap-2">
             <Link href="/suche" className="btn-ghost">{t("findPeople")}</Link>

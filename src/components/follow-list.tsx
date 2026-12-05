@@ -44,7 +44,7 @@ export async function FollowList({
       ) : items.length === 0 ? (
         <p className="card text-center text-sm text-cream/70">{kind === "followers" ? t("noFollowers") : t("noFollowing")}</p>
       ) : (
-        <ul className="divide-y divide-tint/10 overflow-hidden rounded-2xl border border-line bg-night-2">
+        <ul className="divide-y divide-tint/10 overflow-hidden rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop">
           {items.map((u) => (
             <li key={u.id} className="flex items-center gap-3 p-3">
               <Link href={`/u/${u.nickname}`} className="flex min-w-0 flex-1 items-center gap-3">

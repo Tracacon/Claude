@@ -4,7 +4,7 @@ import { Link } from "@/i18n/navigation";
 export async function SiteFooter() {
   const t = await getTranslations("Nav");
   return (
-    <footer className="border-t border-line bg-bar pb-20 text-sm text-cream/60 sm:pb-0">
+    <footer className="theme-dark relative isolate border-t-[3px] border-brand bg-bar pb-20 text-sm text-cream/75 sm:pb-0">
       <div className="mx-auto flex max-w-5xl flex-wrap gap-x-5 gap-y-2 px-4 py-5">
         <span>© {new Date().getFullYear()} Tracacon</span>
         <Link href="/impressum" className="hover:text-cream">

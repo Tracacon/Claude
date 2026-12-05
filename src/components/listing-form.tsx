@@ -85,7 +85,7 @@ function Fold({ title, summary, open, children }: { title: string; summary?: str
   );
 }
 
-const group = "divide-y divide-line overflow-hidden rounded-2xl border border-line bg-night-2";
+const group = "divide-y divide-line overflow-hidden rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop";
 const inlineSelect = "min-w-0 max-w-full cursor-pointer appearance-none truncate bg-transparent py-1 pr-1 text-right text-cream/80 outline-none focus-visible:text-brand-ink";
 
 /**

@@ -23,7 +23,7 @@ export async function SiteHeader() {
   return (
     <>
       <NavTracker />
-      <header className="sticky top-0 z-20 border-b border-line bg-bar/90 pt-[env(safe-area-inset-top)] backdrop-blur">
+      <header className="theme-dark sticky top-0 z-20 border-b-[3px] border-brand bg-bar/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
           <BackButton label={t("back")} />
           <Link href="/" className="shrink-0" aria-label="Tracacon">
@@ -32,17 +32,17 @@ export async function SiteHeader() {
             <img src={LOGO_URL} alt="Tracacon" width={112} height={32} className="h-8 w-auto" />
           </Link>
           <nav className="ml-auto flex items-center gap-1 text-sm sm:gap-2">
-            <Link href="/termine" className="hidden rounded-lg px-2 py-1.5 font-display text-[13px] font-medium uppercase tracking-wider text-cream/85 hover:text-brand-ink sm:inline">
+            <Link href="/termine" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink sm:inline">
               {t("events")}
             </Link>
-            <Link href="/marktplatz" className="hidden rounded-lg px-2 py-1.5 font-display text-[13px] font-medium uppercase tracking-wider text-cream/85 hover:text-brand-ink sm:inline">
+            <Link href="/marktplatz" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink sm:inline">
               {t("market")}
             </Link>
-            <Link href="/suche" className="hidden rounded-lg px-2 py-1.5 font-display text-[13px] font-medium uppercase tracking-wider text-cream/85 hover:text-brand-ink sm:inline">
+            <Link href="/suche" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink sm:inline">
               {t("search")}
             </Link>
             {onboarded && (
-              <Link href="/nachrichten" className="hidden rounded-lg px-2 py-1.5 font-display text-[13px] font-medium uppercase tracking-wider text-cream/85 hover:text-brand-ink sm:inline">
+              <Link href="/nachrichten" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink sm:inline">
                 {t("messages")}
                 {unread > 0 && (
                   <span className="ml-1 rounded-full bg-brand px-1.5 py-0.5 text-xs font-bold text-on-brand">{unread}</span>
@@ -94,7 +94,7 @@ export async function SiteHeader() {
               </Link>
             ) : (
               <>
-                <Link href="/registrieren" className="hidden rounded-lg px-2 py-1.5 font-display text-[13px] font-medium uppercase tracking-wider text-cream/85 hover:text-brand-ink sm:inline">
+                <Link href="/registrieren" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink sm:inline">
                   {t("register")}
                 </Link>
                 <Link href="/anmelden" className="btn-primary px-3 py-1.5">

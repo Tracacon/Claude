@@ -70,7 +70,7 @@ export function AddToBinderSheet({
   return createPortal(
     <div className="fixed inset-0 z-40 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={t("addTitle")}>
       <button type="button" aria-label={t("close")} className="absolute inset-0 bg-night/75" onClick={onClose} />
-      <div className="relative flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-3xl border border-line bg-night-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:rounded-3xl">
+      <div className="relative flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-3xl border-[3px] border-ink bg-night-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:rounded-3xl">
         <div className="space-y-3 p-4 pb-2">
           <div aria-hidden className="mx-auto h-1.5 w-10 rounded-full bg-tint/20 sm:hidden" />
           <div className="flex items-center justify-between gap-3">

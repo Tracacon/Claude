@@ -18,7 +18,7 @@ Grundlage ist das [Entscheidungsdokument](https://claude.ai/artifact/2BZqtKyEzQi
 | App und Server | Next.js 16 (App Router, Server-Aktionen), läuft auf Cloudflare Workers über OpenNext |
 | Datenbank, Anmeldung | Supabase (Postgres mit Row Level Security, Auth mit Einmalcode) |
 | Sprachen | next-intl, Adressen immer mit Kürzel: `/de/…`, `/en/…` |
-| Gestaltung | Tailwind CSS 4, Farben Nachtblau, Creme, Bernstein |
+| Gestaltung | Tailwind CSS 4, Kritzel-Design wie tracacon.de (Zebi Art): Papier-Weiß, Tinten-Schwarz, Türkis #5ce5e9, Gelb, Schriften Barlow Condensed und Nunito; Tag- und Nachtmodus |
 
 Alle Änderungen laufen über Server-Aktionen mit der Sitzung des Nutzers. Die Datenbank prüft jede Anfrage selbst: Rolle und Altersbestätigung kann niemand direkt setzen, nur über geprüfte Funktionen.
 

@@ -83,7 +83,7 @@ export async function BinderShelf({
       </div>
 
       {items.length > 0 && (
-        <details open={active} className="group rounded-2xl border border-line bg-night-2">
+        <details open={active} className="group rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
             <span className="flex min-w-0 items-center gap-2">
               <span aria-hidden>⚙</span>

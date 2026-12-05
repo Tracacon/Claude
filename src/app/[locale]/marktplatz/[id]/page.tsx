@@ -117,7 +117,7 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
               href={photoUrl(l.owner_id, p)}
               target="_blank"
               rel="noopener"
-              className="w-[78%] shrink-0 snap-center overflow-hidden rounded-2xl border border-line bg-night-3 sm:w-[48%]"
+              className="w-[78%] shrink-0 snap-center overflow-hidden rounded-2xl border-[3px] border-ink bg-night-3 sm:w-[48%]"
             >
               <img
                 src={photoUrl(l.owner_id, p)}

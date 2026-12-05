@@ -43,7 +43,7 @@ export function PostMenu({
       {open && (
         <div className="fixed inset-0 z-40 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={t("more")}>
           <button type="button" aria-label={t("close")} className="absolute inset-0 bg-night/75" onClick={close} />
-          <div className="relative w-full max-w-sm overflow-hidden rounded-t-3xl border border-line bg-night-2 pb-[env(safe-area-inset-bottom)] sm:rounded-3xl">
+          <div className="relative w-full max-w-sm overflow-hidden rounded-t-3xl border-[3px] border-ink bg-night-2 pb-[env(safe-area-inset-bottom)] sm:rounded-3xl">
             {mode === "menu" && (
               <div>
                 {loggedIn && !isMine && (
