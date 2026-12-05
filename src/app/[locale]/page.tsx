@@ -32,7 +32,7 @@ export default async function FeedPage({ params }: PageProps<"/[locale]">) {
       <h1 className="sr-only">{t("title")}</h1>
 
       {!profile && (
-        <section className="kritzel-hero relative isolate overflow-hidden rounded-2xl border-[3px] border-[#120d17] p-5 pb-6 text-[#120d17] shadow-[7px_7px_0_#120d17] sm:p-6">
+        <section className="kritzel-hero relative isolate overflow-hidden rounded-2xl border-[3px] border-ink p-5 pb-6 text-[#120d17] shadow-glow sm:p-6">
           {/* Maskottchen Tracacon von Zebi Art auf gelber Scheibe, wie auf der Homepage */}
           <span aria-hidden className="absolute -bottom-10 -right-10 size-44 rounded-full border-[3px] border-[#120d17] bg-sun" />
           {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -5,25 +5,25 @@
    Überschriften Barlow Condensed, Fließtext Nunito. Tagmodus ist der Grundzustand der Homepage,
    der Nachtmodus entspricht ihren dunklen Abschnitten. */
 @theme {
-  --color-night: #fbf8f3; /* Seitenhintergrund (Papier) */
-  --color-night-2: #ffffff; /* Karten */
-  --color-night-3: #ffffff; /* Eingabefelder */
-  --color-cream: #120d17; /* Schrift */
+  --color-night: #120d17; /* Seitenhintergrund (Tinten-Schwarz) */
+  --color-night-2: #1b1424; /* Karten */
+  --color-night-3: #261d31; /* Eingabefelder */
+  --color-cream: #f1ecf7; /* Schrift */
   --color-brand: #5ce5e9; /* Tracacon-Markenfarbe */
   --color-brand-light: #a6f2f4;
   --color-brand-dark: #2cc9ce;
   --color-on-brand: #120d17;
   --color-sun: #f6c430; /* Gelb der Aufkleber */
-  --color-ink: #120d17; /* dicke Rahmen */
+  --color-ink: #fbf8f3; /* dicke Rahmen (hell auf Schwarz) */
   --color-pop: #5ce5e9; /* versetzter Schatten unter Karten */
-  --color-btn: #120d17; /* Hauptknopf */
-  --color-on-btn: #ffffff;
-  --color-line: rgb(18 13 23 / 0.22);
-  --color-brand-ink: #0a6b70; /* Markenfarbe als Schrift, auf Weiß lesbar */
+  --color-btn: #5ce5e9; /* Hauptknopf */
+  --color-on-btn: #120d17;
+  --color-line: rgb(241 236 247 / 0.22);
+  --color-brand-ink: #5ce5e9; /* Markenfarbe als Schrift */
   --color-bar: #000; /* Kopfzeile, untere Leiste, Fußzeile. Nicht "base" nennen: das kollidiert mit der Schriftgröße text-base */
-  --color-tint: #120d17; /* leichte Abdunklung von Flächen */
-  --color-danger: #d92f42;
-  --color-ok: #138a57;
+  --color-tint: #fff; /* leichte Aufhellung von Flächen */
+  --color-danger: #ff6b79;
+  --color-ok: #3ddc97;
   --font-sans: "Nunito Variable", Nunito, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font-display: "Barlow Condensed", "Nunito Variable", ui-sans-serif, system-ui, sans-serif;
   --shadow-glow: 7px 7px 0 var(--color-sun);
@@ -31,55 +31,18 @@
   --shadow-pop: 6px 6px 0 var(--color-pop);
 }
 
-:root {
-  color-scheme: light;
-}
-
 /* ---------------------------------------------------------------------------
-   Tag- und Nachtmodus
-   Tag = heller Papier-Look der Homepage. Nacht = ihre dunklen Abschnitte
-   (Tinten-Schwarz, helle Rahmen, Türkis-Knöpfe).
-   data-theme="light" / "dark" setzt der Knopf oben; ohne Wahl gilt die Einstellung am Gerät.
+   Gestaltung wie tracacon.de (Vorlage Kritzel-Messe): jede Fläche ist entweder
+   Schwarz oder Kritzelmuster mit schwarzen Kästen darauf. Kein weißer Hintergrund.
+   Nachtmodus (Grundeinstellung): Schwarz mit zartem Muster.
+   Tagmodus: kräftiges Kritzelmuster, der Inhalt liegt als schwarzer Kasten darauf.
    --------------------------------------------------------------------------- */
-:root[data-theme="dark"],
-.theme-dark {
+:root {
   color-scheme: dark;
-  --color-night: #120d17;
-  --color-night-2: #1d1626;
-  --color-night-3: #261d31;
-  --color-cream: #f1ecf7;
-  --color-ink: #fbf8f3;
-  --color-pop: #5ce5e9;
-  --color-btn: #5ce5e9;
-  --color-on-btn: #120d17;
-  --color-line: rgb(241 236 247 / 0.2);
-  --color-brand-ink: #5ce5e9;
-  --color-bar: #000;
-  --color-tint: #fff;
-  --color-danger: #ff6b79;
-  --color-ok: #3ddc97;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    color-scheme: dark;
-    --color-night: #120d17;
-    --color-night-2: #1d1626;
-    --color-night-3: #261d31;
-    --color-cream: #f1ecf7;
-    --color-ink: #fbf8f3;
-    --color-pop: #5ce5e9;
-    --color-btn: #5ce5e9;
-    --color-on-btn: #120d17;
-    --color-line: rgb(241 236 247 / 0.2);
-    --color-brand-ink: #5ce5e9;
-    --color-bar: #000;
-    --color-tint: #fff;
-    --color-danger: #ff6b79;
-    --color-ok: #3ddc97;
-  }
 }
 /* Bereiche, die immer dunkel bleiben (Kopfzeile, untere Leiste, Fußzeile, Binderseiten, Foto-Bearbeitung) */
 .theme-dark {
+  color-scheme: dark;
   color: var(--color-cream);
 }
 
@@ -95,14 +58,28 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background: url("/kritzel-muster.webp") center / 700px auto repeat;
-  opacity: 0.06;
+  opacity: 0.13;
 }
-:root[data-theme="dark"] body::before {
-  opacity: 0.1;
+:root[data-theme="light"] body {
+  background: #fff;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) body::before {
-    opacity: 0.1;
+:root[data-theme="light"] body::before {
+  opacity: 0.6;
+}
+:root[data-theme="light"] main {
+  width: calc(100% - 16px);
+  margin-top: 12px;
+  margin-bottom: 20px;
+  border: 3px solid var(--color-ink);
+  border-radius: 20px;
+  background: var(--color-night);
+  box-shadow: 8px 8px 0 var(--color-pop);
+}
+@media (min-width: 640px) {
+  :root[data-theme="light"] main {
+    width: 100%;
+    margin-top: 28px;
+    margin-bottom: 40px;
   }
 }
 
@@ -158,7 +135,7 @@ body::before {
 }
 
 @utility btn-danger {
-  @apply btn bg-danger text-white shadow-[4px_4px_0_#120d17] hover:bg-danger/85;
+  @apply btn bg-danger text-[#120d17] shadow-[4px_4px_0_var(--color-ink)] hover:bg-danger/85;
 }
 
 @utility error {

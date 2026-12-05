@@ -6,8 +6,7 @@ import { THEME_COLOR, THEME_COOKIE, type Theme } from "@/lib/theme";
 
 function current(): Theme {
   const set = document.documentElement.dataset.theme;
-  if (set === "light" || set === "dark") return set;
-  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  return set === "light" ? "light" : "dark"; // ohne eigene Wahl: Nachtmodus wie tracacon.de
 }
 
 // Knopf oben in der Kopfzeile: Sonne = zum Tagmodus wechseln, Mond = zum Nachtmodus wechseln
@@ -15,11 +14,7 @@ export function ThemeToggle({ labels }: { labels: { toLight: string; toDark: str
   const [theme, setTheme] = useState<Theme | null>(null);
 
   useEffect(() => {
-    const media = window.matchMedia("(prefers-color-scheme: light)");
-    const sync = () => setTheme(current());
-    sync();
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
+    setTheme(current());
   }, []);
 
   const next: Theme = theme === "light" ? "dark" : "light";
