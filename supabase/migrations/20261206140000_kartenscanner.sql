@@ -1,5 +1,5 @@
 -- Tracacon App: KI-Kartenscanner – Tagesgrenze für Scans.
--- Einmal im SQL Editor von Supabase ausführen (nach 20261206130000_suchauftrag.sql).
+-- Im SQL Editor von Supabase ausführen (nach 20261206130000_suchauftrag.sql). Darf auch mehrmals laufen.
 --
 -- Jeder Scan geht an die Bilderkennung von Cloudflare. Davon ist jeden Tag nur eine bestimmte
 -- Menge kostenlos. Damit wir darunter bleiben, zählt die App die Scans:
@@ -7,14 +7,14 @@
 --   * höchstens 1000 Scans pro Tag für alle zusammen
 -- Der Tag wechselt um Mitternacht deutscher Zeit. Gespeichert wird nur die Anzahl, kein Foto.
 
-create table public.card_scans (
+create table if not exists public.card_scans (
   user_id uuid not null references public.profiles (id) on delete cascade,
   day     date not null,
   scans   integer not null default 0 check (scans >= 0),
   primary key (user_id, day)
 );
 
-create index card_scans_day_idx on public.card_scans (day);
+create index if not exists card_scans_day_idx on public.card_scans (day);
 
 alter table public.card_scans enable row level security;
 -- Nur über die Funktionen unten erreichbar
