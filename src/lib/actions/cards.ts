@@ -4,6 +4,8 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getMyProfile } from "@/lib/auth";
 import { matchReading, parseReading, readCard, DEFAULT_SCAN_MODEL, type AiBinding, type CardReading, type ScanMatch } from "@/lib/card-scan";
 import { searchByCode, searchCards, type CodeSearchResult } from "@/lib/cards";
+import { getCardPrices } from "@/lib/card-prices";
+import type { CardPrices } from "@/lib/card-prices-shared";
 import { mapDbError } from "@/lib/db-errors";
 import type { CardHit } from "@/lib/marketplace";
 import { createClient } from "@/lib/supabase/server";
@@ -114,4 +116,10 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
     console.error("Kartenscanner (Suche)", e instanceof Error ? e.message : e);
     return { match: { reading, hits: [], sure: false }, left: left as number };
   }
+}
+
+/** Cardmarket-Preise einer Karte für den Scanner (nur für angemeldete Mitglieder) */
+export async function cardPrices(cardId: string): Promise<CardPrices | null> {
+  if (typeof cardId !== "string" || !(await getMyProfile())) return null;
+  return getCardPrices(cardId);
 }

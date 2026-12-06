@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Bilder kommen direkt aus Supabase Storage */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Avatar } from "@/components/avatar";
 import { PriceTag } from "@/components/listing-card";
@@ -17,6 +18,14 @@ import { BackLink } from "@/components/back-link";
 import { InterestButton } from "@/components/interest-button";
 import { QuickMarkPanel } from "@/components/quick-mark-panel";
 import { getInterestedPeople, getInterestState } from "@/lib/interests";
+import { CardPriceBox } from "@/components/card-price-box";
+import { getCardPrices } from "@/lib/card-prices";
+
+/** Cardmarket-Preise laden, ohne den Rest der Seite aufzuhalten */
+async function ListingPrices({ cardRef, name, variant }: { cardRef: string; name: string | null; variant: string | null }) {
+  const prices = await getCardPrices(cardRef);
+  return <CardPriceBox prices={prices} name={name} variant={variant} />;
+}
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/marktplatz/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -207,6 +216,12 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
         )}
         <div className="col-span-2 sm:col-span-3 text-xs text-cream/50">{t("postedAt", { date: date(l.created_at) })}</div>
       </dl>
+
+      {l.tcg === "pokemon" && l.card_ref && (
+        <Suspense fallback={null}>
+          <ListingPrices cardRef={l.card_ref} name={l.card_name_en ?? l.card_name} variant={l.variant} />
+        </Suspense>
+      )}
 
       <section className="card flex flex-wrap items-center gap-3">
         <Avatar userId={l.owner_id} avatarId={owner.avatar_id} nickname={owner.nickname} size="md" />
