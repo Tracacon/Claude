@@ -45,7 +45,8 @@
     "themeLight": "Zum Tagmodus wechseln",
     "themeDark": "Zum Nachtmodus wechseln",
     "feedback": "Kummerkasten",
-    "teamFeedback": "Kummerkasten (Team)"
+    "teamFeedback": "Kummerkasten (Team)",
+    "savedSearches": "Meine Suchaufträge"
   },
   "Home": {
     "claim": "Trading · Dealing · Connecting",
@@ -234,7 +235,9 @@
     "title_required": "Zum Tauschen oder Verkaufen braucht die Karte einen Titel.",
     "too_many_highlights": "Du kannst höchstens 20 Highlights anlegen.",
     "feedback_kind_required": "Bitte wähle aus, worum es geht.",
-    "feedback_too_short": "Bitte schreib ein paar Worte dazu."
+    "feedback_too_short": "Bitte schreib ein paar Worte dazu.",
+    "search_query_invalid": "Bitte gib mindestens 2 Zeichen als Suchbegriff ein.",
+    "too_many_searches": "Du hast schon 10 Suchaufträge. Lösch einen, bevor du einen neuen anlegst."
   },
   "Tcg": {
     "pokemon": "Pokémon",
@@ -879,7 +882,8 @@
     "newMembersOpen": "Liste der neuen Mitglieder öffnen",
     "newMembersClose": "Liste schließen",
     "newMembersJoined": "beigetreten",
-    "newMembersCount": "{count, plural, =1 {1 neues Mitglied} other {# neue Mitglieder}} in den letzten 14 Tagen"
+    "newMembersCount": "{count, plural, =1 {1 neues Mitglied} other {# neue Mitglieder}} in den letzten 14 Tagen",
+    "searchMatch": "Neu zu deinem Suchauftrag „{query}“: „{title}“ von <b>{nickname}</b>"
   },
   "Push": {
     "title": "Tracacon App",
@@ -892,7 +896,7 @@
     "many": "Du hast {count} neue Benachrichtigungen.",
     "test": "Test geklappt! So sehen Mitteilungen der Tracacon App aus.",
     "settingsTitle": "Mitteilungen aufs Handy",
-    "settingsText": "Bekomme eine Mitteilung auf dein Handy, wenn dir jemand folgt, eine Anfrage schickt oder deine Beiträge mag und kommentiert. Das gilt für dieses Gerät; auf anderen Geräten schaltest du es dort ein.",
+    "settingsText": "Bekomme eine Mitteilung auf dein Handy, wenn dir jemand folgt, eine Anfrage schickt, deine Beiträge mag und kommentiert oder ein Inserat zu deinem Suchauftrag erscheint. Das gilt für dieses Gerät; auf anderen Geräten schaltest du es dort ein.",
     "enable": "Mitteilungen einschalten",
     "disable": "Ausschalten",
     "on": "Auf diesem Gerät eingeschaltet",
@@ -904,7 +908,8 @@
     "iosInstall": "Auf dem iPhone kommen Mitteilungen nur an, wenn die App auf dem Home-Bildschirm liegt: in Safari unten auf das Teilen-Symbol tippen, dann „Zum Home-Bildschirm“. Danach die App über das Symbol öffnen und hier einschalten.",
     "denied": "Mitteilungen sind für diese Seite blockiert. Du kannst sie in den Einstellungen deines Handys bzw. Browsers wieder erlauben.",
     "notReady": "Mitteilungen aufs Handy werden gerade eingerichtet und sind bald verfügbar.",
-    "hint": "Nichts mehr verpassen: Lass dich aufs Handy benachrichtigen, wenn dir jemand folgt oder deine Beiträge mag."
+    "hint": "Nichts mehr verpassen: Lass dich aufs Handy benachrichtigen, wenn dir jemand folgt oder deine Beiträge mag.",
+    "searchMatch": "Neu zu deinem Suchauftrag „{query}“: „{title}“ von {nickname}"
   },
   "Install": {
     "title": "Tracacon App aufs Handy holen",
@@ -1294,5 +1299,23 @@
     "markDone": "Erledigt",
     "reopen": "Wieder öffnen",
     "more": "{count, plural, one {# weitere Einsendung} other {# weitere Einsendungen}} (ältere werden nicht angezeigt)"
+  },
+  "SavedSearch": {
+    "title": "Meine Suchaufträge",
+    "intro": "Wir sagen dir Bescheid, sobald jemand ein passendes Inserat einstellt – unter Aktivität und, wenn eingeschaltet, als Mitteilung aufs Handy.",
+    "hint": "Bescheid bekommen, sobald ein neues passendes Inserat erscheint?",
+    "button": "Suchauftrag speichern",
+    "active": "Suchauftrag für „{query}“ ist aktiv. Wir melden uns bei neuen Treffern.",
+    "manage": "Suchaufträge ansehen",
+    "loginHint": "Melde dich an, um bei neuen Treffern Bescheid zu bekommen.",
+    "login": "Anmelden",
+    "emptyTitle": "Noch keine Suchaufträge",
+    "emptyText": "Such im Marktplatz nach einer Karte, zum Beispiel „Glurak“, und tipp dann auf „Suchauftrag speichern“.",
+    "toMarket": "Zum Marktplatz",
+    "matches": "{count, plural, =0 {Gerade kein passendes Inserat} one {Gerade # passendes Inserat} other {Gerade # passende Inserate}}",
+    "maxPrice": "bis {price}",
+    "delete": "Löschen",
+    "deleteLabel": "Suchauftrag „{query}“ löschen",
+    "limit": "{count} von {max} Suchaufträgen"
   }
 }

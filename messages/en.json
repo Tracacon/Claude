@@ -45,7 +45,8 @@
     "themeLight": "Switch to day mode",
     "themeDark": "Switch to night mode",
     "feedback": "Feedback box",
-    "teamFeedback": "Feedback box (team)"
+    "teamFeedback": "Feedback box (team)",
+    "savedSearches": "My saved searches"
   },
   "Home": {
     "claim": "Trading · Dealing · Connecting",
@@ -234,7 +235,9 @@
     "title_required": "To trade or sell, the card needs a title.",
     "too_many_highlights": "You can create up to 20 highlights.",
     "feedback_kind_required": "Please choose what it is about.",
-    "feedback_too_short": "Please write a few words."
+    "feedback_too_short": "Please write a few words.",
+    "search_query_invalid": "Please enter at least 2 characters to search for.",
+    "too_many_searches": "You already have 10 saved searches. Delete one before adding a new one."
   },
   "Tcg": {
     "pokemon": "Pokémon",
@@ -879,7 +882,8 @@
     "newMembersOpen": "Open the list of new members",
     "newMembersClose": "Close list",
     "newMembersJoined": "joined",
-    "newMembersCount": "{count, plural, =1 {1 new member} other {# new members}} in the last 14 days"
+    "newMembersCount": "{count, plural, =1 {1 new member} other {# new members}} in the last 14 days",
+    "searchMatch": "New for your saved search “{query}”: “{title}” by <b>{nickname}</b>"
   },
   "Push": {
     "title": "Tracacon App",
@@ -892,7 +896,7 @@
     "many": "You have {count} new notifications.",
     "test": "It works! This is what Tracacon App notifications look like.",
     "settingsTitle": "Phone notifications",
-    "settingsText": "Get a notification on your phone when someone follows you, sends a request, or likes and comments on your posts. This applies to this device; turn it on separately on other devices.",
+    "settingsText": "Get a notification on your phone when someone follows you, sends a request, likes or comments on your posts, or a listing matches your saved search. This applies to this device; turn it on separately on other devices.",
     "enable": "Turn on notifications",
     "disable": "Turn off",
     "on": "On for this device",
@@ -904,7 +908,8 @@
     "iosInstall": "On iPhone, notifications only work if the app is on your home screen: in Safari tap the share icon, then “Add to Home Screen”. Then open the app from the icon and turn notifications on here.",
     "denied": "Notifications are blocked for this site. You can allow them again in your phone or browser settings.",
     "notReady": "Phone notifications are being set up and will be available soon.",
-    "hint": "Don't miss a thing: get notified on your phone when someone follows you or likes your posts."
+    "hint": "Don't miss a thing: get notified on your phone when someone follows you or likes your posts.",
+    "searchMatch": "New for your saved search “{query}”: “{title}” by {nickname}"
   },
   "Install": {
     "title": "Get the Tracacon App on your phone",
@@ -1294,5 +1299,23 @@
     "markDone": "Done",
     "reopen": "Reopen",
     "more": "{count, plural, one {# more message} other {# more messages}} (older ones are not shown)"
+  },
+  "SavedSearch": {
+    "title": "My saved searches",
+    "intro": "We’ll let you know as soon as someone posts a matching listing – under Activity and, if turned on, as a notification on your phone.",
+    "hint": "Want to hear about new matching listings right away?",
+    "button": "Save search",
+    "active": "Saved search for “{query}” is active. We’ll let you know about new matches.",
+    "manage": "View saved searches",
+    "loginHint": "Log in to get notified about new matches.",
+    "login": "Log in",
+    "emptyTitle": "No saved searches yet",
+    "emptyText": "Search the marketplace for a card, for example “Charizard”, then tap “Save search”.",
+    "toMarket": "Go to marketplace",
+    "matches": "{count, plural, =0 {No matching listings right now} one {# matching listing right now} other {# matching listings right now}}",
+    "maxPrice": "up to {price}",
+    "delete": "Delete",
+    "deleteLabel": "Delete saved search “{query}”",
+    "limit": "{count} of {max} saved searches"
   }
 }

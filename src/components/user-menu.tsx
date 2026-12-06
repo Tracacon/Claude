@@ -16,7 +16,7 @@ export type UserMenuData = {
   reports: number;
   feedback: number;
   labels: Record<
-    | "menu" | "myProfile" | "myListings" | "messages" | "followers" | "following" | "requests"
+    | "menu" | "myProfile" | "myListings" | "savedSearches" | "messages" | "followers" | "following" | "requests"
     | "badges" | "settings" | "moderation" | "feedback" | "teamFeedback" | "teamStats" | "teamEvents" | "admin" | "logout" | "profile" | "close",
     string
   >;
@@ -86,6 +86,7 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
       </Link>
       <div className="my-1 border-t border-line" />
       {item("/meine-inserate", "▦", L.myListings)}
+      {item("/suchauftraege", "🔎", L.savedSearches)}
       {item("/nachrichten", "✉", L.messages, data.unread)}
       {item(`/u/${data.nickname}/follower`, "👥", L.followers)}
       {item(`/u/${data.nickname}/folgt`, "➜", L.following)}

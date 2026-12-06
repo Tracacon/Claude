@@ -46,6 +46,7 @@ const SERVER_ONLY_FUNCTIONS = [
   "instagram_state",
   "instagram_sync_done",
   "push_targets",
+  "search_match_recipients",
   "sync_events",
   "sync_events_failed",
 ];

@@ -53,6 +53,35 @@ ig_state = {"token": None, "token_refreshed_at": None, "synced_at": None, "error
 ig_refreshes: list[str] = []
 ig_enabled = {"on": False}  # nur im Instagram-Test eingeschaltet
 
+saved_searches: dict[str, dict] = {}  # Suchaufträge
+notes: list[dict] = []  # Benachrichtigungen "search_match"
+
+
+def search_matches(l, s):
+    """Wie public._search_matches: dieselben Regeln wie die Marktplatz-Suche (vereinfacht)."""
+    if s["tcg"] and l["tcg"] != s["tcg"]:
+        return False
+    if s["kind"] and l["kind"] != s["kind"]:
+        return False
+    if s["offer"] and not (l["offer"] == s["offer"] or (s["offer"] in ("sell", "trade") and l["offer"] == "sell_or_trade")):
+        return False
+    if s["max_cents"] is not None and (l["price_cents"] is None or l["price_cents"] > s["max_cents"]):
+        return False
+    return s["query"].lower() in (l["title"] + " " + (l.get("description") or "")).lower()
+
+
+def notify_search_matches(l):
+    if l["status"] != "active":
+        return
+    told = set()
+    for s in saved_searches.values():
+        if s["user_id"] == l["owner_id"] or s["user_id"] in told or l["id"] in s["hits"] or not search_matches(l, s):
+            continue
+        s["hits"].add(l["id"])
+        told.add(s["user_id"])
+        notes.append({"id": str(uuid.uuid4()), "user_id": s["user_id"], "actor_id": l["owner_id"], "listing_id": l["id"],
+                      "search_id": s["id"], "created_at": now_iso(), "read": False})
+
 
 def jpeg(color):
     import io
@@ -807,6 +836,52 @@ class Handler(BaseHTTPRequestHandler):
         if not u:
             return self.send(401, {"code": "42501", "message": "permission denied"})
         me = profiles[u["id"]]
+        if name == "create_saved_search":
+            q = (data.get("p_query") or "").strip()
+            if not 2 <= len(q) <= 100:
+                raise RpcError(400, "22023", "search_query_invalid")
+            key = (q.lower(), data.get("p_tcg"), data.get("p_kind"), data.get("p_offer"), data.get("p_max_cents"))
+            for s_ in saved_searches.values():
+                if s_["user_id"] == u["id"] and (s_["query"].lower(), s_["tcg"], s_["kind"], s_["offer"], s_["max_cents"]) == key:
+                    return self.send(200, s_["id"])
+            if sum(1 for s_ in saved_searches.values() if s_["user_id"] == u["id"]) >= 10:
+                raise RpcError(400, "54000", "too_many_searches")
+            sid = str(uuid.uuid4())
+            s_ = {"id": sid, "user_id": u["id"], "query": q, "tcg": data.get("p_tcg"), "kind": data.get("p_kind"),
+                  "offer": data.get("p_offer"), "max_cents": data.get("p_max_cents"), "created_at": now_iso(), "hits": set()}
+            s_["hits"] = {l["id"] for l in listings.values() if l["status"] in ("active", "reserved") and search_matches(l, s_)}
+            saved_searches[sid] = s_
+            return self.send(200, sid)
+        if name == "delete_saved_search":
+            s_ = saved_searches.get(data["p_id"])
+            if s_ and s_["user_id"] == u["id"]:
+                saved_searches.pop(s_["id"])
+                notes[:] = [n for n in notes if n["search_id"] != s_["id"]]
+            return self.send(204)
+        if name == "my_saved_searches":
+            rows = sorted((s_ for s_ in saved_searches.values() if s_["user_id"] == u["id"]), key=lambda x: x["created_at"], reverse=True)
+            return self.send(200, [{k: s_[k] for k in ("id", "query", "tcg", "kind", "offer", "max_cents", "created_at")} | {
+                "match_count": sum(1 for l in listings.values() if l["status"] in ("active", "reserved")
+                                   and l["owner_id"] != u["id"] and search_matches(l, s_))} for s_ in rows])
+        if name == "my_notifications":
+            out = []
+            for n in sorted((n for n in notes if n["user_id"] == u["id"]), key=lambda n: n["created_at"], reverse=True):
+                a, l = profiles[n["actor_id"]], listings.get(n["listing_id"])
+                out.append({"id": n["id"], "kind": "search_match", "created_at": n["created_at"], "read": n["read"],
+                            "actor": {"id": a["id"], "nickname": a["nickname"], "avatar_id": None},
+                            "post_id": None, "post_author_id": None, "post_cover_id": None, "comment": None,
+                            "listing_id": n["listing_id"], "listing_title": l["title"] if l else None,
+                            "listing_owner_id": l["owner_id"] if l else None,
+                            "listing_cover_id": (listing_photos(l["id"]) or [None])[0] if l else None,
+                            "search_query": saved_searches[n["search_id"]]["query"], "my_follow": None, "request_open": False})
+            return self.send(200, out)
+        if name == "unread_notification_count":
+            return self.send(200, sum(1 for n in notes if n["user_id"] == u["id"] and not n["read"]))
+        if name == "mark_notifications_read":
+            for n in notes:
+                if n["user_id"] == u["id"]:
+                    n["read"] = True
+            return self.send(204)
         if name == "complete_onboarding":
             nick = data["p_nickname"]
             if any((p["nickname"] or "").lower() == nick.lower() for p in profiles.values() if p["id"] != u["id"]) \
@@ -845,6 +920,7 @@ class Handler(BaseHTTPRequestHandler):
             listings[lid] = l
             for i, pid in enumerate(p.get("photos") or []):
                 photos[pid] = {"listing_id": lid, "owner_id": u["id"], "position": i}
+            notify_search_matches(l)
             return self.send(200, lid)
         if name == "update_listing":
             l = listings.get(data["p_id"])

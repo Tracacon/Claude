@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { connection } from "next/server";
 import { ListingCard } from "@/components/listing-card";
+import { SavedSearchButton } from "@/components/saved-search-button";
 import { Link } from "@/i18n/navigation";
+import { getMyProfile } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/env";
 import { KINDS, OFFERS, PAGE_SIZE, SORTS, TCGS, parseEuroToCents, type ListingSummary } from "@/lib/marketplace";
+import { getMySavedSearches, sameSearch } from "@/lib/saved-searches";
 import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/marktplatz">): Promise<Metadata> {
@@ -57,6 +60,15 @@ export default async function MarketPage({ params, searchParams }: PageProps<"/[
   const total = items[0] ? Number(items[0].total_count) : 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const filtered = Boolean(q || tcg || kind || offer || minRaw || maxRaw);
+
+  // Suchauftrag: ab 2 Zeichen Suchbegriff anbieten
+  const qTrim = q.trim();
+  const maxCents = max !== null && !Number.isNaN(max) ? max : null;
+  const profile = qTrim.length >= 2 && isSupabaseConfigured() ? await getMyProfile() : null;
+  const loggedIn = Boolean(profile?.nickname);
+  const searchActive = loggedIn
+    ? (await getMySavedSearches()).some((s) => sameSearch(s, { query: qTrim, tcg, kind, offer, max_cents: maxCents }))
+    : false;
 
   const query = (p: number) => ({
     ...(q ? { q } : {}),
@@ -131,6 +143,15 @@ export default async function MarketPage({ params, searchParams }: PageProps<"/[
           )}
         </details>
       </form>
+
+      {qTrim.length >= 2 && (
+        <SavedSearchButton
+          key={[qTrim, tcg, kind, offer, maxCents].join("|")}
+          params={{ q: qTrim, spiel: tcg, art: kind, angebot: offer, preis_max: maxCents !== null ? maxRaw : "" }}
+          active={searchActive}
+          loggedIn={loggedIn}
+        />
+      )}
 
       <p className="text-sm text-cream/60" role="status">{t("results", { count: total })}</p>
 
