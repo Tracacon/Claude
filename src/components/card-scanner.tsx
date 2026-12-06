@@ -3,9 +3,10 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { scanCard, type ScanError } from "@/lib/actions/cards";
+import { cardPrices, scanCard, type ScanError } from "@/lib/actions/cards";
+import type { CardPrices } from "@/lib/card-prices-shared";
+import { CardPriceBox } from "@/components/card-price-box";
 import type { ScanHit, ScanMatch } from "@/lib/card-scan";
-import { cardmarketSearchUrl } from "@/lib/cardmarket";
 import { prepareScanImage } from "@/lib/image";
 
 /** Sprachen, die der Scanner zur Auswahl anbietet (weitere über das Formular) */
@@ -39,6 +40,21 @@ export function CardScanner({ onApply, highlight = false }: { onApply: (r: ScanA
   const [language, setLanguage] = useState<string | null>(null);
   const [variant, setVariant] = useState<string | null>(null);
   const [, startTransition] = useTransition();
+  /** Geladene Cardmarket-Preise je Karte */
+  const [prices, setPrices] = useState<Record<string, CardPrices | null>>({});
+
+  // Preise der gewählten Karte nachladen
+  const pickedId = view.kind === "result" ? view.match.hits[picked]?.id : undefined;
+  useEffect(() => {
+    if (!pickedId || pickedId in prices) return;
+    let live = true;
+    cardPrices(pickedId)
+      .catch(() => null)
+      .then((p) => live && setPrices((all) => ({ ...all, [pickedId]: p })));
+    return () => {
+      live = false;
+    };
+  }, [pickedId, prices]);
 
   // Vorschaubild wieder freigeben
   useEffect(() => () => void (photo && URL.revokeObjectURL(photo)), [photo]);
@@ -183,14 +199,7 @@ export function CardScanner({ onApply, highlight = false }: { onApply: (r: ScanA
                 </span>
                 <p className="font-display text-2xl font-bold uppercase leading-tight">{nameOf(hit)}</p>
                 <p className="text-sm">{hit.set} · {hit.number}</p>
-                <a
-                  href={cardmarketSearchUrl(hit.name_en ?? hit.name, locale)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="link inline-flex min-h-11 items-center text-sm font-semibold"
-                >
-                  {t("cardmarket")} ↗
-                </a>
+                <CardPriceBox compact prices={prices[hit.id] ?? null} name={hit.name_en ?? hit.name} variant={variant} />
               </>
             ) : (
               <p className="font-semibold">{t("noMatch")}</p>

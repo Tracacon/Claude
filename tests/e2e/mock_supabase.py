@@ -931,6 +931,14 @@ class Handler(BaseHTTPRequestHandler):
                 photos[pid] = {"listing_id": lid, "owner_id": u["id"], "position": i}
             notify_search_matches(l)
             return self.send(200, lid)
+        if name == "set_listing_details":
+            l = listings.get(data["p_id"])
+            if not l or l["owner_id"] != u["id"]:
+                raise RpcError(404, "P0002", "not_found")
+            for k in ("card_ref", "card_name", "card_name_en", "card_set", "card_number", "card_rarity", "card_image", "variant"):
+                if k in data["p"]:
+                    l[k] = data["p"][k] or None
+            return self.send(204)
         if name == "update_listing":
             l = listings.get(data["p_id"])
             if not l or l["owner_id"] != u["id"]:

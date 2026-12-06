@@ -1346,7 +1346,6 @@
     "check": "Bitte prüfen",
     "noMatch": "Keine passende Karte gefunden. Du kannst sie unten von Hand eintragen.",
     "read": "Gelesen: {text}",
-    "cardmarket": "Preis bei Cardmarket ansehen",
     "language": "Sprache der Karte",
     "variant": "Variante",
     "variantHint": "(bitte selbst wählen)",
@@ -1364,5 +1363,25 @@
       "scan_unreadable": "Auf dem Foto war keine Karte zu erkennen.",
       "scan_failed": "Das hat nicht geklappt. Bitte versuch es noch einmal."
     }
+  },
+  "Prices": {
+    "title": "Preise bei Cardmarket",
+    "reverse": "Reverse Holo",
+    "asOf": "Stand {date}",
+    "trend": "Preistrend",
+    "low": "Günstigstes Angebot",
+    "lowFrom": "ab {price}",
+    "anyCondition": "jeder Zustand",
+    "average": "Durchschnittlicher Verkaufspreis",
+    "avg1": "Letzter Tag",
+    "avg7": "Letzte 7 Tage",
+    "avg30": "Letzte 30 Tage",
+    "below": "{pct} % unter 30 Tagen",
+    "above": "{pct} % über 30 Tagen",
+    "open": "Zur Karte bei Cardmarket",
+    "search": "Bei Cardmarket suchen",
+    "note": "Preise dieser Karte auf Cardmarket, einmal am Tag aktualisiert. Nur zur Orientierung.",
+    "shortTrend": "Trend",
+    "shortAvg30": "30 Tage"
   }
 }
