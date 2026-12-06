@@ -8,6 +8,7 @@ import { getCardInfo, searchByCode } from "@/lib/cards";
 import { mapDbError } from "@/lib/db-errors";
 import { RedirectType } from "next/navigation";
 import { parseEuroToCents, PHOTO_BUCKET, RETURN_PATTERN, STATUSES, TCGS_WITH_CARD_LOOKUP, UUID_PATTERN, photoPaths } from "@/lib/marketplace";
+import { pushSearchMatches } from "@/lib/push";
 import { setsForCode } from "@/lib/set-codes";
 import { createClient } from "@/lib/supabase/server";
 import { listingSchema, removalReasonSchema, reportSchema, toFieldErrors, type FieldErrors, type ListingInput } from "@/lib/validation";
@@ -116,6 +117,8 @@ export async function createListing(_prev: ListingFormState, formData: FormData)
   await saveCardDetails(data as string, listing.tcg, card, title_auto);
   await saveBinder(data as string, binder, formData);
   await saveListingEvents(data as string, formData);
+  // Passende Suchaufträge anderer Mitglieder: Mitteilung aufs Handy
+  pushSearchMatches(data as string);
 
   revalidatePath("/", "layout");
   // Liegt die neue Karte in einem Binder, geht es zurück zum Binder. Das Formular wechselt
@@ -145,6 +148,7 @@ export async function updateListing(_prev: ListingFormState, formData: FormData)
 
   await removePhotoFiles(profile.id, (data as string[] | null) ?? []);
   await saveListingEvents(id, formData);
+  pushSearchMatches(id);
   revalidatePath("/", "layout");
   const target = returnTarget(formData);
   return { done: target ?? `/marktplatz/${id}` };
@@ -159,6 +163,7 @@ export async function setListingStatus(_prev: SimpleState, formData: FormData): 
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_listing_status", { p_id: id, p_status: status });
   if (error) return { error: mapDbError(error) };
+  if (status === "active") pushSearchMatches(id);
   revalidatePath("/", "layout");
   return { ok: true };
 }
@@ -218,6 +223,7 @@ export async function quickMark(listingId: string, offer: string, price: string,
   const supabase = await createClient();
   const { error } = await supabase.rpc("quick_mark", { p_id: listingId, p_offer: offer, p_price_cents: cents, p_negotiable: negotiable });
   if (error) return { error: mapDbError(error) };
+  if (offer !== "collection") pushSearchMatches(listingId);
   revalidatePath("/", "layout");
   return {};
 }

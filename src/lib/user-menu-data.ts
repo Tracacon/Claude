@@ -42,6 +42,7 @@ export const getUserMenu = cache(async () => {
             menu: t("menu"),
             myProfile: t("myProfile"),
             myListings: t("myListings"),
+            savedSearches: t("savedSearches"),
             messages: t("messages"),
             followers: t("followers"),
             following: t("following"),

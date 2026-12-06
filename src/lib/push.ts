@@ -12,12 +12,13 @@ import { hasServiceKey, serviceClient } from "@/lib/service";
 
 type Sub = { endpoint: string; p256dh: string; auth: string };
 type Item = {
-  kind: "follow" | "follow_request" | "follow_accepted" | "like" | "comment" | "trade_interest";
+  kind: "follow" | "follow_request" | "follow_accepted" | "like" | "comment" | "trade_interest" | "search_match";
   actor: string;
   post_id: string | null;
   comment: string | null;
   listing_id?: string | null;
   listing_title?: string | null;
+  search_query?: string | null;
 };
 type Message = { title: string; body: string; url: string; tag: string };
 
@@ -62,6 +63,7 @@ async function messagesFor(items: Item[], locale: string): Promise<Message[]> {
   return items.map((i) => {
     const url =
       i.kind === "trade_interest" && i.listing_id ? `/marktplatz/${i.listing_id}#tauschinteresse`
+      : i.kind === "search_match" && i.listing_id ? `/marktplatz/${i.listing_id}`
       : i.post_id ? `/p/${i.post_id}${i.kind === "comment" ? "#kommentare" : ""}`
       : i.kind === "follow_request" ? "/aktivitaet"
       : `/u/${i.actor}`;
@@ -71,8 +73,9 @@ async function messagesFor(items: Item[], locale: string): Promise<Message[]> {
       : i.kind === "follow_accepted" ? t("followAccepted", { nickname: i.actor })
       : i.kind === "like" ? t("like", { nickname: i.actor })
       : i.kind === "trade_interest" ? t("tradeInterest", { nickname: i.actor, title: i.listing_title ?? "" })
+      : i.kind === "search_match" ? t("searchMatch", { nickname: i.actor, title: i.listing_title ?? "", query: i.search_query ?? "" })
       : t("comment", { nickname: i.actor, text: i.comment ?? "" });
-    return { title: t("title"), body, url, tag: `${i.kind}-${i.actor}` };
+    return { title: t("title"), body, url, tag: i.kind === "search_match" && i.listing_id ? `suche-${i.listing_id}` : `${i.kind}-${i.actor}` };
   });
 }
 
@@ -114,5 +117,22 @@ export function pushNotifyPostAuthor(postId: string) {
   after(async () => {
     const { data } = await serviceClient().from("posts").select("author_id").eq("id", postId).maybeSingle<{ author_id: string }>();
     if (data?.author_id) await sendTo([data.author_id]);
+  });
+}
+
+/**
+ * Nach dem Speichern eines Inserats: Personen, deren Suchauftrag gerade gepasst hat, aufs Handy benachrichtigen.
+ * Die Benachrichtigungen selbst legt die Datenbank an (Auslöser listings_search_match).
+ */
+export function pushSearchMatches(listingId: string) {
+  if (!isPushConfigured()) return;
+  after(async () => {
+    const { data, error } = await serviceClient().rpc("search_match_recipients", { p_listing: listingId });
+    if (error) {
+      console.error("search_match_recipients", error.message);
+      return;
+    }
+    const ids = (data as string[] | null) ?? [];
+    if (ids.length > 0) await sendTo(ids);
   });
 }

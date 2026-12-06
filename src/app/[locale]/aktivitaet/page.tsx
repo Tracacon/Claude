@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/aktivita
   return { title: t("title") };
 }
 
-/** Aktivität: neue Follower, Folgeanfragen, Likes, Kommentare und Tauschinteresse. */
+/** Aktivität: neue Follower, Folgeanfragen, Likes, Kommentare, Tauschinteresse und Treffer zu Suchaufträgen. */
 export default async function ActivityPage({ params }: PageProps<"/[locale]/aktivitaet">) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -40,12 +40,14 @@ export default async function ActivityPage({ params }: PageProps<"/[locale]/akti
       case "like": return t.rich("like", { nickname, b });
       case "comment": return t.rich("comment", { nickname, b, text: n.comment ?? "" });
       case "trade_interest": return t.rich("tradeInterest", { nickname, b, title: n.listing_title ?? "" });
+      case "search_match": return t.rich("searchMatch", { nickname, b, title: n.listing_title ?? "", query: n.search_query ?? "" });
     }
   };
 
   /** Wohin das Antippen des Textes führt: Inserat, Beitrag oder Profil. */
   const target = (n: AppNotification): string | null => {
     if (n.kind === "trade_interest") return n.listing_id ? `/marktplatz/${n.listing_id}#tauschinteresse` : null;
+    if (n.kind === "search_match") return n.listing_id ? `/marktplatz/${n.listing_id}` : null;
     if (n.kind === "like" || n.kind === "comment") return n.post_id ? `/p/${n.post_id}${n.kind === "comment" ? "#kommentare" : ""}` : null;
     return `/u/${n.actor.nickname}`;
   };
@@ -89,12 +91,12 @@ export default async function ActivityPage({ params }: PageProps<"/[locale]/akti
                 <RequestButtons userId={n.actor.id} />
               ) : (n.kind === "follow" || n.kind === "follow_accepted") && n.my_follow !== "accepted" ? (
                 <FollowButton userId={n.actor.id} initial={n.my_follow ?? "none"} compact />
-              ) : n.kind === "trade_interest" && n.listing_id ? (
-                <Link href={`/marktplatz/${n.listing_id}#tauschinteresse`} className="shrink-0" aria-label={t("openListing")}>
+              ) : (n.kind === "trade_interest" || n.kind === "search_match") && n.listing_id ? (
+                <Link href={`/marktplatz/${n.listing_id}${n.kind === "trade_interest" ? "#tauschinteresse" : ""}`} className="shrink-0" aria-label={t("openListing")}>
                   {n.listing_cover_id && n.listing_owner_id ? (
                     <img src={photoUrl(n.listing_owner_id, n.listing_cover_id, "thumb")} alt="" className="size-11 rounded-md object-cover" loading="lazy" />
                   ) : (
-                    <span className="grid size-11 place-items-center rounded-md bg-night-3 text-lg" aria-hidden>🔁</span>
+                    <span className="grid size-11 place-items-center rounded-md bg-night-3 text-lg" aria-hidden>{n.kind === "search_match" ? "🔔" : "🔁"}</span>
                   )}
                 </Link>
               ) : n.post_id && n.post_author_id && n.post_cover_id ? (

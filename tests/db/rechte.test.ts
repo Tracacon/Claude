@@ -1,0 +1,110 @@
+// Prüft die Rechte so, wie sie in echtem Supabase gelten (die Testdatenbank vergibt wie Supabase
+// automatisch Rechte an alles Neue, siehe supabase-stub.sql). Schlägt ein Test hier fehl, hat eine
+// Migration vergessen, Rechte wegzunehmen – oder eine neue Funktion soll wirklich öffentlich sein,
+// dann gehört sie bewusst in die Liste unten.
+import { beforeAll, describe, expect, it } from "vitest";
+import { createDb } from "./helpers";
+
+type Db = Awaited<ReturnType<typeof createDb>>;
+
+/** Funktionen mit vollen Rechten (security definer), die auch Besucher ohne Anmeldung aufrufen dürfen */
+const PUBLIC_DEFINER_FUNCTIONS = [
+  "binder_visible",
+  "can_view_post",
+  "can_view_profile",
+  "event_listings",
+  "event_sync_state",
+  "explore_posts",
+  "feed",
+  "get_event",
+  "get_listing",
+  "get_post",
+  "get_profile",
+  "is_blocked_between",
+  "is_team",
+  "list_events",
+  "list_follows",
+  "listing_interest_state",
+  "new_members",
+  "post_comments",
+  "profile_badges",
+  "profile_binders",
+  "profile_collection",
+  "profile_events",
+  "profile_highlights",
+  "profile_listings",
+  "profile_posts",
+  "search_listings",
+  "search_profiles",
+];
+
+/** Nur für den Server mit geheimem Schlüssel – nie für Besucher oder Mitglieder */
+const SERVER_ONLY_FUNCTIONS = [
+  "claim_push",
+  "drop_push_subscription",
+  "import_instagram_post",
+  "instagram_state",
+  "instagram_sync_done",
+  "push_targets",
+  "search_match_recipients",
+  "sync_events",
+  "sync_events_failed",
+];
+
+describe("Rechte wie in echtem Supabase", () => {
+  let t: Db;
+  beforeAll(async () => {
+    t = await createDb();
+  });
+
+  it("Besucher erreichen nur freigegebene Funktionen mit vollen Rechten", async () => {
+    const { rows } = await t.db.query<{ proname: string }>(`
+      select distinct p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')
+      order by 1`);
+    expect(rows.map((r) => r.proname)).toEqual([...PUBLIC_DEFINER_FUNCTIONS].sort());
+  });
+
+  it("Server-Funktionen sind für Besucher und Mitglieder gesperrt", async () => {
+    const { rows } = await t.db.query<{ proname: string; anon: boolean; authd: boolean }>(
+      `select p.proname, has_function_privilege('anon', p.oid, 'execute') anon,
+              has_function_privilege('authenticated', p.oid, 'execute') authd
+       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and p.proname = any($1)`,
+      [SERVER_ONLY_FUNCTIONS],
+    );
+    expect(new Set(rows.map((r) => r.proname))).toEqual(new Set(SERVER_ONLY_FUNCTIONS));
+    expect(rows.filter((r) => r.anon || r.authd).map((r) => r.proname)).toEqual([]);
+  });
+
+  it("jedes Tabellenrecht hat eine passende Regel", async () => {
+    const { rows } = await t.db.query<{ issue: string }>(`
+      select c.relname || ': ' || r.role || ' ' || lower(k.cmd) as issue
+      from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+      cross join (values ('anon'), ('authenticated')) r(role)
+      cross join (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE')) k(cmd)
+      where n.nspname = 'public' and c.relkind = 'r'
+        and has_table_privilege(r.role, c.oid, k.cmd)
+        and not exists (
+          select 1 from pg_policies p
+          where p.schemaname = 'public' and p.tablename = c.relname
+            and (p.cmd = k.cmd or p.cmd = 'ALL')
+            and (r.role = any(p.roles) or 'public' = any(p.roles))
+        )
+      order by 1`);
+    expect(rows.map((r) => r.issue)).toEqual([]);
+  });
+
+  it("niemand von außen darf Tabellen leeren oder Auslöser anlegen", async () => {
+    const { rows } = await t.db.query<{ issue: string }>(`
+      select c.relname || ': ' || r.role || ' ' || lower(k.p) as issue
+      from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+      cross join (values ('anon'), ('authenticated')) r(role)
+      cross join (values ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) k(p)
+      where n.nspname = 'public' and c.relkind = 'r' and has_table_privilege(r.role, c.oid, k.p)
+      order by 1`);
+    expect(rows.map((r) => r.issue)).toEqual([]);
+  });
+});

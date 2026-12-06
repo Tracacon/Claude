@@ -45,3 +45,10 @@ language sql stable
 as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 create publication supabase_realtime;
+
+-- Wie in echtem Supabase: Alles, was die Migrationen in "public" neu anlegen, bekommt
+-- automatisch Rechte für anon, authenticated und service_role. Jede Migration muss
+-- deshalb selbst wegnehmen, was nicht offen sein soll (siehe tests/db/rechte.test.ts).
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
