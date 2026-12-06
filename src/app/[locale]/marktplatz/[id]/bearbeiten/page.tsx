@@ -55,6 +55,7 @@ export default async function EditListingPage({ params, searchParams }: PageProp
           negotiable: l.negotiable,
           condition: l.condition ?? "",
           card_language: l.card_language ?? "",
+          variant: l.variant ?? "",
           grading: l.grading ?? "",
           city: l.city ?? "",
           handover_event: l.handover_event,

@@ -237,7 +237,9 @@
     "feedback_kind_required": "Please choose what it is about.",
     "feedback_too_short": "Please write a few words.",
     "search_query_invalid": "Please enter at least 2 characters to search for.",
-    "too_many_searches": "You already have 10 saved searches. Delete one before adding a new one."
+    "too_many_searches": "You already have 10 saved searches. Delete one before adding a new one.",
+    "scan_limit_reached": "You have used all 30 scans for today.",
+    "scan_busy": "There have been a lot of scans today. Please try again tomorrow."
   },
   "Tcg": {
     "pokemon": "Pokémon",
@@ -447,7 +449,10 @@
     "detailsTitle": "Condition, language, grading",
     "handoverTitle": "Location and handover",
     "bringToCount": "{count, plural, =1 {1 event} other {# events}}",
-    "tcg": "TCG"
+    "tcg": "TCG",
+    "variant": "Variant",
+    "variantNone": "Not specified",
+    "cardmarket": "Check the price on Cardmarket"
   },
   "Moderation": {
     "title": "Moderation",
@@ -1224,7 +1229,9 @@
     "libraryCards": "Your cards",
     "libraryUseCover": "Use this cover image",
     "libraryUseCard": "Crop this card as cover image",
-    "libraryForget": "Remove from selection"
+    "libraryForget": "Remove from selection",
+    "addScan": "Scan a card",
+    "addScanHint": "Take a photo, the app recognises the card."
   },
   "Highlights": {
     "title": "Highlights",
@@ -1317,5 +1324,45 @@
     "delete": "Delete",
     "deleteLabel": "Delete saved search “{query}”",
     "limit": "{count} of {max} saved searches"
+  },
+  "Variant": {
+    "normal": "Normal",
+    "holo": "Holo",
+    "reverse_holo": "Reverse Holo",
+    "first_edition": "1st Edition",
+    "promo": "Promo",
+    "full_art": "Full Art",
+    "alt_art": "Alternate Art"
+  },
+  "Scan": {
+    "button": "Scan card",
+    "buttonHint": "Take a photo and the app recognises the card. Up to 30 scans a day.",
+    "left": "{count, plural, =0 {No scans left for today} one {# scan left today} other {# scans left today}}",
+    "title": "Scan card",
+    "close": "Close",
+    "reading": "Reading the card …",
+    "yourPhoto": "Your photo",
+    "sure": "Recognised",
+    "check": "Please check",
+    "noMatch": "No matching card found. You can enter it by hand below.",
+    "read": "Read: {text}",
+    "cardmarket": "Check the price on Cardmarket",
+    "language": "Card language",
+    "variant": "Variant",
+    "variantHint": "(please choose yourself)",
+    "others": "Not the right one? Similar cards",
+    "retake": "Retake",
+    "apply": "Use this card",
+    "manual": "Enter by hand",
+    "tips": "Tip: photograph the card straight from the front, in good light and without glare. Name and number at the bottom should be easy to read.",
+    "error": {
+      "not_authenticated": "Please sign in to scan cards.",
+      "scan_image_invalid": "The photo could not be read. Please take a new one.",
+      "scan_limit_reached": "You have used all 30 scans for today. Tomorrow you can scan again; until then you can enter cards by hand.",
+      "scan_busy": "There have been a lot of scans today. Please enter the card by hand or try again tomorrow.",
+      "scan_unavailable": "The scanner is not available right now. Please enter the card by hand.",
+      "scan_unreadable": "No card could be recognised in the photo.",
+      "scan_failed": "That didn't work. Please try again."
+    }
   }
 }

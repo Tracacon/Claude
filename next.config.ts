@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
     },
   },
   poweredByHeader: false,
+  // Fotos für den Kartenscanner (im Browser auf höchstens ca. 1 MB verkleinert)
+  experimental: { serverActions: { bodySizeLimit: "2mb" } },
   async headers() {
     return [
       {

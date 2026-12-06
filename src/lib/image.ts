@@ -113,3 +113,14 @@ export function canvasToJpeg(source: HTMLCanvasElement, max: number, quality: nu
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("encode"))), "image/jpeg", quality),
   );
 }
+
+/** Foto für den Kartenscanner: längste Seite 1280 Pixel, JPEG (klein genug für die Bilderkennung). */
+export async function prepareScanImage(file: File): Promise<Blob> {
+  if (!file.type.startsWith("image/") && !/\.(heic|heif)$/i.test(file.name)) {
+    throw new Error("not_an_image");
+  }
+  const source = await decode(file);
+  const blob = await toJpeg(source, 1280, 0.85);
+  if ("close" in source) source.close();
+  return blob;
+}

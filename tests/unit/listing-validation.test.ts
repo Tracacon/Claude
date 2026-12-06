@@ -25,16 +25,22 @@ const base = {
 describe("Inserat prüfen", () => {
   it("übernimmt Set-Kürzel (groß geschrieben) und Kartennummer", () => {
     const r = listingSchema.parse(base);
-    expect(r.card).toEqual({ code: "MEW", number: "199/165" });
+    expect(r.card).toEqual({ code: "MEW", number: "199/165", variant: null });
     expect(r).not.toHaveProperty("card_code");
   });
 
   it("Kürzel und Nummer sind freiwillig", () => {
-    expect(listingSchema.parse({ ...base, card_code: "", card_no: "" }).card).toEqual({ code: null, number: null });
+    expect(listingSchema.parse({ ...base, card_code: "", card_no: "" }).card).toEqual({ code: null, number: null, variant: null });
   });
 
   it("ignoriert Kürzel und Nummer bei Sealed-Ware", () => {
-    expect(listingSchema.parse({ ...base, kind: "sealed", photos: "[]" }).card).toEqual({ code: null, number: null });
+    expect(listingSchema.parse({ ...base, kind: "sealed", photos: "[]" }).card).toEqual({ code: null, number: null, variant: null });
+  });
+
+  it("Variante: nur bekannte Werte, nur bei Karten", () => {
+    expect(listingSchema.parse({ ...base, variant: "reverse_holo" }).card.variant).toBe("reverse_holo");
+    expect(listingSchema.safeParse({ ...base, variant: "gold" }).success).toBe(false);
+    expect(listingSchema.parse({ ...base, kind: "sealed", photos: "[]", variant: "holo" }).card.variant).toBeNull();
   });
 
   it("verlangt weiterhin Vorder- und Rückseite bei Einzelkarten", () => {

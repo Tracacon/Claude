@@ -27,3 +27,12 @@ python3 tests/e2e/chat_flow.py http://127.0.0.1:8787
 # Testserver neu starten, dann:
 python3 tests/e2e/social_flow.py http://127.0.0.1:8787
 ```
+
+Kartenscanner (ohne Bilderkennung und ohne Internet: die gelesene Karte kommt aus `CARD_SCAN_TEST_READING`, die Kartendatenbank ersetzt `tcgdex_mock.py`):
+
+```bash
+python3 tests/e2e/tcgdex_mock.py 54400 &
+TCGDEX_API_URL=http://127.0.0.1:54400 CARD_SCAN_TEST_READING='{"name":"Zobiris","name_en":"Sableye","language":"de","set_code":"DLR","number":"060/103"}' \
+  NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=test npx next start -p 3005 &
+python3 tests/e2e/scan_flow.py http://127.0.0.1:3005
+```

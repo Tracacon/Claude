@@ -13,6 +13,7 @@ import { isMarketOffer } from "@/lib/validation";
 import { eventDay } from "@/lib/event-format";
 import {
   CARD_LANGUAGES,
+  VARIANTS,
   COLLECTION_CHOICE,
   CONDITIONS,
   KINDS,
@@ -36,6 +37,7 @@ export type ListingFormValues = {
   negotiable: boolean;
   condition: string;
   card_language: string;
+  variant?: string;
   grading: string;
   city: string;
   handover_event: boolean;
@@ -101,6 +103,7 @@ export function ListingForm({
   events = [],
   binders = [],
   returnTo,
+  startScan = false,
 }: {
   userId: string;
   listingId?: string;
@@ -111,6 +114,8 @@ export function ListingForm({
   binders?: BinderOption[];
   /** Nach dem Speichern bzw. Abbrechen hierhin (z. B. zurück zum Binder) */
   returnTo?: string;
+  /** Über „Karte scannen“ gekommen: Scanner hervorheben */
+  startScan?: boolean;
 }) {
   const locale = useLocale();
   const t = useTranslations("Listing");
@@ -118,6 +123,7 @@ export function ListingForm({
   const tKind = useTranslations("Kind");
   const tCond = useTranslations("Condition");
   const tLang = useTranslations("CardLanguage");
+  const tVariant = useTranslations("Variant");
   const tErr = useTranslations("Errors");
   const [state, action, pending] = useActionState<ListingFormState, FormData>(listingId ? updateListing : createListing, {});
   const [uploading, setUploading] = useState(false);
@@ -152,6 +158,7 @@ export function ListingForm({
   const detailsSummary = [
     val("condition") && tCond(val("condition") as never),
     val("card_language") && tLang(val("card_language") as never),
+    val("variant") && tVariant(val("variant") as never),
     val("grading"),
   ]
     .filter(Boolean)
@@ -262,7 +269,7 @@ export function ListingForm({
         </Row>
         {KINDS_WITH_CARD.includes(kind) && (
           <div className="grid gap-4 px-4 py-3 sm:grid-cols-2">
-            <CardCodeFields initialCode={val("card_code")} initialNumber={val("card_no")} lookup={TCGS_WITH_CARD_LOOKUP.includes(tcg)} />
+            <CardCodeFields initialCode={val("card_code")} initialNumber={val("card_no")} lookup={TCGS_WITH_CARD_LOOKUP.includes(tcg)} startScan={startScan} />
           </div>
         )}
         <Row label={t("quantity")} htmlFor="quantity" error={<FormError code={e.quantity} />}>
@@ -296,7 +303,7 @@ export function ListingForm({
       {/* Weitere Angaben zum Aufklappen */}
       <section className={group}>
         <Fold title={t("details")} summary={detailsSummary || t("optional")}>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="condition" className="label">{t("condition")}</label>
               <select id="condition" name="condition" defaultValue={val("condition")} className="input">
@@ -311,6 +318,15 @@ export function ListingForm({
                 {CARD_LANGUAGES.map((x) => <option key={x} value={x}>{tLang(x)}</option>)}
               </select>
             </div>
+            {KINDS_WITH_CARD.includes(kind) && (
+              <div>
+                <label htmlFor="variant" className="label">{t("variant")}</label>
+                <select id="variant" name="variant" defaultValue={val("variant")} className="input">
+                  <option value="">{t("variantNone")}</option>
+                  {VARIANTS.map((x) => <option key={x} value={x}>{tVariant(x)}</option>)}
+                </select>
+              </div>
+            )}
             <div>
               <label htmlFor="grading" className="label">{t("grading")}</label>
               <input id="grading" name="grading" maxLength={40} placeholder={t("gradingHint")} defaultValue={val("grading")} className="input" />
