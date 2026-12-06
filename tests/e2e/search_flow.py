@@ -43,7 +43,7 @@ def register(page, email, nickname):
 
 
 def trade_listing(page, title):
-    page.goto(f"{BASE}/de/marktplatz/neu")
+    page.goto(f"{BASE}/de/marktplatz/neu?hand=1")
     page.get_by_label("Titel").fill(title)
     page.get_by_label("TCG").select_option("pokemon")
     page.get_by_label("Art", exact=True).select_option("sealed")

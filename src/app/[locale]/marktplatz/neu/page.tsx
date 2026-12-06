@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ListingForm } from "@/components/listing-form";
 import { BackTarget } from "@/components/back-target";
+import { AddChoices, addHrefs } from "@/components/add-choices";
 import { requireProfile } from "@/lib/auth";
 import { ensureEventsFresh, getEvents } from "@/lib/events";
 import { getMyBinders } from "@/lib/binders";
@@ -36,6 +37,21 @@ export default async function NewListingPage({ params, searchParams }: PageProps
   const fach = typeof sp.fach === "string" && /^\d{1,4}$/.test(sp.fach) && presetBinder ? sp.fach : "";
   const preset = events.filter((e) => e.id === wanted).map((e) => e.id);
   const t = await getTranslations("Listing");
+
+  // Zuerst die Wahl: scannen, Binder-Seite scannen oder von Hand (?hand=1)
+  if (sp.hand !== "1") {
+    const tA = await getTranslations("AddCards");
+    const keep = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) if (typeof v === "string" && k !== "hand" && k !== "scan") keep.set(k, v);
+    return (
+      <div className="mx-auto max-w-lg space-y-4">
+        <h1 className="text-2xl font-bold">{tA("title")}</h1>
+        {returnTo && <BackTarget href={returnTo} />}
+        <p className="text-cream/80">{tA("question")}</p>
+        <AddChoices hrefs={addHrefs({ binder: presetBinder || null, pocket: fach || null, handQuery: keep.toString() })} />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">

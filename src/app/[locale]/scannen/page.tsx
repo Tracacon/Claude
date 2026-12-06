@@ -1,0 +1,49 @@
+import type { Metadata } from "next";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { ScanModeLoader } from "@/components/scan/scan-mode-loader";
+import { requireProfile } from "@/lib/auth";
+import { getScansLeft } from "@/lib/actions/cards";
+import { getMyBinders } from "@/lib/binders";
+import { createClient } from "@/lib/supabase/server";
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/scannen">): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "ScanMode" });
+  return { title: t("title"), robots: { index: false } };
+}
+
+/** Scan-Modus: Karten laufend scannen oder eine ganze Binder-Seite */
+export default async function ScanPage({ params, searchParams }: PageProps<"/[locale]/scannen">) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const profile = await requireProfile();
+  const sp = await searchParams;
+  const supabase = await createClient();
+  const [binders, left, pockets] = await Promise.all([
+    getMyBinders(),
+    getScansLeft(),
+    supabase.from("listings").select("binder_id, pocket").eq("owner_id", profile.id).not("binder_id", "is", null).not("pocket", "is", null).limit(20000),
+  ]);
+  const occupied: Record<string, number[]> = {};
+  for (const r of (pockets.data ?? []) as { binder_id: string; pocket: number }[]) (occupied[r.binder_id] ??= []).push(r.pocket);
+
+  const binder = binders.find((b) => b.id === sp.binder)?.id ?? null;
+  const fach = binder && typeof sp.fach === "string" && /^\d{1,4}$/.test(sp.fach) ? Number(sp.fach) : null;
+  const mode = sp.modus === "seite" ? "page" : "cards";
+  const hand = new URLSearchParams({ hand: "1", sammlung: "1" });
+  if (binder) hand.set("binder", binder);
+  if (fach !== null) hand.set("fach", String(fach));
+
+  return (
+    <ScanModeLoader
+      key={mode}
+      mode={mode}
+      binders={binders}
+      binder={binder}
+      pocket={fach}
+      occupied={occupied}
+      left={left}
+      handHref={`/marktplatz/neu?${hand.toString()}`}
+    />
+  );
+}
