@@ -54,6 +54,7 @@ ig_refreshes: list[str] = []
 ig_enabled = {"on": False}  # nur im Instagram-Test eingeschaltet
 
 saved_searches: dict[str, dict] = {}  # Suchaufträge
+card_scans: dict[str, int] = {}  # Kartenscanner: Scans pro Mitglied
 notes: list[dict] = []  # Benachrichtigungen "search_match"
 
 
@@ -852,6 +853,14 @@ class Handler(BaseHTTPRequestHandler):
             s_["hits"] = {l["id"] for l in listings.values() if l["status"] in ("active", "reserved") and search_matches(l, s_)}
             saved_searches[sid] = s_
             return self.send(200, sid)
+        if name == "claim_card_scan":
+            used = card_scans.get(u["id"], 0)
+            if used >= 30:
+                raise RpcError(400, "P0001", "scan_limit_reached")
+            card_scans[u["id"]] = used + 1
+            return self.send(200, 30 - used - 1)
+        if name == "my_card_scans_left":
+            return self.send(200, 30 - card_scans.get(u["id"], 0))
         if name == "delete_saved_search":
             s_ = saved_searches.get(data["p_id"])
             if s_ and s_["user_id"] == u["id"]:

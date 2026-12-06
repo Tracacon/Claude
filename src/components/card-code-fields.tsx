@@ -1,9 +1,11 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Kartenbilder kommen direkt aus der Kartendatenbank */
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { CardScanner, type ScanApply } from "@/components/card-scanner";
 import { findCardByCode } from "@/lib/actions/cards";
+import { cardmarketSearchUrl } from "@/lib/cardmarket";
 import type { CardHit } from "@/lib/marketplace";
 import { setsForCode, suggestSetCodes } from "@/lib/set-codes";
 
@@ -16,13 +18,17 @@ export function CardCodeFields({
   initialCode,
   initialNumber,
   lookup,
+  startScan = false,
 }: {
   initialCode: string;
   initialNumber: string;
   /** Karte in der Kartendatenbank nachschlagen (nur Pokémon) */
   lookup: boolean;
+  /** Aus dem Binder über „Karte scannen“ gekommen: Scanner hervorheben */
+  startScan?: boolean;
 }) {
   const t = useTranslations("Listing");
+  const locale = useLocale();
   const [code, setCode] = useState(initialCode);
   const [number, setNumber] = useState(initialNumber);
   const [focus, setFocus] = useState(false);
@@ -54,12 +60,26 @@ export function CardCodeFields({
     return () => clearTimeout(timer);
   }, [code, number, lookup]);
 
+  /** Ergebnis des Scanners ins Formular übernehmen (Sprache und Variante liegen weiter unten im Formular) */
+  function applyScan(r: ScanApply) {
+    setCode(r.code);
+    setNumber(r.number);
+    setFound(null);
+    setSearched(false);
+    const form = document.getElementById("card_code")?.closest("form");
+    for (const [field, value] of [["card_language", r.language], ["variant", r.variant]] as const) {
+      const select = form?.querySelector<HTMLSelectElement>(`select[name="${field}"]`);
+      if (select && value && [...select.options].some((o) => o.value === value)) select.value = value;
+    }
+  }
+
   const noEnter = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") e.preventDefault();
   };
 
   return (
     <div className="space-y-2 sm:col-span-2">
+      {lookup && <CardScanner onApply={applyScan} highlight={startScan} />}
       <div className="grid grid-cols-2 gap-4">
         <div className="relative">
           <label htmlFor="card_code" className="label">{t("cardCode")}</label>
@@ -145,6 +165,9 @@ export function CardCodeFields({
                 <p className="text-cream/70">
                   {found.set} · {found.number}
                 </p>
+                <a href={cardmarketSearchUrl(found.name_en ?? found.name, locale)} target="_blank" rel="noopener noreferrer" className="link font-semibold">
+                  {t("cardmarket")} ↗
+                </a>
               </div>
             </div>
           )}

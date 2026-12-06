@@ -41,6 +41,7 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
   const tOffer = await getTranslations("Offer");
   const tCond = await getTranslations("Condition");
   const tLang = await getTranslations("CardLanguage");
+  const tVariant = await getTranslations("Variant");
   const tStatus = await getTranslations("Status");
   const tRoles = await getTranslations("Roles");
   const format = await getFormatter();
@@ -179,6 +180,9 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
         )}
         {l.card_language && (
           <div><dt className="text-cream/60">{t("cardLanguage")}</dt><dd>{tLang(l.card_language)}</dd></div>
+        )}
+        {l.variant && (
+          <div><dt className="text-cream/60">{t("variant")}</dt><dd>{tVariant(l.variant as never)}</dd></div>
         )}
         {l.grading && (
           <div><dt className="text-cream/60">{t("grading")}</dt><dd>{l.grading}</dd></div>

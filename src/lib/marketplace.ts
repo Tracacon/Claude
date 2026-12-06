@@ -11,6 +11,8 @@ export function offerHasPrice(offer: string) {
 }
 export const CONDITIONS = ["mint", "near_mint", "excellent", "good", "light_played", "played", "poor"] as const;
 export const CARD_LANGUAGES = ["de", "en", "ja", "fr", "it", "es", "pt", "ko", "zh", "other"] as const;
+/** Variante einer Einzelkarte (Spalte listings.variant) */
+export const VARIANTS = ["normal", "holo", "reverse_holo", "first_edition", "promo", "full_art", "alt_art"] as const;
 export const STATUSES = ["collection", "active", "reserved", "done", "removed"] as const;
 /** Auswahl im Formular: nur in die Sammlung legen (nicht im Marktplatz) */
 export const COLLECTION_CHOICE = "collection";
@@ -89,6 +91,7 @@ export type ListingDetail = {
     negotiable: boolean;
     condition: Condition | null;
     card_language: string | null;
+    variant: string | null;
     grading: string | null;
     card_ref: string | null;
     card_name: string | null;

@@ -36,6 +36,8 @@ const KNOWN = [
   "too_many_highlights",
   "search_query_invalid",
   "too_many_searches",
+  "scan_limit_reached",
+  "scan_busy",
 ] as const;
 
 const ALIASES: Record<string, string> = {

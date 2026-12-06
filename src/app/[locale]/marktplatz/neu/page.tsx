@@ -55,6 +55,7 @@ export default async function NewListingPage({ params, searchParams }: PageProps
           negotiable: false,
           condition: "",
           card_language: locale === "de" ? "de" : "en",
+          variant: "",
           grading: "",
           city: profile.city ?? "",
           handover_event: true,
@@ -69,6 +70,7 @@ export default async function NewListingPage({ params, searchParams }: PageProps
         }}
         events={events}
         binders={binders}
+        startScan={sp.scan === "1"}
       />
     </div>
   );

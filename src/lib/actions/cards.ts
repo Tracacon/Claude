@@ -1,8 +1,12 @@
 "use server";
 
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getMyProfile } from "@/lib/auth";
+import { matchReading, parseReading, readCard, DEFAULT_SCAN_MODEL, type AiBinding, type CardReading, type ScanMatch } from "@/lib/card-scan";
 import { searchByCode, searchCards, type CodeSearchResult } from "@/lib/cards";
+import { mapDbError } from "@/lib/db-errors";
 import type { CardHit } from "@/lib/marketplace";
+import { createClient } from "@/lib/supabase/server";
 
 export type CardSearchResult = { hits: CardHit[] } | { error: "card_search_failed" | "not_authenticated" };
 
@@ -30,5 +34,84 @@ export async function findCardByCode(code: string, number: string): Promise<Code
   } catch (e) {
     console.error("Kartensuche (Kürzel)", e instanceof Error ? e.message : e);
     return { error: "card_search_failed" };
+  }
+}
+
+export type ScanError =
+  | "not_authenticated"
+  | "scan_image_invalid"
+  | "scan_limit_reached"
+  | "scan_busy"
+  | "scan_unavailable"
+  | "scan_unreadable"
+  | "scan_failed";
+export type ScanActionResult = ({ match: ScanMatch } | { error: ScanError }) & { left: number | null };
+
+const SCAN_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_SCAN_BYTES = 1_500_000;
+
+function aiBinding(): AiBinding | null {
+  try {
+    const env = getCloudflareContext().env as unknown as { AI?: AiBinding };
+    return env.AI ?? null;
+  } catch {
+    return null; // lokal ohne Cloudflare
+  }
+}
+
+/** Wie viele Scans habe ich heute noch? */
+export async function getScansLeft(): Promise<number | null> {
+  const profile = await getMyProfile();
+  if (!profile?.nickname) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("my_card_scans_left");
+  return error ? null : (data as number);
+}
+
+/**
+ * KI-Kartenscanner: Foto einer Karte lesen und in der Kartendatenbank suchen.
+ * Das Foto wird nicht gespeichert. Jeder Scan zählt für die Tagesgrenze (siehe Migration 20261206140000).
+ */
+export async function scanCard(formData: FormData): Promise<ScanActionResult> {
+  const profile = await getMyProfile();
+  if (!profile?.nickname) return { error: "not_authenticated", left: null };
+
+  const photo = formData.get("photo");
+  if (!(photo instanceof Blob) || !SCAN_TYPES.has(photo.type) || photo.size === 0 || photo.size > MAX_SCAN_BYTES) {
+    return { error: "scan_image_invalid", left: null };
+  }
+
+  const ai = aiBinding();
+  // Nur für die Oberflächentests: feste Antwort statt KI (nie in Cloudflare eingetragen)
+  const testReading = !ai ? process.env.CARD_SCAN_TEST_READING : undefined;
+  if (!ai && !testReading) return { error: "scan_unavailable", left: null };
+
+  const supabase = await createClient();
+  const { data: left, error } = await supabase.rpc("claim_card_scan");
+  if (error) {
+    const code = mapDbError(error);
+    if (code === "scan_limit_reached" || code === "scan_busy" || code === "not_authenticated") return { error: code, left: code === "scan_limit_reached" ? 0 : null };
+    return { error: "scan_failed", left: null };
+  }
+
+  let reading: CardReading | null;
+  try {
+    if (ai) {
+      const base64 = Buffer.from(await photo.arrayBuffer()).toString("base64");
+      reading = await readCard(ai, { base64, mime: photo.type }, process.env.CARD_SCAN_MODEL || DEFAULT_SCAN_MODEL);
+    } else {
+      reading = parseReading(testReading!);
+    }
+  } catch (e) {
+    console.error("Kartenscanner (KI)", e instanceof Error ? e.message : e);
+    return { error: "scan_failed", left: left as number };
+  }
+  if (!reading) return { error: "scan_unreadable", left: left as number };
+
+  try {
+    return { match: await matchReading(reading), left: left as number };
+  } catch (e) {
+    console.error("Kartenscanner (Suche)", e instanceof Error ? e.message : e);
+    return { match: { reading, hits: [], sure: false }, left: left as number };
   }
 }

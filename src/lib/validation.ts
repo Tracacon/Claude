@@ -13,6 +13,7 @@ import {
   REPORT_REASONS,
   TCGS,
   UUID_PATTERN,
+  VARIANTS,
   offerHasPrice,
   parseEuroToCents,
 } from "@/lib/marketplace";
@@ -159,6 +160,7 @@ export const listingSchema = z
     negotiable: checkbox,
     condition: z.union([z.enum(CONDITIONS), z.literal("")]).transform((v) => (v === "" ? null : v)),
     card_language: z.union([z.enum(CARD_LANGUAGES), z.literal("")]).transform((v) => (v === "" ? null : v)),
+    variant: z.union([z.enum(VARIANTS), z.literal("")]).optional().transform((v) => (v ? v : null)),
     grading: optionalText(40),
     // Set-Kürzel (z. B. "MEW") und Kartennummer (z. B. "199/165") für die bessere Suche
     card_code: z
@@ -226,9 +228,9 @@ export const listingSchema = z
       return z.NEVER;
     }
     const withCard = KINDS_WITH_CARD.includes(v.kind);
-    const card = { code: withCard ? v.card_code : null, number: withCard ? v.card_no : null };
-    const { price: _price, card_code: _code, card_no: _no, binder, ...rest } = v;
-    void [_price, _code, _no];
+    const card = { code: withCard ? v.card_code : null, number: withCard ? v.card_no : null, variant: withCard ? v.variant : null };
+    const { price: _price, card_code: _code, card_no: _no, variant: _variant, binder, ...rest } = v;
+    void [_price, _code, _no, _variant];
     // Ohne Titel: automatischer Titel aus Kürzel und Nummer bzw. allgemein (wird später durch den
     // Kartennamen aus der Kartendatenbank ersetzt, falls gefunden)
     const title_auto = v.title === "";

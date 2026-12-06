@@ -17,7 +17,7 @@ export type ListingFormState = { errors?: FieldErrors; values?: Record<string, s
 export type SimpleState = { ok?: boolean; error?: string };
 
 const FIELDS = [
-  "title", "description", "tcg", "kind", "offer", "quantity", "price", "negotiable", "condition", "card_language",
+  "title", "description", "tcg", "kind", "offer", "quantity", "price", "negotiable", "condition", "card_language", "variant",
   "grading", "city", "handover_event", "handover_pickup", "handover_shipping", "photos",
   "card_code", "card_no", "binder",
 ] as const;
@@ -63,6 +63,7 @@ async function saveCardDetails(listingId: string, tcg: string, card: ListingInpu
       }
     }
   }
+  if (card.variant) p = { ...p, variant: card.variant };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_listing_details", { p_id: listingId, p });
   if (error) console.error("set_listing_details", error.message);

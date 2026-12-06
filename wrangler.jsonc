@@ -9,6 +9,8 @@
     "binding": "ASSETS"
   },
   "observability": { "enabled": true },
+  // Bilderkennung von Cloudflare für den KI-Kartenscanner (täglich eine kostenlose Menge)
+  "ai": { "binding": "AI" },
   // Bremse gegen zu viele Anfragen pro Minute (siehe src/lib/rate-limit.ts)
   "ratelimits": [
     { "name": "RL_USER_READ", "namespace_id": "1101", "simple": { "limit": 1200, "period": 60 } },
@@ -32,7 +34,8 @@
   // Staging: eigener Worker und eigenes Supabase-Projekt
   "env": {
     "staging": {
-      "name": "tracacon-app-staging"
+      "name": "tracacon-app-staging",
+      "ai": { "binding": "AI" }
     }
   }
 }

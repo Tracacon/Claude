@@ -79,6 +79,18 @@ export function AddToBinderSheet({
             </p>
             <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-cream/70 hover:bg-tint/5" aria-label={t("close")}>✕</button>
           </div>
+          <Link href={`${newHref}&scan=1`} className="flex items-center gap-4 rounded-xl border-[3px] border-ink bg-brand px-3 py-3 text-on-brand shadow-cta">
+            <span className="flex size-11 items-center justify-center rounded-xl bg-ink text-brand" aria-hidden>
+              <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
+                <rect x="8.5" y="7" width="7" height="10" rx="1" />
+              </svg>
+            </span>
+            <span>
+              <span className="block font-semibold">{t("addScan")}</span>
+              <span className="block text-sm">{t("addScanHint")}</span>
+            </span>
+          </Link>
           <Link href={newHref} className="flex items-center gap-4 rounded-xl border border-line px-3 py-3 hover:bg-tint/5">
             <span className="flex size-11 items-center justify-center rounded-xl bg-brand/15 text-xl text-brand-ink" aria-hidden>📷</span>
             <span>
