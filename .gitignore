@@ -47,3 +47,6 @@ next-env.d.ts
 .wrangler/
 .dev.vars
 wrangler.local.jsonc
+
+# Zwischenspeicher des Kartenkatalogs (scripts/katalog)
+/.katalog/

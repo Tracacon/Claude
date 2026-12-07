@@ -1,0 +1,76 @@
+name: Kartenkatalog
+
+# Baut den Kartenkatalog für die eigene Kartenerkennung auf und hält ihn aktuell (scripts/katalog).
+# Läuft jeden Montag früh und auf Knopfdruck (Actions → Kartenkatalog → Run workflow).
+# Braucht die Secrets CLOUDFLARE_API_TOKEN und CLOUDFLARE_ACCOUNT_ID; ohne sie passiert nichts.
+
+on:
+  workflow_dispatch:
+    inputs:
+      max:
+        description: "Höchstens so viele neue Karten in diesem Lauf"
+        default: "50000"
+      selbsttest:
+        description: "Anzahl Testbilder für den Selbsttest (0 = keiner)"
+        default: "300"
+  schedule:
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kartenkatalog
+  cancel-in-progress: false
+
+jobs:
+  katalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Cloudflare-Zugang vorhanden?
+        id: zugang
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Noch kein Cloudflare-Zugang hinterlegt (Secrets CLOUDFLARE_API_TOKEN und CLOUDFLARE_ACCOUNT_ID). Nichts zu tun." >> "$GITHUB_STEP_SUMMARY"
+            echo "bereit=nein" >> "$GITHUB_OUTPUT"
+          else
+            echo "bereit=ja" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.zugang.outputs.bereit == 'ja'
+
+      - uses: actions/setup-node@v4
+        if: steps.zugang.outputs.bereit == 'ja'
+        with:
+          node-version: 22
+          cache: npm
+
+      - if: steps.zugang.outputs.bereit == 'ja'
+        run: npm ci
+
+      - name: Zwischenspeicher vom letzten Lauf holen
+        if: steps.zugang.outputs.bereit == 'ja'
+        uses: actions/cache/restore@v4
+        with:
+          path: .katalog
+          key: katalog-v1-${{ github.run_id }}
+          restore-keys: katalog-v1-
+
+      - name: Katalog aktualisieren und Selbsttest
+        if: steps.zugang.outputs.bereit == 'ja'
+        env:
+          MAX: ${{ inputs.max }}
+          SELBSTTEST: ${{ inputs.selbsttest }}
+        run: node scripts/katalog/index.ts --max="${MAX:-50000}" --selbsttest="${SELBSTTEST:-300}" --zeitlimit=100
+
+      - name: Zwischenspeicher aufbewahren
+        if: always() && steps.zugang.outputs.bereit == 'ja'
+        uses: actions/cache/save@v4
+        with:
+          path: .katalog
+          key: katalog-v1-${{ github.run_id }}
