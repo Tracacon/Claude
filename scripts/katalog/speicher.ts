@@ -60,7 +60,7 @@ export function planUpdate(cards: readonly CatalogCard[], store: ReadonlyMap<str
     seen.add(c.id);
     const old = store.get(c.id);
     if (!old || old.image !== c.image || !old.d || old.dv !== DESCRIPTOR_VERSION) todo.push(c);
-    else if (old.name !== c.name || old.number !== c.number || old.setName !== c.setName || old.set !== c.set) changed.push({ ...c, v: old.v });
+    else if (old.name !== c.name || old.number !== c.number || old.setName !== c.setName || old.set !== c.set) changed.push({ ...c, v: old.v, d: old.d, dv: old.dv });
   }
   const gone = [...store.keys()].filter((id) => !seen.has(id));
   return { todo, changed, gone };

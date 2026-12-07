@@ -150,6 +150,8 @@ describe("Zwischenspeicher", () => {
     expect(plan.todo.map((c) => c.id)).toEqual(["pk:de:ohne", "pk:de:b", "pk:de:neu"]);
     expect(plan.changed.map((c) => [c.id, c.name])).toEqual([["pk:de:c", "Neuer Name"]]);
     expect(plan.changed[0].v).toBe(old.get("pk:de:c")!.v);
+    // Feinbild bleibt erhalten, wenn sich nur Name oder Nummer ändern
+    expect(plan.changed[0]).toMatchObject({ d: "x", dv: 1 });
     expect(plan.gone).toEqual(["pk:de:weg"]);
   });
 });
