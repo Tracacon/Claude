@@ -132,7 +132,7 @@ with sync_playwright() as p:
     step("Profilbild: Menü mit Frontkamera, Ausschnitt verschoben und gezoomt, hochgeladen; Instagram-Name aus kopiertem Link")
 
     # --- Inserat, damit es etwas zu sehen gibt ----------------------------------------
-    seller.goto(f"{BASE}/de/marktplatz/neu")
+    seller.goto(f"{BASE}/de/marktplatz/neu?hand=1")
     seller.get_by_label("Titel").fill("Base Set Display")
     seller.get_by_label("TCG", exact=True).select_option("pokemon")
     seller.get_by_label("Art", exact=True).select_option("sealed")

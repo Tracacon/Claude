@@ -65,7 +65,7 @@ with sync_playwright() as p:
     register(buyer, "kaeufer@example.com", "Kaeufer")
     step("Drei Konten angelegt")
 
-    seller.goto(f"{BASE}/de/marktplatz/neu")
+    seller.goto(f"{BASE}/de/marktplatz/neu?hand=1")
     seller.locator("#listing-photo-gallery").set_input_files(photos)
     for _ in photos:
         seller.get_by_role("button", name="Übernehmen").click()
@@ -73,6 +73,7 @@ with sync_playwright() as p:
     seller.get_by_label("Titel").fill("Elsa Enchanted Lorcana")
     seller.get_by_label("TCG", exact=True).select_option("lorcana")
     seller.get_by_label("Preis (€)").fill("300")
+    seller.get_by_label("Zustand").select_option("near_mint")
     seller.get_by_role("button", name="Inserat veröffentlichen").click()
     expect(seller).to_have_url(re.compile(r"/de/marktplatz/[0-9a-f-]{36}$"))
     listing_url = seller.url

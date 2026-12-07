@@ -55,6 +55,7 @@ ig_enabled = {"on": False}  # nur im Instagram-Test eingeschaltet
 
 saved_searches: dict[str, dict] = {}  # Suchaufträge
 card_scans: dict[str, int] = {}  # Kartenscanner: Scans pro Mitglied
+scanned_saves: list[dict] = []  # Scan-Modus: gemeinsam gespeicherte Karten
 notes: list[dict] = []  # Benachrichtigungen "search_match" und "follow_request"
 
 
@@ -408,6 +409,8 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
             return
+        if url.path == "/test/scanned-saves":
+            return self.send(200, scanned_saves)
         if url.path == "/test/codes":
             return self.send(200, sent_codes)
         if url.path == "/test/odoo-calls":
@@ -855,12 +858,30 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, sid)
         if name == "claim_card_scan":
             used = card_scans.get(u["id"], 0)
-            if used >= 30:
+            if used >= 200:
                 raise RpcError(400, "P0001", "scan_limit_reached")
             card_scans[u["id"]] = used + 1
-            return self.send(200, 30 - used - 1)
+            return self.send(200, 200 - used - 1)
         if name == "my_card_scans_left":
-            return self.send(200, 30 - card_scans.get(u["id"], 0))
+            return self.send(200, 200 - card_scans.get(u["id"], 0))
+        if name == "add_scanned_cards":
+            # wie die Datenbank: Zustand Pflicht, Titel aus Name und Nummer, Status Sammlung
+            ids = []
+            for c in data["p_cards"]:
+                if not c.get("condition"):
+                    raise RpcError(400, "23514", "condition_required")
+                lid = str(uuid.uuid4())
+                l = {"id": lid, "owner_id": u["id"], "status": "collection", "removed_reason": None, "created_at": now_iso()}
+                apply_payload(l, {"title": " ".join(x for x in (c.get("card_name"), c.get("card_number")) if x), "tcg": "pokemon",
+                                  "kind": "single", "offer": "trade", "condition": c["condition"],
+                                  "card_language": c.get("card_language") or None, "handover_event": True})
+                for k in ("card_ref", "card_name", "card_name_en", "card_set", "card_number", "card_rarity", "card_image", "variant"):
+                    l[k] = c.get(k) or None
+                l["quantity"] = c.get("quantity") or 1
+                listings[lid] = l
+                ids.append(lid)
+            scanned_saves.append({"binder": data.get("p_binder"), "cards": data["p_cards"]})
+            return self.send(200, ids)
         if name == "delete_saved_search":
             s_ = saved_searches.get(data["p_id"])
             if s_ and s_["user_id"] == u["id"]:
@@ -927,8 +948,6 @@ class Handler(BaseHTTPRequestHandler):
             apply_payload(l, p)
             if len(p.get("photos") or []) > 6:
                 raise RpcError(400, "54000", "too_many_photos")
-            if (p.get("kind") or "single") in ("single", "slab") and len(p.get("photos") or []) < 2:
-                raise RpcError(400, "23514", "front_back_required")
             listings[lid] = l
             for i, pid in enumerate(p.get("photos") or []):
                 photos[pid] = {"listing_id": lid, "owner_id": u["id"], "position": i}
@@ -949,8 +968,6 @@ class Handler(BaseHTTPRequestHandler):
             if l["status"] == "removed":
                 raise RpcError(403, "42501", "listing_removed")
             p = data["p"]
-            if (p.get("kind") or "single") in ("single", "slab") and len(p.get("photos") or []) < 2:
-                raise RpcError(400, "23514", "front_back_required")
             apply_payload(l, p)
             keep = p.get("photos") or []
             removed = [pid for pid in listing_photos(l["id"]) if pid not in keep]
