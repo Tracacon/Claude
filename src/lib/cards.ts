@@ -16,7 +16,7 @@ const MAX_HITS = 30;
 /** Set-Liste so lange im Speicher behalten */
 const SETS_TTL = 12 * 60 * 60_000;
 
-type Lang = "de" | "en";
+type Lang = "de" | "en" | "ja";
 type CardBrief = { id: string; localId: string; name: string; image?: string };
 type SetBrief = { id: string; name: string; cardCount?: { official?: number; total?: number } };
 type SetInfo = { name: string; official: number | null; order: number };
@@ -31,7 +31,9 @@ async function getJson<T>(path: string): Promise<T | null> {
   const res = await fetch(`${API}${path}`, {
     signal: AbortSignal.timeout(TIMEOUT),
     headers: { Accept: "application/json" },
-  });
+    // Bei Cloudflare zwischenspeichern: Sets und Karten ändern sich selten, so geht jede weitere Suche schneller
+    cf: { cacheTtl: 6 * 60 * 60, cacheEverything: true },
+  } as RequestInit);
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Kartendatenbank: Antwort ${res.status}`);
   return (await res.json()) as T;
@@ -233,6 +235,28 @@ export async function searchByCode(codeInput: string, numberInput: string): Prom
   return { sets, hits };
 }
 
+/**
+ * Japanische Karte über das gedruckte Set-Kürzel ("SV4a", "S12a") und die Nummer finden.
+ * Japanische Sets haben eigene Kürzel und Nummern; TCGdex führt sie in einer eigenen Liste.
+ */
+export async function searchJapanese(codeInput: string, numberInput: string): Promise<CardHit[]> {
+  const code = codeInput.trim().toLowerCase();
+  const wanted = normalizeCardNumber(numberInput);
+  if (!/^[a-z0-9-]{1,12}$/.test(code) || !wanted) return [];
+  const sets = await getSets("ja");
+  const ids = [...sets.keys()].filter((id) => id.toLowerCase() === code);
+  const hits: CardHit[] = [];
+  for (const id of ids) {
+    const set = await getSetFull("ja", id).catch(() => null);
+    const official = set?.cardCount?.official ?? sets.get(id)?.official ?? null;
+    for (const c of set?.cards ?? []) {
+      if (normalizeCardNumber(c.localId) !== wanted) continue;
+      hits.push({ id: c.id, name: c.name, name_en: null, set: set!.name, number: printedNumber(c.localId, official), image: cardImage(c.image) });
+    }
+  }
+  return hits;
+}
+
 export const CARD_ID_PATTERN = /^[A-Za-z0-9._-]{1,60}$/;
 
 /** Daten einer Karte zum Speichern im Inserat. Liest direkt aus der Kartendatenbank, nicht aus dem Formular. */
@@ -243,7 +267,8 @@ export async function getCardInfo(id: string): Promise<CardInfo | null> {
     getJson<CardFull>(`/de${path}`).catch(() => null),
     getJson<CardFull>(`/en${path}`).catch(() => null),
   ]);
-  const card = de ?? en;
+  // Japanische Karten (eigene Sets wie "SV4a") gibt es nur in der japanischen Liste
+  const card = de ?? en ?? (await getJson<CardFull>(`/ja${path}`).catch(() => null));
   if (!card || !card.set) return null;
   return {
     card_ref: `tcgdex:${card.id}`,

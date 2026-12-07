@@ -10,7 +10,7 @@ import { pricesFor, type CardPrices } from "@/lib/card-prices-shared";
 import type { ScanHit } from "@/lib/card-scan";
 import { CARD_LANGUAGES, CONDITIONS, VARIANTS } from "@/lib/marketplace";
 import type { MyBinder } from "@/lib/binders";
-import { QUICK_LANGUAGES, type ScanItem, type ScanStack } from "./scan-types";
+import { QUICK_LANGUAGES, QUICK_VARIANTS, type ScanItem, type ScanStack } from "./scan-types";
 
 /**
  * Gescannte Karten prüfen und speichern: Binder wählen, Zustand (Pflicht) und Sprache für alle
@@ -68,6 +68,7 @@ export function ScanReview({
   const noCondition = items.filter((it) => hitOf(it) && !it.condition);
   const allCondition = items.every((it) => it.condition === items[0]?.condition) ? (items[0]?.condition ?? "") : "";
   const allLanguage = items.every((it) => it.language === items[0]?.language) ? (items[0]?.language ?? "") : "";
+  const allVariant = items.every((it) => it.variant === items[0]?.variant) ? (items[0]?.variant ?? "") : "";
   const count = items.reduce((n, it) => n + it.quantity, 0);
 
   const trendOf = (it: ScanItem) => {
@@ -142,6 +143,13 @@ export function ScanReview({
               {QUICK_LANGUAGES.map((l) => <option key={l} value={l}>{tLang(l)}</option>)}
             </select>
           </div>
+          <div className="col-span-2">
+            <label htmlFor="scan-all-variant" className="label">{t("allVariant")}</label>
+            <select id="scan-all-variant" value={allVariant} onChange={(e) => e.target.value && setAll({ variant: e.target.value })} className={select}>
+              <option value="">{t("mixed")}</option>
+              {VARIANTS.map((v) => <option key={v} value={v}>{tVariant(v)}</option>)}
+            </select>
+          </div>
         </div>
       </div>
 
@@ -181,6 +189,27 @@ export function ScanReview({
                   </span>
                   {trend !== null && <span className="shrink-0 text-sm font-bold">{eur(trend)}</span>}
                 </button>
+                {h && (
+                  <div className="flex flex-wrap gap-1.5 px-3 pb-2.5 pl-16" role="group" aria-label={`${t("variant")}: ${nameOf(h)}`}>
+                    {QUICK_VARIANTS.map((v) => {
+                      const on = it.variant === v;
+                      return (
+                        <button
+                          key={v}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => update(it.key, { variant: v })}
+                          className={`min-h-9 rounded-full border-2 px-3 text-xs font-bold ${on ? "border-ink bg-brand text-on-brand" : "border-line text-cream/80"}`}
+                        >
+                          {tVariant(v)}
+                        </button>
+                      );
+                    })}
+                    {it.variant && !(QUICK_VARIANTS as readonly string[]).includes(it.variant) && (
+                      <span className="flex min-h-9 items-center rounded-full border-2 border-ink bg-brand px-3 text-xs font-bold text-on-brand">{tVariant(it.variant as never)}</span>
+                    )}
+                  </div>
+                )}
 
                 {isOpen && (
                   <div className="space-y-3 border-t border-line px-3 pb-4 pt-3">

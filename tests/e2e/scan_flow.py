@@ -122,7 +122,7 @@ with sync_playwright() as p:
     expect(sheet.get_by_text("Zobiris", exact=True)).to_be_visible()
     expect(sheet.get_by_text("Delta-Herrschaft · 060/103")).to_be_visible()
     link = sheet.get_by_role("link", name=re.compile("Zur Karte bei Cardmarket"))
-    expect(link).to_have_attribute("href", "https://www.cardmarket.com/de/Pokemon/Products?idProduct=901234")
+    expect(link).to_have_attribute("href", "https://www.cardmarket.com/de/Pokemon/Products?idProduct=901234&language=3")
     expect(sheet.get_by_text("0,18 €")).to_be_visible()
     expect(page.get_by_text("Heute noch 199 Scans frei")).to_be_visible()
     shot(page, "scan-02-ergebnis")
@@ -154,7 +154,7 @@ with sync_playwright() as p:
     expect(box.get_by_text("ab 0,10 €")).to_be_visible()
     expect(box.get_by_text("10 % unter 30 Tagen")).to_be_visible()
     expect(box.get_by_role("link", name=re.compile("Zur Karte bei Cardmarket"))).to_have_attribute(
-        "href", "https://www.cardmarket.com/de/Pokemon/Products?idProduct=901234")
+        "href", "https://www.cardmarket.com/de/Pokemon/Products?idProduct=901234&language=3&isReverseHolo=Y")
     box.scroll_into_view_if_needed()
     shot(page, "scan-04-preise-inserat")
     step("Inseratseite zeigt Cardmarket-Preise mit direktem Link")
@@ -189,6 +189,12 @@ with sync_playwright() as p:
     expect(save_btn).to_be_disabled()
     expect(page.get_by_text("Bei 2 Karten fehlt der Zustand")).to_be_visible()
     page.get_by_label("Zustand für alle").select_option("excellent")
+    rows = page.get_by_role("group", name=re.compile("^Variante: "))
+    expect(rows).to_have_count(2)
+    rows.nth(0).get_by_role("button", name="Reverse Holo").click()
+    expect(rows.nth(0).get_by_role("button", name="Reverse Holo")).to_have_attribute("aria-pressed", "true")
+    page.get_by_label("Variante für alle").select_option("reverse_holo")
+    expect(rows.nth(1).get_by_role("button", name="Reverse Holo")).to_have_attribute("aria-pressed", "true")
     expect(save_btn).to_be_enabled()
     shot(page, "scan-07-pruefen")
     step("Übersicht: speichern erst mit Zustand")
@@ -198,6 +204,7 @@ with sync_playwright() as p:
     assert last["binder"] is None
     assert len(last["cards"]) == 1 and last["cards"][0]["quantity"] == 2, last
     assert last["cards"][0]["condition"] == "excellent" and last["cards"][0]["card_name"] == "Zobiris", last
+    assert last["cards"][0]["variant"] == "reverse_holo", last
     step("Gespeichert: gleiche Karten zusammengefasst (Anzahl 2), Zustand Exzellent")
 
     # --- Binder-Seite scannen ---

@@ -9,7 +9,7 @@ import {
   type BinderSummary,
   type CollectionMark,
 } from "@/lib/binder-shared";
-import { photoUrl, type CollectionItem } from "@/lib/marketplace";
+import { collectionImage, photoUrl, type CollectionItem } from "@/lib/marketplace";
 import { BinderCover } from "./binder-cover";
 
 
@@ -135,8 +135,8 @@ export async function BinderShelf({
                 <li key={c.id}>
                   <Link href={`/marktplatz/${c.id}`} className="group block" title={c.title}>
                     <span className="relative block aspect-[63/88] overflow-hidden rounded-md border border-tint/15 bg-night-3 transition-transform group-hover:-translate-y-0.5">
-                      {c.cover_photo_id ? (
-                        <img src={photoUrl(c.owner_id, c.cover_photo_id, "thumb")} alt={c.title} loading="lazy" className="h-full w-full object-cover" />
+                      {collectionImage(c) ? (
+                        <img src={collectionImage(c)!} alt={c.title} loading="lazy" className="h-full w-full object-cover" />
                       ) : (
                         <span className="flex h-full items-center justify-center p-1 text-center text-[11px] text-cream/70">{c.title}</span>
                       )}

@@ -1,6 +1,6 @@
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { pricesFor, trendVs30, type CardPrices } from "@/lib/card-prices-shared";
-import { cardmarketProductUrl, cardmarketSearchUrl } from "@/lib/cardmarket";
+import { cardmarketFilter, cardmarketProductUrl, cardmarketSearchUrl } from "@/lib/cardmarket";
 
 const ExternalIcon = () => (
   <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -9,8 +9,14 @@ const ExternalIcon = () => (
 );
 
 /** Link zur Karte bei Cardmarket: direkt über die Produktnummer, sonst Suche nach dem Namen */
-export function cardmarketHref(prices: CardPrices | null, name: string | null, locale: string) {
-  if (prices?.idProduct) return cardmarketProductUrl(prices.idProduct, locale);
+export function cardmarketHref(
+  prices: CardPrices | null,
+  name: string | null,
+  locale: string,
+  filter: { language?: string | null; variant?: string | null } = {},
+) {
+  // Auf der Seite der Karte gleich nach Sprache und Variante filtern
+  if (prices?.idProduct) return cardmarketFilter(cardmarketProductUrl(prices.idProduct, locale), filter);
   return name ? cardmarketSearchUrl(name, locale) : null;
 }
 
@@ -22,18 +28,21 @@ export function CardPriceBox({
   prices,
   name,
   variant,
+  language,
   compact = false,
 }: {
   prices: CardPrices | null;
   /** Kartenname für die Suche, falls die Produktnummer fehlt */
   name: string | null;
   variant?: string | null;
+  /** Sprache der Karte: Cardmarket zeigt dann nur Angebote in dieser Sprache */
+  language?: string | null;
   compact?: boolean;
 }) {
   const t = useTranslations("Prices");
   const format = useFormatter();
   const locale = useLocale();
-  const href = cardmarketHref(prices, name, locale);
+  const href = cardmarketHref(prices, name, locale, { language, variant });
   const picked = prices ? pricesFor(prices, variant) : null;
   const eur = (v: number | null) => (v === null ? "–" : format.number(v, { style: "currency", currency: "EUR" }));
 

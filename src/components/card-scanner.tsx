@@ -199,7 +199,7 @@ export function CardScanner({ onApply, highlight = false }: { onApply: (r: ScanA
                 </span>
                 <p className="font-display text-2xl font-bold uppercase leading-tight">{nameOf(hit)}</p>
                 <p className="text-sm">{hit.set} · {hit.number}</p>
-                <CardPriceBox compact prices={prices[hit.id] ?? null} name={hit.name_en ?? hit.name} variant={variant} />
+                <CardPriceBox compact prices={prices[hit.id] ?? null} name={hit.name_en ?? hit.name} variant={variant} language={language} />
               </>
             ) : (
               <p className="font-semibold">{t("noMatch")}</p>

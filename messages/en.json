@@ -1466,6 +1466,7 @@
     "total": "Value per Cardmarket (trend): {value}",
     "more": "Keep scanning",
     "saving": "Saving …",
-    "save": "Save {count, plural, one {# card} other {# cards}}"
+    "save": "Save {count, plural, one {# card} other {# cards}}",
+    "allVariant": "Variant for all"
   }
 }

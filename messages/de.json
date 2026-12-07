@@ -1466,6 +1466,7 @@
     "total": "Wert laut Cardmarket (Trend): {value}",
     "more": "Weiter scannen",
     "saving": "Wird gespeichert …",
-    "save": "{count, plural, one {# Karte} other {# Karten}} speichern"
+    "save": "{count, plural, one {# Karte} other {# Karten}} speichern",
+    "allVariant": "Variante für alle"
   }
 }

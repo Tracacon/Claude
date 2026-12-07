@@ -84,3 +84,17 @@ describe("Cardmarket-Preise", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("Cardmarket-Link vorgefiltert", async () => {
+  const { cardmarketFilter } = await import("@/lib/cardmarket");
+  const base = "https://www.cardmarket.com/de/Pokemon/Products?idProduct=5";
+  it("Sprache und Reverse Holo", () => {
+    expect(cardmarketFilter(base, { language: "de", variant: "reverse_holo" })).toBe(`${base}&language=3&isReverseHolo=Y`);
+    expect(cardmarketFilter(base, { language: "ja", variant: "normal" })).toBe(`${base}&language=7`);
+    expect(cardmarketFilter(base, { language: "en", variant: "first_edition" })).toBe(`${base}&language=1&isFirstEd=Y`);
+  });
+  it("ohne bekannte Angaben bleibt der Link gleich", () => {
+    expect(cardmarketFilter(base, {})).toBe(base);
+    expect(cardmarketFilter(base, { language: "other", variant: "holo" })).toBe(base);
+  });
+});

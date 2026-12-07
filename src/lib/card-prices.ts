@@ -51,12 +51,20 @@ export async function getCardPrices(ref: string): Promise<CardPrices | null> {
   if (hit && Date.now() - hit.at < TTL) return hit.prices;
   let prices: CardPrices | null = null;
   try {
-    const res = await fetch(`${API}/en/cards/${encodeURIComponent(id)}`, {
-      signal: AbortSignal.timeout(TIMEOUT),
-      headers: { Accept: "application/json" },
-    });
-    if (res.ok) prices = parsePricing(await res.json());
-    else if (res.status !== 404) return null; // nicht merken, später noch mal versuchen
+    // Internationale Karten stehen unter "en", japanische (z. B. "SV4a-001") nur unter "ja"
+    for (const lang of ["en", "ja"]) {
+      const res = await fetch(`${API}/${lang}/cards/${encodeURIComponent(id)}`, {
+        signal: AbortSignal.timeout(TIMEOUT),
+        headers: { Accept: "application/json" },
+        // Preise bei Cloudflare eine Stunde zwischenspeichern
+        cf: { cacheTtl: 60 * 60, cacheEverything: true },
+      } as RequestInit);
+      if (res.ok) {
+        prices = parsePricing(await res.json());
+        break;
+      }
+      if (res.status !== 404) return null; // nicht merken, später noch mal versuchen
+    }
   } catch {
     return null;
   }
