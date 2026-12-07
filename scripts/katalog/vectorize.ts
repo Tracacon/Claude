@@ -38,7 +38,8 @@ export function ensureIndex() {
 /** Eine Zeile pro Karte im Format, das Vectorize erwartet */
 export function vectorLine(c: StoredCard) {
   const values = Array.from(c.v, (x) => Math.round(x * 1e6) / 1e6);
-  return JSON.stringify({ id: c.id, values, metadata: catalogMetadata(c) });
+  // Feinbild (d) mitspeichern: Der Scanner braucht es für den Feinvergleich der Kandidaten
+  return JSON.stringify({ id: c.id, values, metadata: { ...catalogMetadata(c), ...(c.d ? { d: c.d } : {}) } });
 }
 
 /** Karten bei Cloudflare speichern (vorhandene werden überschrieben) */

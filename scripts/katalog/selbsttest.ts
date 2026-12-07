@@ -1,20 +1,34 @@
 /**
  * Selbsttest der Erkennung ohne echte Fotos: Zufällig gewählte Katalogkarten werden wie ein Handyfoto
  * verfälscht (schief, Rand, Spiegelung, unscharf, andere Helligkeit) und dann im Katalog gesucht.
- * Das ersetzt keine Tests mit echten Fotos, zeigt aber früh, ob der Bildvergleich grundsätzlich trägt.
+ * Verglichen werden: nur Bildvergleich (Fingerabdruck), nur Feinvergleich und beides zusammen.
+ * Das ersetzt keine Tests mit echten Fotos, zeigt aber früh, welches Verfahren trägt.
  */
-import { topMatches, type CatalogGame } from "../../src/lib/card-catalog.ts";
+import type { CatalogGame } from "../../src/lib/card-catalog.ts";
 import type { StoredCard } from "./speicher.ts";
+
+/** Ein Kandidat aus dem Bildvergleich mit beiden Wertungen */
+export type Candidate = { item: StoredCard; emb: number; fine: number };
+
+export type Method = { label: string; rank: (c: Candidate) => number };
+
+/** Verfahren, die der Selbsttest vergleicht */
+export const METHODS: Method[] = [
+  { label: "Nur Bildvergleich", rank: (c) => c.emb },
+  { label: "Nur Feinvergleich", rank: (c) => c.fine + c.emb * 1e-3 },
+  { label: "Beides (Fein × 0,5)", rank: (c) => c.emb + 0.5 * c.fine },
+  { label: "Beides (Fein × 1)", rank: (c) => c.emb + c.fine },
+  { label: "Beides (Fein × 2)", rank: (c) => c.emb + 2 * c.fine },
+];
 
 export type TestOutcome = {
   game: CatalogGame;
   /** Genau diese Karte auf Platz 1 */
   exact: boolean;
-  /** Platz 1 ist dieselbe Karte, aber andere Sprache oder Variante (gleiche Nummer) */
-  sameCard: boolean;
   /** Genau diese Karte unter den ersten 5 */
   top5: boolean;
-  score: number;
+  /** Was auf Platz 1 lag */
+  first: StoredCard | null;
 };
 
 /** Testkarten gleichmäßig über die Spiele verteilt auswählen */
@@ -30,33 +44,46 @@ export function pickTestCards(cards: readonly StoredCard[], count: number, rand:
   return out;
 }
 
-export function evaluate(card: StoredCard, query: Float32Array, catalog: readonly StoredCard[]): TestOutcome {
-  const hits = topMatches(query, catalog, 5);
-  const first = hits[0]?.item;
+/** Kandidaten nach einem Verfahren ordnen und das Ergebnis für die gesuchte Karte bewerten */
+export function evaluate(card: StoredCard, candidates: readonly Candidate[], method: Method): TestOutcome {
+  const ranked = [...candidates].sort((a, b) => method.rank(b) - method.rank(a));
   return {
     game: card.game,
-    exact: first?.id === card.id,
-    sameCard: Boolean(first && (first.ref === card.ref || (first.game === card.game && first.number === card.number && first.name === card.name))),
-    top5: hits.some((h) => h.item.id === card.id),
-    score: hits[0]?.score ?? 0,
+    exact: ranked[0]?.item.id === card.id,
+    top5: ranked.slice(0, 5).some((c) => c.item.id === card.id),
+    first: ranked[0]?.item ?? null,
   };
 }
 
-const GAME_NAMES: Record<CatalogGame, string> = { pokemon: "Pokémon", onepiece: "One Piece" };
 const pct = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)} %` : "–");
+const GAMES: [CatalogGame, string][] = [
+  ["pokemon", "Pokémon"],
+  ["onepiece", "One Piece"],
+];
 
-/** Ergebnis als Tabelle (Markdown) für die Zusammenfassung bei GitHub */
-export function report(outcomes: readonly TestOutcome[]): string {
-  const rows = (["pokemon", "onepiece"] as const)
-    .map((g) => {
+/** Ergebnis aller Verfahren als Tabelle (Markdown) für die Zusammenfassung bei GitHub */
+export function report(results: readonly { method: Method; outcomes: readonly TestOutcome[] }[]): string {
+  const games = GAMES.filter(([g]) => results.some((r) => r.outcomes.some((o) => o.game === g)));
+  const head = `| Verfahren | ${games.map(([, n]) => `${n}: Platz 1 | ${n}: unter ersten 5`).join(" | ")} |`;
+  const line = `|---|${games.map(() => "---|---").join("|")}|`;
+  const rows = results.map(({ method, outcomes }) => {
+    const cells = games.map(([g]) => {
       const o = outcomes.filter((x) => x.game === g);
-      if (o.length === 0) return null;
-      return `| ${GAME_NAMES[g]} | ${o.length} | ${pct(o.filter((x) => x.exact).length, o.length)} | ${pct(o.filter((x) => x.sameCard).length, o.length)} | ${pct(o.filter((x) => x.top5).length, o.length)} |`;
-    })
-    .filter(Boolean);
-  return [
-    "| Spiel | Testbilder | Genau richtig (Platz 1) | Richtige Karte, evtl. andere Sprache/Variante | Unter den ersten 5 |",
-    "|---|---|---|---|---|",
-    ...rows,
-  ].join("\n");
+      return `${pct(o.filter((x) => x.exact).length, o.length)} | ${pct(o.filter((x) => x.top5).length, o.length)}`;
+    });
+    return `| ${method.label} | ${cells.join(" | ")} |`;
+  });
+  const count = results[0]?.outcomes.length ?? 0;
+  return [`Testbilder: ${count}`, "", head, line, ...rows].join("\n");
+}
+
+const describe = (c: StoredCard) => `${c.name} (${c.lang}, ${c.setName || c.set} ${c.number})`;
+
+/** Verwechslungen als Liste, damit gezielt nachgebessert werden kann */
+export function misses(cards: readonly StoredCard[], outcomes: readonly TestOutcome[], max = 15): string {
+  const lines: string[] = [];
+  outcomes.forEach((o, i) => {
+    if (!o.exact && lines.length < max) lines.push(`- ${describe(cards[i])} → erkannt als ${o.first ? describe(o.first) : "nichts"}`);
+  });
+  return lines.join("\n");
 }

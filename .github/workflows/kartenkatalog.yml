@@ -26,7 +26,7 @@ concurrency:
 jobs:
   katalog:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -66,7 +66,7 @@ jobs:
         env:
           MAX: ${{ inputs.max }}
           SELBSTTEST: ${{ inputs.selbsttest }}
-        run: node scripts/katalog/index.ts --max="${MAX:-50000}" --selbsttest="${SELBSTTEST:-300}" --zeitlimit=100
+        run: node scripts/katalog/index.ts --max="${MAX:-50000}" --selbsttest="${SELBSTTEST:-300}" --zeitlimit=150
 
       - name: Zwischenspeicher aufbewahren
         if: always() && steps.zugang.outputs.bereit == 'ja'

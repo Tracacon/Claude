@@ -18,11 +18,12 @@
  *   --nur-quellen               nur zählen, nichts berechnen (ohne Cloudflare)
  */
 import { appendFileSync } from "node:fs";
-import { CATALOG_GAMES, CATALOG_LANGS, type CatalogCard } from "../../src/lib/card-catalog.ts";
-import { distortImage, distortion, normalizeImage, seededRandom, toDataUri } from "./bild.ts";
+import { CATALOG_GAMES, CATALOG_LANGS, topMatches, type CatalogCard } from "../../src/lib/card-catalog.ts";
+import { DESCRIPTOR_VERSION, cardDescriptor, decodeDescriptor, encodeDescriptor, fineCompare } from "../../src/lib/card-match.ts";
+import { CARD_GRAY_HEIGHT, PHOTO_GRAY_HEIGHT, distortImage, distortion, grayOf, normalizeImage, seededRandom, toDataUri } from "./bild.ts";
 import { EMBED_BATCH, createEmbedder } from "./fingerabdruck.ts";
 import { fetchWithRetry, mapLimit, onePieceCards, pokemonCards } from "./quellen.ts";
-import { evaluate, pickTestCards, report, type TestOutcome } from "./selbsttest.ts";
+import { METHODS, evaluate, misses, pickTestCards, report, type Candidate, type TestOutcome } from "./selbsttest.ts";
 import { loadStore, planUpdate, saveStore, type StoredCard } from "./speicher.ts";
 import { deleteCards, ensureIndex, upsertCards } from "./vectorize.ts";
 
@@ -31,6 +32,13 @@ const CHUNK = 400;
 const DOWNLOADS = 4;
 /** Anfragen an die Bilderkennung gleichzeitig */
 const EMBED_PARALLEL = 4;
+/** So viele Kandidaten aus dem Bildvergleich gehen in den Feinvergleich */
+const CANDIDATES = 20;
+
+/** Feinbild einer Karte aus ihrem vorbereiteten Bild */
+async function descriptorOf(img: Buffer) {
+  return encodeDescriptor(cardDescriptor(await grayOf(img, CARD_GRAY_HEIGHT)));
+}
 
 function option(name: string, fallback: string) {
   const arg = process.argv.find((a) => a.startsWith(`--${name}=`));
@@ -131,27 +139,37 @@ async function main() {
     saveStore(storeFile, store);
   }
 
-  // Neue Karten in Portionen: laden, Fingerabdruck, speichern
+  // In Portionen: Bild laden, Feinbild berechnen, Fingerabdruck (nur wenn neu oder Bild geändert), speichern
   const queue = todo.slice(0, Math.max(0, maxNew));
   let added = 0;
+  let refreshed = 0;
   let failed = 0;
   for (let i = 0; i < queue.length && Date.now() < deadline; i += CHUNK) {
     const chunk = queue.slice(i, i + CHUNK);
     const images = await mapLimit(chunk, DOWNLOADS, (c) => loadImage(c.image));
     const ready = chunk.map((c, k) => ({ c, img: images[k] })).filter((x): x is { c: CatalogCard; img: Buffer } => x.img !== null);
     failed += chunk.length - ready.length;
+    const descriptors = await mapLimit(ready, DOWNLOADS, (x) => descriptorOf(x.img));
+    const known = (c: CatalogCard) => {
+      const old = store.get(c.id);
+      return old && old.image === c.image ? old.v : null;
+    };
+    const needEmbed = ready.filter((x) => !known(x.c));
     const batches: (typeof ready)[] = [];
-    for (let k = 0; k < ready.length; k += EMBED_BATCH) batches.push(ready.slice(k, k + EMBED_BATCH));
+    for (let k = 0; k < needEmbed.length; k += EMBED_BATCH) batches.push(needEmbed.slice(k, k + EMBED_BATCH));
     const vectors = await mapLimit(batches, EMBED_PARALLEL, (b) => embed(b.map((x) => toDataUri(x.img))));
-    const stored: StoredCard[] = batches.flatMap((b, k) => b.map((x, j) => ({ ...x.c, v: vectors[k][j] })));
+    const fresh = new Map<string, Float32Array>();
+    batches.forEach((b, k) => b.forEach((x, j) => fresh.set(x.c.id, vectors[k][j])));
+    const stored: StoredCard[] = ready.map((x, k) => ({ ...x.c, v: fresh.get(x.c.id) ?? known(x.c)!, d: descriptors[k], dv: DESCRIPTOR_VERSION }));
     upsertCards(stored);
     for (const c of stored) store.set(c.id, c);
     saveStore(storeFile, store);
-    added += stored.length;
+    added += fresh.size;
+    refreshed += stored.length - fresh.size;
     console.log(`  … ${Math.min(i + CHUNK, queue.length)} von ${queue.length} bearbeitet`);
   }
-  log(`Neu im Katalog: ${added}${failed ? ` · Bild nicht ladbar: ${failed}` : ""}`);
-  const left = todo.length - added - failed;
+  log(`Neu im Katalog: ${added} · Feinbild ergänzt: ${refreshed}${failed ? ` · Bild nicht ladbar: ${failed}` : ""}`);
+  const left = todo.length - added - refreshed - failed;
   if (left > 0) log(`Noch offen: ${left} Karten – der nächste Lauf macht weiter.`);
 
   if (goneSafe.length > 0 && goneSafe.length < Math.max(50, store.size * 0.1)) {
@@ -175,19 +193,51 @@ async function selfTest(catalog: StoredCard[]) {
   const embed = createEmbedder(process.env.CLOUDFLARE_ACCOUNT_ID!, process.env.CLOUDFLARE_API_TOKEN!);
   const prepared = await mapLimit(picks, DOWNLOADS, async ({ card, d }) => {
     const img = await loadImage(card.image);
-    return img ? { card, img: await distortImage(img, d) } : null;
+    return img ? { card, photo: await distortImage(img, d) } : null;
   });
-  const ready = prepared.filter((x): x is { card: StoredCard; img: Buffer } => x !== null);
-  const outcomes: TestOutcome[] = [];
+  const ready = prepared.filter((x): x is { card: StoredCard; photo: Buffer } => x !== null);
+
+  // 1. Bildvergleich: die ähnlichsten Fingerabdrücke
+  const tops: { item: StoredCard; score: number }[][] = [];
   for (let i = 0; i < ready.length; i += EMBED_BATCH) {
     const batch = ready.slice(i, i + EMBED_BATCH);
-    const vectors = await embed(batch.map((x) => toDataUri(x.img)));
-    batch.forEach((x, k) => outcomes.push(evaluate(x.card, vectors[k], catalog)));
+    const vectors = await embed(batch.map((x) => toDataUri(x.photo)));
+    vectors.forEach((v) => tops.push(topMatches(v, catalog, CANDIDATES)));
   }
+
+  // 2. Feinbilder der Kandidaten (fehlende werden nur für den Test geladen, nicht gespeichert)
+  const fineImages = new Map<string, Float32Array | null>();
+  const missing = [...new Map(tops.flat().map((h) => [h.item.id, h.item])).values()].filter((c) => {
+    if (c.d && c.dv === DESCRIPTOR_VERSION) {
+      fineImages.set(c.id, decodeDescriptor(c.d));
+      return false;
+    }
+    return true;
+  });
+  await mapLimit(missing, DOWNLOADS, async (c) => {
+    const img = await loadImage(c.image);
+    fineImages.set(c.id, img ? decodeDescriptor(await descriptorOf(img)) : null);
+  });
+
+  // 3. Feinvergleich und Auswertung je Verfahren
+  const candidates: Candidate[][] = [];
+  for (let i = 0; i < ready.length; i++) {
+    const gray = await grayOf(ready[i].photo, PHOTO_GRAY_HEIGHT);
+    const fine = fineCompare(gray, tops[i].map((h) => fineImages.get(h.item.id) ?? null));
+    candidates.push(tops[i].map((h, k) => ({ item: h.item, emb: h.score, fine: fine[k].score })));
+  }
+  const results = METHODS.map((method) => ({ method, outcomes: candidates.map((c, i) => evaluate(ready[i].card, c, method)) }));
+  const exactOf = (o: readonly TestOutcome[]) => o.filter((x) => x.exact).length;
+  const best = results.reduce((a, b) => (exactOf(b.outcomes) > exactOf(a.outcomes) ? b : a));
+
   log("");
   log("### Selbsttest (Kartenbilder wie Handyfotos verfälscht)");
   log("");
-  log(report(outcomes));
+  log(report(results));
+  log("");
+  log(`Verwechslungen beim besten Verfahren („${best.method.label}“), Auswahl:`);
+  log("");
+  log(misses(ready.map((x) => x.card), best.outcomes));
 }
 
 function finish() {

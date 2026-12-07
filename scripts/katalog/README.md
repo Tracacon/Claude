@@ -11,7 +11,8 @@ Später bekommt das Handyfoto ebenfalls einen Fingerabdruck – die ähnlichsten
 | Fingerabdruck | Cloudflare Workers AI, Modell `@cf/google/embeddinggemma-2` | `fingerabdruck.ts` |
 | Katalog | Cloudflare Vectorize, Name `tracacon-karten`, Filter nach `game`, `lang`, `ref` | `vectorize.ts` |
 | Zwischenspeicher | alle Karten mit Fingerabdruck in `.katalog/karten.jsonl` (bei GitHub zwischen den Läufen aufbewahrt) | `speicher.ts` |
-| Selbsttest | verfälschte Kartenbilder im Katalog suchen, Trefferquote melden | `selbsttest.ts` |
+| Feinbild | kleines Graustufenbild (40 × 56) jeder Karte für den Feinvergleich, mit im Katalog gespeichert | `src/lib/card-match.ts` |
+| Selbsttest | verfälschte Kartenbilder im Katalog suchen; Bildvergleich, Feinvergleich und beides zusammen im Vergleich | `selbsttest.ts` |
 
 Gemeinsame Regeln für Katalog und Scanner (Kennungen, Modell, Länge): `src/lib/card-catalog.ts`.
 
@@ -23,6 +24,9 @@ Das Ergebnis samt Selbsttest steht in der Zusammenfassung des Laufs.
 
 Der erste Lauf baut den ganzen Katalog auf (einige zehntausend Karten). Reicht die Zeit nicht,
 macht der nächste Lauf weiter.
+
+**Nur Selbsttest, ohne den Katalog zu ändern:** beim Start „Höchstens so viele neue Karten“ auf `0` setzen.
+Fehlende Feinbilder der Kandidaten werden dann nur für den Test geladen.
 
 ## Einrichtung (einmalig)
 
