@@ -45,7 +45,7 @@ def register(page, email, nickname):
 
 
 def open_menu(page):
-    page.get_by_role("button", name="Mein Profil").click()
+    page.get_by_role("button", name="Profilmenü").click()
     expect(page.get_by_role("menu")).to_be_visible()
 
 
@@ -83,7 +83,7 @@ with sync_playwright() as p:
     expect(seller.get_by_role("heading", name="Sammlerin", exact=True)).to_be_visible()
     expect(seller.get_by_role("link", name="Profil bearbeiten")).to_be_visible()
     open_menu(seller)
-    for label in ["Meine Inserate", "Nachrichten", "Meine Follower", "Folge ich", "Follower-Anfragen", "Abzeichen", "Einstellungen"]:
+    for label in ["Meine Inserate", "Nachrichten", "Meine Follower", "Folge ich", "Aktivität", "Abzeichen", "Einstellungen"]:
         expect(seller.get_by_role("menu").get_by_role("link", name=re.compile(label))).to_be_visible()
     expect(seller.get_by_role("menu").get_by_role("button", name="Abmelden")).to_be_visible()
     shot(seller, "30-profilmenue")
@@ -134,7 +134,7 @@ with sync_playwright() as p:
     # --- Inserat, damit es etwas zu sehen gibt ----------------------------------------
     seller.goto(f"{BASE}/de/marktplatz/neu")
     seller.get_by_label("Titel").fill("Base Set Display")
-    seller.get_by_label("Spiel").select_option("pokemon")
+    seller.get_by_label("TCG", exact=True).select_option("pokemon")
     seller.get_by_label("Art", exact=True).select_option("sealed")
     seller.get_by_label("Preis (€)").fill("9000")
     seller.get_by_role("button", name="Inserat veröffentlichen").click()
@@ -171,12 +171,14 @@ with sync_playwright() as p:
     expect(fan.get_by_role("button", name="Angefragt")).to_be_visible()
     seller.goto(f"{BASE}/de/profil")
     open_menu(seller)
-    expect(seller.get_by_role("menu").get_by_role("link", name=re.compile("Follower-Anfragen"))).to_contain_text("1")
-    seller.get_by_role("menu").get_by_role("link", name=re.compile("Follower-Anfragen")).click()
+    expect(seller.get_by_role("menu").get_by_role("link", name=re.compile("Aktivität"))).to_contain_text("1")
+    seller.get_by_role("menu").get_by_role("link", name=re.compile("Aktivität")).click()
+    expect(seller).to_have_url(re.compile(r"/de/aktivitaet$"))
     expect(seller.get_by_role("link", name="@Fan")).to_be_visible()
+    expect(seller.get_by_text("Fan möchte dir folgen.")).to_be_visible()
     shot(seller, "33-anfragen")
     seller.get_by_role("button", name="Annehmen").click()
-    expect(seller.get_by_text("Keine offenen Anfragen.")).to_be_visible()
+    expect(seller.get_by_role("button", name="Annehmen")).to_have_count(0)
     step("Folgen erzeugt eine Anfrage, die angenommen wird")
 
     fan.goto(f"{BASE}/de/u/Sammlerin?tab=inserate")
