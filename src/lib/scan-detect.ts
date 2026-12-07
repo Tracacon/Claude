@@ -48,6 +48,29 @@ export function contrast(a: Signature): number {
   return dev / a.length;
 }
 
+/**
+ * Schärfe eines Graustufenbilds (w × h): Wie stark springen benachbarte Bildpunkte?
+ * Unscharfe oder verwackelte Bilder haben weiche Übergänge und ergeben kleine Werte.
+ * Nur zum Vergleich mehrerer Bilder desselben Ausschnitts gedacht.
+ */
+export function sharpness(gray: Signature, w: number, h: number): number {
+  if (w < 3 || h < 3 || gray.length < w * h) return 0;
+  let sum = 0;
+  let sum2 = 0;
+  let n = 0;
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      const lap = 4 * gray[i] - gray[i - 1] - gray[i + 1] - gray[i - w] - gray[i + w];
+      sum += lap;
+      sum2 += lap * lap;
+      n++;
+    }
+  }
+  const mean = sum / n;
+  return sum2 / n - mean * mean;
+}
+
 export type DetectorOptions = {
   /** Unterschied zum vorigen Bild, unter dem das Bild als ruhig gilt */
   still: number;

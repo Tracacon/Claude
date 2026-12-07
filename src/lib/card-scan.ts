@@ -94,14 +94,22 @@ export function parseReading(text: string): CardReading | null {
   return reading;
 }
 
-/** Foto an die KI schicken und die gelesenen Angaben zurückbekommen */
-export async function readCard(ai: AiBinding, image: { base64: string; mime: string }, model = DEFAULT_SCAN_MODEL) {
+const DETAIL_PROMPT = `You see a close-up of the bottom edge of one Pokémon trading card (it may be in a sleeve).
+The small print there contains the set code and the collector number. Answer with JSON only, no other text:
+{"set_code": string|null, "number": string|null}
+- set_code: the small set code (e.g. "MEW", "PAR", "SVI", "XY9", "sv4a"), without the language mark like "DE" or "EN"; null if not readable
+- number: the collector number exactly as printed, e.g. "060/103", "SWSH284", "TG05/TG30"; null if not readable
+Do not guess: if a character is not clearly readable, answer null for that field.`;
+
+type ScanImage = { base64: string; mime: string };
+
+async function ask(ai: AiBinding, model: string, prompt: string, image: ScanImage) {
   const out = await ai.run(model, {
     messages: [
       {
         role: "user",
         content: [
-          { type: "text", text: PROMPT },
+          { type: "text", text: prompt },
           { type: "image_url", image_url: { url: `data:${image.mime};base64,${image.base64}` } },
         ],
       },
@@ -109,7 +117,46 @@ export async function readCard(ai: AiBinding, image: { base64: string; mime: str
     max_tokens: 200,
     temperature: 0,
   });
-  return parseReading(responseText(out));
+  return responseText(out);
+}
+
+/** Antwort zur Nahaufnahme des unteren Kartenrands prüfen: nur Kürzel und Nummer */
+export function parseDetail(text: string): { set_code: string | null; number: string | null } | null {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  let raw: Record<string, unknown>;
+  try {
+    raw = JSON.parse(text.slice(start, end + 1));
+  } catch {
+    return null;
+  }
+  if (!raw || typeof raw !== "object") return null;
+  const set_code = clean(raw.set_code, 12, /^[A-Za-z0-9.-]+$/)?.toUpperCase() ?? null;
+  const number = clean(raw.number, 20, /^[A-Za-z0-9/-]+$/)?.toUpperCase() ?? null;
+  return set_code || number ? { set_code, number } : null;
+}
+
+/**
+ * Foto an die KI schicken und die gelesenen Angaben zurückbekommen.
+ * Mit Nahaufnahme des unteren Rands (detail) liest eine zweite Anfrage gleichzeitig Kürzel und Nummer –
+ * die winzige Schrift dort ist auf dem Foto der ganzen Karte oft zu klein.
+ */
+export async function readCard(ai: AiBinding, image: ScanImage, model = DEFAULT_SCAN_MODEL, detail?: ScanImage | null) {
+  const [main, extra] = await Promise.all([
+    ask(ai, model, PROMPT, image),
+    detail ? ask(ai, model, DETAIL_PROMPT, detail).catch(() => "") : Promise.resolve(""),
+  ]);
+  return mergeDetail(parseReading(main), parseDetail(extra));
+}
+
+/**
+ * Kürzel und Nummer aus der Nahaufnahme haben Vorrang vor dem ganzen Foto.
+ * Ohne erkannte Karte auf dem ganzen Foto bleibt es bei „nicht erkannt“ (z. B. leere Kartenrutsche).
+ */
+export function mergeDetail(reading: CardReading | null, detail: { set_code: string | null; number: string | null } | null): CardReading | null {
+  if (!reading || !detail?.number) return reading;
+  return { ...reading, number: detail.number, set_code: detail.set_code ?? reading.set_code };
 }
 
 const setCodeById = new Map(SET_CODES.map((s) => [s.id, s.code]));

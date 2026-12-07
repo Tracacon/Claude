@@ -50,7 +50,12 @@ export type ScanError =
 export type ScanActionResult = ({ match: ScanMatch } | { error: ScanError }) & { left: number | null };
 
 const SCAN_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-const MAX_SCAN_BYTES = 1_500_000;
+const MAX_SCAN_BYTES = 2_200_000;
+/** Nahaufnahme des unteren Kartenrands (Kürzel und Nummer), freiwillig */
+const MAX_DETAIL_BYTES = 1_200_000;
+
+const validScanBlob = (b: unknown, max: number): b is Blob =>
+  b instanceof Blob && SCAN_TYPES.has(b.type) && b.size > 0 && b.size <= max;
 
 function aiBinding(): AiBinding | null {
   try {
@@ -79,9 +84,10 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   if (!profile?.nickname) return { error: "not_authenticated", left: null };
 
   const photo = formData.get("photo");
-  if (!(photo instanceof Blob) || !SCAN_TYPES.has(photo.type) || photo.size === 0 || photo.size > MAX_SCAN_BYTES) {
-    return { error: "scan_image_invalid", left: null };
-  }
+  if (!validScanBlob(photo, MAX_SCAN_BYTES)) return { error: "scan_image_invalid", left: null };
+  // Nahaufnahme ist nur eine Hilfe: passt sie nicht, wird ohne sie gelesen
+  const detailEntry = formData.get("detail");
+  const detail = validScanBlob(detailEntry, MAX_DETAIL_BYTES) ? detailEntry : null;
 
   const ai = aiBinding();
   // Nur für die Oberflächentests: feste Antwort statt KI (nie in Cloudflare eingetragen)
@@ -100,7 +106,8 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   try {
     if (ai) {
       const base64 = Buffer.from(await photo.arrayBuffer()).toString("base64");
-      reading = await readCard(ai, { base64, mime: photo.type }, process.env.CARD_SCAN_MODEL || DEFAULT_SCAN_MODEL);
+      const detailImage = detail ? { base64: Buffer.from(await detail.arrayBuffer()).toString("base64"), mime: detail.type } : null;
+      reading = await readCard(ai, { base64, mime: photo.type }, process.env.CARD_SCAN_MODEL || DEFAULT_SCAN_MODEL, detailImage);
     } else {
       reading = parseReading(testReading!);
     }

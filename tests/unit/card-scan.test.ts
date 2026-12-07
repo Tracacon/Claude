@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { parseReading, matchReading, codeForCardId, readCard } = await import("@/lib/card-scan");
+const { parseReading, parseDetail, mergeDetail, matchReading, codeForCardId, readCard } = await import("@/lib/card-scan");
 const { cardmarketSearchUrl } = await import("@/lib/cardmarket");
 
 function mockApi(routes: Record<string, unknown>) {
@@ -55,6 +55,46 @@ describe("Antwort der KI", () => {
     expect(input.messages[0].content[1].image_url?.url).toBe("data:image/jpeg;base64,QUJD");
     const run2 = vi.fn(async () => ({ choices: [{ message: { content: '{"name":"Pikachu"}' } }] }));
     expect((await readCard({ run: run2 }, { base64: "", mime: "image/png" }))?.name).toBe("Pikachu");
+  });
+});
+
+describe("Nahaufnahme des unteren Kartenrands", () => {
+  it("liest nur Kürzel und Nummer, Unsinn wird null", () => {
+    expect(parseDetail('Hier: {"set_code":"mew","number":"060/165"}')).toEqual({ set_code: "MEW", number: "060/165" });
+    expect(parseDetail('{"set_code":null,"number":null}')).toBeNull();
+    expect(parseDetail('{"set_code":"<b>","number":"12 34"}')).toBeNull();
+    expect(parseDetail("nichts lesbar")).toBeNull();
+  });
+
+  it("Nummer aus der Nahaufnahme hat Vorrang, ohne erkannte Karte bleibt es bei nicht erkannt", () => {
+    const reading = { name: "Zobiris", name_en: "Sableye", language: "de" as const, set_code: "DLR", number: "068/103" };
+    expect(mergeDetail(reading, { set_code: null, number: "060/103" })).toMatchObject({ name: "Zobiris", set_code: "DLR", number: "060/103" });
+    expect(mergeDetail(reading, { set_code: "MEW", number: "060/165" })).toMatchObject({ set_code: "MEW", number: "060/165" });
+    expect(mergeDetail(reading, { set_code: "MEW", number: null })).toEqual(reading);
+    expect(mergeDetail(reading, null)).toEqual(reading);
+    expect(mergeDetail(null, { set_code: "MEW", number: "060/165" })).toBeNull();
+  });
+
+  it("schickt Karte und Nahaufnahme gleichzeitig an die KI und führt beides zusammen", async () => {
+    const run = vi.fn(async (_model: string, input: { messages: { content: { type: string; text?: string }[] }[] }) =>
+      input.messages[0].content[0].text?.includes("close-up")
+        ? { response: '{"set_code":"DLR","number":"060/103"}' }
+        : { response: { name: "Zobiris", set_code: null, number: null } },
+    );
+    const r = await readCard({ run }, { base64: "QUJD", mime: "image/jpeg" }, "test-model", { base64: "REVG", mime: "image/jpeg" });
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(r).toMatchObject({ name: "Zobiris", set_code: "DLR", number: "060/103" });
+  });
+
+  it("Fehler bei der Nahaufnahme stört das Lesen der Karte nicht", async () => {
+    let call = 0;
+    const run = vi.fn(async () => {
+      call++;
+      if (call === 2) throw new Error("KI-Fehler");
+      return { response: { name: "Pikachu", set_code: "SVI", number: "001/198" } };
+    });
+    const r = await readCard({ run }, { base64: "", mime: "image/jpeg" }, "test-model", { base64: "", mime: "image/jpeg" });
+    expect(r).toMatchObject({ name: "Pikachu", number: "001/198" });
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrast, detect, difference, frameRect, initialDetector, markBlank, pocketQuads, quadMapper, warpQuad, CARD_RATIO, SIG_H, SIG_W } from "@/lib/scan-detect";
+import { contrast, detect, sharpness, difference, frameRect, initialDetector, markBlank, pocketQuads, quadMapper, warpQuad, CARD_RATIO, SIG_H, SIG_W } from "@/lib/scan-detect";
 
 const N = SIG_W * SIG_H;
 /** Testbild: Muster mit Startwert, damit sich zwei Karten deutlich unterscheiden */
@@ -60,6 +60,18 @@ describe("Erkennung einer neuen, ruhig liegenden Karte", () => {
       if (r.capture) shots++;
     }
     expect(shots).toBe(0);
+  });
+});
+
+describe("Schärfe", () => {
+  it("scharfe Kanten ergeben einen höheren Wert als weiche Übergänge", () => {
+    const w = 40;
+    const h = 20;
+    const sharp = Uint8ClampedArray.from({ length: w * h }, (_, i) => ((i % w) % 8 < 4 ? 30 : 220));
+    const soft = Uint8ClampedArray.from({ length: w * h }, (_, i) => 125 + 95 * Math.sin(((i % w) / 8) * 2 * Math.PI));
+    expect(sharpness(sharp, w, h)).toBeGreaterThan(sharpness(soft, w, h) * 3);
+    expect(sharpness(new Uint8ClampedArray(w * h).fill(128), w, h)).toBe(0);
+    expect(sharpness(sharp, 2, 2)).toBe(0);
   });
 });
 
