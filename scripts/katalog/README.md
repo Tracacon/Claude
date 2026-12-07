@@ -6,7 +6,7 @@ Später bekommt das Handyfoto ebenfalls einen Fingerabdruck – die ähnlichsten
 
 | Teil | Was | Wo |
 |---|---|---|
-| Quellen | Pokémon (deutsch, englisch) über [TCGdex](https://tcgdex.dev), One Piece (englisch) über [OPTCG API](https://optcgapi.com) | `quellen.ts` |
+| Quellen | Pokémon (deutsch, englisch, japanisch) über [TCGdex](https://tcgdex.dev), One Piece (englisch) über [OPTCG API](https://optcgapi.com) | `quellen.ts` |
 | Bilder | einheitlich vorbereiten; für den Selbsttest wie ein Handyfoto verfälschen | `bild.ts` |
 | Fingerabdruck | Cloudflare Workers AI, Modell `@cf/google/embeddinggemma-2` | `fingerabdruck.ts` |
 | Katalog | Cloudflare Vectorize, Name `tracacon-karten`, Filter nach `game`, `lang`, `ref` | `vectorize.ts` |
