@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { parseReading, parseDetail, mergeDetail, matchReading, codeForCardId, readCard } = await import("@/lib/card-scan");
+const { parseReading, parseDetail, mergeDetail, matchReading, codeForCardId, readCard, readAndMatch } = await import("@/lib/card-scan");
 const { cardmarketSearchUrl } = await import("@/lib/cardmarket");
 
 function mockApi(routes: Record<string, unknown>) {
@@ -147,5 +147,48 @@ describe("Cardmarket", () => {
   it("Suchlink mit Kartenname in der passenden Sprache", () => {
     expect(cardmarketSearchUrl("Sableye", "de")).toBe("https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=Sableye");
     expect(cardmarketSearchUrl("Glurak ex", "xx")).toBe("https://www.cardmarket.com/en/Pokemon/Products/Search?searchString=Glurak+ex");
+  });
+});
+
+describe("Lesen und Suchen mit Nahaufnahme nur bei Bedarf", () => {
+  const img = { base64: "QUJD", mime: "image/jpeg" };
+  const isDetail = (input: { messages: { content: { type: string; text?: string }[] }[] }) => input.messages[0].content[0].text?.includes("close-up");
+
+  it("sicher erkannt: keine zweite KI-Anfrage", async () => {
+    mockApi({ "/de/sets/me06": zobirisDe, "/en/sets/me06": zobirisEn });
+    const run = vi.fn(async () => ({ response: { name: "Zobiris", name_en: "Sableye", language: "de", set_code: "DLR", number: "060/103" } }));
+    const m = await readAndMatch({ run }, img, "test-model", img);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(m?.sure).toBe(true);
+  });
+
+  it("Nummer falsch gelesen: Nahaufnahme korrigiert sie", async () => {
+    mockApi({ "/de/sets/me06": zobirisDe, "/en/sets/me06": zobirisEn });
+    const run = vi.fn(async (_m: string, input: { messages: { content: { type: string; text?: string }[] }[] }) =>
+      isDetail(input)
+        ? { response: '{"set_code":"DLR","number":"060/103"}' }
+        : { response: { name: "Zobiris", name_en: "Sableye", language: "de", set_code: "DLR", number: "068/103" } },
+    );
+    const m = await readAndMatch({ run }, img, "test-model", img);
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(m?.sure).toBe(true);
+    expect(m?.hits[0].id).toBe("me06-060");
+  });
+
+  it("keine Karte auf dem Foto: null, ohne Nahaufnahme", async () => {
+    const run = vi.fn(async () => ({ response: "{}" }));
+    expect(await readAndMatch({ run }, img, "test-model", img)).toBeNull();
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("Fehler bei der Nahaufnahme: Ergebnis vom ganzen Foto bleibt", async () => {
+    mockApi({ "/de/sets/me06": zobirisDe, "/en/sets/me06": zobirisEn });
+    const run = vi.fn(async (_m: string, input: { messages: { content: { type: string; text?: string }[] }[] }) => {
+      if (isDetail(input)) throw new Error("KI-Fehler");
+      return { response: { name: "Glurak", name_en: "Charizard", language: "de", set_code: "DLR", number: "060/103" } };
+    });
+    const m = await readAndMatch({ run }, img, "test-model", img);
+    expect(m?.reading.name).toBe("Glurak");
+    expect(m?.sure).toBe(false);
   });
 });

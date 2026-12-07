@@ -2,7 +2,7 @@
 
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getMyProfile } from "@/lib/auth";
-import { matchReading, parseReading, readCard, DEFAULT_SCAN_MODEL, type AiBinding, type CardReading, type ScanMatch } from "@/lib/card-scan";
+import { matchReading, parseReading, readAndMatch, DEFAULT_SCAN_MODEL, type AiBinding, type ScanMatch } from "@/lib/card-scan";
 import { searchByCode, searchCards, type CodeSearchResult } from "@/lib/cards";
 import { getCardPrices } from "@/lib/card-prices";
 import type { CardPrices } from "@/lib/card-prices-shared";
@@ -102,27 +102,28 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
     return { error: "scan_failed", left: null };
   }
 
-  let reading: CardReading | null;
-  try {
-    if (ai) {
-      const base64 = Buffer.from(await photo.arrayBuffer()).toString("base64");
-      const detailImage = detail ? { base64: Buffer.from(await detail.arrayBuffer()).toString("base64"), mime: detail.type } : null;
-      reading = await readCard(ai, { base64, mime: photo.type }, process.env.CARD_SCAN_MODEL || DEFAULT_SCAN_MODEL, detailImage);
-    } else {
-      reading = parseReading(testReading!);
+  if (!ai) {
+    const reading = parseReading(testReading!);
+    if (!reading) return { error: "scan_unreadable", left: left as number };
+    try {
+      return { match: await matchReading(reading), left: left as number };
+    } catch (e) {
+      console.error("Kartenscanner (Suche)", e instanceof Error ? e.message : e);
+      return { match: { reading, hits: [], sure: false }, left: left as number };
     }
+  }
+
+  let match: ScanMatch | null;
+  try {
+    const base64 = Buffer.from(await photo.arrayBuffer()).toString("base64");
+    const detailImage = detail ? { base64: Buffer.from(await detail.arrayBuffer()).toString("base64"), mime: detail.type } : null;
+    match = await readAndMatch(ai, { base64, mime: photo.type }, process.env.CARD_SCAN_MODEL || DEFAULT_SCAN_MODEL, detailImage);
   } catch (e) {
     console.error("Kartenscanner (KI)", e instanceof Error ? e.message : e);
     return { error: "scan_failed", left: left as number };
   }
-  if (!reading) return { error: "scan_unreadable", left: left as number };
-
-  try {
-    return { match: await matchReading(reading), left: left as number };
-  } catch (e) {
-    console.error("Kartenscanner (Suche)", e instanceof Error ? e.message : e);
-    return { match: { reading, hits: [], sure: false }, left: left as number };
-  }
+  if (!match) return { error: "scan_unreadable", left: left as number };
+  return { match, left: left as number };
 }
 
 /** Cardmarket-Preise einer Karte für den Scanner (nur für angemeldete Mitglieder) */

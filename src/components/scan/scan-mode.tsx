@@ -38,13 +38,13 @@ const TICK_MS = 180;
 const SHOTS = 3;
 const SHOT_GAP_MS = 120;
 /** Längste Seite des Kartenfotos und Breite der Nahaufnahme vom unteren Rand (Kürzel und Nummer) */
-const MAIN_MAX = 1600;
-const DETAIL_MAX_W = 1600;
+const MAIN_MAX = 1280;
+const DETAIL_MAX_W = 1200;
 /** Unterer Teil der Karte, in dem Kürzel und Nummer stehen */
 const DETAIL_FROM = 0.78;
 /** Größenvorgaben passend zum Server (src/lib/actions/cards.ts) */
-const MAIN_BYTES = 2_000_000;
-const DETAIL_BYTES = 1_100_000;
+const MAIN_BYTES = 900_000;
+const DETAIL_BYTES = 500_000;
 /** Bildgröße der Karte beim Scannen einer Binder-Seite (Breite in Bildpunkten) */
 const POCKET_W = 720;
 
@@ -58,6 +58,15 @@ function canvasOf(w: number, h: number) {
 }
 const toBlob = (c: HTMLCanvasElement, q = 0.85) =>
   new Promise<Blob>((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("encode"))), "image/jpeg", q));
+/** Zeichenfläche leeren: gibt den Speicher sofort frei (iPhone erlaubt insgesamt nur wenig) */
+function release(...cs: (HTMLCanvasElement | null | undefined)[]) {
+  for (const c of cs) {
+    if (c) {
+      c.width = 0;
+      c.height = 0;
+    }
+  }
+}
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
 /** Als JPEG speichern, bei Bedarf mit etwas mehr Kompression, damit die Größenvorgabe passt */
@@ -83,7 +92,10 @@ function cropTo(src: CanvasImageSource, sx: number, sy: number, sw: number, sh: 
 function sharpnessOf(src: HTMLCanvasElement, x: number, y: number, w: number, h: number) {
   const c = cropTo(src, x, y, w, h, Math.min(1, 600 / w));
   const data = c.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, c.width, c.height).data;
-  return sharpness(toGray(data), c.width, c.height);
+  const cw = c.width;
+  const ch = c.height;
+  release(c);
+  return sharpness(toGray(data), cw, ch);
 }
 
 /** Nahaufnahme vom unteren Rand einer Karte: Kürzel und Nummer in voller Auflösung */
@@ -188,8 +200,8 @@ export function ScanMode(props: ScanModeProps) {
     setError(null);
     try {
       const s = await navigator.mediaDevices.getUserMedia({
-        // So hoch aufgelöst, wie die Kamera kann (4K, sonst das Beste darunter) – sonst ist die kleine Schrift nicht lesbar
-        video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } },
+        // Hoch aufgelöst (bis 2560 × 1440), damit die kleine Schrift lesbar ist – 4K ist auf vielen Handys zu schwer
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 2560 }, height: { ideal: 1440 } },
         audio: false,
       });
       stream.current = s;
@@ -250,27 +262,40 @@ export function ScanMode(props: ScanModeProps) {
   async function capture(sig: Uint8ClampedArray) {
     if (capturing.current) return;
     capturing.current = true;
+    let best: { main: HTMLCanvasElement; detail: HTMLCanvasElement; score: number } | null = null;
     try {
-      let best: { c: HTMLCanvasElement; top: number; height: number; score: number } | null = null;
       for (let i = 0; i < SHOTS && !stopped.current; i++) {
         if (i > 0) await sleep(SHOT_GAP_MS);
         const f = grabFrame();
         if (!f) continue;
-        const c = cropTo(f.v, f.x, f.y, f.w, f.h, 1);
-        const top = f.inner.y - f.y;
-        const sy = top + f.inner.h * DETAIL_FROM;
-        const score = sharpnessOf(c, 0, sy, c.width, Math.max(1, c.height - sy));
-        if (!best || score > best.score) best = { c, top, height: f.inner.h, score };
+        // Nur der untere Rand (Kürzel und Nummer) in voller Auflösung, die ganze Karte verkleinert.
+        // So entstehen keine riesigen Bilder im Speicher.
+        const dy = Math.max(f.y, f.inner.y + f.inner.h * DETAIL_FROM);
+        const dh = Math.max(1, f.y + f.h - dy);
+        const detail = cropTo(f.v, f.x, dy, f.w, dh, Math.min(1, DETAIL_MAX_W / f.w));
+        const score = sharpnessOf(detail, 0, 0, detail.width, detail.height);
+        if (best && score <= best.score) {
+          release(detail);
+          continue;
+        }
+        const main = cropTo(f.v, f.x, f.y, f.w, f.h, Math.min(1, MAIN_MAX / Math.max(f.w, f.h)));
+        if (best) release(best.main, best.detail);
+        best = { main, detail, score };
       }
       if (!best || stopped.current) return;
-      const main = cropTo(best.c, 0, 0, best.c.width, best.c.height, Math.min(1, MAIN_MAX / Math.max(best.c.width, best.c.height)));
-      const detail = detailOf(best.c, best.top, best.height);
-      const thumbC = cropTo(main, 0, 0, main.width, main.height, 90 / main.width);
-      const [blob, detailBlob] = await Promise.all([toBlobUnder(main, MAIN_BYTES), toBlobUnder(detail, DETAIL_BYTES)]);
-      queue.current.push({ blob, detail: detailBlob, thumb: thumbC.toDataURL("image/jpeg", 0.6), sig });
+      const thumbC = cropTo(best.main, 0, 0, best.main.width, best.main.height, 90 / best.main.width);
+      const thumb = thumbC.toDataURL("image/jpeg", 0.6);
+      release(thumbC);
+      const [blob, detailBlob] = await Promise.all([toBlobUnder(best.main, MAIN_BYTES), toBlobUnder(best.detail, DETAIL_BYTES)]);
+      queue.current.push({ blob, detail: detailBlob, thumb, sig });
       setBusy(queue.current.length + (working.current ? 1 : 0));
       void work();
+    } catch (e) {
+      // Fehler beim Fotografieren nicht verschlucken: anzeigen und weiter scannen
+      console.error("Scan-Modus: Foto", e);
+      setStatus({ kind: "none" });
     } finally {
+      if (best) release(best.main, best.detail);
       capturing.current = false;
     }
   }
@@ -378,7 +403,7 @@ export function ScanMode(props: ScanModeProps) {
   }
 
   async function takePhotoFrom(source: CanvasImageSource, w: number, h: number) {
-    const scale = Math.min(1, 3200 / Math.max(w, h));
+    const scale = Math.min(1, 2600 / Math.max(w, h));
     const c = canvasOf(w * scale, h * scale);
     const g = c.getContext("2d", { willReadFrequently: true })!;
     g.drawImage(source, 0, 0, c.width, c.height);
@@ -462,7 +487,9 @@ export function ScanMode(props: ScanModeProps) {
       setCells([...status]);
       const fd = new FormData();
       fd.set("photo", await toBlobUnder(c, MAIN_BYTES), "fach.jpg");
-      fd.set("detail", await toBlobUnder(detailOf(c, 0, c.height), DETAIL_BYTES), "rand.jpg");
+      const edge = detailOf(c, 0, c.height);
+      fd.set("detail", await toBlobUnder(edge, DETAIL_BYTES), "rand.jpg");
+      release(edge, small);
       const r = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
       if (r.left !== null) setLeft(r.left);
       if ("error" in r) {
@@ -481,7 +508,11 @@ export function ScanMode(props: ScanModeProps) {
       setCells([...status]);
       items.push({
         key: newKey(),
-        thumb: thumb.toDataURL("image/jpeg", 0.6),
+        thumb: (() => {
+          const url = thumb.toDataURL("image/jpeg", 0.6);
+          release(thumb, c);
+          return url;
+        })(),
         reading: r.match.reading,
         hits: r.match.hits,
         picked: hit ? 0 : -1,
