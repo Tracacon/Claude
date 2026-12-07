@@ -4,6 +4,7 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
+import { CardLikeButton } from "@/components/card-like-button";
 import { FormError } from "@/components/form-error";
 import { OfferIcon } from "@/components/offer-icon";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -51,6 +52,10 @@ export function BinderView({
   binderId,
   pickable = [],
   returnTo,
+  likes = {},
+  ownerId,
+  loggedIn = false,
+  own = false,
 }: {
   cards: PocketCard[];
   color: BinderColor;
@@ -62,6 +67,14 @@ export function BinderView({
   pickable?: PickCard[];
   /** Adresse dieses Binders (Rücksprung nach dem Ergänzen einer Karte) */
   returnTo?: string;
+  /** Herzen je Karte (Anzahl und ob ich selbst eins gegeben habe) */
+  likes?: Record<string, { count: number; liked: boolean }>;
+  /** Wem der Binder gehört (für die Benachrichtigung beim Herz) */
+  ownerId?: string;
+  /** Angemeldet? Sonst führt das Herz zur Anmeldung */
+  loggedIn?: boolean;
+  /** Eigener Binder: Herzen nur anzeigen, nicht geben */
+  own?: boolean;
 }) {
   const t = useTranslations("Binder");
   const tOffer = useTranslations("Offer");
@@ -408,7 +421,7 @@ export function BinderView({
                       }
                     : {};
                   return (
-                    <li key={pocket}>
+                    <li key={pocket} className="relative">
                       {card && sortable ? (
                         // Eigener Binder: Antippen öffnet das Schnell-Markieren, Gedrückthalten verschiebt
                         <button
@@ -444,6 +457,19 @@ export function BinderView({
                         </button>
                       ) : (
                         <span ref={refFn} className={pocketClass} aria-label={t("pocketEmpty", { pocket: pocket + 1 })} />
+                      )}
+                      {/* Herz: andere können der Karte ein Herz geben, eigene zeigen die Anzahl */}
+                      {card && ownerId && !drag && (
+                        <CardLikeButton
+                          key={card.id}
+                          listingId={card.id}
+                          ownerId={ownerId}
+                          count={likes[card.id]?.count ?? 0}
+                          liked={likes[card.id]?.liked ?? false}
+                          mine={own}
+                          loggedIn={loggedIn}
+                          small
+                        />
                       )}
                     </li>
                   );

@@ -103,6 +103,17 @@ with sync_playwright() as p:
     expect(buyer.get_by_role("link", name="Zur Unterhaltung")).to_be_visible()
     step("Inserat zeigt danach „Zur Unterhaltung“")
 
+    # --- Herz für die Karte ------------------------------------------------------
+    heart = buyer.get_by_role("button", name="Gefällt mir", exact=True)
+    heart.click()
+    expect(buyer.get_by_role("button", name="Gefällt mir nicht mehr")).to_have_attribute("aria-pressed", "true")
+    buyer.reload()
+    expect(buyer.get_by_role("button", name="Gefällt mir nicht mehr")).to_contain_text("1")
+    seller.goto(listing_url)
+    expect(seller.get_by_label("1 Herz")).to_be_visible()
+    expect(seller.get_by_role("button", name="Gefällt mir", exact=True)).to_have_count(0)
+    step("Herz für die Karte: bleibt nach Neuladen; Anbieterin sieht nur die Anzahl")
+
     # --- Anbieterin sieht und antwortet -----------------------------------------
     seller.goto(f"{BASE}/de")
     expect(seller.get_by_role("link", name=re.compile("Nachrichten")).first).to_contain_text("1")

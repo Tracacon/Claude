@@ -5,8 +5,10 @@ import { BackLink } from "@/components/back-link";
 import { BinderView, type PocketCard } from "@/components/binder/binder-view";
 import type { PickCard } from "@/components/binder/add-to-binder-sheet";
 import { Link } from "@/i18n/navigation";
+import { getSessionUser } from "@/lib/auth";
 import { NO_BINDER } from "@/lib/binder-shared";
 import { getProfileBinders } from "@/lib/binders";
+import { getCardLikes } from "@/lib/card-likes";
 import { collectionImage, UUID_PATTERN, type CollectionItem } from "@/lib/marketplace";
 import { getProfileCollection, getPublicProfile } from "@/lib/profiles";
 
@@ -52,6 +54,7 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
         .map((i, n) => toPocket(i, n))
     : items.filter((i) => i.binder_id === id && i.pocket !== null).map((i) => toPocket(i, i.pocket!));
   // Eigene Karten, die man in diesen Binder legen kann: ohne Binder und aus anderen Bindern
+  const [likes, user] = await Promise.all([getCardLikes(cards.map((c) => c.id)), getSessionUser()]);
   const binderName = new Map(binders.map((b) => [b.id, b.name]));
   const pickable: PickCard[] =
     profile.is_me && binder
@@ -99,6 +102,10 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
         binderId={binder?.id}
         pickable={pickable}
         returnTo={`/u/${profile.nickname}/binder/${id}`}
+        likes={likes}
+        ownerId={profile.id}
+        loggedIn={Boolean(user)}
+        own={profile.is_me}
       />
     </div>
   );

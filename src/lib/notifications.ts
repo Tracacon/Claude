@@ -2,7 +2,7 @@ import "server-only";
 import { isSupabaseConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
-export type NotificationKind = "follow" | "follow_request" | "follow_accepted" | "like" | "comment" | "trade_interest" | "search_match";
+export type NotificationKind = "follow" | "follow_request" | "follow_accepted" | "like" | "comment" | "trade_interest" | "search_match" | "card_like";
 
 export type AppNotification = {
   id: string;
