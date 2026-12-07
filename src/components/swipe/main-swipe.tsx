@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { mainIndex, neighbor } from "@/lib/swipe";
-import { useSwipe } from "./use-swipe";
+import { useSwipe, useSwipeEnter } from "./use-swipe";
 
 /**
  * Wischen zwischen den Hauptbereichen der unteren Leiste (Home · Marktplatz · Nachrichten · Profil).
@@ -23,6 +23,7 @@ export function MainSwipe({ hrefs }: { hrefs: string[] }) {
   }, [current, hrefs, router]);
 
   useSwipe({
+    scope: "main",
     onSwipe: (dir) => {
       const h = neighbor(hrefs, current, dir);
       if (!h) return false;
@@ -33,5 +34,7 @@ export function MainSwipe({ hrefs }: { hrefs: string[] }) {
     moving: () => (current >= 0 ? document.querySelector("main") : null),
     spring: true,
   });
+  // Neue Seite von der Seite hereingleiten lassen
+  useSwipeEnter("main", pathname, () => document.querySelector("main"));
   return null;
 }

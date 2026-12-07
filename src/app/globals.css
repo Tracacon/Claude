@@ -364,3 +364,9 @@ html,
 body {
   overscroll-behavior-x: none;
 }
+
+/* Seitliches Wischen über den ganzen Inhalt gehört der App (Wechsel zwischen Bereichen);
+   hoch/runter scrollen und Zoomen bleiben. Bildreihen darin lassen sich weiter seitlich schieben. */
+main {
+  touch-action: pan-y pinch-zoom;
+}
