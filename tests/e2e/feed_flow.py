@@ -108,6 +108,8 @@ with sync_playwright() as p:
     ana.goto(f"{BASE}/de")
     swipe(-200)
     expect(ana).to_have_url(re.compile(r"/de/marktplatz$"))
+    # Nach dem Hereingleiten ist die neue Seite ganz sichtbar und an ihrem Platz
+    ana.wait_for_function("() => { const m = document.querySelector('main'); return m && !m.style.transform && !m.style.opacity; }")
     swipe(-200)
     expect(ana).to_have_url(re.compile(r"/de/nachrichten$"))
     swipe(-200)

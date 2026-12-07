@@ -1,18 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { mainIndex, neighbor, swipeDirection } from "@/lib/swipe";
+import { mainIndex, neighbor, swipeCommit } from "@/lib/swipe";
 
-describe("Wischen erkennen", () => {
-  it("schnell nach links = nächster Bereich, nach rechts = voriger", () => {
-    expect(swipeDirection(-90, 10, 200, 390)).toBe("next");
-    expect(swipeDirection(90, -10, 200, 390)).toBe("prev");
+describe("Loslassen: wechseln oder zurückfedern", () => {
+  it("weit genug gezogen = wechseln, nach links = nächster Bereich", () => {
+    expect(swipeCommit(-100, 0, 390)).toBe("next");
+    expect(swipeCommit(100, 0, 390)).toBe("prev");
   });
-  it("kurze oder schräge Bewegungen sind Scrollen, kein Wischen", () => {
-    expect(swipeDirection(-40, 0, 100, 390)).toBeNull();
-    expect(swipeDirection(-90, 70, 200, 390)).toBeNull();
+  it("kurz, aber schnell geschnippt = wechseln", () => {
+    expect(swipeCommit(-40, -0.6, 390)).toBe("next");
   });
-  it("langsames Ziehen zählt nur über ein gutes Stück der Breite", () => {
-    expect(swipeDirection(-80, 0, 1200, 390)).toBeNull();
-    expect(swipeDirection(-160, 0, 1200, 390)).toBe("next");
+  it("kurz und langsam = zurückfedern", () => {
+    expect(swipeCommit(-40, -0.1, 390)).toBeNull();
+    expect(swipeCommit(-20, -1, 390)).toBeNull();
+  });
+  it("weit gezogen, aber schnell zurückgeschnippt = bleiben", () => {
+    expect(swipeCommit(-150, 0.8, 390)).toBeNull();
   });
 });
 
