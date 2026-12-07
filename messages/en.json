@@ -1423,7 +1423,6 @@
     "counter": "{count, plural, =0 {No cards yet} one {# card} other {# cards}}",
     "queue": "{count} in progress",
     "lastCards": "Last scanned",
-    "scanNow": "Scan now",
     "done": "Done · check {count}",
     "pageHint": "Fit the whole page into the frame, as straight as possible and without glare.",
     "fromGallery": "From gallery",

@@ -1,6 +1,6 @@
 # Oberflächentest (Browser)
 
-`flow.py` testet Phase 1 in Chrome (Anmeldung, Begrüßung, Profil, Verwaltung, Sprache, Abmelden, Konto löschen). `marketplace_flow.py` testet Phase 2 (Inserate mit Fotos, Suche, Melden, Moderation, Bearbeiten, Löschen). `chat_flow.py` testet Phase 3 mit zwei Personen (Nachrichten, Ungelesen, Melden, Blockieren, Ausblenden). `marketplace_flow.py` und `chat_flow.py` brauchen Pillow (`pip install pillow`).
+`flow.py` testet Phase 1 in Chrome (Anmeldung, Begrüßung, Profil, Verwaltung, Sprache, Abmelden, Konto löschen). `marketplace_flow.py` testet Phase 2 (Inserate mit Fotos, Suche, Melden, Moderation, Bearbeiten, Löschen). `chat_flow.py` testet Phase 3 mit zwei Personen (Nachrichten, Ungelesen, Melden, Blockieren, Ausblenden). Weitere Flows: `social_flow.py`, `events_flow.py`, `feed_flow.py`, `feedback_flow.py`, `instagram_flow.py`, `search_flow.py`, `scan_flow.py`. `marketplace_flow.py` und `chat_flow.py` brauchen Pillow (`pip install pillow`).
 
 Supabase wird dabei durch `mock_supabase.py` ersetzt (gültiger Code: `123456`, erster Nutzer wird Admin). Die echten Zugriffsregeln der Datenbank prüft `tests/db` gegen Postgres.
 
@@ -11,6 +11,17 @@ NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE
 NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=test npx next start -p 3005 &
 python3 tests/e2e/flow.py http://127.0.0.1:3005 ./screenshots
 ```
+
+`events_flow.py` (Termine aus Odoo) und `instagram_flow.py` brauchen zusätzlich die Server-Variablen, die der Testserver nachbildet (Werte aus `mock_supabase.py`). Mit ihnen laufen auch alle anderen Flows:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=test SUPABASE_SECRET_KEY=sb_secret_test \
+  ODOO_URL=http://127.0.0.1:54321 ODOO_API_KEY=odoo-test-key ODOO_PUBLIC_URL=https://www.tracacon.de \
+  INSTAGRAM_TOKEN=ig-test-token INSTAGRAM_API_URL=http://127.0.0.1:54321 INSTAGRAM_FB_API_URL=http://127.0.0.1:54321 \
+  npx next start -p 3005 &
+```
+
+Vor jedem Flow `mock_supabase.py` neu starten (er hält alles im Speicher).
 
 Im Cloudflare-Simulator (empfohlen, deckt Fehler des Adapters auf):
 

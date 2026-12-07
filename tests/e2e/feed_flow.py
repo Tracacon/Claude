@@ -86,7 +86,7 @@ with sync_playwright() as p:
     nav = ana.get_by_role("navigation", name="Navigation")
     names = [nav.get_by_role("link").nth(i).get_attribute("aria-label") for i in range(4)]
     assert names == ["Startseite", "Marktplatz", "Nachrichten", "Suchen"], names
-    expect(nav.get_by_role("button", name="Mein Profil")).to_be_visible()
+    expect(nav.get_by_role("link", name="Mein Profil ansehen")).to_be_visible()
     expect(nav.get_by_text("Startseite")).to_have_count(0)  # nur Symbole, keine Beschriftung
     step("Leiste unten: Feed, Marktplatz, Nachrichten, Suchen, Profil – nur Symbole")
 

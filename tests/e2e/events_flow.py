@@ -155,7 +155,8 @@ with sync_playwright() as p:
     step("Termin beim Bearbeiten wieder abgewählt")
 
     # --- Team: Abgleich und Aushang ----------------------------------------------
-    admin.get_by_role("button", name="Mein Profil").click()
+    admin.goto(f"{BASE}/de/profil")
+    admin.get_by_role("button", name="Profilmenü").click()
     admin.get_by_role("menu").get_by_role("link", name="Termine & Check-in").click()
     expect(admin.get_by_role("heading", name="Termine und Check-in")).to_be_visible()
     expect(admin.get_by_text("Zuletzt abgeglichen").first).to_be_visible()
@@ -209,7 +210,7 @@ with sync_playwright() as p:
     expect(ana).to_have_url(re.compile(r"/de/termine/[0-9a-f-]{36}\?eingecheckt=neu&besuche=1$"))
     expect(ana.get_by_role("heading", name="Du bist eingecheckt!")).to_be_visible()
     expect(ana.get_by_text("Willkommen bei TNS Stuttgart Testabend. Das ist dein 1. Besuch.")).to_be_visible()
-    expect(ana.get_by_role("button", name="Mein Profil")).to_be_visible()  # bleibt angemeldet
+    expect(ana.get_by_role("link", name="Mein Profil ansehen")).to_be_visible()  # bleibt angemeldet
     shot(ana, "53-eingecheckt")
     ana.goto(BASE + tns_checkin)
     expect(ana.get_by_role("heading", name="Du bist schon eingecheckt")).to_be_visible()

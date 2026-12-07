@@ -56,7 +56,7 @@ ig_enabled = {"on": False}  # nur im Instagram-Test eingeschaltet
 saved_searches: dict[str, dict] = {}  # Suchaufträge
 card_scans: dict[str, int] = {}  # Kartenscanner: Scans pro Mitglied
 scanned_saves: list[dict] = []  # Scan-Modus: gemeinsam gespeicherte Karten
-notes: list[dict] = []  # Benachrichtigungen "search_match"
+notes: list[dict] = []  # Benachrichtigungen "search_match" und "follow_request"
 
 
 def search_matches(l, s):
@@ -896,14 +896,17 @@ class Handler(BaseHTTPRequestHandler):
         if name == "my_notifications":
             out = []
             for n in sorted((n for n in notes if n["user_id"] == u["id"]), key=lambda n: n["created_at"], reverse=True):
-                a, l = profiles[n["actor_id"]], listings.get(n["listing_id"])
-                out.append({"id": n["id"], "kind": "search_match", "created_at": n["created_at"], "read": n["read"],
+                a, l = profiles[n["actor_id"]], listings.get(n.get("listing_id"))
+                kind = n.get("kind", "search_match")
+                out.append({"id": n["id"], "kind": kind, "created_at": n["created_at"], "read": n["read"],
                             "actor": {"id": a["id"], "nickname": a["nickname"], "avatar_id": None},
                             "post_id": None, "post_author_id": None, "post_cover_id": None, "comment": None,
                             "listing_id": n["listing_id"], "listing_title": l["title"] if l else None,
                             "listing_owner_id": l["owner_id"] if l else None,
                             "listing_cover_id": (listing_photos(l["id"]) or [None])[0] if l else None,
-                            "search_query": saved_searches[n["search_id"]]["query"], "my_follow": None, "request_open": False})
+                            "search_query": saved_searches[n["search_id"]]["query"] if n.get("search_id") else None,
+                            "my_follow": follows.get((u["id"], a["id"])),
+                            "request_open": kind == "follow_request" and follows.get((a["id"], u["id"])) == "pending"})
             return self.send(200, out)
         if name == "unread_notification_count":
             return self.send(200, sum(1 for n in notes if n["user_id"] == u["id"] and not n["read"]))
@@ -984,6 +987,18 @@ class Handler(BaseHTTPRequestHandler):
             l["status"] = data["p_status"]
             return self.send(204)
         if name == "delete_listing":
+            l = listings.get(data["p_id"])
+            if not l or l["owner_id"] != u["id"]:
+                raise RpcError(404, "P0002", "not_found")
+            gone = listing_photos(l["id"])
+            for pid in gone:
+                photos.pop(pid)
+            listings.pop(l["id"])
+            return self.send(200, gone)
+        if name == "remove_listing":
+            # Wie delete_listing, aber mit Pflicht-Grund (Statistik collection_removals)
+            if data.get("p_reason") not in ("traded", "sold", "gifted", "other"):
+                raise RpcError(400, "22023", "invalid_action")
             l = listings.get(data["p_id"])
             if not l or l["owner_id"] != u["id"]:
                 raise RpcError(404, "P0002", "not_found")
@@ -1230,6 +1245,10 @@ class Handler(BaseHTTPRequestHandler):
             key = (u["id"], target["id"])
             if key not in follows:
                 follows[key] = "pending" if target["follow_approval"] else "accepted"
+                if follows[key] == "pending":
+                    # Wie der Trigger in der Datenbank: Folgeanfrage erscheint unter Aktivität
+                    notes.append({"id": str(uuid.uuid4()), "kind": "follow_request", "user_id": target["id"], "actor_id": u["id"],
+                                  "listing_id": None, "search_id": None, "created_at": now_iso(), "read": False})
             return self.send(200, follows[key])
         if name == "unfollow_user":
             follows.pop((u["id"], data["p_target"]), None)

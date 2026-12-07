@@ -97,7 +97,8 @@ export function ScanMode(props: ScanModeProps) {
     if (saved && saved.mode === props.mode && saved.items.length > 0) return saved;
     return { mode: props.mode, binder: props.binder, items: [] };
   });
-  const [phase, setPhase] = useState<Phase>("intro");
+  // Karten scannen: Kamera startet sofort (Startseite nur, wenn die Kamera nicht geht). Binder-Seite: erst Seite wählen.
+  const [phase, setPhase] = useState<Phase>(props.mode === "cards" && props.left !== 0 ? "live" : "intro");
   const [left, setLeft] = useState<number | null>(props.left);
   const [error, setError] = useState<ScanError | "camera" | null>(null);
   const [status, setStatus] = useState<{ kind: "wait" | "reading" | "ok" | "none"; text?: string }>({ kind: "wait" });
@@ -280,16 +281,19 @@ export function ScanMode(props: ScanModeProps) {
   function stopLive() {
     stopped.current = true;
     stopCamera();
-    setPhase("review");
+    setPhase(stack.items.length > 0 || queue.current.length > 0 ? "review" : "intro");
   }
 
-  function scanNow() {
-    const sig = signature();
-    if (sig && queue.current.length < MAX_QUEUE) {
-      detector.current = { ...detector.current, lastScanned: sig, changed: false, stillCount: 0 };
-      void capture(sig);
-    }
-  }
+  // Direkt beim Öffnen starten. Ton für erkannte Karten schaltet das erste Antippen frei (iPhone).
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (autoStarted.current || phase !== "live") return;
+    autoStarted.current = true;
+    void startLive();
+    document.addEventListener("pointerdown", unlock, { once: true });
+    return () => document.removeEventListener("pointerdown", unlock);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur einmal beim Öffnen
+  }, []);
 
   // --- Binder-Seite ---------------------------------------------------------------------
   async function startPagePhoto() {
@@ -413,8 +417,13 @@ export function ScanMode(props: ScanModeProps) {
         onChange={setStack}
         onMore={() => {
           setError(null);
-          if (props.mode === "page") setPage((p) => p + 1);
-          setPhase("intro");
+          if (props.mode === "page") {
+            setPage((p) => p + 1);
+            setPhase("intro");
+          } else {
+            // Weitere Karten: Kamera gleich wieder an
+            void startLive();
+          }
         }}
         onSaved={() => saveStack(null)}
       />
@@ -510,9 +519,16 @@ export function ScanMode(props: ScanModeProps) {
       {/* Rahmen */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
         <div
-          className={`rounded-2xl border-4 shadow-[0_0_0_2000px_rgba(0,0,0,0.35)] ${status.kind === "ok" ? "border-ok" : "border-brand"}`}
+          className={`relative overflow-hidden rounded-2xl border-4 shadow-[0_0_0_2000px_rgba(0,0,0,0.35)] ${status.kind === "ok" ? "border-ok" : "border-brand"}`}
           style={pageMode ? { height: "70%", aspectRatio: `${3 * 63} / ${3 * 88}`, maxWidth: "92%" } : { height: "62%", aspectRatio: "63 / 88", maxWidth: "80%" }}
-        />
+        >
+          {/* Roter Scan-Balken: zeigt, dass der Scanner gerade arbeitet */}
+          {!pageMode && (
+            <div className="scan-line" data-testid="scan-line" aria-hidden>
+              <span />
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="relative flex items-center justify-between p-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
@@ -560,7 +576,6 @@ export function ScanMode(props: ScanModeProps) {
             )}
             {errorText && <p role="alert" className="error">{errorText}</p>}
             <div className="flex gap-2">
-              <button type="button" onClick={scanNow} className="btn btn-ghost">{t("scanNow")}</button>
               <button type="button" onClick={stopLive} className="btn btn-primary flex-1">{t("done", { count: stack.items.length })}</button>
             </div>
           </>

@@ -1423,7 +1423,6 @@
     "counter": "{count, plural, =0 {Noch keine Karte} one {# Karte} other {# Karten}}",
     "queue": "{count} in Arbeit",
     "lastCards": "Zuletzt gescannt",
-    "scanNow": "Jetzt scannen",
     "done": "Fertig · {count} prüfen",
     "pageHint": "Halte die ganze Seite in den Rahmen, möglichst gerade und ohne Spiegelung.",
     "fromGallery": "Aus Galerie",

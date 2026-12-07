@@ -147,8 +147,8 @@ with sync_playwright() as p:
     seller.get_by_label("Verhandlungsbasis (VB)").check()
     seller.get_by_label("Beschreibung").fill("Special Illustration Rare, direkt aus dem Pack in die Hülle.")
     seller.get_by_label("Zustand").select_option("near_mint")
-    seller.get_by_text("Ort und Übergabe").click()
-    seller.get_by_label("Ort").fill("Stuttgart")
+    seller.get_by_text("Ort und Übergabe", exact=True).click()
+    seller.get_by_label("Ort", exact=True).fill("Stuttgart")
     seller.get_by_label("Versand möglich").check()
     shot(seller, "10-inserat-formular")
     seller.get_by_role("button", name="Inserat veröffentlichen").click()
@@ -296,12 +296,16 @@ with sync_playwright() as p:
 
     seller.goto(glurak_url)
     seller.get_by_role("button", name="Löschen").click()
+    expect(seller.get_by_text("Warum nimmst du es raus?")).to_be_visible()
+    seller.get_by_role("radio", name="Verkauft").check(force=True)  # Pflicht-Grund (Knopf-Optik, Radio unsichtbar)
+    shot(seller, "15-loeschen-grund")
     seller.get_by_role("button", name="Ja, endgültig löschen").click()
     expect(seller).to_have_url(re.compile(r"/de/profil$"))
+    seller.goto(f"{BASE}/de/meine-inserate")
     expect(seller.get_by_text("Glurak")).to_have_count(0)
     assert not file_exists(photo_srcs[0])
     shot(seller, "15-meine-inserate")
-    step("Löschen entfernt Inserat und Fotos")
+    step("Löschen mit Grund entfernt Inserat und Fotos, danach zurück zum Profil")
 
     # --- Englisch und Startseite -------------------------------------------------
     guest.goto(f"{BASE}/en/marktplatz")
