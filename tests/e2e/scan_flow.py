@@ -57,16 +57,23 @@ for i in range(9):
     sheet_img.paste(card_image(400, 560, i), ((i % 3) * 420 + 10, (i // 3) * 586 + 10))
 sheet_img.save(page_photo, "JPEG")
 
-# Simulierte Kamera: zeigt dauerhaft eine Karte (Format y4m, wie Chrome es braucht)
+# Simulierte Kamera (Format y4m, wie Chrome es braucht), 2 Bilder pro Sekunde:
+# 8 s eine Karte, 2 s leerer Rahmen (Karte raus), dann lange dieselbe Karte noch einmal (zweites Exemplar)
 video = os.path.join(tmp, "kamera.y4m")
-cam = Image.new("RGB", (640, 480), (30, 30, 35))
+
+
+def yuv(img):
+    y, cb, cr = img.convert("YCbCr").split()
+    return y.tobytes() + cb.resize((320, 240)).tobytes() + cr.resize((320, 240)).tobytes()
+
+
+empty = Image.new("RGB", (640, 480), (30, 30, 35))
+cam = empty.copy()
 cam.paste(card_image(300, 420), (170, 30))
-y, cb, cr = cam.convert("YCbCr").split()
-cb, cr = cb.resize((320, 240)), cr.resize((320, 240))
 with open(video, "wb") as f:
-    f.write(b"YUV4MPEG2 W640 H480 F10:1 Ip A1:1 C420jpeg\n")
-    for _ in range(10):
-        f.write(b"FRAME\n" + y.tobytes() + cb.tobytes() + cr.tobytes())
+    f.write(b"YUV4MPEG2 W640 H480 F2:1 Ip A1:1 C420jpeg\n")
+    for frame in [cam] * 16 + [empty] * 4 + [cam] * 120:
+        f.write(b"FRAME\n" + yuv(frame))
 
 MOCK = os.environ.get("MOCK_URL", "http://127.0.0.1:54321")
 
@@ -154,11 +161,12 @@ with sync_playwright() as p:
 
     # --- Scan-Modus mit laufender Kamera ---
     page.goto(f"{BASE}/de/scannen")
-    expect(page.get_by_role("heading", name="Karten scannen")).to_be_visible()
-    expect(page.get_by_text("Heute noch 199 Scans möglich")).to_be_visible()
-    shot(page, "scan-05-modus-start")
-    page.get_by_role("button", name="Scannen starten").click()
+    # Kamera startet sofort, ohne Startseite
     cam_dialog = page.get_by_role("dialog", name="Karten scannen")
+    expect(cam_dialog).to_be_visible()
+    expect(page.get_by_role("button", name="Scannen starten")).to_have_count(0)
+    expect(cam_dialog.get_by_role("button", name="Jetzt scannen")).to_have_count(0)
+    shot(page, "scan-05-modus-start")
     # Roter Scan-Balken läuft über den Rahmen, solange gescannt wird
     line = cam_dialog.get_by_test_id("scan-line")
     expect(line).to_be_visible()
@@ -172,9 +180,9 @@ with sync_playwright() as p:
     page.wait_for_timeout(2500)
     expect(cam_dialog.get_by_text("1 Karte", exact=True)).to_be_visible()
     step("Roter Scan-Balken läuft; Kamera erkennt die Karte von selbst – und dieselbe liegende Karte nur einmal")
-    cam_dialog.get_by_role("button", name="Jetzt scannen").click()
-    expect(cam_dialog.get_by_text("2 Karten", exact=True)).to_be_visible(timeout=15000)
-    step("Knopf „Jetzt scannen“ für ein zweites Exemplar")
+    # Karte raus (leerer Rahmen), dieselbe Karte wieder rein: wird als zweites Exemplar erkannt
+    expect(cam_dialog.get_by_text("2 Karten", exact=True)).to_be_visible(timeout=20000)
+    step("Kamera startet sofort; gleiche Karte nach dem Herausnehmen als zweites Exemplar erkannt")
     cam_dialog.get_by_role("button", name=re.compile("^Fertig")).click()
     expect(page.get_by_role("heading", name="Karten prüfen")).to_be_visible()
     save_btn = page.get_by_role("button", name="2 Karten speichern")
