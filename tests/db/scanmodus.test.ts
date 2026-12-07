@@ -88,3 +88,15 @@ describe("Gescannte Karten speichern", () => {
     expect(r.rows[0].status).toBe("active");
   });
 });
+
+describe("Kartenbild in Sammlung und Binder (Migration 20261207120000)", () => {
+  it("profile_collection liefert das Bild aus der Kartendatenbank mit", async () => {
+    const [id] = await add(ben, null, [{ ...zobiris, card_name: "Bildkarte" }]);
+    const r = await t.as<{ card_image: string | null; cover_photo_id: string | null }>(
+      ana,
+      "select card_image, cover_photo_id from public.profile_collection('Ben') where id = $1",
+      [id],
+    );
+    expect(r.rows[0]).toEqual({ card_image: "https://assets.tcgdex.net/de/me/me06/060", cover_photo_id: null });
+  });
+});

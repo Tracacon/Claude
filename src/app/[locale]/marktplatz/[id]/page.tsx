@@ -22,9 +22,9 @@ import { CardPriceBox } from "@/components/card-price-box";
 import { getCardPrices } from "@/lib/card-prices";
 
 /** Cardmarket-Preise laden, ohne den Rest der Seite aufzuhalten */
-async function ListingPrices({ cardRef, name, variant }: { cardRef: string; name: string | null; variant: string | null }) {
+async function ListingPrices({ cardRef, name, variant, language }: { cardRef: string; name: string | null; variant: string | null; language: string | null }) {
   const prices = await getCardPrices(cardRef);
-  return <CardPriceBox prices={prices} name={name} variant={variant} />;
+  return <CardPriceBox prices={prices} name={name} variant={variant} language={language} />;
 }
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/marktplatz/[id]">): Promise<Metadata> {
@@ -141,6 +141,16 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
         {interestControl && <div className="pointer-events-none absolute bottom-5 right-[24%] sm:right-[54%] [&>*]:pointer-events-auto">{interestControl}</div>}
         </div>
       )}
+      {/* Ohne eigene Fotos: Bild der Karte aus der Kartendatenbank */}
+      {photos.length === 0 && l.card_image && (
+        <div className="flex justify-center">
+          <img
+            src={l.card_image.replace(/\/low\.webp$/, "/high.webp")}
+            alt={l.title}
+            className="aspect-[63/88] w-[62%] max-w-xs rounded-2xl border-[3px] border-ink bg-night-3 object-contain sm:w-[40%]"
+          />
+        </div>
+      )}
       {photos.length === 0 && interestControl && <div className="flex justify-end">{interestControl}</div>}
 
       <header className="space-y-2">
@@ -219,7 +229,7 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
 
       {l.tcg === "pokemon" && l.card_ref && (
         <Suspense fallback={null}>
-          <ListingPrices cardRef={l.card_ref} name={l.card_name_en ?? l.card_name} variant={l.variant} />
+          <ListingPrices cardRef={l.card_ref} name={l.card_name_en ?? l.card_name} variant={l.variant} language={l.card_language} />
         </Suspense>
       )}
 

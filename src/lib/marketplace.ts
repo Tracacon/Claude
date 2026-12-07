@@ -139,7 +139,14 @@ export type CollectionItem = {
   pocket: number | null;
   created_at: string;
   total_count: number;
+  /** Bild aus der Kartendatenbank (wenn es kein eigenes Foto gibt) */
+  card_image: string | null;
 };
+
+/** Bild für ein Sammlungsstück: eigenes Foto, sonst das Bild aus der Kartendatenbank */
+export function collectionImage(i: { owner_id: string; cover_photo_id: string | null; card_image?: string | null }) {
+  return i.cover_photo_id ? photoUrl(i.owner_id, i.cover_photo_id, "thumb") : (i.card_image ?? null);
+}
 
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 

@@ -1,5 +1,5 @@
 import "server-only";
-import { searchByCode, searchCards } from "@/lib/cards";
+import { searchByCode, searchCards, searchJapanese } from "@/lib/cards";
 import { CARD_LANGUAGES, type CardHit } from "@/lib/marketplace";
 import { SET_CODES } from "@/lib/set-codes";
 
@@ -114,7 +114,7 @@ async function ask(ai: AiBinding, model: string, prompt: string, image: ScanImag
         ],
       },
     ],
-    max_tokens: 200,
+    max_tokens: 120,
     temperature: 0,
   });
   return responseText(out);
@@ -160,18 +160,23 @@ export function mergeDetail(reading: CardReading | null, detail: { set_code: str
 }
 
 /**
- * Karte lesen und in der Kartendatenbank suchen. Die Nahaufnahme des unteren Rands (detail) wird nur
- * gefragt, wenn das ganze Foto nicht eindeutig zu einer Karte passt – das spart eine KI-Anfrage pro Karte.
+ * Karte lesen und in der Kartendatenbank suchen.
+ * Ganzes Foto (klein, für Name und Sprache) und Nahaufnahme des unteren Rands (Kürzel und Nummer)
+ * gehen gleichzeitig an die KI: Kleine Bilder sind für die KI schneller, und keiner wartet auf den anderen.
+ * Passt die Nummer aus der Nahaufnahme nicht eindeutig, wird auch die Lesung vom ganzen Foto probiert.
  * Ergebnis null: keine Karte zu erkennen (z. B. leere Kartenrutsche).
  */
 export async function readAndMatch(ai: AiBinding, image: ScanImage, model = DEFAULT_SCAN_MODEL, detail?: ScanImage | null): Promise<ScanMatch | null> {
-  const reading = parseReading(await ask(ai, model, PROMPT, image));
+  const [main, extra] = await Promise.all([
+    ask(ai, model, PROMPT, image),
+    detail ? ask(ai, model, DETAIL_PROMPT, detail).catch(() => "") : Promise.resolve(""),
+  ]);
+  const reading = parseReading(main);
   if (!reading) return null;
-  const first = await matchReading(reading).catch((): ScanMatch => ({ reading, hits: [], sure: false }));
-  if (first.sure || !detail) return first;
-  const merged = mergeDetail(reading, parseDetail(await ask(ai, model, DETAIL_PROMPT, detail).catch(() => "")));
-  if (!merged || (merged.number === reading.number && merged.set_code === reading.set_code)) return first;
-  const second = await matchReading(merged).catch(() => null);
+  const merged = mergeDetail(reading, parseDetail(extra)) ?? reading;
+  const first = await matchReading(merged).catch((): ScanMatch => ({ reading: merged, hits: [], sure: false }));
+  if (first.sure || (merged.number === reading.number && merged.set_code === reading.set_code)) return first;
+  const second = await matchReading(reading).catch(() => null);
   if (second && (second.sure || (second.hits.length > 0 && first.hits.length === 0))) return second;
   return first;
 }
@@ -186,7 +191,7 @@ export function codeForCardId(id: string) {
 
 const simplify = (s: string | null) => (s ?? "").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "");
 
-/** Asiatische Karten haben eigene Sets und Nummern, die unsere Kartendatenbank nicht führt */
+/** Asiatische Karten haben eigene Sets und Nummern (japanische sucht matchReading in einer eigenen Liste) */
 const ASIAN = new Set(["ja", "ko", "zh"]);
 const MAX_HITS = 6;
 
@@ -197,6 +202,17 @@ export async function matchReading(reading: CardReading): Promise<ScanMatch> {
   const nameFits = (h: CardHit) => names.some((n) => [simplify(h.name), simplify(h.name_en)].some((x) => x && (x === n || x.startsWith(n) || n.startsWith(x))));
 
   const asian = reading.language ? ASIAN.has(reading.language) : false;
+  // Japanische Karten: eigene Sets mit eigenem Kürzel ("SV4a") und eigener Nummer
+  if (reading.language === "ja" && reading.set_code && reading.number) {
+    const found = await searchJapanese(reading.set_code, reading.number).catch(() => []);
+    if (found.length > 0) {
+      // Erst mit dem japanischen Namen vergleichen, dann den englischen Namen zur Anzeige ergänzen
+      found.sort((a, b) => Number(nameFits(b)) - Number(nameFits(a)));
+      const sure = found.length === 1 || (nameFits(found[0]) && !nameFits(found[1]));
+      const hits = found.map((h) => ({ ...withCode(h), code: reading.set_code, name_en: reading.name_en }));
+      return { reading, hits: hits.slice(0, MAX_HITS), sure };
+    }
+  }
   if (!asian && reading.set_code && reading.number) {
     const found = await searchByCode(reading.set_code, reading.number).catch(() => null);
     const hits = (found?.hits ?? []).map(withCode);

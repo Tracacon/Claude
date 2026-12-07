@@ -32,13 +32,15 @@ type Quad = [Point, Point, Point, Point];
 
 /** Seitenverhältnis einer Binder-Seite mit 3 × 3 Fächern */
 const PAGE_RATIO = (3 * 63) / (3 * 88);
-const MAX_QUEUE = 3;
-const TICK_MS = 180;
+const MAX_QUEUE = 4;
+/** So viele Karten werden gleichzeitig erkannt (die nächste Karte muss nicht warten) */
+const PARALLEL = 3;
+const TICK_MS = 140;
 /** Pro Karte so viele Bilder kurz nacheinander; das schärfste geht an die Bilderkennung */
 const SHOTS = 3;
-const SHOT_GAP_MS = 120;
+const SHOT_GAP_MS = 70;
 /** Längste Seite des Kartenfotos und Breite der Nahaufnahme vom unteren Rand (Kürzel und Nummer) */
-const MAIN_MAX = 1280;
+const MAIN_MAX = 800;
 const DETAIL_MAX_W = 1200;
 /** Unterer Teil der Karte, in dem Kürzel und Nummer stehen */
 const DETAIL_FROM = 0.78;
@@ -174,7 +176,7 @@ export function ScanMode(props: ScanModeProps) {
   const stream = useRef<MediaStream | null>(null);
   const detector = useRef<DetectorState>(initialDetector());
   const queue = useRef<{ blob: Blob; detail: Blob | null; thumb: string; sig: Uint8ClampedArray }[]>([]);
-  const working = useRef(false);
+  const running = useRef(0);
   const capturing = useRef(false);
   const stopped = useRef(false);
   const firstPocket = useRef<number | null>(props.pocket);
@@ -288,7 +290,7 @@ export function ScanMode(props: ScanModeProps) {
       release(thumbC);
       const [blob, detailBlob] = await Promise.all([toBlobUnder(best.main, MAIN_BYTES), toBlobUnder(best.detail, DETAIL_BYTES)]);
       queue.current.push({ blob, detail: detailBlob, thumb, sig });
-      setBusy(queue.current.length + (working.current ? 1 : 0));
+      setBusy(queue.current.length + running.current);
       void work();
     } catch (e) {
       // Fehler beim Fotografieren nicht verschlucken: anzeigen und weiter scannen
@@ -301,55 +303,62 @@ export function ScanMode(props: ScanModeProps) {
   }
 
   // --- Erkennung nacheinander abarbeiten ----------------------------------------------
-  async function work() {
-    if (working.current) return;
-    working.current = true;
-    while (queue.current.length > 0 && !stopped.current) {
+  /** Warteschlange abarbeiten: bis zu PARALLEL Karten gleichzeitig */
+  function work() {
+    while (queue.current.length > 0 && running.current < PARALLEL && !stopped.current) {
       const job = queue.current.shift()!;
-      setBusy(queue.current.length + 1);
+      running.current++;
+      setBusy(queue.current.length + running.current);
       setStatus({ kind: "reading" });
-      const fd = new FormData();
-      fd.set("photo", job.blob, "karte.jpg");
-      if (job.detail && job.detail.size <= DETAIL_BYTES) fd.set("detail", job.detail, "rand.jpg");
-      const r = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
-      if (r.left !== null) setLeft(r.left);
-      if ("error" in r) {
-        if (r.error === "scan_unreadable") {
-          detector.current = markBlank(detector.current, job.sig);
-          setStatus({ kind: "none" });
-          continue;
-        }
-        if (r.error === "scan_limit_reached" || r.error === "scan_busy" || r.error === "scan_unavailable" || r.error === "not_authenticated") {
-          setError(r.error);
-          stopLive();
-          break;
-        }
-        ping(false);
-        setStatus({ kind: "none" });
-        continue;
-      }
-      const m = r.match;
-      const hit = m.hits[0];
-      const item: ScanItem = {
-        key: newKey(),
-        thumb: job.thumb,
-        reading: m.reading,
-        hits: m.hits,
-        picked: hit ? 0 : -1,
-        sure: m.sure,
-        language: defaultLanguage(m.reading.language),
-        variant: null,
-        condition: null,
-        quantity: 1,
-        pocket: firstPocket.current,
-      };
-      firstPocket.current = null;
-      setStack((s) => ({ ...s, items: [...s.items, item] }));
-      ping(Boolean(hit));
-      setStatus({ kind: hit ? "ok" : "none", text: hit ? nameOf(hit) : undefined });
+      void recognize(job).finally(() => {
+        running.current--;
+        setBusy(queue.current.length + running.current);
+        work();
+      });
     }
-    working.current = false;
-    setBusy(queue.current.length);
+  }
+
+  async function recognize(job: { blob: Blob; detail: Blob | null; thumb: string; sig: Uint8ClampedArray }) {
+    const fd = new FormData();
+    fd.set("photo", job.blob, "karte.jpg");
+    if (job.detail && job.detail.size <= DETAIL_BYTES) fd.set("detail", job.detail, "rand.jpg");
+    const r = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
+    if (stopped.current && "error" in r) return;
+    if (r.left !== null) setLeft(r.left);
+    if ("error" in r) {
+      if (r.error === "scan_unreadable") {
+        detector.current = markBlank(detector.current, job.sig);
+        setStatus({ kind: "none" });
+        return;
+      }
+      if (r.error === "scan_limit_reached" || r.error === "scan_busy" || r.error === "scan_unavailable" || r.error === "not_authenticated") {
+        setError(r.error);
+        stopLive();
+        return;
+      }
+      ping(false);
+      setStatus({ kind: "none" });
+      return;
+    }
+    const m = r.match;
+    const hit = m.hits[0];
+    const item: ScanItem = {
+      key: newKey(),
+      thumb: job.thumb,
+      reading: m.reading,
+      hits: m.hits,
+      picked: hit ? 0 : -1,
+      sure: m.sure,
+      language: defaultLanguage(m.reading.language),
+      variant: null,
+      condition: null,
+      quantity: 1,
+      pocket: firstPocket.current,
+    };
+    firstPocket.current = null;
+    setStack((s) => ({ ...s, items: [...s.items, item] }));
+    ping(Boolean(hit));
+    setStatus({ kind: hit ? "ok" : "none", text: hit ? nameOf(hit) : undefined });
   }
 
   const nameOf = (h: ScanHit) => (locale === "de" ? h.name : (h.name_en ?? h.name));

@@ -120,6 +120,17 @@ describe("Karte finden", () => {
     expect(m.hits[0].id).toBe("me06-060");
   });
 
+  it("japanische Karte mit Kürzel und Nummer: direkt im japanischen Set gefunden", async () => {
+    mockApi({
+      "/ja/sets": [{ id: "SV4a", name: "シャイニートレジャーex", cardCount: { official: 190 } }],
+      "/ja/sets/SV4a": { id: "SV4a", name: "シャイニートレジャーex", cardCount: { official: 190 }, cards: [{ id: "SV4a-001", localId: "001", name: "ナゾノクサ", image: "https://assets.tcgdex.net/ja/SV/SV4a/001" }] },
+    });
+    const m = await matchReading({ name: "ナゾノクサ", name_en: "Oddish", language: "ja", set_code: "sv4a", number: "001/190" });
+    expect(m.sure).toBe(true);
+    expect(m.hits[0]).toMatchObject({ id: "SV4a-001", name: "ナゾノクサ", name_en: "Oddish", set: "シャイニートレジャーex", number: "001/190" });
+    expect(m.hits[0].image).toContain("assets.tcgdex.net/ja/SV/SV4a/001");
+  });
+
   it("japanische Karte: Suche über den englischen Namen, nie über die (andere) Nummer", async () => {
     const fetchMock = mockApi({
       "/de/sets": [{ id: "sv01", name: "Karmesin & Purpur", cardCount: { official: 198 } }],
@@ -150,15 +161,15 @@ describe("Cardmarket", () => {
   });
 });
 
-describe("Lesen und Suchen mit Nahaufnahme nur bei Bedarf", () => {
+describe("Lesen und Suchen: ganzes Foto und Nahaufnahme gleichzeitig", () => {
   const img = { base64: "QUJD", mime: "image/jpeg" };
   const isDetail = (input: { messages: { content: { type: string; text?: string }[] }[] }) => input.messages[0].content[0].text?.includes("close-up");
 
-  it("sicher erkannt: keine zweite KI-Anfrage", async () => {
+  it("sicher erkannt: beide Bilder gehen gleichzeitig an die KI", async () => {
     mockApi({ "/de/sets/me06": zobirisDe, "/en/sets/me06": zobirisEn });
     const run = vi.fn(async () => ({ response: { name: "Zobiris", name_en: "Sableye", language: "de", set_code: "DLR", number: "060/103" } }));
     const m = await readAndMatch({ run }, img, "test-model", img);
-    expect(run).toHaveBeenCalledTimes(1);
+    expect(run).toHaveBeenCalledTimes(2);
     expect(m?.sure).toBe(true);
   });
 
@@ -175,10 +186,9 @@ describe("Lesen und Suchen mit Nahaufnahme nur bei Bedarf", () => {
     expect(m?.hits[0].id).toBe("me06-060");
   });
 
-  it("keine Karte auf dem Foto: null, ohne Nahaufnahme", async () => {
+  it("keine Karte auf dem Foto: null", async () => {
     const run = vi.fn(async () => ({ response: "{}" }));
     expect(await readAndMatch({ run }, img, "test-model", img)).toBeNull();
-    expect(run).toHaveBeenCalledTimes(1);
   });
 
   it("Fehler bei der Nahaufnahme: Ergebnis vom ganzen Foto bleibt", async () => {

@@ -7,7 +7,7 @@ import type { PickCard } from "@/components/binder/add-to-binder-sheet";
 import { Link } from "@/i18n/navigation";
 import { NO_BINDER } from "@/lib/binder-shared";
 import { getProfileBinders } from "@/lib/binders";
-import { photoUrl, UUID_PATTERN, type CollectionItem } from "@/lib/marketplace";
+import { collectionImage, UUID_PATTERN, type CollectionItem } from "@/lib/marketplace";
 import { getProfileCollection, getPublicProfile } from "@/lib/profiles";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/u/[nickname]/binder/[id]">): Promise<Metadata> {
@@ -19,7 +19,7 @@ function toPocket(i: CollectionItem, pocket: number): PocketCard {
   return {
     id: i.id,
     title: i.title,
-    front: i.cover_photo_id ? photoUrl(i.owner_id, i.cover_photo_id, "thumb") : null,
+    front: collectionImage(i),
     pocket,
     quantity: i.quantity ?? 1,
     mark: i.status === "collection" ? null : i.offer,
@@ -60,7 +60,7 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
           .map((i) => ({
             id: i.id,
             title: i.title,
-            front: i.cover_photo_id ? photoUrl(i.owner_id, i.cover_photo_id, "thumb") : null,
+            front: collectionImage(i),
             binderName: i.binder_id ? binderName.get(i.binder_id) ?? null : null,
           }))
       : [];

@@ -95,6 +95,7 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   if (!ai && !testReading) return { error: "scan_unavailable", left: null };
 
   const supabase = await createClient();
+  // Erst den Scan zählen, dann die KI fragen: so kostet niemand über die Tagesgrenze hinaus etwas
   const { data: left, error } = await supabase.rpc("claim_card_scan");
   if (error) {
     const code = mapDbError(error);
