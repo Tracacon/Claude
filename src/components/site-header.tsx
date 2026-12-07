@@ -6,7 +6,7 @@ import { BackButton } from "./back-button";
 import { BottomNav } from "./bottom-nav";
 import { NavTracker } from "./nav-tracker";
 import { CreateMenu } from "./create-menu";
-import { HeartIcon } from "./icons";
+import { HeartIcon, SearchIcon } from "./icons";
 import { LanguageSwitch } from "./language-switch";
 import { ThemeToggle } from "./theme-toggle";
 import { PresencePing } from "./presence-ping";
@@ -49,6 +49,10 @@ export async function SiteHeader() {
                 )}
               </Link>
             )}
+            {/* Suchen: auf dem Handy als Lupe oben (unten ist dafür kein Platz mehr) */}
+            <Link href="/suche" aria-label={t("search")} className="rounded-lg p-1.5 text-cream hover:text-brand-ink sm:hidden">
+              <SearchIcon className="size-[26px]" />
+            </Link>
             {onboarded && (
               <CreateMenu
                 labels={{
@@ -118,7 +122,6 @@ export async function SiteHeader() {
           home: t("home"),
           market: t("market"),
           messages: t("messages"),
-          search: t("search"),
           profile: t("profile"),
           login: t("login"),
         }}

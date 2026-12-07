@@ -358,3 +358,9 @@ body::before {
     animation-duration: 6s;
   }
 }
+
+/* Wischen zwischen Bereichen: das „Zurück“-Wischen des Browsers darf nicht dazwischenfunken */
+html,
+body {
+  overscroll-behavior-x: none;
+}

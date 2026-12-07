@@ -1,14 +1,16 @@
 "use client";
 
 import { Link, usePathname } from "@/i18n/navigation";
-import { HomeIcon, MarketIcon, MessageIcon, SearchIcon } from "./icons";
+import { HomeIcon, MarketIcon, MessageIcon } from "./icons";
+import { MainSwipe } from "./swipe/main-swipe";
 import { UserMenu, type UserMenuData } from "./user-menu";
 
-type Labels = { home: string; market: string; messages: string; search: string; profile: string; login: string };
+type Labels = { home: string; market: string; messages: string; profile: string; login: string };
 
 /**
  * Leiste am unteren Rand wie bei Instagram, nur Symbole:
- * Feed · Marktplatz · Nachrichten (Mitte) · Suchen · Profil
+ * Feed · Marktplatz · Nachrichten · Profil (Suchen ist oben im Kopfbereich).
+ * Zwischen diesen Bereichen kann man auch nach links und rechts wischen.
  */
 export function BottomNav({
   loggedIn,
@@ -42,7 +44,12 @@ export function BottomNav({
     </Link>
   );
 
+  // Wischen nur zwischen Bereichen, die man ohne Umweg öffnen kann
+  const swipeHrefs = onboarded ? ["/", "/marktplatz", "/nachrichten", "/profil"] : ["/", "/marktplatz"];
+
   return (
+    <>
+    <MainSwipe hrefs={swipeHrefs} />
     <nav
       aria-label="Navigation"
       className="theme-dark fixed inset-x-0 bottom-0 z-20 flex border-t-[3px] border-brand bg-bar/95 px-[env(safe-area-inset-left)] pb-[max(env(safe-area-inset-bottom),0.25rem)] backdrop-blur sm:hidden"
@@ -50,7 +57,6 @@ export function BottomNav({
       {item("/", HomeIcon, labels.home, is("/"))}
       {item("/marktplatz", MarketIcon, labels.market, is("/marktplatz"))}
       {item(onboarded ? "/nachrichten" : loggedIn ? "/willkommen" : "/anmelden", MessageIcon, labels.messages, is("/nachrichten"), unread)}
-      {item("/suche", SearchIcon, labels.search, is("/suche"))}
       {menu ? (
         <UserMenu data={menu} variant="bottom" />
       ) : (
@@ -63,5 +69,6 @@ export function BottomNav({
         </Link>
       )}
     </nav>
+    </>
   );
 }
