@@ -17,7 +17,7 @@ export type UserMenuData = {
   feedback: number;
   labels: Record<
     | "menu" | "myProfile" | "myListings" | "savedSearches" | "messages" | "followers" | "following" | "requests"
-    | "badges" | "settings" | "moderation" | "feedback" | "teamFeedback" | "teamStats" | "teamEvents" | "admin" | "logout" | "profile" | "close",
+    | "badges" | "settings" | "moderation" | "feedback" | "teamFeedback" | "teamStats" | "teamScanTest" | "teamEvents" | "admin" | "logout" | "profile" | "close",
     string
   >;
 };
@@ -98,6 +98,7 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
       {(data.role === "team" || data.role === "admin") && item("/moderation", "⚑", L.moderation, data.reports)}
       {(data.role === "team" || data.role === "admin") && item("/team/kummerkasten", "🗂", L.teamFeedback, data.feedback)}
       {(data.role === "team" || data.role === "admin") && item("/team/zahlen", "📊", L.teamStats)}
+      {(data.role === "team" || data.role === "admin") && item("/team/scan-test", "📷", L.teamScanTest)}
       {(data.role === "team" || data.role === "admin") && item("/team/termine", "📅", L.teamEvents)}
       {data.role === "admin" && item("/admin", "🛡", L.admin)}
       <form action={signOut}>

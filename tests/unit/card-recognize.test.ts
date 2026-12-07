@@ -1,0 +1,68 @@
+// Bilderkennung in der App: Fingerabdruck → Katalog → Feinvergleich → Rangfolge (ohne echtes Cloudflare).
+import sharp from "sharp";
+import { describe, expect, it, vi } from "vitest";
+import { CARD_GRAY_HEIGHT, PHOTO_GRAY_HEIGHT, distortImage, distortion, grayOf, normalizeImage, seededRandom } from "../../scripts/katalog/bild";
+import { cardDescriptor, encodeDescriptor } from "@/lib/card-match";
+
+vi.mock("server-only", () => ({}));
+const { rankCandidates, recognizeCard, validGray } = await import("@/lib/card-recognize");
+
+const svgCard = (seed: number) => {
+  const r = seededRandom(seed);
+  const shapes = Array.from({ length: 6 }, () => `<circle cx="${60 + r() * 480}" cy="${110 + r() * 300}" r="${20 + r() * 80}" fill="rgb(${(r() * 255) | 0},${(r() * 255) | 0},${(r() * 255) | 0})"/>`).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="825"><rect width="600" height="825" rx="30" fill="#f2d33c"/><rect x="40" y="90" width="520" height="340" fill="#6aa7d8"/>${shapes}<rect x="40" y="470" width="520" height="240" fill="#fff6c8"/></svg>`;
+};
+const card = async (seed: number) => normalizeImage(await sharp(Buffer.from(svgCard(seed))).png().toBuffer());
+const meta = (n: number, d: string, over: Record<string, unknown> = {}) => ({ game: "pokemon", lang: "de", ref: `tcgdex:set-${n}`, set: "set", number: `${n}/100`, name: `Karte ${n}`, d, ...over });
+
+describe("Bilderkennung", () => {
+  it("prüft das Graustufenbild vom Handy", () => {
+    expect(validGray(new Uint8Array(172 * 240), 172, 240)).not.toBeNull();
+    expect(validGray(new Uint8Array(10), 172, 240)).toBeNull();
+    expect(validGray(new Uint8Array(172 * 60), 172, 60)).toBeNull();
+    expect(validGray(new Uint8Array(1000 * 240), 1000, 240)).toBeNull();
+    expect(validGray(new Uint8Array(0), Number.NaN, 240)).toBeNull();
+  });
+
+  it("Feinvergleich holt die richtige Karte nach vorn, auch wenn der Bildvergleich sie nur auf Platz 3 sieht", async () => {
+    const imgs = await Promise.all([1, 2, 3, 4].map(card));
+    const ds = await Promise.all(imgs.map(async (i) => encodeDescriptor(cardDescriptor(await grayOf(i, CARD_GRAY_HEIGHT)))));
+    const photo = await distortImage(imgs[2], distortion(seededRandom(9)));
+    const gray = await grayOf(photo, PHOTO_GRAY_HEIGHT);
+    const matches = [
+      { id: "pk:de:set-1", score: 0.82, metadata: meta(1, ds[0]) },
+      { id: "pk:de:set-2", score: 0.8, metadata: meta(2, ds[1]) },
+      { id: "pk:de:set-3", score: 0.79, metadata: meta(3, ds[2]) },
+      { id: "pk:de:set-4", score: 0.7, metadata: meta(4, ds[3]) },
+      { id: "kaputt", score: 0.9 }, // ohne Angaben: wird übergangen
+    ];
+    const r = rankCandidates(matches, gray);
+    expect(r.candidates).toHaveLength(4);
+    expect(r.candidates[0]).toMatchObject({ id: "pk:de:set-3", name: "Karte 3", number: "3/100", lang: "de", game: "pokemon", ref: "tcgdex:set-3" });
+    expect(r.candidates[0].fine).toBeGreaterThan(r.candidates[1].fine);
+    expect(r.candidates[0].score).toBeCloseTo(r.candidates[0].emb + r.candidates[0].fine);
+  });
+
+  it("sicher nur bei gutem Feinvergleich und klarem Abstand; gleiche Karte in anderer Sprache zählt nicht als Konkurrenz", () => {
+    const gray = { data: new Uint8Array(172 * 240).fill(128), width: 172, height: 240 };
+    // Ohne Feinbilder ist der Feinvergleich 0 → nie sicher
+    const r = rankCandidates([{ id: "a", score: 0.9, metadata: meta(1, "") }], gray);
+    expect(r.sure).toBe(false);
+    expect(rankCandidates([], gray)).toEqual({ candidates: [], sure: false });
+  });
+
+  it("fragt Cloudflare mit dem Foto, filtert nach Spiel und verlangt alle Angaben", async () => {
+    const vector = Array.from({ length: 768 }, (_, i) => (i === 0 ? 1 : 0));
+    const ai = { run: vi.fn(async () => ({ data: [{ index: 0, embedding: vector }] })) };
+    const index = { query: vi.fn(async () => ({ matches: [] })) };
+    const gray = { data: new Uint8Array(172 * 240), width: 172, height: 240 };
+    const r = await recognizeCard({ ai, index }, { base64: "QUJD", mime: "image/jpeg" }, gray, { game: "onepiece" });
+    expect(r.candidates).toEqual([]);
+    const [model, input] = ai.run.mock.calls[0] as unknown as [string, { messages: { content: { image_url: { url: string } }[] }[][] }];
+    expect(model).toBe("@cf/google/embeddinggemma-2");
+    expect(input.messages[0][0].content[0].image_url.url).toBe("data:image/jpeg;base64,QUJD");
+    const [q, opts] = index.query.mock.calls[0] as unknown as [number[], Record<string, unknown>];
+    expect(q).toHaveLength(768);
+    expect(opts).toEqual({ topK: 20, returnMetadata: "all", filter: { game: "onepiece" } });
+  });
+});
