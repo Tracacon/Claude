@@ -15,6 +15,17 @@ export async function normalizeImage(input: Buffer): Promise<Buffer> {
 
 export const toDataUri = (jpeg: Buffer) => `data:image/jpeg;base64,${jpeg.toString("base64")}`;
 
+/** Graustufenbild mit der angegebenen Höhe (für Feinbild und Feinvergleich) */
+export async function grayOf(image: Buffer, height: number): Promise<{ data: Uint8Array; width: number; height: number }> {
+  const { data, info } = await sharp(image).resize({ height, fit: "inside" }).grayscale().raw().toBuffer({ resolveWithObject: true });
+  if (info.channels !== 1) throw new Error("Graustufenbild erwartet");
+  return { data: new Uint8Array(data.buffer, data.byteOffset, data.length), width: info.width, height: info.height };
+}
+
+/** Höhe der Bilder, aus denen Feinbilder (Katalog) und Feinvergleiche (Foto) berechnet werden */
+export const CARD_GRAY_HEIGHT = 224;
+export const PHOTO_GRAY_HEIGHT = 240;
+
 /** Zufallszahlen, die bei gleichem Startwert immer gleich sind (damit Selbsttests vergleichbar bleiben) */
 export function seededRandom(seed: number): () => number {
   let a = seed >>> 0;

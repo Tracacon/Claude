@@ -7,8 +7,10 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { CatalogCard } from "../../src/lib/card-catalog.ts";
+import { DESCRIPTOR_VERSION } from "../../src/lib/card-match.ts";
 
-export type StoredCard = CatalogCard & { v: Float32Array };
+/** Karte mit Fingerabdruck (v) und Feinbild (d, Version dv) für den Feinvergleich */
+export type StoredCard = CatalogCard & { v: Float32Array; d?: string; dv?: number };
 
 export function encodeVector(v: Float32Array): string {
   return Buffer.from(v.buffer, v.byteOffset, v.byteLength).toString("base64");
@@ -45,7 +47,10 @@ export function saveStore(file: string, store: Map<string, StoredCard>) {
   renameSync(`${file}.neu`, file);
 }
 
-/** Was ist zu tun? Neue Karten und Karten mit geändertem Bild brauchen einen neuen Fingerabdruck. */
+/**
+ * Was ist zu tun? Neue Karten und Karten mit geändertem Bild brauchen einen neuen Fingerabdruck;
+ * Karten ohne aktuelles Feinbild müssen nur das Bild neu laden (Fingerabdruck bleibt).
+ */
 export function planUpdate(cards: readonly CatalogCard[], store: ReadonlyMap<string, StoredCard>) {
   const todo: CatalogCard[] = [];
   const changed: StoredCard[] = [];
@@ -54,7 +59,7 @@ export function planUpdate(cards: readonly CatalogCard[], store: ReadonlyMap<str
     if (seen.has(c.id)) continue;
     seen.add(c.id);
     const old = store.get(c.id);
-    if (!old || old.image !== c.image) todo.push(c);
+    if (!old || old.image !== c.image || !old.d || old.dv !== DESCRIPTOR_VERSION) todo.push(c);
     else if (old.name !== c.name || old.number !== c.number || old.setName !== c.setName || old.set !== c.set) changed.push({ ...c, v: old.v });
   }
   const gone = [...store.keys()].filter((id) => !seen.has(id));
