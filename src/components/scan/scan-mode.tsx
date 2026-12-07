@@ -510,9 +510,16 @@ export function ScanMode(props: ScanModeProps) {
       {/* Rahmen */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
         <div
-          className={`rounded-2xl border-4 shadow-[0_0_0_2000px_rgba(0,0,0,0.35)] ${status.kind === "ok" ? "border-ok" : "border-brand"}`}
+          className={`relative overflow-hidden rounded-2xl border-4 shadow-[0_0_0_2000px_rgba(0,0,0,0.35)] ${status.kind === "ok" ? "border-ok" : "border-brand"}`}
           style={pageMode ? { height: "70%", aspectRatio: `${3 * 63} / ${3 * 88}`, maxWidth: "92%" } : { height: "62%", aspectRatio: "63 / 88", maxWidth: "80%" }}
-        />
+        >
+          {/* Roter Scan-Balken: zeigt, dass der Scanner gerade arbeitet */}
+          {!pageMode && (
+            <div className="scan-line" data-testid="scan-line" aria-hidden>
+              <span />
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="relative flex items-center justify-between p-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
