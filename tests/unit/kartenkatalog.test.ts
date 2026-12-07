@@ -9,7 +9,7 @@ import { DESC_H, DESC_W, cardDescriptor, decodeDescriptor, encodeDescriptor, fin
 import { CARD_GRAY_HEIGHT, PHOTO_GRAY_HEIGHT, distortImage, distortion, grayOf, normalizeImage, seededRandom } from "../../scripts/katalog/bild";
 import { embeddingRequest, parseEmbeddings } from "../../scripts/katalog/fingerabdruck";
 import { mapLimit, optcgCards, printedNumber, tcgdexCards } from "../../scripts/katalog/quellen";
-import { METHODS, evaluate, misses, pickTestCards, report, type Candidate } from "../../scripts/katalog/selbsttest";
+import { METHODS, evaluate, misses, pickTestCards, report, sureReport, type Candidate } from "../../scripts/katalog/selbsttest";
 import { decodeVector, encodeVector, loadStore, planUpdate, saveStore, type StoredCard } from "../../scripts/katalog/speicher";
 import { vectorLine } from "../../scripts/katalog/vectorize";
 
@@ -202,15 +202,16 @@ describe("Selbsttest", () => {
 
   it("ordnet Kandidaten je Verfahren und bewertet Platz 1 und die ersten 5", () => {
     const cands: Candidate[] = [
-      { item: en, emb: 0.9, fine: 0.2 },
-      { item: de, emb: 0.85, fine: 0.6 },
+      { item: en, emb: 0.9, fine: 0.2, pos: 0 },
+      { item: de, emb: 0.85, fine: 0.6, pos: 25 },
     ];
     const byLabel = (l: string) => METHODS.find((m) => m.label === l)!;
     expect(evaluate(de, cands, byLabel("Nur Bildvergleich"))).toMatchObject({ exact: false, top5: true });
     expect(evaluate(de, cands, byLabel("Nur Bildvergleich")).first?.id).toBe(en.id);
-    expect(evaluate(de, cands, byLabel("Nur Feinvergleich"))).toMatchObject({ exact: true, top5: true });
-    expect(evaluate(de, cands, byLabel("Beides (Fein × 1)"))).toMatchObject({ exact: true });
-    expect(evaluate(op, cands, byLabel("Beides (Fein × 1)"))).toMatchObject({ exact: false, top5: false });
+    expect(evaluate(de, cands, byLabel("Feinvergleich, 30 Kandidaten"))).toMatchObject({ exact: true, top5: true });
+    // Bei nur 20 Kandidaten ist die richtige Karte (Platz 26 im Bildvergleich) gar nicht dabei
+    expect(evaluate(de, cands, byLabel("Feinvergleich, 20 Kandidaten"))).toMatchObject({ exact: false, top5: false });
+    expect(evaluate(op, cands, byLabel("Feinvergleich, 50 Kandidaten"))).toMatchObject({ exact: false, top5: false });
   });
 
   it("verteilt Testkarten auf die Spiele, fasst als Tabelle zusammen und listet Verwechslungen", () => {
@@ -229,6 +230,8 @@ describe("Selbsttest", () => {
     expect(list).toContain("- Glurak-ex (de, 151 199/165) → erkannt als Charizard ex (en, 151 199/165)");
     expect(list).toContain("→ erkannt als nichts");
     expect(list.split("\n")).toHaveLength(2);
+    const sure = sureReport([de], [[{ item: de, emb: 0.9, fine: 0.7, pos: 0 }, { item: op, emb: 0.5, fine: 0.2, pos: 1 }]]);
+    expect(sure).toContain("| 0.5 | 0.05 | 100 % | 100 % |");
   });
 });
 

@@ -23,7 +23,7 @@ import { DESCRIPTOR_VERSION, cardDescriptor, decodeDescriptor, encodeDescriptor,
 import { CARD_GRAY_HEIGHT, PHOTO_GRAY_HEIGHT, distortImage, distortion, grayOf, normalizeImage, seededRandom, toDataUri } from "./bild.ts";
 import { EMBED_BATCH, createEmbedder } from "./fingerabdruck.ts";
 import { fetchWithRetry, mapLimit, onePieceCards, pokemonCards } from "./quellen.ts";
-import { METHODS, evaluate, misses, pickTestCards, report, type Candidate, type TestOutcome } from "./selbsttest.ts";
+import { METHODS, evaluate, misses, pickTestCards, report, sureReport, type Candidate, type TestOutcome } from "./selbsttest.ts";
 import { loadStore, planUpdate, saveStore, type StoredCard } from "./speicher.ts";
 import { deleteCards, ensureIndex, upsertCards } from "./vectorize.ts";
 
@@ -32,8 +32,8 @@ const CHUNK = 400;
 const DOWNLOADS = 4;
 /** Anfragen an die Bilderkennung gleichzeitig */
 const EMBED_PARALLEL = 4;
-/** So viele Kandidaten aus dem Bildvergleich gehen in den Feinvergleich */
-const CANDIDATES = 20;
+/** So viele Kandidaten prüft der Selbsttest höchstens (die Verfahren nutzen davon 20 bis 50) */
+const CANDIDATES = 50;
 
 /** Feinbild einer Karte aus ihrem vorbereiteten Bild */
 async function descriptorOf(img: Buffer) {
@@ -224,7 +224,7 @@ async function selfTest(catalog: StoredCard[]) {
   for (let i = 0; i < ready.length; i++) {
     const gray = await grayOf(ready[i].photo, PHOTO_GRAY_HEIGHT);
     const fine = fineCompare(gray, tops[i].map((h) => fineImages.get(h.item.id) ?? null));
-    candidates.push(tops[i].map((h, k) => ({ item: h.item, emb: h.score, fine: fine[k].score })));
+    candidates.push(tops[i].map((h, k) => ({ item: h.item, emb: h.score, fine: fine[k].score, pos: k })));
   }
   const results = METHODS.map((method) => ({ method, outcomes: candidates.map((c, i) => evaluate(ready[i].card, c, method)) }));
   const exactOf = (o: readonly TestOutcome[]) => o.filter((x) => x.exact).length;
@@ -234,6 +234,10 @@ async function selfTest(catalog: StoredCard[]) {
   log("### Selbsttest (Kartenbilder wie Handyfotos verfälscht)");
   log("");
   log(report(results));
+  log("");
+  log("Wie verlässlich ist „sicher“? (gleiche Karte in anderer Sprache zählt als richtig)");
+  log("");
+  log(sureReport(ready.map((x) => x.card), candidates));
   log("");
   log(`Verwechslungen beim besten Verfahren („${best.method.label}“), Auswahl:`);
   log("");

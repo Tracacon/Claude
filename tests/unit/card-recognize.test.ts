@@ -40,7 +40,7 @@ describe("Bilderkennung", () => {
     expect(r.candidates).toHaveLength(4);
     expect(r.candidates[0]).toMatchObject({ id: "pk:de:set-3", name: "Karte 3", number: "3/100", lang: "de", game: "pokemon", ref: "tcgdex:set-3" });
     expect(r.candidates[0].fine).toBeGreaterThan(r.candidates[1].fine);
-    expect(r.candidates[0].score).toBeCloseTo(r.candidates[0].emb + r.candidates[0].fine);
+    expect(r.candidates[0].score).toBeCloseTo(r.candidates[0].fine + 0.01 * r.candidates[0].emb);
   });
 
   it("sicher nur bei gutem Feinvergleich und klarem Abstand; gleiche Karte in anderer Sprache zählt nicht als Konkurrenz", () => {
@@ -63,6 +63,6 @@ describe("Bilderkennung", () => {
     expect(input.messages[0][0].content[0].image_url.url).toBe("data:image/jpeg;base64,QUJD");
     const [q, opts] = index.query.mock.calls[0] as unknown as [number[], Record<string, unknown>];
     expect(q).toHaveLength(768);
-    expect(opts).toEqual({ topK: 20, returnMetadata: "all", filter: { game: "onepiece" } });
+    expect(opts).toEqual({ topK: 40, returnMetadata: "all", filter: { game: "onepiece" } });
   });
 });

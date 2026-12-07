@@ -19,8 +19,8 @@ export type CatalogIndex = {
   query(vector: number[], options: { topK: number; returnMetadata: "all" | "indexed" | "none"; filter?: Record<string, unknown> }): Promise<{ matches: VectorMatch[] }>;
 };
 
-/** So viele Kandidaten aus dem Bildvergleich gehen in den Feinvergleich */
-const CANDIDATES = 20;
+/** So viele Kandidaten aus dem Bildvergleich gehen in den Feinvergleich (höchstens 50 mit allen Angaben) */
+export const CANDIDATES = 40;
 
 export type Recognized = {
   id: string;
