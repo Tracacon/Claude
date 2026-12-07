@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest";
+import { contrast, detect, difference, frameRect, initialDetector, markBlank, pocketQuads, quadMapper, warpQuad, CARD_RATIO, SIG_H, SIG_W } from "@/lib/scan-detect";
+
+const N = SIG_W * SIG_H;
+/** Testbild: Muster mit Startwert, damit sich zwei Karten deutlich unterscheiden */
+const pattern = (seed: number) => Uint8ClampedArray.from({ length: N }, (_, i) => ((i * 37 + seed * 101) % 200) + 20);
+const flat = (v: number) => new Uint8ClampedArray(N).fill(v);
+
+describe("Bildvergleich", () => {
+  it("gleiche Bilder haben keinen Unterschied, auch bei anderer Helligkeit", () => {
+    const a = pattern(1);
+    expect(difference(a, a)).toBe(0);
+    const brighter = a.map((v) => v + 10);
+    expect(difference(a, brighter)).toBeLessThan(1);
+    expect(difference(a, pattern(2))).toBeGreaterThan(20);
+  });
+  it("eine einfarbige Fläche hat keinen Kontrast", () => {
+    expect(contrast(flat(128))).toBe(0);
+    expect(contrast(pattern(1))).toBeGreaterThan(14);
+  });
+});
+
+describe("Erkennung einer neuen, ruhig liegenden Karte", () => {
+  function feed(frames: Uint8ClampedArray[]) {
+    let s = initialDetector();
+    const shots: number[] = [];
+    frames.forEach((f, i) => {
+      const r = detect(s, f);
+      s = r.state;
+      if (r.capture) shots.push(i);
+    });
+    return { shots, state: s };
+  }
+
+  it("fotografiert erst, wenn die Karte ein paar Bilder lang ruhig liegt – und nur einmal", () => {
+    const a = pattern(1);
+    const { shots } = feed([a, a, a, a, a, a, a, a]);
+    expect(shots).toEqual([3]);
+  });
+  it("leerer Rahmen löst nichts aus", () => {
+    expect(feed(Array(10).fill(flat(90))).shots).toEqual([]);
+  });
+  it("nächste Karte wird wieder fotografiert", () => {
+    const a = pattern(1);
+    const b = pattern(2);
+    expect(feed([a, a, a, a, a, b, b, b, b, b]).shots).toEqual([3, 8]);
+  });
+  it("die gleiche Karte noch einmal (zweites Exemplar) wird erkannt, wenn dazwischen etwas anderes zu sehen war", () => {
+    const a = pattern(1);
+    const empty = flat(60);
+    expect(feed([a, a, a, a, empty, empty, a, a, a, a]).shots).toEqual([3, 9]);
+  });
+  it("als leer markierte Bilder werden übersprungen", () => {
+    const a = pattern(1);
+    let s = markBlank(initialDetector(), a);
+    let shots = 0;
+    for (let i = 0; i < 8; i++) {
+      const r = detect(s, a);
+      s = r.state;
+      if (r.capture) shots++;
+    }
+    expect(shots).toBe(0);
+  });
+});
+
+describe("Rahmen und Binder-Seite", () => {
+  it("Rahmen hat Kartenformat und liegt mittig", () => {
+    const r = frameRect(1920, 1080);
+    expect(r.w / r.h).toBeCloseTo(CARD_RATIO, 5);
+    expect(r.x + r.w / 2).toBeCloseTo(960, 5);
+    expect(r.h).toBeCloseTo(864, 5);
+  });
+  it("Vierecke werden richtig abgebildet (auch schräg)", () => {
+    const quad: [{ x: number; y: number }, { x: number; y: number }, { x: number; y: number }, { x: number; y: number }] = [
+      { x: 10, y: 20 },
+      { x: 110, y: 10 },
+      { x: 130, y: 160 },
+      { x: 0, y: 150 },
+    ];
+    const m = quadMapper(quad);
+    for (const [u, v, p] of [[0, 0, quad[0]], [1, 0, quad[1]], [1, 1, quad[2]], [0, 1, quad[3]]] as const) {
+      const r = m(u, v);
+      expect(r.x).toBeCloseTo(p.x, 6);
+      expect(r.y).toBeCloseTo(p.y, 6);
+    }
+  });
+  it("teilt eine gerade Seite in 9 gleich große Fächer", () => {
+    const cells = pocketQuads([{ x: 0, y: 0 }, { x: 300, y: 0 }, { x: 300, y: 600 }, { x: 0, y: 600 }], 0);
+    expect(cells).toHaveLength(9);
+    expect(cells[4][0].x).toBeCloseTo(100);
+    expect(cells[4][0].y).toBeCloseTo(200);
+    expect(cells[8][2].x).toBeCloseTo(300);
+    expect(cells[8][2].y).toBeCloseTo(600);
+  });
+  it("schneidet ein Fach aus dem Bild aus", () => {
+    // 4 × 4 Bild: linke Hälfte schwarz, rechte weiß
+    const w = 4;
+    const data = new Uint8ClampedArray(w * w * 4);
+    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) data.fill(x >= 2 ? 255 : 0, (y * w + x) * 4, (y * w + x) * 4 + 3);
+    const out = warpQuad({ data, width: w, height: w }, [{ x: 2, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 4 }, { x: 2, y: 4 }], 2, 2);
+    expect([...out.filter((_, i) => i % 4 === 0)]).toEqual([255, 255, 255, 255]);
+  });
+});

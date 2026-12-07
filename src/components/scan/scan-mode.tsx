@@ -1,0 +1,645 @@
+"use client";
+/* eslint-disable @next/next/no-img-element -- Fotos aus der Kamera (nur im Browser) */
+
+import { useLocale, useTranslations } from "next-intl";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "@/i18n/navigation";
+import { scanCard, type ScanError } from "@/lib/actions/cards";
+import type { MyBinder } from "@/lib/binders";
+import type { ScanHit } from "@/lib/card-scan";
+import { decode } from "@/lib/image";
+import {
+  CARD_RATIO,
+  SIG_H,
+  SIG_W,
+  contrast,
+  detect,
+  frameRect,
+  initialDetector,
+  markBlank,
+  pocketQuads,
+  toGray,
+  warpQuad,
+  type DetectorState,
+  type Point,
+} from "@/lib/scan-detect";
+import { ScanReview } from "./scan-review";
+import { QUICK_LANGUAGES, loadStack, saveStack, type ScanItem, type ScanStack } from "./scan-types";
+
+type Phase = "intro" | "live" | "pagePhoto" | "corners" | "pageScan" | "review";
+type Quad = [Point, Point, Point, Point];
+
+/** Seitenverhältnis einer Binder-Seite mit 3 × 3 Fächern */
+const PAGE_RATIO = (3 * 63) / (3 * 88);
+const MAX_QUEUE = 3;
+const TICK_MS = 180;
+
+const newKey = () => Math.random().toString(36).slice(2, 10);
+
+function canvasOf(w: number, h: number) {
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w));
+  c.height = Math.max(1, Math.round(h));
+  return c;
+}
+const toBlob = (c: HTMLCanvasElement, q = 0.85) =>
+  new Promise<Blob>((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("encode"))), "image/jpeg", q));
+
+/** Kurzer Ton und Vibration als Rückmeldung „Karte erkannt“ */
+function useFeedback() {
+  const ctx = useRef<AudioContext | null>(null);
+  const unlock = useCallback(() => {
+    try {
+      ctx.current ??= new AudioContext();
+      void ctx.current.resume();
+    } catch {
+      // kein Ton möglich
+    }
+  }, []);
+  const ping = useCallback((ok: boolean) => {
+    if ("vibrate" in navigator) navigator.vibrate(ok ? 60 : [40, 60, 40]);
+    const a = ctx.current;
+    if (!a) return;
+    const osc = a.createOscillator();
+    const gain = a.createGain();
+    osc.frequency.value = ok ? 880 : 300;
+    gain.gain.value = 0.08;
+    osc.connect(gain).connect(a.destination);
+    osc.start();
+    osc.stop(a.currentTime + 0.09);
+  }, []);
+  return { unlock, ping };
+}
+
+export type ScanModeProps = {
+  mode: "cards" | "page";
+  binders: MyBinder[];
+  binder: string | null;
+  /** Gewünschtes Fach (aus einem leeren Fach im Binder) */
+  pocket: number | null;
+  /** Belegte Fächer je Binder, um eine freie Seite vorzuschlagen */
+  occupied: Record<string, number[]>;
+  left: number | null;
+  handHref: string;
+};
+
+/**
+ * Scan-Modus: Die Kamera läuft dauerhaft. Liegt eine neue Karte ruhig im Rahmen, macht die App
+ * ein Foto und lässt es erkennen – passend für eine Kartenrutsche. Alternativ: ganze Binder-Seite.
+ * Am Ende werden alle Karten geprüft und gemeinsam gespeichert.
+ */
+export function ScanMode(props: ScanModeProps) {
+  const t = useTranslations("ScanMode");
+  const tErr = useTranslations("Scan.error");
+  const locale = useLocale();
+  const [stack, setStackState] = useState<ScanStack>(() => {
+    const saved = loadStack();
+    if (saved && saved.mode === props.mode && saved.items.length > 0) return saved;
+    return { mode: props.mode, binder: props.binder, items: [] };
+  });
+  const [phase, setPhase] = useState<Phase>("intro");
+  const [left, setLeft] = useState<number | null>(props.left);
+  const [error, setError] = useState<ScanError | "camera" | null>(null);
+  const [status, setStatus] = useState<{ kind: "wait" | "reading" | "ok" | "none"; text?: string }>({ kind: "wait" });
+  const [busy, setBusy] = useState(0);
+  const [torch, setTorch] = useState<boolean | null>(null);
+  const [page, setPage] = useState(() => firstFreePage(props.occupied[props.binder ?? ""] ?? []));
+  const [photo, setPhoto] = useState<{ url: string; width: number; height: number; data: ImageData } | null>(null);
+  const [quad, setQuad] = useState<Quad | null>(null);
+  const [cells, setCells] = useState<("wait" | "reading" | "ok" | "empty" | "none")[]>([]);
+  const video = useRef<HTMLVideoElement>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const detector = useRef<DetectorState>(initialDetector());
+  const queue = useRef<{ blob: Blob; thumb: string; sig: Uint8ClampedArray }[]>([]);
+  const working = useRef(false);
+  const stopped = useRef(false);
+  const firstPocket = useRef<number | null>(props.pocket);
+  const { unlock, ping } = useFeedback();
+
+  const setStack = useCallback((s: ScanStack | ((old: ScanStack) => ScanStack)) => {
+    setStackState((old) => {
+      const next = typeof s === "function" ? s(old) : s;
+      saveStack(next);
+      return next;
+    });
+  }, []);
+
+  const defaultLanguage = (l: string | null) => (l && (QUICK_LANGUAGES as readonly string[]).includes(l) ? l : locale === "de" ? "de" : "en");
+
+  // --- Kamera -------------------------------------------------------------------------
+  const stopCamera = useCallback(() => {
+    stream.current?.getTracks().forEach((tr) => tr.stop());
+    stream.current = null;
+  }, []);
+
+  const startCamera = useCallback(async () => {
+    setError(null);
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false,
+      });
+      stream.current = s;
+      const track = s.getVideoTracks()[0];
+      const caps = (track.getCapabilities?.() ?? {}) as { torch?: boolean };
+      setTorch(caps.torch ? false : null);
+      if (video.current) {
+        video.current.srcObject = s;
+        await video.current.play().catch(() => undefined);
+      }
+      return true;
+    } catch {
+      setError("camera");
+      return false;
+    }
+  }, []);
+
+  useEffect(() => () => stopCamera(), [stopCamera]);
+
+  async function toggleTorch() {
+    const track = stream.current?.getVideoTracks()[0];
+    if (!track || torch === null) return;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: !torch } as MediaTrackConstraintSet] });
+      setTorch(!torch);
+    } catch {
+      setTorch(null);
+    }
+  }
+
+  // --- Bild aus dem Kartenrahmen ------------------------------------------------------
+  function grabFrame(margin = 0.06) {
+    const v = video.current;
+    if (!v || v.readyState < 2 || !v.videoWidth) return null;
+    const r = frameRect(v.videoWidth, v.videoHeight);
+    const mx = r.w * margin;
+    const my = r.h * margin;
+    return { v, x: Math.max(0, r.x - mx), y: Math.max(0, r.y - my), w: Math.min(v.videoWidth, r.w + 2 * mx), h: Math.min(v.videoHeight, r.h + 2 * my), inner: r };
+  }
+
+  function signature() {
+    const f = grabFrame(0);
+    if (!f) return null;
+    const c = canvasOf(SIG_W, SIG_H);
+    const g = c.getContext("2d", { willReadFrequently: true })!;
+    g.drawImage(f.v, f.inner.x, f.inner.y, f.inner.w, f.inner.h, 0, 0, SIG_W, SIG_H);
+    return toGray(g.getImageData(0, 0, SIG_W, SIG_H).data);
+  }
+
+  async function capture(sig: Uint8ClampedArray) {
+    const f = grabFrame();
+    if (!f) return;
+    const scale = Math.min(1, 1280 / Math.max(f.w, f.h));
+    const c = canvasOf(f.w * scale, f.h * scale);
+    c.getContext("2d")!.drawImage(f.v, f.x, f.y, f.w, f.h, 0, 0, c.width, c.height);
+    const thumbC = canvasOf(90, 90 / CARD_RATIO);
+    thumbC.getContext("2d")!.drawImage(c, 0, 0, thumbC.width, thumbC.height);
+    const blob = await toBlob(c);
+    queue.current.push({ blob, thumb: thumbC.toDataURL("image/jpeg", 0.6), sig });
+    setBusy(queue.current.length + (working.current ? 1 : 0));
+    void work();
+  }
+
+  // --- Erkennung nacheinander abarbeiten ----------------------------------------------
+  async function work() {
+    if (working.current) return;
+    working.current = true;
+    while (queue.current.length > 0 && !stopped.current) {
+      const job = queue.current.shift()!;
+      setBusy(queue.current.length + 1);
+      setStatus({ kind: "reading" });
+      const fd = new FormData();
+      fd.set("photo", job.blob, "karte.jpg");
+      const r = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
+      if (r.left !== null) setLeft(r.left);
+      if ("error" in r) {
+        if (r.error === "scan_unreadable") {
+          detector.current = markBlank(detector.current, job.sig);
+          setStatus({ kind: "none" });
+          continue;
+        }
+        if (r.error === "scan_limit_reached" || r.error === "scan_busy" || r.error === "scan_unavailable" || r.error === "not_authenticated") {
+          setError(r.error);
+          stopLive();
+          break;
+        }
+        ping(false);
+        setStatus({ kind: "none" });
+        continue;
+      }
+      const m = r.match;
+      const hit = m.hits[0];
+      const item: ScanItem = {
+        key: newKey(),
+        thumb: job.thumb,
+        reading: m.reading,
+        hits: m.hits,
+        picked: hit ? 0 : -1,
+        sure: m.sure,
+        language: defaultLanguage(m.reading.language),
+        variant: null,
+        condition: null,
+        quantity: 1,
+        pocket: firstPocket.current,
+      };
+      firstPocket.current = null;
+      setStack((s) => ({ ...s, items: [...s.items, item] }));
+      ping(Boolean(hit));
+      setStatus({ kind: hit ? "ok" : "none", text: hit ? nameOf(hit) : undefined });
+    }
+    working.current = false;
+    setBusy(queue.current.length);
+  }
+
+  const nameOf = (h: ScanHit) => (locale === "de" ? h.name : (h.name_en ?? h.name));
+
+  // --- Laufender Scan -------------------------------------------------------------------
+  useEffect(() => {
+    if (phase !== "live") return;
+    const id = window.setInterval(() => {
+      if (stopped.current) return;
+      const sig = signature();
+      if (!sig) return;
+      const r = detect(detector.current, sig);
+      detector.current = r.state;
+      if (r.capture && queue.current.length < MAX_QUEUE) void capture(sig);
+    }, TICK_MS);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- läuft nur, solange der Scan-Modus offen ist
+  }, [phase]);
+
+  async function startLive() {
+    unlock();
+    stopped.current = false;
+    detector.current = initialDetector();
+    setStatus({ kind: "wait" });
+    setPhase("live");
+    if (!(await startCamera())) setPhase("intro");
+  }
+
+  function stopLive() {
+    stopped.current = true;
+    stopCamera();
+    setPhase("review");
+  }
+
+  function scanNow() {
+    const sig = signature();
+    if (sig && queue.current.length < MAX_QUEUE) {
+      detector.current = { ...detector.current, lastScanned: sig, changed: false, stillCount: 0 };
+      void capture(sig);
+    }
+  }
+
+  // --- Binder-Seite ---------------------------------------------------------------------
+  async function startPagePhoto() {
+    unlock();
+    setPhase("pagePhoto");
+    await startCamera();
+  }
+
+  async function takePhotoFrom(source: CanvasImageSource, w: number, h: number) {
+    const scale = Math.min(1, 2000 / Math.max(w, h));
+    const c = canvasOf(w * scale, h * scale);
+    const g = c.getContext("2d", { willReadFrequently: true })!;
+    g.drawImage(source, 0, 0, c.width, c.height);
+    const data = g.getImageData(0, 0, c.width, c.height);
+    const url = URL.createObjectURL(await toBlob(c, 0.8));
+    const r = frameRect(c.width, c.height, 0.9);
+    // Rahmen im Seitenformat als Vorschlag für die Ecken
+    let fw = r.h * PAGE_RATIO;
+    let fh = r.h;
+    if (fw > c.width * 0.9) {
+      fw = c.width * 0.9;
+      fh = fw / PAGE_RATIO;
+    }
+    const x0 = (c.width - fw) / 2;
+    const y0 = (c.height - fh) / 2;
+    setQuad([{ x: x0, y: y0 }, { x: x0 + fw, y: y0 }, { x: x0 + fw, y: y0 + fh }, { x: x0, y: y0 + fh }]);
+    setPhoto({ url, width: c.width, height: c.height, data });
+    stopCamera();
+    setPhase("corners");
+  }
+
+  function takePagePhoto() {
+    const v = video.current;
+    if (!v || !v.videoWidth) return;
+    void takePhotoFrom(v, v.videoWidth, v.videoHeight);
+  }
+
+  async function pagePhotoFromFile(file: File | undefined) {
+    if (!file) return;
+    try {
+      const img = await decode(file);
+      const w = "naturalWidth" in img ? img.naturalWidth : img.width;
+      const h = "naturalHeight" in img ? img.naturalHeight : img.height;
+      await takePhotoFrom(img, w, h);
+    } catch {
+      setError("scan_image_invalid");
+    }
+  }
+
+  async function scanPage() {
+    if (!photo || !quad) return;
+    setPhase("pageScan");
+    stopped.current = false;
+    const quads = pocketQuads(quad);
+    const status: ("wait" | "reading" | "ok" | "empty" | "none")[] = Array(9).fill("wait");
+    setCells([...status]);
+    const outW = 378;
+    const outH = Math.round(outW / CARD_RATIO);
+    const items: ScanItem[] = [];
+    for (let i = 0; i < 9 && !stopped.current; i++) {
+      const px = warpQuad({ data: photo.data.data, width: photo.width, height: photo.height }, quads[i], outW, outH);
+      const c = canvasOf(outW, outH);
+      c.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(px), outW, outH), 0, 0);
+      // Leeres Fach? Dann nicht scannen (spart Scans)
+      const small = canvasOf(SIG_W, SIG_H);
+      const sg = small.getContext("2d", { willReadFrequently: true })!;
+      sg.drawImage(c, 0, 0, SIG_W, SIG_H);
+      if (contrast(toGray(sg.getImageData(0, 0, SIG_W, SIG_H).data)) < 12) {
+        status[i] = "empty";
+        setCells([...status]);
+        continue;
+      }
+      status[i] = "reading";
+      setCells([...status]);
+      const fd = new FormData();
+      fd.set("photo", await toBlob(c), "fach.jpg");
+      const r = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
+      if (r.left !== null) setLeft(r.left);
+      if ("error" in r) {
+        if (r.error === "scan_limit_reached" || r.error === "scan_busy" || r.error === "scan_unavailable" || r.error === "not_authenticated") {
+          setError(r.error);
+          break;
+        }
+        status[i] = r.error === "scan_unreadable" ? "empty" : "none";
+        setCells([...status]);
+        continue;
+      }
+      const thumb = canvasOf(90, 90 / CARD_RATIO);
+      thumb.getContext("2d")!.drawImage(c, 0, 0, thumb.width, thumb.height);
+      const hit = r.match.hits[0];
+      status[i] = hit ? "ok" : "none";
+      setCells([...status]);
+      items.push({
+        key: newKey(),
+        thumb: thumb.toDataURL("image/jpeg", 0.6),
+        reading: r.match.reading,
+        hits: r.match.hits,
+        picked: hit ? 0 : -1,
+        sure: r.match.sure,
+        language: defaultLanguage(r.match.reading.language),
+        variant: null,
+        condition: null,
+        quantity: 1,
+        pocket: stack.binder ? (page - 1) * 9 + i : null,
+      });
+    }
+    setStack((s) => ({ ...s, items: [...s.items.filter((it) => it.pocket === null || Math.floor(it.pocket / 9) !== page - 1), ...items] }));
+    URL.revokeObjectURL(photo.url);
+    setPhoto(null);
+    setPhase("review");
+  }
+
+  // --- Ansicht --------------------------------------------------------------------------
+  const errorText = error === "camera" ? t("cameraError") : error ? tErr(error) : null;
+
+  if (phase === "review") {
+    return (
+      <ScanReview
+        stack={stack}
+        binders={props.binders}
+        onChange={setStack}
+        onMore={() => {
+          setError(null);
+          if (props.mode === "page") setPage((p) => p + 1);
+          setPhase("intro");
+        }}
+        onSaved={() => saveStack(null)}
+      />
+    );
+  }
+
+  if (phase === "intro") {
+    const pages = Math.max(10, page + 2);
+    return (
+      <div className="mx-auto max-w-lg space-y-4">
+        <h1 className="text-2xl font-bold">{props.mode === "page" ? t("pageTitle") : t("title")}</h1>
+        <div className="card space-y-3">
+          <p>{props.mode === "page" ? t("pageIntro") : t("intro")}</p>
+          {props.mode === "cards" && <p className="text-sm text-cream/70">{t("introChute")}</p>}
+          <div>
+            <label htmlFor="scan-binder-start" className="label">{t("binder")}</label>
+            <select
+              id="scan-binder-start"
+              value={stack.binder ?? ""}
+              onChange={(e) => {
+                const b = e.target.value || null;
+                setStack((s) => ({ ...s, binder: b }));
+                setPage(firstFreePage(props.occupied[b ?? ""] ?? []));
+              }}
+              className="input"
+            >
+              <option value="">{t("noBinder")}</option>
+              {props.binders.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+          </div>
+          {props.mode === "page" && stack.binder && (
+            <div>
+              <label htmlFor="scan-page" className="label">{t("whichPage")}</label>
+              <select id="scan-page" value={page} onChange={(e) => setPage(Number(e.target.value))} className="input">
+                {Array.from({ length: pages }, (_, i) => i + 1).map((p) => {
+                  const used = (props.occupied[stack.binder!] ?? []).filter((x) => Math.floor(x / 9) === p - 1).length;
+                  return <option key={p} value={p}>{t("pageOption", { page: p, used })}</option>;
+                })}
+              </select>
+            </div>
+          )}
+          {left !== null && <p className="text-sm text-cream/70">{t("left", { count: left })}</p>}
+          {errorText && <p role="alert" className="error">{errorText}</p>}
+        </div>
+        <div className="flex flex-col gap-2">
+          <button type="button" onClick={props.mode === "page" ? startPagePhoto : startLive} disabled={left === 0} className="btn btn-primary w-full">
+            {props.mode === "page" ? t("startPage") : t("start")}
+          </button>
+          {stack.items.length > 0 && (
+            <button type="button" onClick={() => setPhase("review")} className="btn btn-ghost w-full">
+              {t("toReview", { count: stack.items.length })}
+            </button>
+          )}
+          <Link href={props.handHref} className="link min-h-11 self-center text-sm">{t("byHand")}</Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (phase === "corners" && photo && quad) {
+    return <CornerEditor photo={photo} quad={quad} onChange={setQuad} onBack={() => { setPhoto(null); void startPagePhoto(); }} onDone={scanPage} />;
+  }
+
+  if (phase === "pageScan") {
+    return (
+      <div className="mx-auto max-w-sm space-y-4">
+        <h1 className="text-2xl font-bold">{t("pageScanning")}</h1>
+        <ol className="grid grid-cols-3 gap-2" aria-live="polite">
+          {cells.map((c, i) => (
+            <li
+              key={i}
+              className={`flex aspect-[63/88] items-center justify-center rounded-lg border-[3px] text-center text-xs font-bold ${
+                c === "ok" ? "border-ok bg-ok/15" : c === "reading" ? "animate-pulse border-brand bg-brand/15" : c === "none" ? "border-sun bg-sun/15" : c === "empty" ? "border-dashed border-line text-cream/50" : "border-line"
+              }`}
+            >
+              {i + 1}
+              <br />
+              {t(`cell.${c}`)}
+            </li>
+          ))}
+        </ol>
+        {errorText && <p role="alert" className="error">{errorText}</p>}
+        <button type="button" onClick={() => (stopped.current = true)} className="btn btn-ghost w-full">{t("stop")}</button>
+      </div>
+    );
+  }
+
+  // Kamera (laufender Scan oder Foto der Binder-Seite)
+  const pageMode = phase === "pagePhoto";
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label={pageMode ? t("pageTitle") : t("title")}>
+      <video ref={video} playsInline muted className="absolute inset-0 h-full w-full object-cover" />
+      {/* Rahmen */}
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+        <div
+          className={`rounded-2xl border-4 shadow-[0_0_0_2000px_rgba(0,0,0,0.35)] ${status.kind === "ok" ? "border-ok" : "border-brand"}`}
+          style={pageMode ? { height: "70%", aspectRatio: `${3 * 63} / ${3 * 88}`, maxWidth: "92%" } : { height: "62%", aspectRatio: "63 / 88", maxWidth: "80%" }}
+        />
+      </div>
+
+      <div className="relative flex items-center justify-between p-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+        <button type="button" onClick={pageMode ? () => { stopCamera(); setPhase("intro"); } : stopLive} className="flex size-11 items-center justify-center rounded-xl bg-black/60" aria-label={t("close")}>✕</button>
+        <span className="rounded-xl bg-black/60 px-3 py-2 font-display text-lg font-bold uppercase">{pageMode ? t("pageTitle") : t("liveTitle")}</span>
+        {torch !== null ? (
+          <button type="button" onClick={toggleTorch} aria-pressed={torch} className={`flex size-11 items-center justify-center rounded-xl ${torch ? "bg-sun text-ink" : "bg-black/60"}`} aria-label={t("torch")}>
+            <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" /></svg>
+          </button>
+        ) : (
+          <span className="size-11" />
+        )}
+      </div>
+
+      <div className="relative mt-auto space-y-3 rounded-t-3xl border-t-[3px] border-ink bg-night-2 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] text-cream">
+        {pageMode ? (
+          <>
+            <p className="text-center font-semibold">{t("pageHint")}</p>
+            {errorText && <p role="alert" className="error">{errorText}</p>}
+            <div className="flex gap-2">
+              <label className="btn btn-ghost cursor-pointer">
+                {t("fromGallery")}
+                <input type="file" accept="image/*" className="sr-only" onChange={(e) => void pagePhotoFromFile(e.target.files?.[0])} />
+              </label>
+              <button type="button" onClick={takePagePhoto} className="btn btn-primary flex-1">{t("takePhoto")}</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="text-center font-semibold" aria-live="polite">
+              {status.kind === "ok" ? t("recognized", { name: status.text ?? "" }) : status.kind === "reading" ? t("reading") : status.kind === "none" ? t("notRecognized") : t("holdCard")}
+            </p>
+            <div className="flex items-center justify-between text-sm">
+              <span className="font-bold">{t("counter", { count: stack.items.length })}</span>
+              <span className="text-cream/70">{busy > 0 ? t("queue", { count: busy }) : left !== null ? t("left", { count: left }) : ""}</span>
+            </div>
+            {stack.items.length > 0 && (
+              <ul className="flex gap-1.5 overflow-x-auto" aria-label={t("lastCards")}>
+                {stack.items.slice(-8).reverse().map((it) => (
+                  <li key={it.key} className={`h-14 w-10 shrink-0 overflow-hidden rounded border-2 ${it.picked < 0 ? "border-danger" : it.sure ? "border-ink" : "border-sun"}`}>
+                    <img src={it.hits[it.picked]?.image ?? it.thumb ?? ""} alt="" className="h-full w-full object-cover" />
+                  </li>
+                ))}
+              </ul>
+            )}
+            {errorText && <p role="alert" className="error">{errorText}</p>}
+            <div className="flex gap-2">
+              <button type="button" onClick={scanNow} className="btn btn-ghost">{t("scanNow")}</button>
+              <button type="button" onClick={stopLive} className="btn btn-primary flex-1">{t("done", { count: stack.items.length })}</button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Erste Seite eines Binders, auf der alle 9 Fächer frei sind (ab 1 gezählt) */
+function firstFreePage(occupied: number[]) {
+  const used = new Set(occupied.map((p) => Math.floor(p / 9)));
+  let p = 0;
+  while (used.has(p)) p++;
+  return p + 1;
+}
+
+/** Ecken der Binder-Seite auf dem Foto zurechtziehen */
+function CornerEditor({
+  photo,
+  quad,
+  onChange,
+  onBack,
+  onDone,
+}: {
+  photo: { url: string; width: number; height: number };
+  quad: Quad;
+  onChange: (q: Quad) => void;
+  onBack: () => void;
+  onDone: () => void;
+}) {
+  const t = useTranslations("ScanMode");
+  const box = useRef<HTMLDivElement>(null);
+  const drag = useRef<number | null>(null);
+
+  function move(e: React.PointerEvent) {
+    if (drag.current === null || !box.current) return;
+    const r = box.current.getBoundingClientRect();
+    const x = Math.min(photo.width, Math.max(0, ((e.clientX - r.left) / r.width) * photo.width));
+    const y = Math.min(photo.height, Math.max(0, ((e.clientY - r.top) / r.height) * photo.height));
+    const next = [...quad] as Quad;
+    next[drag.current] = { x, y };
+    onChange(next);
+  }
+
+  const pct = (p: Point) => ({ left: `${(p.x / photo.width) * 100}%`, top: `${(p.y / photo.height) * 100}%` });
+  const cells = pocketQuads(quad, 0);
+  const pts = (q: Quad) => q.map((p) => `${p.x},${p.y}`).join(" ");
+
+  return (
+    <div className="mx-auto max-w-lg space-y-3">
+      <h1 className="text-2xl font-bold">{t("cornersTitle")}</h1>
+      <p className="text-sm text-cream/80">{t("cornersHint")}</p>
+      <div ref={box} className="relative touch-none select-none overflow-hidden rounded-xl border-[3px] border-ink" onPointerMove={move} onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)}>
+        <img src={photo.url} alt={t("yourPhoto")} className="block w-full" draggable={false} />
+        <svg viewBox={`0 0 ${photo.width} ${photo.height}`} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+          {cells.map((c, i) => (
+            <polygon key={i} points={pts(c)} fill="none" stroke="#5ce5e9" strokeWidth={photo.width / 300} strokeDasharray={`${photo.width / 80}`} />
+          ))}
+          <polygon points={pts(quad)} fill="none" stroke="#5ce5e9" strokeWidth={photo.width / 150} />
+        </svg>
+        {quad.map((p, i) => (
+          <button
+            key={i}
+            type="button"
+            aria-label={t("corner", { n: i + 1 })}
+            onPointerDown={(e) => {
+              drag.current = i;
+              (e.target as HTMLElement).setPointerCapture(e.pointerId);
+            }}
+            className="absolute size-11 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-ink bg-brand/80"
+            style={pct(p)}
+          />
+        ))}
+      </div>
+      <div className="flex gap-2">
+        <button type="button" onClick={onBack} className="btn btn-ghost">{t("retake")}</button>
+        <button type="button" onClick={onDone} className="btn btn-primary flex-1">{t("scanPage")}</button>
+      </div>
+    </div>
+  );
+}

@@ -115,6 +115,8 @@ with sync_playwright() as p:
     tns_url = ana.url
     ana.get_by_role("link", name="+ Karte mitbringen").click()
     expect(ana).to_have_url(re.compile(r"/de/marktplatz/neu\?termin="))
+    ana.get_by_role("link", name=re.compile("^Von Hand eintragen")).click()
+    expect(ana).to_have_url(re.compile(r"/de/marktplatz/neu\?termin=.*&hand=1"))
     tns_box = ana.get_by_role("checkbox", name=re.compile("TNS Stuttgart Testabend"))
     expect(tns_box).to_be_checked()
     messe_box = ana.get_by_role("checkbox", name=re.compile("Messe Kornwestheim"))
@@ -125,8 +127,9 @@ with sync_playwright() as p:
         ana.get_by_role("button", name="Übernehmen").click()
     expect(ana.get_by_text("Wird hochgeladen")).to_have_count(0, timeout=15000)
     ana.get_by_label("Titel").fill("Glurak ex Tauschbinder")
-    ana.get_by_label("Spiel").select_option("pokemon")
+    ana.get_by_label("TCG", exact=True).select_option("pokemon")
     ana.get_by_label("Preis (€)").fill("45")
+    ana.get_by_label("Zustand").select_option("near_mint")
     ana.get_by_role("button", name="Inserat veröffentlichen").click()
     expect(ana).to_have_url(re.compile(r"/de/marktplatz/[0-9a-f-]{36}$"))
     listing_url = ana.url

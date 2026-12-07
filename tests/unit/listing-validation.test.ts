@@ -1,4 +1,4 @@
-// Formularprüfung für Inserate: Set-Kürzel und Kartennummer.
+// Formularprüfung für Inserate: Set-Kürzel, Kartennummer und Pflichtangaben.
 import { describe, expect, it } from "vitest";
 import { listingSchema } from "@/lib/validation";
 
@@ -43,9 +43,22 @@ describe("Inserat prüfen", () => {
     expect(listingSchema.parse({ ...base, kind: "sealed", photos: "[]", variant: "holo" }).card.variant).toBeNull();
   });
 
-  it("verlangt weiterhin Vorder- und Rückseite bei Einzelkarten", () => {
-    const r = listingSchema.safeParse({ ...base, photos: JSON.stringify(["10000000-0000-0000-0000-000000000001"]) });
-    expect(r.error?.issues[0].message).toBe("front_back_required");
+  it("eigene Fotos sind freiwillig, auch für Tausch und Verkauf", () => {
+    expect(listingSchema.parse({ ...base, photos: "[]" })).toMatchObject({ status: "active", photos: [] });
+    expect(listingSchema.parse({ ...base, offer: "trade", price: "", photos: "[]" })).toMatchObject({ offer: "trade" });
+  });
+
+  it("Einzelkarten brauchen den Zustand, Slabs und Sealed nicht", () => {
+    expect(listingSchema.safeParse({ ...base, condition: "" }).error?.issues[0].message).toBe("condition_required");
+    expect(listingSchema.safeParse({ ...base, offer: "collection", condition: "" }).error?.issues[0].message).toBe("condition_required");
+    expect(listingSchema.safeParse({ ...base, kind: "slab", condition: "" }).success).toBe(true);
+    expect(listingSchema.safeParse({ ...base, kind: "sealed", condition: "" }).success).toBe(true);
+  });
+
+  it("Marktplatz ohne Titel geht bei Pokémon mit Kürzel und Nummer (Name kommt aus der Kartendatenbank)", () => {
+    expect(listingSchema.parse({ ...base, title: "" })).toMatchObject({ title_auto: true, title: "MEW 199/165" });
+    expect(listingSchema.safeParse({ ...base, title: "", card_no: "" }).error?.issues[0].message).toBe("title_required");
+    expect(listingSchema.safeParse({ ...base, title: "", tcg: "one_piece" }).error?.issues[0].message).toBe("title_required");
   });
 
   it("lehnt seltsame Zeichen ab", () => {
@@ -73,10 +86,8 @@ describe("Inserat prüfen", () => {
 
 
 
-  it("Markierte Stücke sind aktiv und brauchen weiter Fotos", () => {
+  it("Markierte Stücke sind aktiv", () => {
     expect(listingSchema.parse(base)).toMatchObject({ status: "active", quantity: 1 });
-    const r = listingSchema.safeParse({ ...base, offer: "trade", photos: "[]" });
-    expect(r.error?.issues[0].message).toBe("front_back_required");
   });
 
   it("prüft die Anzahl", () => {
@@ -85,14 +96,13 @@ describe("Inserat prüfen", () => {
     expect(listingSchema.safeParse({ ...base, quantity: "zwei" }).success).toBe(false);
   });
 
-  it("Sammlung: eine Vorderseite reicht, Titel und Spiel sind freiwillig", () => {
+  it("Sammlung: Titel und Spiel sind freiwillig", () => {
     const r = listingSchema.parse({ ...base, offer: "collection", title: "", tcg: "", card_code: "", card_no: "", photos: JSON.stringify(["10000000-0000-0000-0000-000000000001"]) });
     expect(r).toMatchObject({ status: "collection", title_auto: true, title: "Sammlungskarte", tcg: "other" });
   });
 
-  it("Sammlung ohne Foto geht nicht", () => {
-    const r = listingSchema.safeParse({ ...base, offer: "collection", photos: "[]" });
-    expect(r.error?.issues[0].message).toBe("front_required");
+  it("Sammlung ohne Foto geht", () => {
+    expect(listingSchema.parse({ ...base, offer: "collection", photos: "[]" })).toMatchObject({ status: "collection" });
   });
 
   it("Verschenken reicht mit Vorderseite", () => {
@@ -100,9 +110,8 @@ describe("Inserat prüfen", () => {
     expect(r).toMatchObject({ status: "active", offer: "gift" });
   });
 
-  it("Tausch braucht Titel, Spiel und Rückseite", () => {
-    expect(listingSchema.safeParse({ ...base, offer: "trade", photos: JSON.stringify(["10000000-0000-0000-0000-000000000001"]) }).error?.issues[0].message).toBe("front_back_required");
-    expect(listingSchema.safeParse({ ...base, offer: "trade", title: "" }).error?.issues[0].message).toBe("title_required");
+  it("Tausch braucht Titel (oder erkannte Karte) und Spiel", () => {
+    expect(listingSchema.safeParse({ ...base, offer: "trade", title: "", card_code: "" }).error?.issues[0].message).toBe("title_required");
     expect(listingSchema.safeParse({ ...base, offer: "trade", tcg: "" }).error?.issues[0].message).toBe("tcg_required");
   });
 });

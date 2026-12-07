@@ -8,9 +8,11 @@ Aufruf: python3 tests/e2e/scan_flow.py http://127.0.0.1:3005 [screenshot-ordner]
 import os
 import re
 import sys
+import json
 import tempfile
+import urllib.request
 
-from PIL import Image
+from PIL import Image, ImageDraw
 from playwright.sync_api import expect, sync_playwright
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:3005"
@@ -31,12 +33,55 @@ def shot(page, name):
         page.screenshot(path=os.path.join(SHOTS, f"{name}.png"), full_page=False)
 
 
-photo = os.path.join(tempfile.mkdtemp(), "karte.jpg")
+tmp = tempfile.mkdtemp()
+photo = os.path.join(tmp, "karte.jpg")
 Image.new("RGB", (900, 1260), (200, 160, 60)).save(photo, "JPEG")
 
+
+def card_image(w, h, seed=0):
+    """Karte mit Muster (genug Kontrast für die automatische Erkennung)"""
+    img = Image.new("RGB", (w, h), (40, 40, 60))
+    d = ImageDraw.Draw(img)
+    for i in range(0, w + h, 24):
+        d.line([(i, 0), (i - h, h)], fill=(220, 180 - seed * 10, 60), width=10)
+    d.rectangle([w // 6, h // 8, w * 5 // 6, h // 2], fill=(240, 240, 240))
+    return img
+
+
+# Binder-Seite: 3 × 3 Karten, ein Fach leer
+page_photo = os.path.join(tmp, "seite.jpg")
+sheet_img = Image.new("RGB", (1260, 1760), (25, 25, 30))
+for i in range(9):
+    if i == 4:
+        continue
+    sheet_img.paste(card_image(400, 560, i), ((i % 3) * 420 + 10, (i // 3) * 586 + 10))
+sheet_img.save(page_photo, "JPEG")
+
+# Simulierte Kamera: zeigt dauerhaft eine Karte (Format y4m, wie Chrome es braucht)
+video = os.path.join(tmp, "kamera.y4m")
+cam = Image.new("RGB", (640, 480), (30, 30, 35))
+cam.paste(card_image(300, 420), (170, 30))
+y, cb, cr = cam.convert("YCbCr").split()
+cb, cr = cb.resize((320, 240)), cr.resize((320, 240))
+with open(video, "wb") as f:
+    f.write(b"YUV4MPEG2 W640 H480 F10:1 Ip A1:1 C420jpeg\n")
+    for _ in range(10):
+        f.write(b"FRAME\n" + y.tobytes() + cb.tobytes() + cr.tobytes())
+
+MOCK = os.environ.get("MOCK_URL", "http://127.0.0.1:54321")
+
+
+def saved():
+    with urllib.request.urlopen(f"{MOCK}/test/scanned-saves") as r:
+        return json.load(r)
+
+
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
-    page = browser.new_context(viewport={"width": 390, "height": 844}, locale="de-DE").new_page()
+    browser = p.chromium.launch(executable_path=CHROME, args=[
+        "--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream",
+        f"--use-file-for-fake-video-capture={video}"])
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="de-DE", permissions=["camera"])
+    page = ctx.new_page()
     page.goto(f"{BASE}/de/registrieren")
     page.get_by_label("E-Mail-Adresse").fill("scan@example.com")
     page.get_by_label("Nickname").fill("scanfan")
@@ -50,8 +95,15 @@ with sync_playwright() as p:
     expect(page).to_have_url(re.compile(r"/de/profil$"))
     step("Angemeldet")
 
-    page.goto(f"{BASE}/de/marktplatz/neu?scan=1")
-    page.get_by_label("TCG", exact=True).select_option("pokemon")
+    page.goto(f"{BASE}/de/marktplatz/neu")
+    expect(page.get_by_role("heading", name="Karten hinzufügen")).to_be_visible()
+    expect(page.get_by_role("link", name=re.compile("^Karten scannen"))).to_have_attribute("href", re.compile(r"/de/scannen$"))
+    expect(page.get_by_role("link", name=re.compile("^Binder-Seite scannen"))).to_have_attribute("href", re.compile(r"/de/scannen\?modus=seite$"))
+    shot(page, "scan-00-auswahl")
+    step("Auswahl: scannen, Binder-Seite oder von Hand")
+    page.get_by_role("link", name=re.compile("^Von Hand eintragen")).click()
+    expect(page).to_have_url(re.compile(r"hand=1"))
+    page.get_by_label(re.compile("^TCG")).select_option("pokemon")
     scan_btn = page.get_by_role("button", name=re.compile("^Karte scannen"))
     expect(scan_btn).to_be_visible()
     assert page.locator('input[type=file][aria-label="Karte scannen"]').get_attribute("capture") == "environment"
@@ -65,7 +117,7 @@ with sync_playwright() as p:
     link = sheet.get_by_role("link", name=re.compile("Zur Karte bei Cardmarket"))
     expect(link).to_have_attribute("href", "https://www.cardmarket.com/de/Pokemon/Products?idProduct=901234")
     expect(sheet.get_by_text("0,18 €")).to_be_visible()
-    expect(page.get_by_text("Heute noch 29 Scans frei")).to_be_visible()
+    expect(page.get_by_text("Heute noch 199 Scans frei")).to_be_visible()
     shot(page, "scan-02-ergebnis")
     step("Karte erkannt, Name auf Deutsch, Cardmarket-Link")
 
@@ -80,14 +132,12 @@ with sync_playwright() as p:
     shot(page, "scan-03-uebernommen")
     step("Kürzel, Nummer, Sprache und Variante übernommen")
 
+    # Ohne Fotos, aber der Zustand ist Pflicht
     page.get_by_text("Sammlung", exact=True).click()
-    page.locator("#listing-photo-gallery").set_input_files([photo])
-    page.get_by_role("dialog", name="Vorderseite zuschneiden").get_by_role("button", name="Übernehmen").click()
-    expect(page.get_by_text("Wird hochgeladen")).to_have_count(0, timeout=15000)
-    page.locator("#listing-photo-gallery").set_input_files([photo])
-    page.get_by_role("dialog", name="Rückseite zuschneiden").get_by_role("button", name="Übernehmen").click()
-    expect(page.get_by_text("Wird hochgeladen")).to_have_count(0, timeout=15000)
-    page.get_by_label("Titel").fill("Zobiris Delta-Herrschaft")
+    page.get_by_role("button", name="In die Sammlung").click()
+    expect(page.get_by_text("Bitte gib den Zustand der Karte an.").first).to_be_visible()
+    step("Ohne Zustand geht es nicht, Fotos sind freiwillig")
+    page.get_by_label("Zustand").select_option("near_mint")
     page.get_by_role("button", name="In die Sammlung").click()
     expect(page).to_have_url(re.compile(r"/de/marktplatz/[0-9a-f-]{36}$"))
     box = page.get_by_role("region", name=re.compile("Preise bei Cardmarket"))
@@ -101,6 +151,53 @@ with sync_playwright() as p:
     box.scroll_into_view_if_needed()
     shot(page, "scan-04-preise-inserat")
     step("Inseratseite zeigt Cardmarket-Preise mit direktem Link")
+
+    # --- Scan-Modus mit laufender Kamera ---
+    page.goto(f"{BASE}/de/scannen")
+    expect(page.get_by_role("heading", name="Karten scannen")).to_be_visible()
+    expect(page.get_by_text("Heute noch 199 Scans möglich")).to_be_visible()
+    shot(page, "scan-05-modus-start")
+    page.get_by_role("button", name="Scannen starten").click()
+    cam_dialog = page.get_by_role("dialog", name="Karten scannen")
+    expect(cam_dialog.get_by_text("Erkannt: Zobiris")).to_be_visible(timeout=15000)
+    expect(cam_dialog.get_by_text("1 Karte", exact=True)).to_be_visible()
+    shot(page, "scan-06-live")
+    page.wait_for_timeout(2500)
+    expect(cam_dialog.get_by_text("1 Karte", exact=True)).to_be_visible()
+    step("Kamera erkennt die Karte von selbst – und dieselbe liegende Karte nur einmal")
+    cam_dialog.get_by_role("button", name="Jetzt scannen").click()
+    expect(cam_dialog.get_by_text("2 Karten", exact=True)).to_be_visible(timeout=15000)
+    step("Knopf „Jetzt scannen“ für ein zweites Exemplar")
+    cam_dialog.get_by_role("button", name=re.compile("^Fertig")).click()
+    expect(page.get_by_role("heading", name="Karten prüfen")).to_be_visible()
+    save_btn = page.get_by_role("button", name="2 Karten speichern")
+    expect(save_btn).to_be_disabled()
+    expect(page.get_by_text("Bei 2 Karten fehlt der Zustand")).to_be_visible()
+    page.get_by_label("Zustand für alle").select_option("excellent")
+    expect(save_btn).to_be_enabled()
+    shot(page, "scan-07-pruefen")
+    step("Übersicht: speichern erst mit Zustand")
+    save_btn.click()
+    expect(page).to_have_url(re.compile(r"/de/profil$"))
+    last = saved()[-1]
+    assert last["binder"] is None
+    assert len(last["cards"]) == 1 and last["cards"][0]["quantity"] == 2, last
+    assert last["cards"][0]["condition"] == "excellent" and last["cards"][0]["card_name"] == "Zobiris", last
+    step("Gespeichert: gleiche Karten zusammengefasst (Anzahl 2), Zustand Exzellent")
+
+    # --- Binder-Seite scannen ---
+    page.goto(f"{BASE}/de/scannen?modus=seite")
+    expect(page.get_by_role("heading", name="Binder-Seite scannen")).to_be_visible()
+    page.get_by_role("button", name="Seite fotografieren").click()
+    page.get_by_role("dialog", name="Binder-Seite scannen").locator("input[type=file]").set_input_files([page_photo])
+    expect(page.get_by_role("heading", name="Ecken anpassen")).to_be_visible()
+    expect(page.get_by_role("button", name=re.compile("^Ecke "))).to_have_count(4)
+    shot(page, "scan-08-ecken")
+    page.get_by_role("button", name="9 Fächer erkennen").click()
+    expect(page.get_by_role("heading", name="Karten prüfen")).to_be_visible(timeout=30000)
+    expect(page.get_by_role("button", name="8 Karten speichern")).to_be_visible()
+    shot(page, "scan-09-seite-pruefen")
+    step("Binder-Seite: 8 Karten erkannt, leeres Fach übersprungen")
 
     browser.close()
 print("Kartenscanner: alles in Ordnung")

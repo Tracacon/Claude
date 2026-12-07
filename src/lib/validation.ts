@@ -4,7 +4,6 @@ import {
   COLLECTION_CHOICE,
   CONDITIONS,
   KINDS,
-  KINDS_NEEDING_BOTH_SIDES,
   KINDS_WITH_CARD,
   MAX_PHOTOS,
   MAX_QUANTITY,
@@ -12,6 +11,7 @@ import {
   REMOVAL_REASONS,
   REPORT_REASONS,
   TCGS,
+  TCGS_WITH_CARD_LOOKUP,
   UUID_PATTERN,
   VARIANTS,
   offerHasPrice,
@@ -204,14 +204,17 @@ export const listingSchema = z
       ctx.addIssue({ code: "custom", path: ["price"], message: "invalid_price" });
       return z.NEVER;
     }
-    // Tausch und Verkauf (Marktplatz): Titel, Spiel, Vorder- und Rückseite Pflicht.
-    // Nur Sammlung und Verschenken: bei Einzelkarten und Slabs reicht die Vorderseite.
+    // Eigene Fotos sind freiwillig. Wichtig ist, dass die Karte erkennbar ist:
+    // Im Marktplatz (Tausch, Verkauf) braucht es einen Titel – außer bei Pokémon-Einzelkarten mit
+    // Set-Kürzel und Nummer, dann setzt die App den Namen aus der Kartendatenbank.
     const forMarket = isMarketOffer(v.offer);
-    if (KINDS_NEEDING_BOTH_SIDES.includes(v.kind) && v.photos.length < (forMarket ? 2 : 1)) {
-      ctx.addIssue({ code: "custom", path: ["photos"], message: forMarket ? "front_back_required" : "front_required" });
+    const withCard = KINDS_WITH_CARD.includes(v.kind);
+    const identified = withCard && TCGS_WITH_CARD_LOOKUP.includes(v.tcg) && Boolean(v.card_code && v.card_no);
+    if (v.kind === "single" && v.condition === null) {
+      ctx.addIssue({ code: "custom", path: ["condition"], message: "condition_required" });
       return z.NEVER;
     }
-    if (forMarket && v.title.length < 3) {
+    if (forMarket && v.title.length < 3 && !(v.title === "" && identified)) {
       ctx.addIssue({ code: "custom", path: ["title"], message: v.title === "" ? "title_required" : "title_short" });
       return z.NEVER;
     }
@@ -227,7 +230,6 @@ export const listingSchema = z
       ctx.addIssue({ code: "custom", path: ["handover"], message: "handover_required" });
       return z.NEVER;
     }
-    const withCard = KINDS_WITH_CARD.includes(v.kind);
     const card = { code: withCard ? v.card_code : null, number: withCard ? v.card_no : null, variant: withCard ? v.variant : null };
     const { price: _price, card_code: _code, card_no: _no, variant: _variant, binder, ...rest } = v;
     void [_price, _code, _no, _variant];

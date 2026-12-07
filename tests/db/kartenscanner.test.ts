@@ -1,4 +1,4 @@
-// KI-Kartenscanner: Tagesgrenze (Migration 20261206140000).
+// KI-Kartenscanner: Tagesgrenze (Migration 20261206140000, Grenzen aus 20261206150000).
 import { beforeAll, describe, expect, it } from "vitest";
 import { createDb, uid } from "./helpers";
 
@@ -17,23 +17,22 @@ beforeAll(async () => {
 
 describe("Kartenscanner: Tagesgrenze", () => {
   it("zählt Scans pro Mitglied und meldet, wie viele noch frei sind", async () => {
-    expect(await left(ana)).toBe(30);
-    expect(await claim(ana)).toBe(29);
-    expect(await claim(ana)).toBe(28);
-    expect(await left(ana)).toBe(28);
-    expect(await left(ben)).toBe(30);
+    expect(await left(ana)).toBe(200);
+    expect(await claim(ana)).toBe(199);
+    expect(await claim(ana)).toBe(198);
+    expect(await left(ana)).toBe(198);
+    expect(await left(ben)).toBe(200);
   });
 
-  it("nach 30 Scans ist für heute Schluss", async () => {
-    while ((await left(ana)) > 0) await claim(ana);
+  it("nach 200 Scans ist für heute Schluss", async () => {
+    await t.db.query("update public.card_scans set scans = 199 where user_id = $1", [ana]);
+    expect(await claim(ana)).toBe(0);
     await expect(claim(ana)).rejects.toThrow(/scan_limit_reached/);
-    expect(await claim(ben)).toBe(29);
+    expect(await claim(ben)).toBe(199);
   });
 
-  it("gemeinsame Grenze für alle: 1000 Scans am Tag", async () => {
-    await t.db.query(
-      "update public.card_scans set scans = 1000 - 30 where user_id = $1", [ben],
-    );
+  it("gemeinsame Grenze für alle: 2000 Scans am Tag", async () => {
+    await t.db.query("update public.card_scans set scans = 2000 - 200 where user_id = $1", [ben]);
     await expect(claim(ben)).rejects.toThrow(/scan_busy/);
   });
 

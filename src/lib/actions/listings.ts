@@ -114,8 +114,9 @@ export async function createListing(_prev: ListingFormState, formData: FormData)
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_listing", { p: listing });
   if (error || !data) return { errors: { _form: error ? mapDbError(error) : "generic" }, values };
-  if (title_auto) await setTitleAuto(data as string, true);
+  // Erst die Karte nachschlagen: Eine erkannte Karte darf im Marktplatz ohne eigenen Titel stehen
   await saveCardDetails(data as string, listing.tcg, card, title_auto);
+  if (title_auto) await setTitleAuto(data as string, true);
   await saveBinder(data as string, binder, formData);
   await saveListingEvents(data as string, formData);
   // Passende Suchaufträge anderer Mitglieder: Mitteilung aufs Handy
@@ -143,8 +144,8 @@ export async function updateListing(_prev: ListingFormState, formData: FormData)
   if (!title_auto) await setTitleAuto(id, false);
   const { data, error } = await supabase.rpc("update_listing", { p_id: id, p: listing });
   if (error) return { errors: { _form: mapDbError(error) }, values };
-  if (title_auto) await setTitleAuto(id, true);
   await saveCardDetails(id, listing.tcg, card, title_auto);
+  if (title_auto) await setTitleAuto(id, true);
   await saveBinder(id, binder, formData);
 
   await removePhotoFiles(profile.id, (data as string[] | null) ?? []);
