@@ -24,6 +24,7 @@ import {
   type DetectorState,
   type Point,
 } from "@/lib/scan-detect";
+import { appendGray, grayForMatch } from "./gray";
 import { ScanReview } from "./scan-review";
 import { QUICK_LANGUAGES, loadStack, saveStack, type ScanItem, type ScanStack } from "./scan-types";
 
@@ -107,6 +108,9 @@ function detailOf(src: HTMLCanvasElement, cardTop: number, cardHeight: number) {
   return cropTo(src, 0, y, src.width, h, Math.min(1, DETAIL_MAX_W / src.width));
 }
 
+/** Eine fotografierte Karte, die auf die Erkennung wartet */
+type Job = { blob: Blob; detail: Blob | null; gray: ReturnType<typeof grayForMatch> | null; thumb: string; sig: Uint8ClampedArray };
+
 type ImageCaptureLike = { takePhoto(): Promise<Blob> };
 
 /** Kurzer Ton und Vibration als Rückmeldung „Karte erkannt“ */
@@ -175,7 +179,7 @@ export function ScanMode(props: ScanModeProps) {
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const detector = useRef<DetectorState>(initialDetector());
-  const queue = useRef<{ blob: Blob; detail: Blob | null; thumb: string; sig: Uint8ClampedArray }[]>([]);
+  const queue = useRef<Job[]>([]);
   const running = useRef(0);
   const capturing = useRef(false);
   const stopped = useRef(false);
@@ -288,8 +292,10 @@ export function ScanMode(props: ScanModeProps) {
       const thumbC = cropTo(best.main, 0, 0, best.main.width, best.main.height, 90 / best.main.width);
       const thumb = thumbC.toDataURL("image/jpeg", 0.6);
       release(thumbC);
+      // Graustufenbild für den Bildvergleich (Feinvergleich auf dem Server)
+      const gray = grayForMatch(best.main);
       const [blob, detailBlob] = await Promise.all([toBlobUnder(best.main, MAIN_BYTES), toBlobUnder(best.detail, DETAIL_BYTES)]);
-      queue.current.push({ blob, detail: detailBlob, thumb, sig });
+      queue.current.push({ blob, detail: detailBlob, gray, thumb, sig });
       setBusy(queue.current.length + running.current);
       void work();
     } catch (e) {
@@ -318,10 +324,11 @@ export function ScanMode(props: ScanModeProps) {
     }
   }
 
-  async function recognize(job: { blob: Blob; detail: Blob | null; thumb: string; sig: Uint8ClampedArray }) {
+  async function recognize(job: Job) {
     const fd = new FormData();
     fd.set("photo", job.blob, "karte.jpg");
     if (job.detail && job.detail.size <= DETAIL_BYTES) fd.set("detail", job.detail, "rand.jpg");
+    appendGray(fd, job.gray);
     const r = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
     if (stopped.current && "error" in r) return;
     if (r.left !== null) setLeft(r.left);
@@ -498,6 +505,7 @@ export function ScanMode(props: ScanModeProps) {
       fd.set("photo", await toBlobUnder(c, MAIN_BYTES), "fach.jpg");
       const edge = detailOf(c, 0, c.height);
       fd.set("detail", await toBlobUnder(edge, DETAIL_BYTES), "rand.jpg");
+      appendGray(fd, grayForMatch(c));
       release(edge, small);
       const r = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
       if (r.left !== null) setLeft(r.left);

@@ -5,7 +5,17 @@ import { CARD_GRAY_HEIGHT, PHOTO_GRAY_HEIGHT, distortImage, distortion, grayOf, 
 import { cardDescriptor, encodeDescriptor } from "@/lib/card-match";
 
 vi.mock("server-only", () => ({}));
-const { rankCandidates, recognizeCard, validGray } = await import("@/lib/card-recognize");
+vi.mock("@/lib/cards", async (orig) => ({
+  ...(await orig<typeof import("@/lib/cards")>()),
+  getCardInfo: vi.fn(async (id: string) =>
+    id === "fehlt"
+      ? null
+      : { card_ref: `tcgdex:${id}`, card_name: `Karte ${id}`, card_name_en: `Card ${id}`, card_set: "151", card_number: "199/165", card_rarity: null, card_image: `https://assets.tcgdex.net/de/sv/${id}/low.webp` },
+  ),
+}));
+const { agree, rankCandidates, recognizeCard, toScanMatch, validGray } = await import("@/lib/card-recognize");
+type Rec = Awaited<ReturnType<typeof recognizeCard>>["candidates"][number];
+const rec = (ref: string, over: Partial<Rec> = {}): Rec => ({ id: `pk:de:${ref}`, game: "pokemon", lang: "de", ref: `tcgdex:${ref}`, set: "sv03.5", number: "1", name: "x", emb: 0.8, fine: 0.7, score: 0.7, ...over });
 
 const svgCard = (seed: number) => {
   const r = seededRandom(seed);
@@ -64,5 +74,35 @@ describe("Bilderkennung", () => {
     const [q, opts] = index.query.mock.calls[0] as unknown as [number[], Record<string, unknown>];
     expect(q).toHaveLength(768);
     expect(opts).toEqual({ topK: 40, returnMetadata: "all", filter: { game: "onepiece" } });
+  });
+});
+
+describe("Bilderkennung im Scan-Modus", () => {
+  it("macht aus den Treffern die Auswahl des Scan-Modus: ohne doppelte Karten, nur Pokémon, Kürzel ergänzt", async () => {
+    const m = await toScanMatch({
+      sure: true,
+      candidates: [rec("sv03.5-199"), rec("sv03.5-199", { id: "pk:en:sv03.5-199", lang: "en" }), rec("OP01-001", { game: "onepiece", ref: "optcg:OP01-001" }), rec("sv03.5-200")],
+    });
+    expect(m?.hits.map((h) => h.id)).toEqual(["sv03.5-199", "sv03.5-200"]);
+    expect(m?.hits[0]).toMatchObject({ name: "Karte sv03.5-199", name_en: "Card sv03.5-199", set: "151", number: "199/165", code: "MEW" });
+    expect(m?.reading).toMatchObject({ language: "de", set_code: "MEW", number: "199/165" });
+    expect(m?.sure).toBe(true);
+  });
+
+  it("ohne Kartendaten für Platz 1 nie „sicher“; ohne Pokémon-Treffer gar kein Ergebnis", async () => {
+    const m = await toScanMatch({ sure: true, candidates: [rec("fehlt"), rec("sv03.5-200")] });
+    expect(m?.hits.map((h) => h.id)).toEqual(["sv03.5-200"]);
+    expect(m?.sure).toBe(false);
+    expect(await toScanMatch({ sure: true, candidates: [rec("OP01-001", { game: "onepiece", ref: "optcg:OP01-001" })] })).toBeNull();
+  });
+
+  it("stimmen KI-Lesung und Bildvergleich überein, kommt diese Karte nach vorn und gilt als sicher", () => {
+    const hit = (id: string) => ({ id, name: id, name_en: null, set: "s", number: "1", image: null, code: null });
+    const reading = { reading: { name: "x", name_en: null, language: null, set_code: null, number: null }, hits: [hit("a-1"), hit("b-2")], sure: false };
+    const r = agree(reading, { sure: false, candidates: [rec("z-9"), rec("b-2")] });
+    expect(r.hits.map((h) => h.id)).toEqual(["b-2", "a-1"]);
+    expect(r.sure).toBe(true);
+    expect(agree(reading, { sure: false, candidates: [rec("z-9")] })).toBe(reading);
+    expect(agree(reading, null)).toBe(reading);
   });
 });

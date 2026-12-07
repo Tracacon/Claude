@@ -4,7 +4,8 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { recognizePhoto, saveScanFeedback, type RecognizeCandidate } from "@/lib/actions/recognize";
-import { frameRect, sharpness, toGray } from "@/lib/scan-detect";
+import { frameRect, sharpness } from "@/lib/scan-detect";
+import { appendGray, grayForMatch } from "./gray";
 
 /**
  * Testseite für die eigene Kartenerkennung (Bildvergleich + Feinvergleich).
@@ -15,8 +16,6 @@ import { frameRect, sharpness, toGray } from "@/lib/scan-detect";
 const SHOTS = 3;
 const SHOT_GAP_MS = 120;
 const MAIN_MAX = 1600;
-/** Höhe des Graustufenbilds für den Feinvergleich (wie im Selbsttest des Katalogs) */
-const GRAY_HEIGHT = 240;
 const TALLY_KEY = "tracacon-scan-test";
 
 type Game = "" | "pokemon" | "onepiece";
@@ -38,12 +37,6 @@ function crop(src: CanvasImageSource, sx: number, sy: number, sw: number, sh: nu
   g.imageSmoothingQuality = "high";
   g.drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height);
   return c;
-}
-
-function grayOf(c: HTMLCanvasElement) {
-  const small = crop(c, 0, 0, c.width, c.height, GRAY_HEIGHT / c.height);
-  const data = toGray(small.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, small.width, small.height).data);
-  return { data: new Uint8Array(data), width: small.width, height: small.height };
 }
 
 function loadTally(): Tally {
@@ -116,7 +109,7 @@ export function ScanTest() {
       const x = Math.max(0, r.x - mx);
       const y = Math.max(0, r.y - my);
       const c = crop(v, x, y, Math.min(v.videoWidth - x, r.w + 2 * mx), Math.min(v.videoHeight - y, r.h + 2 * my), 1);
-      const g = grayOf(c);
+      const g = grayForMatch(c);
       const score = sharpness(g.data as unknown as Uint8ClampedArray, g.width, g.height);
       if (!best || score > best.score) best = { c, score };
     }
@@ -135,16 +128,14 @@ export function ScanTest() {
       }
       const main = crop(c, 0, 0, c.width, c.height, Math.min(1, MAIN_MAX / Math.max(c.width, c.height)));
       const blob = await new Promise<Blob | null>((res) => main.toBlob(res, "image/jpeg", 0.88));
-      const gray = grayOf(c);
+      const gray = grayForMatch(c);
       if (!blob) {
         setError(t("failed"));
         return;
       }
       const fd = new FormData();
       fd.set("photo", blob, "karte.jpg");
-      fd.set("gray", new Blob([gray.data as BlobPart], { type: "application/octet-stream" }), "grau.bin");
-      fd.set("gw", String(gray.width));
-      fd.set("gh", String(gray.height));
+      appendGray(fd, gray);
       if (game) fd.set("game", game);
       const r = await recognizePhoto(fd).catch(() => ({ error: "scan_failed" as const }));
       if ("error" in r) {

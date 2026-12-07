@@ -1,4 +1,6 @@
 import "server-only";
+import { codeForCardId, type ScanHit, type ScanMatch } from "@/lib/card-scan";
+import { getCardInfo } from "@/lib/cards";
 import { EMBEDDING_MODEL, embeddingRequest, parseEmbeddings, type CatalogGame, type CatalogLang } from "@/lib/card-catalog";
 import { DESC_H, DESC_W, combinedScore, decodeDescriptor, fineCompare, type GrayImage } from "@/lib/card-match";
 
@@ -102,4 +104,46 @@ export async function recognizeCard(
     filter: options.game ? { game: options.game } : undefined,
   });
   return rankCandidates(matches, gray);
+}
+
+/** So viele verschiedene Karten zeigt der Scan-Modus als Auswahl */
+const MAX_HITS = 4;
+
+/** Treffer der Bilderkennung in die Form des Scan-Modus bringen (Pokémon, Kartendaten von TCGdex) */
+export async function toScanMatch(result: RecognizeResult): Promise<ScanMatch | null> {
+  const seen = new Set<string>();
+  const picks = result.candidates.filter((c) => {
+    if (c.game !== "pokemon" || !c.ref.startsWith("tcgdex:") || seen.has(c.ref)) return false;
+    seen.add(c.ref);
+    return true;
+  }).slice(0, MAX_HITS);
+  if (picks.length === 0) return null;
+  const infos = await Promise.all(picks.map((c) => getCardInfo(c.ref.slice("tcgdex:".length)).catch(() => null)));
+  const hits: ScanHit[] = [];
+  picks.forEach((c, i) => {
+    const info = infos[i];
+    if (!info) return;
+    const id = c.ref.slice("tcgdex:".length);
+    hits.push({ id, name: info.card_name, name_en: info.card_name_en, set: info.card_set, number: info.card_number, image: info.card_image, code: codeForCardId(id) });
+  });
+  if (hits.length === 0) return null;
+  const first = picks[0];
+  return {
+    reading: { name: hits[0].name, name_en: hits[0].name_en, language: first.lang, set_code: hits[0].code, number: hits[0].number },
+    hits,
+    sure: result.sure && hits[0].id === first.ref.slice("tcgdex:".length),
+  };
+}
+
+/**
+ * Ergebnis der KI-Lesung mit der Bilderkennung abgleichen: Findet die Lesung eine Karte, die auch die
+ * Bilderkennung weit vorne sieht, stimmen zwei unabhängige Verfahren überein – diese Karte kommt nach vorn.
+ */
+export function agree(reading: ScanMatch, recognized: RecognizeResult | null): ScanMatch {
+  if (!recognized || reading.hits.length === 0) return reading;
+  const top = recognized.candidates.slice(0, 5).map((c) => c.ref);
+  const idx = reading.hits.findIndex((h) => top.includes(`tcgdex:${h.id}`));
+  if (idx < 0) return reading;
+  const hits = [reading.hits[idx], ...reading.hits.filter((_, i) => i !== idx)];
+  return { ...reading, hits, sure: true };
 }
