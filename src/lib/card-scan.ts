@@ -159,6 +159,23 @@ export function mergeDetail(reading: CardReading | null, detail: { set_code: str
   return { ...reading, number: detail.number, set_code: detail.set_code ?? reading.set_code };
 }
 
+/**
+ * Karte lesen und in der Kartendatenbank suchen. Die Nahaufnahme des unteren Rands (detail) wird nur
+ * gefragt, wenn das ganze Foto nicht eindeutig zu einer Karte passt – das spart eine KI-Anfrage pro Karte.
+ * Ergebnis null: keine Karte zu erkennen (z. B. leere Kartenrutsche).
+ */
+export async function readAndMatch(ai: AiBinding, image: ScanImage, model = DEFAULT_SCAN_MODEL, detail?: ScanImage | null): Promise<ScanMatch | null> {
+  const reading = parseReading(await ask(ai, model, PROMPT, image));
+  if (!reading) return null;
+  const first = await matchReading(reading).catch((): ScanMatch => ({ reading, hits: [], sure: false }));
+  if (first.sure || !detail) return first;
+  const merged = mergeDetail(reading, parseDetail(await ask(ai, model, DETAIL_PROMPT, detail).catch(() => "")));
+  if (!merged || (merged.number === reading.number && merged.set_code === reading.set_code)) return first;
+  const second = await matchReading(merged).catch(() => null);
+  if (second && (second.sure || (second.hits.length > 0 && first.hits.length === 0))) return second;
+  return first;
+}
+
 const setCodeById = new Map(SET_CODES.map((s) => [s.id, s.code]));
 
 /** Set-Kürzel zu einer Karten-Kennung: "sv03.5-199" → "MEW" */

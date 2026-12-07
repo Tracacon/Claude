@@ -115,7 +115,7 @@ export function canvasToJpeg(source: HTMLCanvasElement, max: number, quality: nu
 }
 
 /**
- * Foto für den Kartenscanner: längste Seite 2000 Pixel, JPEG. So bleibt die kleine Schrift
+ * Foto für den Kartenscanner: längste Seite 1600 Pixel, JPEG. So bleibt die kleine Schrift
  * (Kürzel und Nummer) lesbar; die Größe passt zur Grenze des Servers (src/lib/actions/cards.ts).
  */
 export async function prepareScanImage(file: File): Promise<Blob> {
@@ -123,8 +123,8 @@ export async function prepareScanImage(file: File): Promise<Blob> {
     throw new Error("not_an_image");
   }
   const source = await decode(file);
-  let blob = await toJpeg(source, 2000, 0.88);
-  if (blob.size > 2_000_000) blob = await toJpeg(source, 1600, 0.8);
+  let blob = await toJpeg(source, 1600, 0.85);
+  if (blob.size > 900_000) blob = await toJpeg(source, 1280, 0.8);
   if ("close" in source) source.close();
   return blob;
 }
