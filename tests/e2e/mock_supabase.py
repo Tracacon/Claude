@@ -37,6 +37,7 @@ PUBLIC_BUCKETS = ("listing-photos", "avatars", "post-photos")
 posts: dict[str, dict] = {}
 post_photos: dict[str, dict] = {}  # foto_id -> {post_id, position}
 post_likes: set[tuple[str, str]] = set()  # (post_id, user_id)
+listing_likes: set[tuple[str, str]] = set()  # (listing_id, user_id) – Herzen für Karten
 comments: dict[str, dict] = {}
 SERVICE_KEY = "sb_secret_test"
 ODOO_KEY = "odoo-test-key"
@@ -684,6 +685,27 @@ class Handler(BaseHTTPRequestHandler):
             return self.service_rpc(name, data)
         if name in ("search_listings", "get_listing", "get_profile", "profile_listings", "list_follows"):
             return self.public_rpc(name, data)
+        if name == "listing_like_state":
+            me = self.me()
+            uid = me["id"] if me else None
+            rows = [l for i in (data.get("p_listings") or []) if (l := listings.get(i)) and visible(l, uid)]
+            return self.send(200, [{"listing_id": l["id"], "like_count": sum(1 for (x, _) in listing_likes if x == l["id"]),
+                                    "liked": (l["id"], uid) in listing_likes} for l in rows])
+        if name == "toggle_listing_like":
+            me = self.me()
+            if not me:
+                return self.send(401, {"code": "42501", "message": "not_authenticated"})
+            l = listings.get(data["p_listing"])
+            if not l or not visible(l, me["id"]):
+                raise RpcError(404, "P0002", "not_found")
+            if l["owner_id"] == me["id"]:
+                raise RpcError(400, "22023", "invalid_action")
+            key = (l["id"], me["id"])
+            if key in listing_likes:
+                listing_likes.discard(key)
+            else:
+                listing_likes.add(key)
+            return self.send(200, {"liked": key in listing_likes, "count": sum(1 for (x, _) in listing_likes if x == l["id"])})
         if name in ("list_events", "get_event", "event_listings", "listing_event_list", "event_sync_state", "profile_events"):
             return self.event_rpc(name, data)
         if name in ("feed", "get_post", "post_comments", "profile_posts", "explore_posts", "search_profiles"):

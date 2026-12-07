@@ -25,6 +25,7 @@ const PUBLIC_DEFINER_FUNCTIONS = [
   "list_events",
   "list_follows",
   "listing_interest_state",
+  "listing_like_state",
   "new_members",
   "post_comments",
   "profile_badges",

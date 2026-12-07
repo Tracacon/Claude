@@ -891,7 +891,8 @@
     "newMembersClose": "Liste schließen",
     "newMembersJoined": "beigetreten",
     "newMembersCount": "{count, plural, =1 {1 neues Mitglied} other {# neue Mitglieder}} in den letzten 14 Tagen",
-    "searchMatch": "Neu zu deinem Suchauftrag „{query}“: „{title}“ von <b>{nickname}</b>"
+    "searchMatch": "Neu zu deinem Suchauftrag „{query}“: „{title}“ von <b>{nickname}</b>",
+    "cardLike": "<b>{nickname}</b> gefällt deine Karte „{title}“."
   },
   "Push": {
     "title": "Tracacon App",
@@ -917,7 +918,8 @@
     "denied": "Mitteilungen sind für diese Seite blockiert. Du kannst sie in den Einstellungen deines Handys bzw. Browsers wieder erlauben.",
     "notReady": "Mitteilungen aufs Handy werden gerade eingerichtet und sind bald verfügbar.",
     "hint": "Nichts mehr verpassen: Lass dich aufs Handy benachrichtigen, wenn dir jemand folgt oder deine Beiträge mag.",
-    "searchMatch": "Neu zu deinem Suchauftrag „{query}“: „{title}“ von {nickname}"
+    "searchMatch": "Neu zu deinem Suchauftrag „{query}“: „{title}“ von {nickname}",
+    "cardLike": "{nickname} gefällt deine Karte „{title}“."
   },
   "Install": {
     "title": "Tracacon App aufs Handy holen",
@@ -1468,5 +1470,10 @@
     "saving": "Wird gespeichert …",
     "save": "{count, plural, one {# Karte} other {# Karten}} speichern",
     "allVariant": "Variante für alle"
+  },
+  "CardLike": {
+    "like": "Gefällt mir",
+    "unlike": "Gefällt mir nicht mehr",
+    "count": "{count, plural, one {# Herz} other {# Herzen}}"
   }
 }

@@ -891,7 +891,8 @@
     "newMembersClose": "Close list",
     "newMembersJoined": "joined",
     "newMembersCount": "{count, plural, =1 {1 new member} other {# new members}} in the last 14 days",
-    "searchMatch": "New for your saved search “{query}”: “{title}” by <b>{nickname}</b>"
+    "searchMatch": "New for your saved search “{query}”: “{title}” by <b>{nickname}</b>",
+    "cardLike": "<b>{nickname}</b> likes your card “{title}”."
   },
   "Push": {
     "title": "Tracacon App",
@@ -917,7 +918,8 @@
     "denied": "Notifications are blocked for this site. You can allow them again in your phone or browser settings.",
     "notReady": "Phone notifications are being set up and will be available soon.",
     "hint": "Don't miss a thing: get notified on your phone when someone follows you or likes your posts.",
-    "searchMatch": "New for your saved search “{query}”: “{title}” by {nickname}"
+    "searchMatch": "New for your saved search “{query}”: “{title}” by {nickname}",
+    "cardLike": "{nickname} likes your card “{title}”."
   },
   "Install": {
     "title": "Get the Tracacon App on your phone",
@@ -1468,5 +1470,10 @@
     "saving": "Saving …",
     "save": "Save {count, plural, one {# card} other {# cards}}",
     "allVariant": "Variant for all"
+  },
+  "CardLike": {
+    "like": "Like",
+    "unlike": "Unlike",
+    "count": "{count, plural, one {# like} other {# likes}}"
   }
 }

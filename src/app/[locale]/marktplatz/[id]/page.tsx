@@ -15,8 +15,10 @@ import { createClient } from "@/lib/supabase/server";
 import { DeleteListing, ModerateListing, ReportForm, StartConversation, StatusSwitch } from "./listing-actions";
 import { BrandText } from "@/components/brand-text";
 import { BackLink } from "@/components/back-link";
+import { CardLikeButton } from "@/components/card-like-button";
 import { InterestButton } from "@/components/interest-button";
 import { QuickMarkPanel } from "@/components/quick-mark-panel";
+import { getCardLikes } from "@/lib/card-likes";
 import { getInterestedPeople, getInterestState } from "@/lib/interests";
 import { CardPriceBox } from "@/components/card-price-box";
 import { getCardPrices } from "@/lib/card-prices";
@@ -66,9 +68,10 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
   }
 
   const bringTo = publicVisible || isOwner ? await getListingEvents(l.id) : [];
-  const [interest, interested] = await Promise.all([
+  const [interest, interested, likes] = await Promise.all([
     publicVisible || isOwner ? getInterestState(l.id) : Promise.resolve({ mine: false, count: 0 }),
     isOwner ? getInterestedPeople(l.id) : Promise.resolve([]),
+    publicVisible || inCollection ? getCardLikes([l.id]) : Promise.resolve({} as Awaited<ReturnType<typeof getCardLikes>>),
   ]);
   const tInt = await getTranslations("Interest");
   // Tauschinteresse gibt es nur bei Inseraten, die man tauschen kann
@@ -166,6 +169,18 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
           <Link href={`/u/${owner.nickname}/binder/${data.binder.id}`} className="inline-flex items-center gap-1.5 text-sm text-brand-ink hover:underline">
             📁 {t("inBinder", { name: data.binder.name })}
           </Link>
+        )}
+        {(publicVisible || inCollection) && (
+          <div>
+            <CardLikeButton
+              listingId={l.id}
+              ownerId={l.owner_id}
+              count={likes[l.id]?.count ?? 0}
+              liked={likes[l.id]?.liked ?? false}
+              mine={isOwner}
+              loggedIn={Boolean(user)}
+            />
+          </div>
         )}
         {!inCollection && (
           <p className="text-3xl font-black text-brand-ink">
