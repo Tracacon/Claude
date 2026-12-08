@@ -13,6 +13,6 @@ describe("Zurück-Knopf", () => {
     expect(parentPath("/u/ana/follower")).toBe("/u/ana");
   });
   it("kein Knopf auf den Seiten der unteren Leiste", () => {
-    expect([...TOP_LEVEL]).toEqual(["/", "/marktplatz", "/nachrichten", "/suche"]);
+    expect([...TOP_LEVEL]).toEqual(["/", "/marktplatz", "/nachrichten", "/profil", "/suche"]);
   });
 });
