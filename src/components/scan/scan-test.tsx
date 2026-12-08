@@ -4,21 +4,21 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { recognizePhoto, saveScanFeedback, type RecognizeCandidate } from "@/lib/actions/recognize";
-import { SIG_H, SIG_W, detect, frameRect, initialDetector, markBlank, sharpness, toGray, type DetectorState } from "@/lib/scan-detect";
+import { frameRect, sharpness } from "@/lib/scan-detect";
 import { appendGray, findCardIn, grayForMatch } from "./gray";
 
 /**
  * Testseite für die eigene Kartenerkennung (Bildvergleich + Feinvergleich).
- * Scannt fortlaufend wie der Scan-Modus: Liegt eine neue Karte ruhig im Rahmen, wird sie erkannt.
- * Die Ergebnisse sammeln sich in einer Liste; dort tippt man nebenbei an, welche Karte richtig war.
+ * Karte in den Rahmen legen (Rahmen wird grün, sobald ihr Umriss zu sehen ist) und „Foto“ tippen.
+ * Das Ergebnis erscheint im Kamerabild und in der Liste; dort tippt man an, welche Karte richtig war.
  * Die Kamera bleibt die ganze Zeit an (einmal erlauben genügt, solange die Seite offen ist).
  */
 
-const TICK_MS = 140;
+/** So oft wird geprüft, ob eine Karte im Rahmen liegt (grüner Rahmen) */
+const SEEN_MS = 200;
 const SHOTS = 3;
 const SHOT_GAP_MS = 70;
 const PARALLEL = 3;
-const MAX_WAITING = 4;
 const MAIN_MAX = 1600;
 const TALLY_KEY = "tracacon-scan-test";
 /** Darunter passt das Foto zu keiner Katalogkarte: nichts anzeigen (Feinvergleich 0–1) */
@@ -57,7 +57,10 @@ type Row = {
   open: boolean;
   /** Fehlermeldung (mit Schritt, in dem es hakte) */
   detail?: string;
+  /** Passt zu keiner Katalogkarte */
+  weak?: boolean;
 };
+type Job = { key: string; thumb: string; blob: Blob; gray: ReturnType<typeof grayForMatch> };
 
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 const newKey = () => Math.random().toString(36).slice(2, 10);
@@ -86,10 +89,10 @@ export function ScanTest() {
   const t = useTranslations("ScanTest");
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
-  const detector = useRef<DetectorState>(initialDetector());
   const capturing = useRef(false);
   const running = useRef(0);
-  const waiting = useRef<{ key: string; thumb: string; blob: Blob; gray: ReturnType<typeof grayForMatch>; sig: Uint8ClampedArray }[]>([]);
+  const waiting = useRef<Job[]>([]);
+  const [shooting, setShooting] = useState(false);
   const gameRef = useRef<Game>("pokemon");
   const [game, setGame] = useState<Game>("pokemon");
   const [error, setError] = useState<string | null>(null);
@@ -151,21 +154,11 @@ export function ScanTest() {
     return { v, r, x, y, w: Math.min(v.videoWidth - x, r.w + 2 * mx), h: Math.min(v.videoHeight - y, r.h + 2 * my) };
   }
 
-  function signature() {
-    const f = frame(0);
-    if (!f) return null;
-    const c = crop(f.v, f.r.x, f.r.y, f.r.w, f.r.h, 1);
-    const small = crop(c, 0, 0, c.width, c.height, SIG_W / c.width);
-    const sig = toGray(small.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, SIG_W, SIG_H).data);
-    c.width = 0;
-    small.width = 0;
-    return sig;
-  }
-
-  /** Karte fotografieren: das schärfste von drei Bildern */
-  async function capture(sig: Uint8ClampedArray) {
+  /** Foto: das schärfste von drei kurz nacheinander aufgenommenen Bildern des Kartenrahmens */
+  async function capture() {
     if (capturing.current) return;
     capturing.current = true;
+    setShooting(true);
     try {
       let best: { c: HTMLCanvasElement; gray: ReturnType<typeof grayForMatch>; score: number } | null = null;
       for (let i = 0; i < SHOTS; i++) {
@@ -182,10 +175,11 @@ export function ScanTest() {
       if (!blob) return;
       const key = newKey();
       const thumb = crop(best.c, 0, 0, best.c.width, best.c.height, 120 / best.c.width).toDataURL("image/jpeg", 0.7);
-      waiting.current.push({ key, thumb, blob, gray: best.gray, sig });
+      waiting.current.push({ key, thumb, blob, gray: best.gray });
       work();
     } finally {
       capturing.current = false;
+      setShooting(false);
     }
   }
 
@@ -202,7 +196,7 @@ export function ScanTest() {
     }
   }
 
-  async function recognizeJob(job: { key: string; thumb: string; blob: Blob; gray: ReturnType<typeof grayForMatch>; sig: Uint8ClampedArray }) {
+  async function recognizeJob(job: Job) {
     const fd = new FormData();
     fd.set("photo", job.blob, "karte.jpg");
     appendGray(fd, job.gray);
@@ -215,36 +209,21 @@ export function ScanTest() {
       if (r.error !== "scan_failed") setError(detail);
       return;
     }
-    // Passt zu keiner Karte (z. B. etwas Rechteckiges, aber keine Sammelkarte): nichts anzeigen, Bild künftig überspringen
-    if (r.candidates.length === 0 || r.candidates[0].fine < MIN_FINE) {
-      detector.current = markBlank(detector.current, job.sig);
-      return;
-    }
-    feedback(audio);
-    addRow({ key: job.key, photo: job.thumb, state: "done", candidates: r.candidates, sure: r.sure, ms: r.ms, open: false });
+    // Passt zu keiner Katalogkarte: trotzdem zeigen (Testseite), aber als „keine passende Karte“
+    const weak = r.candidates.length === 0 || r.candidates[0].fine < MIN_FINE;
+    if (!weak) feedback(audio);
+    addRow({ key: job.key, photo: job.thumb, state: "done", candidates: r.candidates, sure: r.sure && !weak, ms: r.ms, open: false, weak });
   }
 
-  // --- Laufender Scan --------------------------------------------------------------------
+  // --- Rahmen grün, sobald eine Karte darin liegt (Hilfe zum Ausrichten) ----------------------
   useEffect(() => {
     const id = window.setInterval(() => {
-      const sig = signature();
       const f = frame();
-      if (!sig || !f) return;
-      // Nur auslösen, wenn wirklich eine Karte im Rahmen liegt (Umriss im Kartenformat), nicht bei Boden oder Schuhen
+      if (!f) return;
       const seen = findCardIn(f.v, f.x, f.y, f.w, f.h).found;
       setCardSeen((old) => (old === seen ? old : seen));
-      const prev = detector.current;
-      const r = detect(prev, sig);
-      if (r.capture && !seen) {
-        // Ruhig, aber keine Karte: nicht als gescannt merken, beim nächsten Bild erneut prüfen
-        detector.current = { ...r.state, lastScanned: prev.lastScanned, changed: prev.changed, stillCount: prev.stillCount };
-        return;
-      }
-      detector.current = r.state;
-      if (r.capture && waiting.current.length < MAX_WAITING && !capturing.current) void capture(sig);
-    }, TICK_MS);
+    }, SEEN_MS);
     return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- läuft, solange die Seite offen ist
   }, []);
 
   // --- Antworten ---------------------------------------------------------------------------
@@ -326,6 +305,9 @@ export function ScanTest() {
         {size && <Frame w={size.w} h={size.h} seen={cardSeen} />}
         <Latest row={rows[0]} busy={busy > 0} seen={cardSeen} />
       </div>
+      <button type="button" onClick={() => void capture()} disabled={shooting} className="btn btn-primary w-full text-lg">
+        {shooting ? t("reading") : t("shoot")}
+      </button>
       {error && <p role="alert" className="error">{error}</p>}
 
       {rows.length > 0 && <h2 className="text-lg font-bold">{t("listTitle")}</h2>}
@@ -402,9 +384,9 @@ function Latest({ row, busy, seen }: { row: Row | undefined; busy: boolean; seen
       <p>{busy ? t("reading") : seen ? t("seen") : t("hold")}</p>
       {row?.state === "done" && first && (
         <p className="flex items-center justify-center gap-2 text-xs font-normal">
-          {first.image && <img src={first.image} alt="" className="h-10 w-7 rounded object-cover" />}
+          {!row.weak && first.image && <img src={first.image} alt="" className="h-10 w-7 rounded object-cover" />}
           <span className="text-left">
-            <span className="font-bold">{row.sure ? "✓ " : "? "}{first.name}</span>
+            <span className="font-bold">{row.weak ? t("weak") : `${row.sure ? "✓ " : "? "}${first.name}`}</span>
             <br />
             {first.set} {first.number} · {first.lang.toUpperCase()}
           </span>
