@@ -15,7 +15,14 @@ import { createClient } from "@/lib/supabase/server";
 
 export type RecognizeCandidate = Recognized & { image: string | null };
 export type RecognizeActionResult =
-  | { candidates: RecognizeCandidate[]; sure: boolean; via: "image" | "reading" | "both"; ms: number }
+  | {
+      candidates: RecognizeCandidate[];
+      sure: boolean;
+      via: "image" | "reading" | "both";
+      ms: number;
+      /** Dauer der Schritte in ms (Bildvergleich, KI-Lesung samt Suche – null, wenn nicht gebraucht –, Kartenbilder) */
+      steps: { image: number; reading: number | null; pictures: number };
+    }
   | { error: "not_allowed" | "scan_image_invalid" | "scan_unavailable" | "scan_failed" | "scan_limit_reached"; detail?: string };
 
 const PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -73,21 +80,34 @@ export async function recognizePhoto(formData: FormData): Promise<RecognizeActio
   const started = Date.now();
   try {
     const base64 = Buffer.from(await photo.arrayBuffer()).toString("base64");
-    const image = await recognizeCard(env, { base64, mime: photo.type }, gray, { game });
-    // Wie im Scan-Modus: Ist der Bildvergleich unsicher, liest die KI Name und Nummer (nur Pokémon)
-    const reading =
-      image.sure || game === "onepiece"
-        ? null
-        : await readAndMatch(
+    // Wie im Scan-Modus: KI-Lesung (nur Pokémon) gleichzeitig mit dem Bildvergleich starten; gebraucht wird sie nur,
+    // wenn der Bildvergleich unsicher ist
+    let readMs = 0;
+    const readingTask =
+      game === "onepiece"
+        ? Promise.resolve(null)
+        : readAndMatch(
             env.ai,
             { base64, mime: photo.type },
             process.env.CARD_SCAN_MODEL || DEFAULT_SCAN_MODEL,
             detail ? { base64: Buffer.from(await detail.arrayBuffer()).toString("base64"), mime: detail.type } : null,
-          ).catch(() => null);
+          )
+            .catch(() => null)
+            .finally(() => (readMs = Date.now() - started));
+    const image = await recognizeCard(env, { base64, mime: photo.type }, gray, { game });
+    const imageMs = Date.now() - started;
+    const reading = image.sure ? null : await readingTask;
     const result = withReading(image, reading);
     const top = result.candidates.slice(0, SHOWN);
+    const imagesStarted = Date.now();
     const images = await Promise.all(top.map(imageOf));
-    return { candidates: top.map((c, i) => ({ ...c, image: images[i] })), sure: result.sure, via: result.via, ms: Date.now() - started };
+    return {
+      candidates: top.map((c, i) => ({ ...c, image: images[i] })),
+      sure: result.sure,
+      via: result.via,
+      ms: Date.now() - started,
+      steps: { image: imageMs, reading: image.sure ? null : readMs, pictures: Date.now() - imagesStarted },
+    };
   } catch (e) {
     const detail = e instanceof Error ? e.message : String(e);
     console.error("Bilderkennung", detail);
