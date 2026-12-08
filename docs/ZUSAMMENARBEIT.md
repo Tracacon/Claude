@@ -18,7 +18,9 @@ Zwei KIs ändern nie gleichzeitig dieselben Dateien. Ist ein Bereich belegt: Dan
 | Japanische One-Piece-Karten aus Bandais Katalog | ChatGPT | #91 (Entwurf) | offen |
 | Beiträge des Kontos „tracacon.de“ (`beitraege/`, `scripts/beitrag`) | Claude | – | eingerichtet |
 
-Ältere offene Pull Requests (#45, #54, #56, #57): vor dem Weiterarbeiten mit Daniel klären, ob sie noch gebraucht werden.
+Ältere Pull Requests (Stand 8. Dezember): #45 (Foto-Zuschnitt) und #56 (Zurück wie Instagram, Gesten) von Claude mit dem
+aktuellen Stand geprüft (alle Tests, Browsertests) und zum Übernehmen empfohlen. #54 (Botschutz) und #57 (unsichtbare Schrift)
+geschlossen, siehe Kommentare dort.
 
 ## 2. Gegenseitig prüfen
 

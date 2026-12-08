@@ -91,6 +91,8 @@ unter diesem einen Konto und nie denselben Text zweimal. Daniel vorher Text und 
 - **Kartenscanner:** siehe `docs/SCANNER.md`, Abschnitt „Nächste Schritte“.
 - E-Mail-Benachrichtigung bei neuen Chat-Nachrichten fehlt (E-Mail-Dienst noch nicht gewählt).
 - Impressum, Datenschutz und Community-Regeln sind Platzhalter.
+- Vor dem Start: Botschutz bei Anmeldung und Registrierung (z. B. Cloudflare Turnstile, braucht Schlüssel) und automatischer
+  Paket-Scan (Dependabot, `npm audit`). Ein erster Entwurf liegt im Zweig `sicherheit` (geschlossener Pull Request #54).
 - `package.json` → `overrides`: `cookie@0.7.2` für `@opennextjs/aws` nicht entfernen (sonst Absturz, siehe README).
 - Android: Nichts darf seitlich über den Bildschirm ragen. `overflow-x: clip` auf `html`/`body` verhindert, dass
   Android-Chrome die Seite verbreitert und die untere Leiste aus dem Bild rutscht. Die Kopfzeile muss auch bei
