@@ -34,6 +34,8 @@ type Row = {
   /** Antwort: Kennung der richtigen Karte, null = nicht dabei, undefined = noch offen */
   answer?: string | null;
   open: boolean;
+  /** Fehlermeldung (mit Schritt, in dem es hakte) */
+  detail?: string;
 };
 
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
@@ -184,8 +186,10 @@ export function ScanTest() {
     if (gameRef.current) fd.set("game", gameRef.current);
     const r = await recognizePhoto(fd).catch(() => ({ error: "scan_failed" as const }));
     if ("error" in r) {
-      updateRow(job.key, { state: "failed" });
-      if (r.error !== "scan_failed") setError(t(`error.${r.error}`));
+      const detail = `${t(`error.${r.error}`)}${"detail" in r && r.detail ? ` (${r.detail})` : ""}`;
+      console.error("Scanner-Test", r);
+      updateRow(job.key, { state: "failed", detail });
+      if (r.error !== "scan_failed") setError(detail);
       return;
     }
     // Leere Rutsche oder keine Karte: dieses Bild künftig überspringen
@@ -273,7 +277,7 @@ export function ScanTest() {
       {/* Kamera bleibt immer an */}
       <div
         className="relative mx-auto overflow-hidden rounded-2xl border-[3px] border-ink bg-black"
-        style={{ maxWidth: size ? `min(100%, calc(50vh * ${size.w / size.h}))` : undefined }}
+        style={{ maxWidth: size ? `min(100%, calc(45vh * ${size.w / size.h}))` : undefined }}
       >
         <video
           ref={video}
@@ -283,9 +287,7 @@ export function ScanTest() {
           className="block h-auto w-full"
         />
         {size && <Frame w={size.w} h={size.h} />}
-        <p className="absolute inset-x-0 bottom-0 bg-black/60 p-2 text-center text-sm font-semibold text-white" aria-live="polite">
-          {busy > 0 ? t("reading") : t("hold")}
-        </p>
+        <Latest row={rows[0]} busy={busy > 0} />
       </div>
       {error && <p role="alert" className="error">{error}</p>}
 
@@ -308,7 +310,7 @@ function ResultRow({ row, onAnswer, onToggle }: { row: Row; onAnswer: (chosen: s
       <div className="flex items-center gap-2">
         <img src={row.photo} alt={t("yourPhoto")} className="h-20 w-14 shrink-0 rounded object-cover" />
         {row.state === "reading" && <p className="text-sm text-cream/70">{t("reading")}</p>}
-        {row.state === "failed" && <p className="text-sm text-danger">{t("error.scan_failed")}</p>}
+        {row.state === "failed" && <p className="text-sm text-danger">{row.detail ?? t("error.scan_failed")}</p>}
         {row.state === "done" && !first && <p className="text-sm text-cream/70">{t("nothing")}</p>}
         {row.state === "done" && first && (
           <>
@@ -351,6 +353,33 @@ function ResultRow({ row, onAnswer, onToggle }: { row: Row; onAnswer: (chosen: s
         </div>
       )}
     </li>
+  );
+}
+
+/** Letztes Ergebnis direkt im Kamerabild (ohne Scrollen sichtbar) */
+function Latest({ row, busy }: { row: Row | undefined; busy: boolean }) {
+  const t = useTranslations("ScanTest");
+  const first = row?.candidates[0];
+  let content: React.ReactNode = t("hold");
+  if (row?.state === "done" && first) {
+    content = (
+      <span className="flex items-center justify-center gap-2">
+        {first.image && <img src={first.image} alt="" className="h-12 w-9 rounded object-cover" />}
+        <span className="text-left">
+          {row.sure ? "✓ " : "? "}
+          {first.name}
+          <br />
+          <span className="text-xs font-normal">{first.set} {first.number} · {first.lang.toUpperCase()}</span>
+        </span>
+      </span>
+    );
+  } else if (row?.state === "done") content = t("nothing");
+  else if (row?.state === "failed") content = <span className="text-xs">{row.detail ?? t("error.scan_failed")}</span>;
+  return (
+    <div className="absolute inset-x-0 bottom-0 bg-black/70 p-2 text-center text-sm font-semibold text-white" aria-live="polite">
+      {content}
+      {busy && <p className="text-xs font-normal opacity-80">{t("reading")}</p>}
+    </div>
   );
 }
 

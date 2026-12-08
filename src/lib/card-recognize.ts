@@ -96,14 +96,26 @@ export async function recognizeCard(
   gray: GrayImage,
   options: { game?: CatalogGame } = {},
 ): Promise<RecognizeResult> {
-  const out = await env.ai.run(EMBEDDING_MODEL, embeddingRequest([`data:${photo.mime};base64,${photo.base64}`]));
-  const [vector] = parseEmbeddings(out, 1);
-  const { matches } = await env.index.query(Array.from(vector), {
-    topK: CANDIDATES,
-    returnMetadata: "all",
-    filter: options.game ? { game: options.game } : undefined,
+  // Jeder Schritt meldet Fehler mit seinem Namen, damit klar ist, wo es hakt
+  const step = async <T>(name: string, fn: () => Promise<T> | T): Promise<T> => {
+    try {
+      return await fn();
+    } catch (e) {
+      throw new Error(`${name}: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300));
+    }
+  };
+  const vector = await step("Fingerabdruck", async () => {
+    const out = await env.ai.run(EMBEDDING_MODEL, embeddingRequest([`data:${photo.mime};base64,${photo.base64}`]));
+    return parseEmbeddings(out, 1)[0];
   });
-  return rankCandidates(matches, gray);
+  const { matches } = await step("Katalog", () =>
+    env.index.query(Array.from(vector), {
+      topK: CANDIDATES,
+      returnMetadata: "all",
+      ...(options.game ? { filter: { game: options.game } } : {}),
+    }),
+  );
+  return step("Feinvergleich", () => rankCandidates(matches, gray));
 }
 
 /** So viele verschiedene Karten zeigt der Scan-Modus als Auswahl */
