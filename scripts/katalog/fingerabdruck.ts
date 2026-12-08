@@ -2,32 +2,13 @@
  * Fingerabdrücke (embeddings) von Bildern über die Bilderkennung von Cloudflare (Workers AI) berechnen.
  * Zugang über CLOUDFLARE_ACCOUNT_ID und CLOUDFLARE_API_TOKEN (Berechtigung „Workers AI“).
  */
-import { EMBEDDING_DIMENSIONS, EMBEDDING_MODEL, normalizeVector } from "../../src/lib/card-catalog.ts";
+import { EMBEDDING_MODEL, embeddingRequest, parseEmbeddings } from "../../src/lib/card-catalog.ts";
 
 /** So viele Bilder pro Anfrage (jedes Bild zählt etwa 260 Bausteine, Obergrenze 8.192 pro Anfrage) */
 export const EMBED_BATCH = 8;
 
-type EmbeddingData = { index?: number; embedding?: number[] };
-
-/** Antwort der Bilderkennung lesen: mit oder ohne Hülle { result: … } */
-export function parseEmbeddings(json: unknown, expected: number): Float32Array[] {
-  const root = (json && typeof json === "object" && "result" in json ? (json as { result: unknown }).result : json) as { data?: EmbeddingData[] } | null;
-  const data = root?.data;
-  if (!Array.isArray(data) || data.length !== expected) throw new Error(`Fingerabdrücke: ${Array.isArray(data) ? data.length : 0} statt ${expected} erhalten`);
-  const sorted = [...data].sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
-  return sorted.map((d) => {
-    if (!Array.isArray(d.embedding) || d.embedding.length !== EMBEDDING_DIMENSIONS) throw new Error("Fingerabdruck hat die falsche Länge");
-    return normalizeVector(d.embedding);
-  });
-}
-
-/** Anfrage für mehrere Bilder: jedes Bild ist ein eigenes „Gespräch“ und bekommt einen eigenen Fingerabdruck */
-export function embeddingRequest(dataUris: readonly string[]) {
-  return {
-    messages: dataUris.map((url) => [{ role: "user", content: [{ type: "image_url", image_url: { url } }] }]),
-    dimensions: EMBEDDING_DIMENSIONS,
-  };
-}
+// Anfrage und Antwort sind für Katalog und App gleich: siehe src/lib/card-catalog.ts
+export { embeddingRequest, parseEmbeddings };
 
 export function createEmbedder(accountId: string, token: string) {
   const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${EMBEDDING_MODEL}`;

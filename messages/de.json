@@ -30,6 +30,7 @@
     "close": "Schließen",
     "events": "Termine",
     "teamStats": "Zahlen",
+    "teamScanTest": "Scanner-Test",
     "teamEvents": "Termine & Check-in",
     "search": "Suchen",
     "create": "Erstellen",
@@ -1083,6 +1084,34 @@
     "retry": "Nochmal versuchen",
     "home": "Zur Startseite",
     "code": "Fehlercode: {code}"
+  },
+  "ScanTest": {
+    "title": "Scanner-Test",
+    "intro": "Test der eigenen Kartenerkennung. Karte in den Rahmen halten, „Foto“ tippen und unter den Treffern die richtige Karte antippen. Gezählt wird, wie oft sie auf Platz 1 stand.",
+    "tallyTotal": "{count, plural, one {# Test} other {# Tests}}",
+    "tallyFirst": "Platz 1: {pct}",
+    "tallyShown": "Unter den Treffern: {pct}",
+    "reset": "Zähler zurücksetzen",
+    "game": "Kartenspiel",
+    "allGames": "Alle Spiele",
+    "shoot": "Foto",
+    "reading": "Wird erkannt …",
+    "yourPhoto": "Dein Foto",
+    "sure": "Die Erkennung ist sich sicher.",
+    "unsure": "Die Erkennung ist sich nicht sicher.",
+    "time": "Dauer: {ms} ms",
+    "which": "Welche Karte ist richtig?",
+    "scores": "Bild {emb} · Fein {fine}",
+    "none": "Nicht dabei",
+    "cameraError": "Die Kamera ließ sich nicht starten. Bitte den Zugriff auf die Kamera erlauben.",
+    "failed": "Das Foto konnte nicht verarbeitet werden.",
+    "error": {
+      "not_allowed": "Nur für das Team.",
+      "scan_image_invalid": "Das Foto konnte nicht verarbeitet werden.",
+      "scan_unavailable": "Die Bilderkennung ist hier nicht verfügbar (nur in der veröffentlichten App).",
+      "scan_failed": "Die Erkennung hat nicht geklappt. Bitte noch einmal versuchen.",
+      "scan_limit_reached": "Für heute sind keine Scans mehr übrig."
+    }
   },
   "Stats": {
     "title": "Zahlen",

@@ -91,3 +91,25 @@ export function topMatches<T extends { v: Float32Array }>(query: Float32Array, i
   }
   return best;
 }
+
+type EmbeddingData = { index?: number; embedding?: number[] };
+
+/** Anfrage für mehrere Bilder: jedes Bild ist ein eigenes „Gespräch“ und bekommt einen eigenen Fingerabdruck */
+export function embeddingRequest(dataUris: readonly string[]) {
+  return {
+    messages: dataUris.map((url) => [{ role: "user", content: [{ type: "image_url", image_url: { url } }] }]),
+    dimensions: EMBEDDING_DIMENSIONS,
+  };
+}
+
+/** Antwort der Bilderkennung lesen (mit oder ohne Hülle { result: … }) und die Fingerabdrücke normieren */
+export function parseEmbeddings(json: unknown, expected: number): Float32Array[] {
+  const root = (json && typeof json === "object" && "result" in json ? (json as { result: unknown }).result : json) as { data?: EmbeddingData[] } | null;
+  const data = root?.data;
+  if (!Array.isArray(data) || data.length !== expected) throw new Error(`Fingerabdrücke: ${Array.isArray(data) ? data.length : 0} statt ${expected} erhalten`);
+  const sorted = [...data].sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+  return sorted.map((d) => {
+    if (!Array.isArray(d.embedding) || d.embedding.length !== EMBEDDING_DIMENSIONS) throw new Error("Fingerabdruck hat die falsche Länge");
+    return normalizeVector(d.embedding);
+  });
+}

@@ -260,6 +260,13 @@ export async function searchJapanese(codeInput: string, numberInput: string): Pr
 export const CARD_ID_PATTERN = /^[A-Za-z0-9._-]{1,60}$/;
 
 /** Daten einer Karte zum Speichern im Inserat. Liest direkt aus der Kartendatenbank, nicht aus dem Formular. */
+/** Bild einer Karte in einer bestimmten Sprache (für Treffer der Bilderkennung, die je Sprache getrennt sind) */
+export async function getCardImageIn(lang: Lang, id: string): Promise<string | null> {
+  if (!CARD_ID_PATTERN.test(id)) return null;
+  const card = await getJson<CardBrief>(`/${lang}/cards/${encodeURIComponent(id)}`).catch(() => null);
+  return cardImage(card?.image);
+}
+
 export async function getCardInfo(id: string): Promise<CardInfo | null> {
   if (!CARD_ID_PATTERN.test(id)) return null;
   const path = `/cards/${encodeURIComponent(id)}`;

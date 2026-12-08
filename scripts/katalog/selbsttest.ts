@@ -7,18 +7,20 @@
 import type { CatalogGame } from "../../src/lib/card-catalog.ts";
 import type { StoredCard } from "./speicher.ts";
 
-/** Ein Kandidat aus dem Bildvergleich mit beiden Wertungen */
-export type Candidate = { item: StoredCard; emb: number; fine: number };
+/** Ein Kandidat aus dem Bildvergleich mit beiden Wertungen; pos = Platz im Bildvergleich (0 = bester) */
+export type Candidate = { item: StoredCard; emb: number; fine: number; pos: number };
 
-export type Method = { label: string; rank: (c: Candidate) => number };
+/** limit: nur so viele Kandidaten aus dem Bildvergleich berücksichtigen */
+export type Method = { label: string; rank: (c: Candidate) => number; limit?: number };
 
-/** Verfahren, die der Selbsttest vergleicht */
+/** Verfahren, die der Selbsttest vergleicht (die App benutzt combinedScore mit CANDIDATES Kandidaten) */
 export const METHODS: Method[] = [
   { label: "Nur Bildvergleich", rank: (c) => c.emb },
-  { label: "Nur Feinvergleich", rank: (c) => c.fine + c.emb * 1e-3 },
-  { label: "Beides (Fein × 0,5)", rank: (c) => c.emb + 0.5 * c.fine },
-  { label: "Beides (Fein × 1)", rank: (c) => c.emb + c.fine },
-  { label: "Beides (Fein × 2)", rank: (c) => c.emb + 2 * c.fine },
+  { label: "Feinvergleich, 20 Kandidaten", rank: (c) => c.fine + 0.01 * c.emb, limit: 20 },
+  { label: "Feinvergleich, 30 Kandidaten", rank: (c) => c.fine + 0.01 * c.emb, limit: 30 },
+  { label: "Feinvergleich, 40 Kandidaten", rank: (c) => c.fine + 0.01 * c.emb, limit: 40 },
+  { label: "Feinvergleich, 50 Kandidaten", rank: (c) => c.fine + 0.01 * c.emb, limit: 50 },
+  { label: "Fein + 0,2 × Bild, 40 Kandidaten", rank: (c) => c.fine + 0.2 * c.emb, limit: 40 },
 ];
 
 export type TestOutcome = {
@@ -46,7 +48,8 @@ export function pickTestCards(cards: readonly StoredCard[], count: number, rand:
 
 /** Kandidaten nach einem Verfahren ordnen und das Ergebnis für die gesuchte Karte bewerten */
 export function evaluate(card: StoredCard, candidates: readonly Candidate[], method: Method): TestOutcome {
-  const ranked = [...candidates].sort((a, b) => method.rank(b) - method.rank(a));
+  const pool = method.limit ? candidates.filter((c) => c.pos < method.limit!) : candidates;
+  const ranked = [...pool].sort((a, b) => method.rank(b) - method.rank(a));
   return {
     game: card.game,
     exact: ranked[0]?.item.id === card.id,
@@ -86,4 +89,29 @@ export function misses(cards: readonly StoredCard[], outcomes: readonly TestOutc
     if (!o.exact && lines.length < max) lines.push(`- ${describe(cards[i])} → erkannt als ${o.first ? describe(o.first) : "nichts"}`);
   });
   return lines.join("\n");
+}
+
+/**
+ * Wie verlässlich ist „sicher“? Für verschiedene Schwellen: Anteil der Fotos, die als sicher gelten,
+ * und wie viele davon wirklich richtig sind. Rangfolge wie in der App (Feinvergleich, 40 Kandidaten).
+ */
+export function sureReport(cards: readonly StoredCard[], all: readonly Candidate[][]): string {
+  const rows: string[] = ["| Mindest-Feinvergleich | Mindest-Abstand | als sicher | davon richtig |", "|---|---|---|---|"];
+  for (const minFine of [0.4, 0.5, 0.6]) {
+    for (const gap of [0.03, 0.05, 0.08]) {
+      let sure = 0;
+      let right = 0;
+      all.forEach((cands, i) => {
+        const ranked = cands.filter((c) => c.pos < 40).sort((a, b) => b.fine + 0.01 * b.emb - (a.fine + 0.01 * a.emb));
+        const first = ranked[0];
+        const rival = ranked.find((c) => c.item.ref !== first?.item.ref);
+        if (first && first.fine >= minFine && (!rival || first.fine - rival.fine >= gap)) {
+          sure++;
+          if (first.item.id === cards[i].id || first.item.ref === cards[i].ref) right++;
+        }
+      });
+      rows.push(`| ${minFine} | ${gap} | ${pct(sure, all.length)} | ${pct(right, sure)} |`);
+    }
+  }
+  return rows.join("\n");
 }

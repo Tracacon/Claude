@@ -195,10 +195,15 @@ export function fineCompare(photo: GrayImage, candidates: readonly (Float32Array
   });
 }
 
-/** Gesamtwertung aus Fingerabdruck (Bildvergleich) und Feinvergleich */
-export function combinedScore(embedding: number, fine: number, weight = FINE_WEIGHT) {
-  return embedding + weight * fine;
+/**
+ * Gesamtwertung aus Fingerabdruck (Bildvergleich) und Feinvergleich.
+ * Selbsttest mit 300 verfälschten Kartenbildern (Dezember 2026): Der Feinvergleich allein ist am besten
+ * (Pokémon 97 %, One Piece 95 % auf Platz 1; Bildvergleich allein 59 % / 69 %). Der Bildvergleich wählt
+ * nur die Kandidaten aus und entscheidet bei Gleichstand.
+ */
+export function combinedScore(embedding: number, fine: number, weight = EMBEDDING_WEIGHT) {
+  return fine + weight * embedding;
 }
 
-/** Gewicht des Feinvergleichs (aus dem Selbsttest abgeleitet) */
-export const FINE_WEIGHT = 1;
+/** Gewicht des Bildvergleichs in der Gesamtwertung (nur zum Entscheiden bei Gleichstand) */
+export const EMBEDDING_WEIGHT = 0.01;

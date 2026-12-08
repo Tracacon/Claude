@@ -3,6 +3,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getMyProfile } from "@/lib/auth";
 import { matchReading, parseReading, readAndMatch, DEFAULT_SCAN_MODEL, type AiBinding, type ScanMatch } from "@/lib/card-scan";
+import { agree, recognizeCard, toScanMatch, validGray, type CatalogIndex, type RecognizeResult } from "@/lib/card-recognize";
 import { searchByCode, searchCards, type CodeSearchResult } from "@/lib/cards";
 import { getCardPrices } from "@/lib/card-prices";
 import type { CardPrices } from "@/lib/card-prices-shared";
@@ -66,6 +67,26 @@ function aiBinding(): AiBinding | null {
   }
 }
 
+/** Kartenkatalog für die Bilderkennung ("KARTEN" in wrangler.jsonc); fehlt lokal und in Tests */
+function catalogIndex(): CatalogIndex | null {
+  try {
+    const env = getCloudflareContext().env as unknown as { KARTEN?: CatalogIndex };
+    return env.KARTEN ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Graustufenbild vom Handy für den Feinvergleich (Felder gray, gw, gh); fehlt es, nur KI-Lesung */
+async function grayFrom(formData: FormData) {
+  const blob = formData.get("gray");
+  if (!(blob instanceof Blob) || blob.size === 0 || blob.size > 480 * 480) return null;
+  return validGray(new Uint8Array(await blob.arrayBuffer()), Number(formData.get("gw")), Number(formData.get("gh")));
+}
+
+/** Mindestwert im Feinvergleich, damit ein unsicherer Bildvergleich-Treffer gezeigt wird, wenn die KI nichts liest */
+const SHOW_FINE = 0.4;
+
 /** Wie viele Scans habe ich heute noch? */
 export async function getScansLeft(): Promise<number | null> {
   const profile = await getMyProfile();
@@ -114,17 +135,41 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
     }
   }
 
+  const base64 = Buffer.from(await photo.arrayBuffer()).toString("base64");
+
+  // 1. Eigene Erkennung per Bildvergleich (schnell). Ist sie sicher, ist die Karte gefunden.
+  const index = catalogIndex();
+  const gray = index ? await grayFrom(formData) : null;
+  let recognized: RecognizeResult | null = null;
+  if (index && gray) {
+    try {
+      recognized = await recognizeCard({ ai, index }, { base64, mime: photo.type }, gray, { game: "pokemon" });
+      if (recognized.sure) {
+        const m = await toScanMatch(recognized);
+        if (m?.sure) return { match: m, left: left as number };
+      }
+    } catch (e) {
+      console.error("Kartenscanner (Bildvergleich)", e instanceof Error ? e.message : e);
+    }
+  }
+
+  // 2. Sonst die KI die Schrift lesen lassen und mit dem Bildvergleich abgleichen
   let match: ScanMatch | null;
   try {
-    const base64 = Buffer.from(await photo.arrayBuffer()).toString("base64");
     const detailImage = detail ? { base64: Buffer.from(await detail.arrayBuffer()).toString("base64"), mime: detail.type } : null;
     match = await readAndMatch(ai, { base64, mime: photo.type }, process.env.CARD_SCAN_MODEL || DEFAULT_SCAN_MODEL, detailImage);
   } catch (e) {
     console.error("Kartenscanner (KI)", e instanceof Error ? e.message : e);
-    return { error: "scan_failed", left: left as number };
+    match = null;
+    if (!recognized) return { error: "scan_failed", left: left as number };
   }
-  if (!match) return { error: "scan_unreadable", left: left as number };
-  return { match, left: left as number };
+  if (match) return { match: agree(match, recognized), left: left as number };
+  // KI liest nichts, der Bildvergleich hat aber einen brauchbaren Treffer: zur Auswahl zeigen (nicht sicher)
+  if (recognized && (recognized.candidates[0]?.fine ?? 0) >= SHOW_FINE) {
+    const m = await toScanMatch(recognized).catch(() => null);
+    if (m) return { match: { ...m, sure: false }, left: left as number };
+  }
+  return { error: "scan_unreadable", left: left as number };
 }
 
 /** Cardmarket-Preise einer Karte für den Scanner (nur für angemeldete Mitglieder) */
