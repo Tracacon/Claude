@@ -364,6 +364,12 @@ html,
 body {
   overscroll-behavior-x: none;
 }
+/* Nichts darf seitlich über den Bildschirm ragen: Android-Chrome macht die Seite sonst breiter als den Bildschirm,
+   und die untere Leiste rutscht beim Scrollen aus dem Bild (clip statt hidden: Kopfzeile bleibt oben haften) */
+html,
+body {
+  overflow-x: clip;
+}
 
 /* Seitliches Wischen über den ganzen Inhalt gehört der App (Wechsel zwischen Bereichen);
    hoch/runter scrollen und Zoomen bleiben. Bildreihen darin lassen sich weiter seitlich schieben. */

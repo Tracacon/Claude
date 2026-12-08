@@ -22,7 +22,7 @@ export function setNavDepth(n: number) {
 }
 
 /** Seiten der unteren Leiste: dort gibt es keinen Zurück-Knopf */
-export const TOP_LEVEL = new Set(["/", "/marktplatz", "/nachrichten", "/suche"]);
+export const TOP_LEVEL = new Set(["/", "/marktplatz", "/nachrichten", "/profil", "/suche"]);
 
 /** Übergeordnete Seite, falls man von außen (z. B. geteilter Link) direkt hier gelandet ist */
 export function parentPath(pathname: string) {

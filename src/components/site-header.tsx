@@ -26,12 +26,13 @@ export async function SiteHeader() {
       <header className="theme-dark sticky top-0 z-20 border-b-[3px] border-brand bg-bar/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
           <BackButton label={t("back")} />
-          <Link href="/" className="shrink-0" aria-label="Tracacon">
+          {/* Logo gibt auf schmalen Handys nach, damit alle Symbole rechts daneben Platz haben */}
+          <Link href="/" className="min-w-0 shrink" aria-label="Tracacon">
             {/* Logo direkt von der Homepage, damit es immer gleich aussieht */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={LOGO_URL} alt="Tracacon" width={112} height={32} className="h-8 w-auto" />
+            <img src={LOGO_URL} alt="Tracacon" width={112} height={32} className="h-8 w-auto max-w-full object-contain object-left" />
           </Link>
-          <nav className="ml-auto flex items-center gap-1 text-sm sm:gap-2">
+          <nav className="ml-auto flex shrink-0 items-center gap-1 text-sm sm:gap-2">
             <Link href="/termine" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink sm:inline">
               {t("events")}
             </Link>
