@@ -1,7 +1,7 @@
 import "server-only";
 import { codeForCardId, type ScanHit, type ScanMatch } from "@/lib/card-scan";
 import { getCardInfo } from "@/lib/cards";
-import { EMBEDDING_MODEL, embeddingRequest, parseEmbeddings, type CatalogGame, type CatalogLang } from "@/lib/card-catalog";
+import { EMBEDDING_MODEL, embeddingRequest, isPocketRef, isPocketSet, parseEmbeddings, type CatalogGame, type CatalogLang } from "@/lib/card-catalog";
 import { filterByName as matchByName } from "@/lib/card-name-match";
 import { DESC_H, DESC_W, combinedScore, decodeDescriptor, fineCompare, type GrayImage } from "@/lib/card-match";
 
@@ -23,7 +23,7 @@ export type CatalogIndex = {
 };
 
 /** So viele Kandidaten aus dem Bildvergleich gehen in den Feinvergleich (höchstens 50 mit allen Angaben) */
-export const CANDIDATES = 40;
+export const CANDIDATES = 50;
 
 export type Recognized = {
   id: string;
@@ -61,7 +61,8 @@ export function validGray(data: Uint8Array, width: number, height: number): Gray
 }
 
 export function rankCandidates(matches: readonly VectorMatch[], gray: GrayImage): RecognizeResult {
-  const valid = matches.filter((m) => m.metadata && str(m.metadata.ref));
+  // Pocket-Karten (nur im Handyspiel) nie vorschlagen, auch solange sie noch im Katalog stehen
+  const valid = matches.filter((m) => m.metadata && str(m.metadata.ref) && !isPocketSet(str(m.metadata.set)) && !isPocketRef(str(m.metadata.ref)));
   const fine = fineCompare(
     gray,
     valid.map((m) => (typeof m.metadata?.d === "string" ? decodeDescriptor(m.metadata.d) : null)),
