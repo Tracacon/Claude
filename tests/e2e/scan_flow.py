@@ -87,7 +87,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=CHROME, args=[
         "--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream",
         f"--use-file-for-fake-video-capture={video}"])
-    ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="de-DE", permissions=["camera"])
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="de-DE", permissions=["camera"], has_touch=True)
     page = ctx.new_page()
     page.goto(f"{BASE}/de/registrieren")
     page.get_by_label("E-Mail-Adresse").fill("scan@example.com")
@@ -220,6 +220,40 @@ with sync_playwright() as p:
     expect(page.get_by_role("button", name="8 Karten speichern")).to_be_visible()
     shot(page, "scan-09-seite-pruefen")
     step("Binder-Seite: 8 Karten erkannt, leeres Fach übersprungen")
+
+    # --- Karte aus der Liste entfernen: X oben rechts oder seitlich wischen, jeweils mit Nachfrage ---
+    remove_x = page.get_by_role("button", name=re.compile(" entfernen$"))
+    expect(remove_x).to_have_count(8)
+    remove_x.first.click()
+    ask = page.get_by_role("alertdialog")
+    expect(ask).to_be_visible()
+    ask.get_by_role("button", name="Abbrechen").click()
+    expect(ask).to_have_count(0)
+    expect(page.get_by_role("button", name="8 Karten speichern")).to_be_visible()
+    remove_x.first.click()
+    page.get_by_role("alertdialog").get_by_role("button", name="Entfernen", exact=True).click()
+    expect(page.get_by_role("button", name="7 Karten speichern")).to_be_visible()
+    step("Karte über das X entfernt (erst nach Bestätigung, Abbrechen behält sie)")
+
+    row = page.locator("li[data-no-swipe]").first
+    row.scroll_into_view_if_needed()
+    box = row.bounding_box()
+    y = box["y"] + 30
+    cdp = ctx.new_cdp_session(page)
+    def touch(kind, x):
+        cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [] if kind == "touchEnd" else [{"x": x, "y": y}]})
+    touch("touchStart", box["x"] + 60)
+    for i in range(1, 9):
+        touch("touchMove", box["x"] + 60 + i * 15)
+        page.wait_for_timeout(16)
+    touch("touchEnd", 0)
+    ask = page.get_by_role("alertdialog")
+    expect(ask).to_be_visible()
+    page.wait_for_timeout(400)
+    shot(page, "scan-10-entfernen-fragen")
+    ask.get_by_role("button", name="Entfernen", exact=True).click()
+    expect(page.get_by_role("button", name="6 Karten speichern")).to_be_visible()
+    step("Karte durch Wischen nach rechts entfernt (mit Nachfrage)")
 
     browser.close()
 print("Kartenscanner: alles in Ordnung")

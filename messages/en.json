@@ -47,6 +47,7 @@
     "themeDark": "Switch to night mode",
     "feedback": "Feedback box",
     "teamFeedback": "Feedback box (team)",
+    "refreshing": "Refreshing …",
     "savedSearches": "My saved searches"
   },
   "Home": {
@@ -1540,7 +1541,10 @@
     "saving": "Saving …",
     "save": "Save {count, plural, one {# card} other {# cards}}",
     "allVariant": "Variant for all",
-    "cameraApp": "Camera app"
+    "cameraApp": "Camera app",
+    "removeCard": "Remove {name}",
+    "removeAsk": "Remove “{name}” from the list?",
+    "removeCancel": "Cancel"
   },
   "CardLike": {
     "like": "Like",

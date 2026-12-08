@@ -4,6 +4,7 @@ import { getNewMembers, touchPresence } from "@/lib/notifications";
 import { getUserMenu } from "@/lib/user-menu-data";
 import { BackButton } from "./back-button";
 import { BottomNav } from "./bottom-nav";
+import { NavGestures } from "./nav-gestures";
 import { NavTracker } from "./nav-tracker";
 import { CreateMenu } from "./create-menu";
 import { HeartIcon, SearchIcon } from "./icons";
@@ -23,6 +24,7 @@ export async function SiteHeader() {
   return (
     <>
       <NavTracker />
+      <NavGestures refreshLabel={t("refreshing")} backLabel={t("back")} />
       <header className="theme-dark sticky top-0 z-20 border-b-[3px] border-brand bg-bar/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
           <BackButton label={t("back")} />

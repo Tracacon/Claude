@@ -47,6 +47,7 @@
     "themeDark": "Zum Nachtmodus wechseln",
     "feedback": "Kummerkasten",
     "teamFeedback": "Kummerkasten (Team)",
+    "refreshing": "Wird neu geladen …",
     "savedSearches": "Meine Suchaufträge"
   },
   "Home": {
@@ -1540,7 +1541,10 @@
     "saving": "Wird gespeichert …",
     "save": "{count, plural, one {# Karte} other {# Karten}} speichern",
     "allVariant": "Variante für alle",
-    "cameraApp": "Kamera-App"
+    "cameraApp": "Kamera-App",
+    "removeCard": "{name} entfernen",
+    "removeAsk": "„{name}“ aus der Liste entfernen?",
+    "removeCancel": "Abbrechen"
   },
   "CardLike": {
     "like": "Gefällt mir",

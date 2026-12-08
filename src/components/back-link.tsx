@@ -1,21 +1,17 @@
 "use client";
 
-import { useRouter } from "@/i18n/navigation";
-import { navDepth } from "@/lib/nav-history";
+import { useBack } from "@/lib/use-back";
 
 /**
- * „← Zurück“: führt dorthin zurück, wo man herkam (mit Filtern und Scrollposition).
- * Kam man von außen (z. B. geteilter Link), geht es stattdessen zur angegebenen Seite.
+ * „← Zurück“ auf einzelnen Seiten: dieselbe Regel wie der Pfeil oben links (zur übergeordneten Seite).
+ * `fallback` gilt, wenn man nicht von einer anderen App-Seite kam (z. B. über einen geteilten Link).
  */
 export function BackLink({ fallback, label }: { fallback: string; label: string }) {
-  const router = useRouter();
+  const { goBack } = useBack();
   return (
     <button
       type="button"
-      onClick={() => {
-        if (navDepth() > 0) router.back();
-        else router.push(fallback);
-      }}
+      onClick={() => goBack(fallback)}
       className="inline-flex items-center gap-1.5 rounded-lg py-1 pr-2 text-sm font-semibold text-cream/80 hover:text-brand-ink"
     >
       <span aria-hidden className="text-lg leading-none">←</span>

@@ -4,8 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { catalogId, catalogMetadata, isPocketRef, isPocketSet, normalizeVector, topMatches, type CatalogCard } from "@/lib/card-catalog";
+import { bandaiJapanImage, catalogId, catalogMetadata, isPocketRef, isPocketSet, normalizeVector, topMatches, type CatalogCard } from "@/lib/card-catalog";
 import { DESC_H, DESC_W, cardDescriptor, decodeDescriptor, encodeDescriptor, fineCompare, standardize } from "@/lib/card-match";
+import { parseBandaiJapanList } from "../../scripts/katalog/bandai-japan";
 import { CARD_GRAY_HEIGHT, PHOTO_GRAY_HEIGHT, distortImage, distortion, grayOf, normalizeImage, seededRandom } from "../../scripts/katalog/bild";
 import { embeddingRequest, parseEmbeddings } from "../../scripts/katalog/fingerabdruck";
 import { mapLimit, optcgCards, printedNumber, tcgdexCards } from "../../scripts/katalog/quellen";
@@ -60,6 +61,26 @@ describe("Kennungen und Fingerabdrücke", () => {
 });
 
 describe("Quellen", () => {
+  it("One Piece Japan: offizielle Kartenbilder, gedruckte Nummer und Parallelkarte", () => {
+    const entry = (file: string) => `<dl class="modalCol"><dt>
+      <div class="infoCol"><span>OP01-001</span> | <span>L</span></div>
+      <div class="cardName">ロロノア・ゾロ</div>
+      </dt><dd><img data-src="../images/cardlist/card/${file}?261124"></dd></dl>`;
+    const html = `<select name="series" id="series">
+      <option value="550101" selected>ブースターパック &lt;br class=&quot;spInline&quot;&gt;ROMANCE DAWN【OP-01】</option>
+      </select>${entry("OP01-001.png")}${entry("OP01-001_p2.png")}${entry("OP01-001.png")}`;
+    const cards = parseBandaiJapanList(html, "550101");
+    expect(cards.map(({ id, ref, set, number, name, image }) => [id, ref, set, number, name, image])).toEqual([
+      ["op:ja:OP01-001", "bandai-ja:OP01-001.png", "OP-01", "OP01-001", "ロロノア・ゾロ", "https://www.onepiece-cardgame.com/images/cardlist/card/OP01-001.png"],
+      ["op:ja:OP01-001_p2", "bandai-ja:OP01-001_p2.png", "OP-01", "OP01-001", "ロロノア・ゾロ", "https://www.onepiece-cardgame.com/images/cardlist/card/OP01-001_p2.png"],
+    ]);
+    expect(cards[0].setName).toBe("ブースターパック ROMANCE DAWN【OP-01】");
+    expect(parseBandaiJapanList(html, "550101").every((card) => card.lang === "ja")).toBe(true);
+    expect(() => parseBandaiJapanList(html, "550102")).toThrow("Liste 550102 fehlt");
+    expect(() => parseBandaiJapanList(html + entry("../fremd.png"), "550101")).toThrow("unvollständiger Karteneintrag");
+    expect(bandaiJapanImage("optcg:OP01-001")).toBeNull();
+  });
+
   it("Pokémon (TCGdex): Nummer wie auf der Karte, großes Bild, Karten ohne Bild übersprungen", () => {
     const cards = tcgdexCards(
       {
