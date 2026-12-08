@@ -7,3 +7,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Tracacon App: zuerst lesen
+
+- [`docs/UEBERGABE.md`](docs/UEBERGABE.md): Für wen gebaut wird, Arbeitsweise, Zugänge, Prüfen, Ablauf einer Änderung, offene Punkte.
+- [`docs/SCANNER.md`](docs/SCANNER.md): Kartenscanner (Ablauf, Katalog, Messungen mit echten Fotos, nächste Schritte).
+- Antworten an den Auftraggeber auf Deutsch und in einfachen Worten. Er hat keine technischen Vorkenntnisse.

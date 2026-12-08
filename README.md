@@ -11,6 +11,8 @@ Grundlage ist das [Entscheidungsdokument](https://claude.ai/artifact/2BZqtKyEzQi
 - **Binder:** Mehrere Sammelkartenbinder je Person (Name, Einbandfarbe, sichtbar für alle, nur Follower oder nur mich). Seiten mit 3 × 3 Fächern zum Durchblättern (Handy: eine Seite, breiter Bildschirm: Doppelseite), leere Fächer bleiben sichtbar, Umsortieren durch Antippen (belegtes Fach: Karten tauschen den Platz).
 - **Phase 2 (Marktplatz):** Inserate mit bis zu 6 Fotos anlegen (Einzelkarten und Slabs: Vorder- und Rückseite Pflicht), bearbeiten, Status (aktiv, reserviert, erledigt), löschen. Suche und Filter auf dem Server mit Seitenaufteilung. Melden von Inseraten und Profilen, Moderationsseite für das Team mit Begründung an den Anbieter.
 
+Zum Weiterarbeiten (auch für andere KIs): [`docs/UEBERGABE.md`](docs/UEBERGABE.md) und für den Kartenscanner [`docs/SCANNER.md`](docs/SCANNER.md).
+
 ## Technik
 
 | Baustein | Wahl |
