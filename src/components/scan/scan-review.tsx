@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- eigene Scan-Fotos (Daten-Adressen) und Kartenbilder aus der Kartendatenbank */
 
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { FormError } from "@/components/form-error";
 import { useRouter } from "@/i18n/navigation";
 import { cardPricesMany, saveScannedCards } from "@/lib/actions/scan-save";
@@ -164,8 +164,17 @@ export function ScanReview({
             const isOpen = open === it.key;
             const trend = trendOf(it);
             return (
-              <li key={it.key} id={`scan-${it.key}`} className={!h ? "bg-danger/10" : !it.sure ? "bg-sun/15" : ""}>
-                <button type="button" onClick={() => setOpen(isOpen ? null : it.key)} aria-expanded={isOpen} className="flex min-h-16 w-full items-center gap-3 px-3 py-2 text-left">
+              <RemovableRow
+                key={it.key}
+                id={`scan-${it.key}`}
+                className={!h ? "bg-danger/10" : !it.sure ? "bg-sun/15" : ""}
+                name={h ? nameOf(h) : t("unknown")}
+                onRemove={() => {
+                  if (open === it.key) setOpen(null);
+                  remove(it.key);
+                }}
+              >
+                <button type="button" onClick={() => setOpen(isOpen ? null : it.key)} aria-expanded={isOpen} className="flex min-h-16 w-full items-center gap-3 py-2 pl-3 pr-12 text-left">
                   {h?.image ? (
                     <img src={h.image} alt="" className="h-14 w-10 shrink-0 rounded border-2 border-ink object-cover" />
                   ) : it.thumb ? (
@@ -256,10 +265,9 @@ export function ScanReview({
                         </div>
                       </div>
                     )}
-                    <button type="button" onClick={() => remove(it.key)} className="link min-h-11 text-sm text-danger">{t("remove")}</button>
                   </div>
                 )}
-              </li>
+              </RemovableRow>
             );
           })}
         </ul>
@@ -286,6 +294,83 @@ export function ScanReview({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Ab dieser Strecke (Bildpunkte) gilt ein seitliches Wischen über eine Karte als „entfernen“ */
+const REMOVE_SWIPE = 70;
+
+/**
+ * Eine gescannte Karte in der Liste, die man entfernen kann: über das X oben rechts oder durch seitliches Wischen
+ * (nach rechts oder links). Beides fragt erst nach („Karte entfernen?“), entfernt wird erst nach Bestätigung.
+ */
+function RemovableRow({ id, className, name, onRemove, children }: { id: string; className: string; name: string; onRemove: () => void; children: ReactNode }) {
+  const t = useTranslations("ScanMode");
+  const [asking, setAsking] = useState(false);
+  const [dx, setDx] = useState(0);
+  const start = useRef<{ x: number; y: number; horizontal: boolean | null } | null>(null);
+
+  function onTouchStart(e: React.TouchEvent) {
+    if (asking || e.touches.length !== 1) return;
+    start.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, horizontal: null };
+  }
+  function onTouchMove(e: React.TouchEvent) {
+    const s = start.current;
+    if (!s) return;
+    const mx = e.touches[0].clientX - s.x;
+    const my = e.touches[0].clientY - s.y;
+    // Erst entscheiden, ob seitlich gewischt oder hoch/runter gescrollt wird
+    if (s.horizontal === null) {
+      if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;
+      s.horizontal = Math.abs(mx) > Math.abs(my);
+    }
+    if (s.horizontal) setDx(Math.max(-120, Math.min(120, mx)));
+  }
+  function onTouchEnd() {
+    const s = start.current;
+    start.current = null;
+    if (s?.horizontal && Math.abs(dx) >= REMOVE_SWIPE) setAsking(true);
+    setDx(0);
+  }
+
+  return (
+    <li
+      id={id}
+      data-no-swipe
+      className={`relative overflow-hidden ${className}`}
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+      onTouchCancel={onTouchEnd}
+      style={{ touchAction: "pan-y" }}
+    >
+      {/* Beim Wischen erscheint dahinter rot „Entfernen“ */}
+      {dx !== 0 && (
+        <div aria-hidden className={`absolute inset-0 flex items-center bg-danger px-5 text-sm font-bold text-white ${dx > 0 ? "justify-start" : "justify-end"}`}>
+          {t("remove")}
+        </div>
+      )}
+      <div className={`relative bg-inherit ${dx === 0 ? "transition-transform" : ""}`} style={{ transform: dx ? `translateX(${dx}px)` : undefined, background: dx ? "var(--color-night-2)" : undefined }}>
+        {children}
+        <button
+          type="button"
+          onClick={() => setAsking(true)}
+          aria-label={t("removeCard", { name })}
+          className="absolute right-1 top-1 grid size-11 place-items-center rounded-full text-cream/70 hover:bg-tint/10 hover:text-danger"
+        >
+          <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden>
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+      {asking && (
+        <div role="alertdialog" aria-label={t("removeAsk", { name })} className="flex flex-wrap items-center gap-2 border-t border-line bg-danger/10 px-3 py-2.5">
+          <span className="min-w-0 flex-1 text-sm font-semibold">{t("removeAsk", { name })}</span>
+          <button type="button" onClick={() => setAsking(false)} className="btn btn-ghost min-h-11 px-3 py-1.5 text-sm">{t("removeCancel")}</button>
+          <button type="button" onClick={onRemove} className="btn min-h-11 border-ink bg-danger px-3 py-1.5 text-sm text-white">{t("remove")}</button>
+        </div>
+      )}
+    </li>
   );
 }
 
