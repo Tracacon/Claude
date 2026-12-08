@@ -3,7 +3,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getMyProfile } from "@/lib/auth";
 import { matchReading, parseReading, readAndMatch, DEFAULT_SCAN_MODEL, type AiBinding, type ScanMatch } from "@/lib/card-scan";
-import { agree, recognizeCard, toScanMatch, validGray, type CatalogIndex, type RecognizeResult } from "@/lib/card-recognize";
+import { agree, filterByName, recognizeCard, toScanMatch, validGray, type CatalogIndex, type RecognizeResult } from "@/lib/card-recognize";
 import { searchByCode, searchCards, type CodeSearchResult } from "@/lib/cards";
 import { getCardPrices } from "@/lib/card-prices";
 import type { CardPrices } from "@/lib/card-prices-shared";
@@ -163,7 +163,14 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
     match = null;
     if (!recognized) return { error: "scan_failed", left: left as number };
   }
-  if (match) return { match: agree(match, recognized), left: left as number };
+  if (match) {
+    const agreed = agree(match, recognized);
+    if (agreed.sure || !recognized) return { match: agreed, left: left as number };
+    // Name gelesen, aber Nummer nicht eindeutig: unter den Bild-Kandidaten die Karten mit diesem Namen nehmen
+    const named = filterByName(recognized, match.reading);
+    const byName = named ? await toScanMatch(named).catch(() => null) : null;
+    return { match: byName ?? agreed, left: left as number };
+  }
   // KI liest nichts, der Bildvergleich hat aber einen brauchbaren Treffer: zur Auswahl zeigen (nicht sicher)
   if (recognized && (recognized.candidates[0]?.fine ?? 0) >= SHOW_FINE) {
     const m = await toScanMatch(recognized).catch(() => null);

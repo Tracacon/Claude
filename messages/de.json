@@ -1130,7 +1130,9 @@
     "truthPlaceholder": "Name oder Nummer, z. B. Glurak 199",
     "truthSearch": "Suchen",
     "truthNone": "Nichts gefunden – Name und Nummer einfach als Text speichern.",
-    "truthAsText": "Als Text speichern (z. B. für One Piece)"
+    "truthAsText": "Als Text speichern (z. B. für One Piece)",
+    "torch": "Taschenlampe",
+    "dark": "Wenig Licht – Taschenlampe einschalten oder heller ausleuchten"
   },
   "Stats": {
     "title": "Zahlen",
