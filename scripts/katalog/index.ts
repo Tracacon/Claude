@@ -10,7 +10,7 @@
  *   CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… node scripts/katalog/index.ts [Optionen]
  * Optionen:
  *   --spiele=pokemon,onepiece   welche Kartenspiele
- *   --sprachen=de,en            Sprachen der Pokémon-Karten
+ *   --sprachen=de,en,ja         Sprachen der Pokémon-Karten
  *   --max=50000                 höchstens so viele neue Karten pro Lauf (der nächste Lauf macht weiter)
  *   --selbsttest=300            so viele Testbilder (0 = kein Selbsttest)
  *   --zeitlimit=100             nach so vielen Minuten keine neuen Karten mehr anfangen
@@ -48,7 +48,7 @@ const flag = (name: string) => process.argv.includes(`--${name}`);
 const list = <T extends string>(value: string, allowed: readonly T[]) => value.split(",").map((s) => s.trim()).filter((s): s is T => (allowed as readonly string[]).includes(s));
 
 const games = list(option("spiele", "pokemon,onepiece"), CATALOG_GAMES);
-const langs = list(option("sprachen", "de,en"), CATALOG_LANGS);
+const langs = list(option("sprachen", "de,en,ja"), CATALOG_LANGS);
 /** Ganze Zahl ≥ 0 aus einer Option, sonst der Standardwert */
 function count(name: string, fallback: number) {
   const n = Number(option(name, String(fallback)));
