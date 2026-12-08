@@ -1,0 +1,51 @@
+name: Beitrag
+
+# Offizielles Konto „tracacon.de“ anlegen und Beiträge im Feed der Tracacon App veröffentlichen (scripts/beitrag).
+# Nur auf Knopfdruck. Ein Beitrag liegt als Ordner (text.md + Bilder) auf dem gewählten Zweig.
+# Braucht die Secrets SUPABASE_URL und SUPABASE_SECRET_KEY.
+
+on:
+  workflow_dispatch:
+    inputs:
+      auftrag:
+        description: "beitrag = Beitrag veröffentlichen; probe = nur prüfen; konto = Konto „tracacon.de“ anlegen"
+        default: "probe"
+      ordner:
+        description: "Ordner des Beitrags, z. B. beitraege/2026-12-08-bulk"
+        default: ""
+      email:
+        description: "E-Mail-Adresse für das neue Konto (nur bei auftrag=konto)"
+        default: "app@tracacon.de"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beitrag
+  cancel-in-progress: false
+
+jobs:
+  beitrag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      AUFTRAG: ${{ inputs.auftrag }}
+      ORDNER: ${{ inputs.ordner }}
+      EMAIL: ${{ inputs.email }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Ausführen
+        run: |
+          case "$AUFTRAG" in
+            konto) node scripts/beitrag/index.ts --konto-anlegen --email="$EMAIL" ;;
+            beitrag) node scripts/beitrag/index.ts --ordner="$ORDNER" ;;
+            probe) node scripts/beitrag/index.ts --ordner="$ORDNER" --probe ;;
+            *) echo "Unbekannter Auftrag: $AUFTRAG"; exit 1 ;;
+          esac
