@@ -2,7 +2,7 @@ import "server-only";
 import { codeForCardId, type ScanHit, type ScanMatch } from "@/lib/card-scan";
 import { getCardInfo } from "@/lib/cards";
 import { EMBEDDING_MODEL, embeddingRequest, parseEmbeddings, type CatalogGame, type CatalogLang } from "@/lib/card-catalog";
-import { englishName } from "@/lib/pokemon-names-de";
+import { filterByName as matchByName } from "@/lib/card-name-match";
 import { DESC_H, DESC_W, combinedScore, decodeDescriptor, fineCompare, type GrayImage } from "@/lib/card-match";
 
 /**
@@ -185,24 +185,7 @@ export function withReading(result: RecognizeResult, reading: ScanMatch | null):
   return { candidates: [fromReading, ...result.candidates], sure: true, via: "reading" };
 }
 
-const simple = (s: string | null | undefined) => (s ?? "").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "");
-
-/**
- * Bild-Kandidaten, deren Name zum gelesenen Namen passt (gedruckter oder englischer Name).
- * Hilft, wenn die KI den Namen lesen kann, die winzige Nummer aber nicht: Unter den Kandidaten des
- * Bildvergleichs steht die richtige Karte meist schon, nur nicht vorn.
- */
+/** Namensabgleich (siehe card-name-match.ts) */
 export function filterByName(result: RecognizeResult, reading: { name: string | null; name_en: string | null } | null): RecognizeResult | null {
-  // Deutsche Namen über die Namensliste ins Englische (der Katalog kennt nur englische und japanische Namen)
-  const names = [simple(reading?.name), simple(reading?.name_en), englishName(reading?.name) ?? ""].filter((n) => n.length >= 3);
-  if (names.length === 0) return null;
-  const fits = (c: Recognized) => {
-    const n = simple(c.name);
-    return names.some((x) => n === x || n.startsWith(x) || x.startsWith(n));
-  };
-  const candidates = result.candidates.filter(fits);
-  if (candidates.length === 0) return null;
-  // Sicher, wenn alle passenden Kandidaten dieselbe Karte sind (z. B. nur in verschiedenen Sprachen)
-  const sure = new Set(candidates.map((c) => c.ref)).size === 1;
-  return { candidates: [...candidates, ...result.candidates.filter((c) => !fits(c))], sure };
+  return matchByName(result, reading);
 }
