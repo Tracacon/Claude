@@ -3,6 +3,7 @@ import { bandaiImage } from "@/lib/card-catalog";
 import { parseJapanDetail } from "@/lib/pokemon-japan";
 import { parseBandaiJapanList } from "../../scripts/katalog/bandai-japan";
 import { parseJapanList } from "../../scripts/katalog/pokemon-japan-offiziell";
+import { pokemontcgImage, tcgdexCards } from "../../scripts/katalog/quellen";
 
 describe("Offizielle Quellen für den Kartenkatalog", () => {
   it("Pokémon Japan: Detailseite liefert Name, Bild, Set und Nummer", () => {
@@ -54,5 +55,13 @@ describe("Offizielle Quellen für den Kartenkatalog", () => {
     ]);
     expect(bandaiImage("bandai-ja:OP01-001.png")).toBe("https://www.onepiece-cardgame.com/images/cardlist/card/OP01-001.png");
     expect(bandaiImage("bandai-en:../x.png")).toBeNull();
+  });
+
+  it("Pokémon englisch ohne TCGdex-Bild: Ersatzbild von pokemontcg.io, nur bei passenden Kürzeln", () => {
+    const cards = tcgdexCards({ id: "basep", name: "Wizards Black Star Promos", cards: [{ id: "basep-7", localId: "7", name: "Mewtwo" }] }, "en");
+    expect(cards.map((c) => [c.id, c.image])).toEqual([["pk:en:basep-7", "https://images.pokemontcg.io/basep/7_hires.png"]]);
+    expect(tcgdexCards({ id: "basep", name: "x", cards: [{ id: "basep-7", localId: "7", name: "Mewtu" }] }, "de")).toEqual([]);
+    expect(pokemontcgImage("sv03.5", "1")).toBeNull();
+    expect(pokemontcgImage("base1", "../1")).toBeNull();
   });
 });

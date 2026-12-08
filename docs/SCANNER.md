@@ -55,8 +55,18 @@ zum Prüfen selbst aus.
 ## 3. Kartenkatalog
 
 - Aufbau: `scripts/katalog/` per GitHub-Ablauf „Kartenkatalog“ (`.github/workflows/kartenkatalog.yml`), montags und auf
-  Knopfdruck. Pokémon (de/en/ja) kommt von TCGdex, One Piece (en) von OPTCG API und One Piece (ja) direkt aus
-  den offiziellen japanischen Bandai-Listen. One Piece ist im Scanner-Test per Bildvergleich verfügbar.
+  Knopfdruck. Quellen:
+  - Pokémon de/en: TCGdex. Englische Karten ohne TCGdex-Bild (alte Promos) mit Ersatzbild von pokemontcg.io.
+    Deutsche Karten ohne eigenes Bild findet der Bildvergleich über die englische Karte (gleiches Bild, gleiche
+    Kennung); `getCardInfo` liefert trotzdem den deutschen Namen.
+  - Pokémon ja: komplette offizielle Kartensuche von pokemon-card.com (`scripts/katalog/pokemon-japan-offiziell.ts`,
+    rund 23.600 Karten, Ref `pokemon-ja:<Kennung>`). Nummern kommen von den Detailseiten und werden nach und nach
+    nachgeladen (`.katalog/pokemon-japan.json`, `--japan-minuten`). TCGdex-ja nur für Karten, die dort fehlen.
+    Die App holt Angaben zu diesen Karten direkt von der Detailseite (`fetchOfficialPokemonJapanCard`).
+  - One Piece en: OPTCG API, ergänzt um die offizielle englische Bandai-Liste (neue Sets, Parallelkarten).
+  - One Piece ja: offizielle japanische Bandai-Listen. One Piece ist im Scanner-Test per Bildvergleich verfügbar.
+  - Stand der Lücken (Dezember 2026): TCGdex ja hat nur 4.010 von 13.361 Karten mit Bild, deshalb die offizielle
+    Quelle. TCGdex de: 15.400 von 20.906 mit Bild (fehlend fast nur WotC bis Platin, über en abgedeckt).
 - Vectorize-Metadaten je Karte: `game`, `lang`, `ref` (z. B. `tcgdex:sv03.5-199`), `set`, `number`, `name`, `d`
   (Feinbild). Im Katalog stehen die Namen der jeweiligen Quelle.
 

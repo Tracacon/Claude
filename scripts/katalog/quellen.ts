@@ -65,11 +65,27 @@ export function printedNumber(localId: string, official: number | null | undefin
   return /^\d+$/.test(localId) && official ? `${localId}/${official}` : localId;
 }
 
+/**
+ * Ersatzbild für englische Karten, die bei TCGdex kein Bild haben (vor allem alte Promos):
+ * pokemontcg.io benutzt für diese Sets dieselben Kürzel ("basep", "dpp", "np") und Nummern.
+ * Gibt es das Bild dort nicht, schlägt das Laden fehl und die Karte bleibt draußen.
+ */
+export function pokemontcgImage(setId: string, localId: string): string | null {
+  if (!/^[a-z]{2,8}\d{0,2}$/.test(setId) || !/^[A-Za-z]{0,6}\d{1,4}[a-z]?$/.test(localId)) return null;
+  return `https://images.pokemontcg.io/${setId}/${localId}_hires.png`;
+}
+
 /** Karten eines TCGdex-Sets in Katalogkarten umwandeln (Karten ohne Bild werden übersprungen) */
 export function tcgdexCards(set: TcgdexSet, lang: CatalogLang): CatalogCard[] {
   const out: CatalogCard[] = [];
   for (const c of set.cards ?? []) {
-    if (!c.image || !c.image.startsWith("https://assets.tcgdex.net/") || !c.id || !c.localId) continue;
+    if (!c.id || !c.localId) continue;
+    const fallback = !c.image && lang === "en" ? pokemontcgImage(set.id, c.localId) : null;
+    if (fallback) {
+      out.push({ id: catalogId("pokemon", lang, c.id), game: "pokemon", lang, ref: `tcgdex:${c.id}`, set: set.id, setName: set.name, number: printedNumber(c.localId, set.cardCount?.official), name: c.name, image: fallback });
+      continue;
+    }
+    if (!c.image || !c.image.startsWith("https://assets.tcgdex.net/")) continue;
     out.push({
       id: catalogId("pokemon", lang, c.id),
       game: "pokemon",
