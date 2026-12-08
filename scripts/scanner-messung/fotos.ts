@@ -5,7 +5,8 @@
  * richtige Karte auf dem Foto selbst erkennen und die Fehler nachvollziehen kann.
  * Aufruf: node scripts/scanner-messung/fotos.ts [--max=60] [--modell=…]
  */
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import sharp from "sharp";
 import { topMatches } from "../../src/lib/card-catalog.ts";
 import { combinedScore, decodeDescriptor, fineCompare } from "../../src/lib/card-match.ts";
@@ -19,6 +20,7 @@ import { CACHE, buildLookup, download, read, supabaseHeaders, supabaseUrl } from
 const option = (name: string, fallback: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback;
 const MAX = Number(option("max", "60")) || 60;
 const SHOW_IMAGES = option("bilder", "ja") !== "nein";
+const FOLDER = option("ordner", "");
 const SHOW_CROP = option("zuschnitt", "nein") === "ja";
 const MODEL = option("modell", "@cf/meta/llama-4-scout-17b-16e-instruct");
 const env = (k: string) => {
@@ -70,27 +72,38 @@ async function main() {
     return c ? `${c.name} · ${c.setName} ${c.number} · ${c.lang}` : ref;
   };
 
-  // Alle Testfotos: Ordner je Person, darin <kennung>_karte.jpg und <kennung>_rand.jpg
-  const folders = (await list("")).filter((e) => e.id === null).map((e) => e.name);
+  // Testfotos: aus einem Ordner (--ordner=…, z. B. Kamerafotos, Rand = unterer Teil der Karte) oder aus dem Speicher
+  // „scan-tests“ (Ordner je Person, darin <kennung>_karte.jpg und <kennung>_rand.jpg)
   const files: { key: string; karte: string; rand: string | null; at: string }[] = [];
-  for (const folder of folders) {
-    const entries = await list(`${folder}/`);
-    const names = new Set(entries.map((e) => e.name));
-    for (const e of entries) {
-      const m = /^([a-z0-9]+)_karte\.jpg$/.exec(e.name);
-      if (!m) continue;
-      files.push({ key: m[1], karte: `${folder}/${e.name}`, rand: names.has(`${m[1]}_rand.jpg`) ? `${folder}/${m[1]}_rand.jpg` : null, at: e.created_at ?? "" });
+  if (FOLDER) {
+    for (const name of readdirSync(FOLDER).filter((n) => n.endsWith(".jpg")).sort()) files.push({ key: name.replace(/\.jpg$/, ""), karte: join(FOLDER, name), rand: null, at: name });
+  } else {
+    const folders = (await list("")).filter((e) => e.id === null).map((e) => e.name);
+    for (const folder of folders) {
+      const entries = await list(`${folder}/`);
+      const names = new Set(entries.map((e) => e.name));
+      for (const e of entries) {
+        const m = /^([a-z0-9]+)_karte\.jpg$/.exec(e.name);
+        if (!m) continue;
+        files.push({ key: m[1], karte: `${folder}/${e.name}`, rand: names.has(`${m[1]}_rand.jpg`) ? `${folder}/${m[1]}_rand.jpg` : null, at: e.created_at ?? "" });
+      }
     }
+    files.sort((a, b) => b.at.localeCompare(a.at));
   }
-  files.sort((a, b) => b.at.localeCompare(a.at));
   console.log(`TESTFOTOS ${files.length} (ausgewertet: ${Math.min(files.length, MAX)})`);
   const embed = createEmbedder(env("CLOUDFLARE_ACCOUNT_ID"), env("CLOUDFLARE_API_TOKEN"));
 
   for (const f of files.slice(0, MAX)) {
-    const photo = await download(f.karte);
+    const photo = FOLDER ? readFileSync(f.karte) : await download(f.karte);
     if (!photo) continue;
-    const detail = f.rand ? await download(f.rand) : null;
     const meta = await sharp(photo).metadata();
+    // Ordner: Rand wie in der App aus dem unteren Teil der Karte (ab 78 %)
+    const edgeTop = Math.round((meta.height ?? 0) * 0.78);
+    const detail = FOLDER
+      ? await sharp(photo).extract({ left: 0, top: edgeTop, width: meta.width ?? 1, height: (meta.height ?? 1) - edgeTop }).jpeg({ quality: 90 }).toBuffer()
+      : f.rand
+        ? await download(f.rand)
+        : null;
     const rank = async (jpeg: Buffer): Promise<Ranked[]> => {
       const [v] = await embed([toDataUri(jpeg)]);
       const pool = topMatches(v, catalog, 40);
@@ -119,6 +132,11 @@ async function main() {
     const named = filterByName({ candidates: asCandidates, sure: false }, r.reading);
     const final = named ? named.candidates : asCandidates;
     console.log(`ERGEBNIS${named ? " (mit Name)" : ""}: ${firstThree(final).map((t) => describe(t.ref)).join(" | ")}`);
+    // Wie in der App (withReading): Über Kürzel + Nummer gefundene Karte unter den Bild-Kandidaten → vorn und sicher;
+    // eindeutig gelesen, aber nicht unter den Kandidaten → trotzdem vorn
+    const viaBoth = found.find((ref) => raw.some((c) => c.ref === ref));
+    const app = viaBoth ? `${describe(viaBoth)} [Bild+Nummer]` : found.length === 1 ? `${describe(found[0])} [Nummer]` : `${describe(final[0].ref)} [${named ? "Bild+Name" : "Bild"}]`;
+    console.log(`APP: ${app}`);
     // Fotos klein ins Protokoll (für die Sichtprüfung)
     if (!SHOW_IMAGES) continue;
     const small = await sharp(photo).resize({ height: 420 }).jpeg({ quality: 70 }).toBuffer();

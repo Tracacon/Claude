@@ -74,4 +74,5 @@ jobs:
           AUFTRAG: ${{ inputs.auftrag }}
         run: |
           if [ "$AUFTRAG" = "fotos" ]; then node scripts/scanner-messung/fotos.ts; exit 0; fi
+          if [ "$AUFTRAG" = "kamera" ]; then node scripts/scanner-messung/fotos.ts --ordner=testdaten/kamera --bilder=nein --max=200; exit 0; fi
           if [ -n "$MODELLE" ]; then node scripts/scanner-messung/index.ts --modelle="$MODELLE"; else node scripts/scanner-messung/index.ts; fi
