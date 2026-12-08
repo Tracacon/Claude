@@ -1,6 +1,6 @@
 # Kartenscanner der Tracacon App
 
-Eigene Kartenerkennung für Pokémon (deutsch, englisch, japanisch) und One Piece, ohne kommerziellen Anbieter.
+Eigene Kartenerkennung für Pokémon (deutsch, englisch, japanisch) und One Piece (englisch, japanisch), ohne kommerziellen Anbieter.
 Allgemeines zur App und zur Arbeitsweise: [`docs/UEBERGABE.md`](UEBERGABE.md). Kartenkatalog im Detail:
 [`scripts/katalog/README.md`](../scripts/katalog/README.md).
 
@@ -55,9 +55,10 @@ zum Prüfen selbst aus.
 ## 3. Kartenkatalog
 
 - Aufbau: `scripts/katalog/` per GitHub-Ablauf „Kartenkatalog“ (`.github/workflows/kartenkatalog.yml`), montags und auf
-  Knopfdruck. Etwa 46.000 Karten (Pokémon de/en/ja über TCGdex, One Piece über OPTCG API), davon rund 4.000 japanisch.
+  Knopfdruck. Pokémon (de/en/ja) kommt von TCGdex, One Piece (en) von OPTCG API und One Piece (ja) direkt aus
+  den offiziellen japanischen Bandai-Listen. One Piece ist im Scanner-Test per Bildvergleich verfügbar.
 - Vectorize-Metadaten je Karte: `game`, `lang`, `ref` (z. B. `tcgdex:sv03.5-199`), `set`, `number`, `name`, `d`
-  (Feinbild). Im Katalog stehen nur englische und japanische Namen. Deutsche Namen kommen über die Namensliste.
+  (Feinbild). Im Katalog stehen die Namen der jeweiligen Quelle.
 
 ## 4. Messen
 
