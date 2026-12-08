@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { bandaiImage } from "@/lib/card-catalog";
+import { parseJapanDetail } from "@/lib/pokemon-japan";
+import { parseBandaiJapanList } from "../../scripts/katalog/bandai-japan";
+import { parseJapanList } from "../../scripts/katalog/pokemon-japan-offiziell";
+
+describe("Offizielle Quellen für den Kartenkatalog", () => {
+  it("Pokémon Japan: Detailseite liefert Name, Bild, Set und Nummer", () => {
+    const html = `<h1 class="Heading1 mt20">ユキワラシ</h1>
+      <div class="LeftBox"><img class="fit" src="/assets/images/card_images/large/SVM/046488_P_YUKIWARASHI.jpg"  alt="ユキワラシ" />
+      <div class="subtext Text-fjalla">
+        <img src="/assets/images/card/regulation_logo_1/SVM.gif" class="img-regulation" alt="SVM" />
+&nbsp;034&nbsp;/&nbsp;175&nbsp;
+<img src="/assets/images/card/rarity/ic_rare_c_c.gif" width="24" />
+      </div></div>`;
+    expect(parseJapanDetail("46488", html)).toEqual({
+      id: "pk:ja:jp-46488",
+      game: "pokemon",
+      lang: "ja",
+      ref: "pokemon-ja:46488",
+      set: "SVM",
+      setName: "SVM",
+      number: "034/175",
+      name: "ユキワラシ",
+      image: "https://www.pokemon-card.com/assets/images/card_images/large/SVM/046488_P_YUKIWARASHI.jpg",
+    });
+    // Fremde Bildadressen und Sonderzeichen im Kürzel (passen nicht zur Datenbankregel) werden nicht übernommen
+    expect(parseJapanDetail("1", html.replace("/large/SVM/", "/large/SM1+/"))).toBeNull();
+    expect(parseJapanDetail("x1", html)).toBeNull();
+  });
+
+  it("Pokémon Japan: Kartenliste ohne Nummer, Set aus dem Bildpfad", () => {
+    const cards = parseJapanList({
+      cardList: [
+        { cardID: "50856", cardThumbFile: "/assets/images/card_images/large/M7/050856_P_MADATSUBOMI.jpg", cardNameViewText: "マダツボミ" },
+        { cardID: "1", cardThumbFile: "https://fremd.example/x.jpg", cardNameViewText: "X" },
+      ],
+    });
+    expect(cards.map((c) => [c.id, c.set, c.number, c.name])).toEqual([["pk:ja:jp-50856", "M7", "", "マダツボミ"]]);
+  });
+
+  it("One Piece englisch (Bandai): gleiche Kennung wie OPTCG, Kürzel in eckigen Klammern", () => {
+    const entry = (file: string) => `<dl class="modalCol"><dt>
+      <div class="infoCol"><span>OP18-001</span> | <span>L</span></div>
+      <div class="cardName">Monkey.D.Luffy</div>
+      </dt><dd><img data-src="../images/cardlist/card/${file}?261124"></dd></dl>`;
+    const html = `<select name="series" id="series">
+      <option value="569118" selected>BOOSTER PACK &lt;br class=&quot;spInline&quot;&gt;-THE DOMINANCE OF GOD- [OP-18]</option>
+      </select>${entry("OP18-001.png")}${entry("OP18-001_p1.png")}`;
+    const cards = parseBandaiJapanList(html, "569118", "en");
+    expect(cards.map(({ id, ref, lang, set, image }) => [id, ref, lang, set, image])).toEqual([
+      ["op:en:OP18-001", "bandai-en:OP18-001.png", "en", "OP-18", "https://en.onepiece-cardgame.com/images/cardlist/card/OP18-001.png"],
+      ["op:en:OP18-001_p1", "bandai-en:OP18-001_p1.png", "en", "OP-18", "https://en.onepiece-cardgame.com/images/cardlist/card/OP18-001_p1.png"],
+    ]);
+    expect(bandaiImage("bandai-ja:OP01-001.png")).toBe("https://www.onepiece-cardgame.com/images/cardlist/card/OP01-001.png");
+    expect(bandaiImage("bandai-en:../x.png")).toBeNull();
+  });
+});

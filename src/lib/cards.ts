@@ -2,7 +2,7 @@ import "server-only";
 import type { CardHit, CardInfo } from "@/lib/marketplace";
 import { normalizeSetCode, setsForCode } from "@/lib/set-codes";
 import { isPocketSet, pokemonCardId } from "@/lib/card-catalog";
-import { officialPokemonJapanCard, officialPokemonJapanSet } from "@/lib/pokemon-japan";
+import { fetchOfficialPokemonJapanCard, officialPokemonJapanSet } from "@/lib/pokemon-japan";
 
 /**
  * Pokémon-Kartensuche über TCGdex (https://tcgdex.dev): kostenlos, ohne Zugangsschlüssel,
@@ -274,17 +274,14 @@ export const CARD_ID_PATTERN = /^[A-Za-z0-9._-]{1,60}$/;
 /** Bild einer Karte in einer bestimmten Sprache (für Treffer der Bilderkennung, die je Sprache getrennt sind) */
 export async function getCardImageIn(lang: Lang, id: string): Promise<string | null> {
   if (!CARD_ID_PATTERN.test(id)) return null;
-  if (lang === "ja") {
-    const official = officialPokemonJapanCard(id);
-    if (official) return official.image;
-  }
+  if (/^jp-\d+$/.test(id)) return (await fetchOfficialPokemonJapanCard(id))?.image ?? null;
   const card = await getJson<CardBrief>(`/${lang}/cards/${encodeURIComponent(id)}`).catch(() => null);
   return cardImage(card?.image);
 }
 
 export async function getCardInfo(id: string): Promise<CardInfo | null> {
   if (!CARD_ID_PATTERN.test(id)) return null;
-  const official = officialPokemonJapanCard(id);
+  const official = /^jp-\d+$/.test(id) ? await fetchOfficialPokemonJapanCard(id) : null;
   if (official) return {
     card_ref: official.ref,
     card_name: official.name,

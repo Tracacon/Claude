@@ -137,10 +137,10 @@ export async function toScanMatch(result: RecognizeResult): Promise<ScanMatch | 
   if (picks.length === 0) return null;
   const infos = await Promise.all(picks.map(({ id }) => getCardInfo(id).catch(() => null)));
   const hits: ScanHit[] = [];
-  picks.forEach(({ id }, index) => {
+  picks.forEach(({ id, candidate }, index) => {
     const info = infos[index];
     if (!info) return;
-    hits.push({ id, name: info.card_name, name_en: info.card_name_en, set: info.card_set, number: info.card_number, image: info.card_image, code: codeForCardId(id) });
+    hits.push({ id, name: info.card_name, name_en: info.card_name_en, set: info.card_set, number: info.card_number, image: info.card_image, code: codeForCardId(id, candidate.set) });
   });
   if (hits.length === 0) return null;
   const first = picks[0];
