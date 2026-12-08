@@ -2,7 +2,7 @@
 
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getMyProfile } from "@/lib/auth";
-import { CATALOG_GAMES, type CatalogGame } from "@/lib/card-catalog";
+import { bandaiJapanImage, CATALOG_GAMES, type CatalogGame } from "@/lib/card-catalog";
 import { recognizeCard, validGray, withReading, type AiRunner, type CatalogIndex, type Recognized } from "@/lib/card-recognize";
 import { DEFAULT_SCAN_MODEL, readAndMatch } from "@/lib/card-scan";
 import { getCardImageIn } from "@/lib/cards";
@@ -49,7 +49,7 @@ async function imageOf(c: Recognized): Promise<string | null> {
   const id = c.ref.slice(c.ref.indexOf(":") + 1);
   if (c.ref.startsWith("tcgdex:") && (c.lang === "de" || c.lang === "en" || c.lang === "ja")) return getCardImageIn(c.lang, id).catch(() => null);
   if (c.ref.startsWith("optcg:") && /^[A-Za-z0-9_-]+$/.test(id)) return `https://optcgapi.com/media/static/Card_Images/${id}.jpg`;
-  return null;
+  return bandaiJapanImage(c.ref);
 }
 
 /**

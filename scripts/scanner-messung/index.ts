@@ -204,7 +204,7 @@ async function main() {
         return { reading: null, ms: 0 };
       }
     });
-    const ofGame = (game: string | null) => (ref: string) => !game || (game === "onepiece" ? ref.startsWith("optcg:") : ref.startsWith("tcgdex:"));
+    const ofGame = (game: string | null) => (ref: string) => !game || (game === "onepiece" ? /^(?:optcg|bandai-ja):/.test(ref) : ref.startsWith("tcgdex:"));
     const reading: Outcome[] = results.map((r, i) => {
       const refs = r.reading ? lookup(r.reading).filter(ofGame(ready[i].s.game)) : [];
       return { first: refs.length === 1 ? refs[0] : null, top: refs.slice(0, 5) };
