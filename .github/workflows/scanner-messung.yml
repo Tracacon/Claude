@@ -1,0 +1,72 @@
+name: Scanner-Messung
+
+# Misst die Kartenerkennung mit den echten Testfotos aus dem Scanner-Test (scripts/scanner-messung).
+# Läuft auf Knopfdruck (auch für Zweige, um Änderungen vor dem Übernehmen zu messen) und nach Änderungen am Scanner auf main.
+# Braucht die Secrets SUPABASE_URL, SUPABASE_SECRET_KEY, CLOUDFLARE_API_TOKEN und CLOUDFLARE_ACCOUNT_ID.
+
+on:
+  workflow_dispatch:
+    inputs:
+      modelle:
+        description: "KI-Modelle für die Lesung (durch Komma getrennt, leer = Standard)"
+        default: ""
+  push:
+    branches: [main]
+    paths:
+      - "src/lib/card-*.ts"
+      - "src/lib/scan-detect.ts"
+      - "scripts/scanner-messung/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scanner-messung-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  messen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Zugänge vorhanden?
+        id: zugang
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SECRET_KEY" ] || [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Es fehlen Secrets (SUPABASE_URL, SUPABASE_SECRET_KEY, CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID). Nichts zu tun." >> "$GITHUB_STEP_SUMMARY"
+            echo "bereit=nein" >> "$GITHUB_OUTPUT"
+          else
+            echo "bereit=ja" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.zugang.outputs.bereit == 'ja'
+
+      - uses: actions/setup-node@v4
+        if: steps.zugang.outputs.bereit == 'ja'
+        with:
+          node-version: 22
+          cache: npm
+
+      - if: steps.zugang.outputs.bereit == 'ja'
+        run: npm ci
+
+      - name: Kartenkatalog (Zwischenspeicher) holen
+        if: steps.zugang.outputs.bereit == 'ja'
+        uses: actions/cache/restore@v4
+        with:
+          path: .katalog
+          key: katalog-v1-messung-${{ github.run_id }}
+          restore-keys: katalog-v1-
+
+      - name: Messen
+        if: steps.zugang.outputs.bereit == 'ja'
+        env:
+          MODELLE: ${{ inputs.modelle }}
+        run: |
+          if [ -n "$MODELLE" ]; then node scripts/scanner-messung/index.ts --modelle="$MODELLE"; else node scripts/scanner-messung/index.ts; fi

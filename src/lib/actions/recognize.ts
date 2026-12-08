@@ -56,6 +56,8 @@ export async function recognizePhoto(formData: FormData): Promise<RecognizeActio
   if (!(photo instanceof Blob) || !PHOTO_TYPES.has(photo.type) || photo.size === 0 || photo.size > MAX_PHOTO_BYTES) return { error: "scan_image_invalid" };
   if (!(grayBlob instanceof Blob) || grayBlob.size > 480 * 480) return { error: "scan_image_invalid" };
   const gray = validGray(new Uint8Array(await grayBlob.arrayBuffer()), Number(formData.get("gw")), Number(formData.get("gh")));
+  const detailEntry = formData.get("detail");
+  const detail = detailEntry instanceof Blob && detailEntry.type === "image/jpeg" && detailEntry.size > 0 && detailEntry.size <= 1_500_000 ? detailEntry : null;
   if (!gray) return { error: "scan_image_invalid" };
   const gameRaw = formData.get("game");
   const game = typeof gameRaw === "string" && (CATALOG_GAMES as readonly string[]).includes(gameRaw) ? (gameRaw as CatalogGame) : undefined;
@@ -76,7 +78,12 @@ export async function recognizePhoto(formData: FormData): Promise<RecognizeActio
     const reading =
       image.sure || game === "onepiece"
         ? null
-        : await readAndMatch(env.ai, { base64, mime: photo.type }, process.env.CARD_SCAN_MODEL || DEFAULT_SCAN_MODEL).catch(() => null);
+        : await readAndMatch(
+            env.ai,
+            { base64, mime: photo.type },
+            process.env.CARD_SCAN_MODEL || DEFAULT_SCAN_MODEL,
+            detail ? { base64: Buffer.from(await detail.arrayBuffer()).toString("base64"), mime: detail.type } : null,
+          ).catch(() => null);
     const result = withReading(image, reading);
     const top = result.candidates.slice(0, SHOWN);
     const images = await Promise.all(top.map(imageOf));
@@ -97,6 +104,13 @@ export type ScanFeedback = {
   game: CatalogGame | null;
   /** Wertungen der Kandidaten (zum Nachjustieren der Gewichte) */
   scores: { emb: number; fine: number }[];
+  /** Gespeicherte Testfotos (Speicher „scan-tests“, eigener Ordner) */
+  photo?: string | null;
+  detail?: string | null;
+  /** Richtige Karte als Verweis, z. B. "tcgdex:sv03.5-199" */
+  truth?: string | null;
+  /** Freitext, falls die richtige Karte nicht auswählbar war */
+  note?: string | null;
 };
 
 /** Rückmeldung von der Testseite speichern: Welche Karte war richtig? */
@@ -108,12 +122,18 @@ export async function saveScanFeedback(input: ScanFeedback): Promise<{ ok: true 
   const scores = Array.isArray(input.scores)
     ? input.scores.slice(0, 20).map((s) => ({ emb: Number(s?.emb) || 0, fine: Number(s?.fine) || 0 }))
     : [];
+  const pathOk = (p: unknown) => typeof p === "string" && /^[0-9a-f-]{36}\/[a-z0-9]{8,16}_(karte|rand)\.jpg$/.test(p);
+  const refOk = (r: unknown) => typeof r === "string" && /^(tcgdex|optcg):[A-Za-z0-9._-]{1,60}$/.test(r);
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_scan_feedback", {
     p_game: input.game && (CATALOG_GAMES as readonly string[]).includes(input.game) ? input.game : null,
     p_shown: input.shown,
     p_chosen: input.chosen,
     p_scores: scores,
+    p_photo: pathOk(input.photo) ? input.photo : null,
+    p_detail: pathOk(input.detail) ? input.detail : null,
+    p_truth: refOk(input.truth) ? input.truth : null,
+    p_note: typeof input.note === "string" ? input.note.slice(0, 200) : null,
   });
   if (error) {
     console.error("Rückmeldung Bilderkennung", error.message);
