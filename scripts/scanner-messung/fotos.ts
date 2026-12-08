@@ -12,6 +12,7 @@ import { combinedScore, decodeDescriptor, fineCompare } from "../../src/lib/card
 import { PHOTO_GRAY_HEIGHT, grayOf, toDataUri } from "../katalog/bild.ts";
 import { createEmbedder } from "../katalog/fingerabdruck.ts";
 import { loadStore, type StoredCard } from "../katalog/speicher.ts";
+import { englishName } from "../../src/lib/pokemon-names-de.ts";
 import { findCard } from "../../src/lib/scan-detect.ts";
 import { CACHE, buildLookup, download, read, supabaseHeaders, supabaseUrl } from "./index.ts";
 
@@ -113,7 +114,7 @@ async function main() {
     if (crop.found) firstThree(cropped).forEach((t, i) => console.log(`ZUGESCHNITTEN ${i + 1}: ${describe(t.ref)} (Bild ${t.emb.toFixed(3)}, Fein ${t.fine.toFixed(3)})`));
     console.log(`LESUNG: ${r.reading ? JSON.stringify(r.reading) : "nichts"} → ${found.length ? found.slice(0, 3).map(describe).join(" | ") : "keine Karte"} (${r.ms} ms)`);
     // Wie in der App: Name gelesen, aber keine Karte über Nummer gefunden → Bild-Kandidaten mit passendem Namen
-    const names = r.reading ? [simple(r.reading.name), simple(r.reading.name_en)].filter((n) => n.length >= 3) : [];
+    const names = r.reading ? [simple(r.reading.name), simple(r.reading.name_en), englishName(r.reading.name) ?? ""].filter((n) => n.length >= 3) : [];
     if (names.length > 0) {
       const fits = (ref: string) => {
         const n = simple((byRef.get(ref) as StoredCard | undefined)?.name);

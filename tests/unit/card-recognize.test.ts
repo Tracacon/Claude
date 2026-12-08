@@ -13,7 +13,7 @@ vi.mock("@/lib/cards", async (orig) => ({
       : { card_ref: `tcgdex:${id}`, card_name: `Karte ${id}`, card_name_en: `Card ${id}`, card_set: "151", card_number: "199/165", card_rarity: null, card_image: `https://assets.tcgdex.net/de/sv/${id}/low.webp` },
   ),
 }));
-const { agree, rankCandidates, recognizeCard, toScanMatch, validGray, withReading } = await import("@/lib/card-recognize");
+const { agree, filterByName, rankCandidates, recognizeCard, toScanMatch, validGray, withReading } = await import("@/lib/card-recognize");
 type Rec = Awaited<ReturnType<typeof recognizeCard>>["candidates"][number];
 const rec = (ref: string, over: Partial<Rec> = {}): Rec => ({ id: `pk:de:${ref}`, game: "pokemon", lang: "de", ref: `tcgdex:${ref}`, set: "sv03.5", number: "1", name: "x", emb: 0.8, fine: 0.7, score: 0.7, ...over });
 
@@ -127,5 +127,28 @@ describe("Bildvergleich und KI-Lesung zusammen", () => {
     const before = { sure: false, candidates: [rec("a-1")] };
     expect(withReading(before, reading(["z-9"], false))).toMatchObject({ sure: false, via: "image" });
     expect(withReading(before, null).candidates).toEqual(before.candidates);
+  });
+});
+
+describe("Namensabgleich", () => {
+  const result = {
+    sure: false,
+    candidates: [
+      rec("sv08-162", { name: "Manaphy", score: 0.9 }),
+      rec("sv01-048", { name: "Alomomola", score: 0.8 }),
+      rec("sv10.5b-108", { name: "Alomomola", score: 0.7 }),
+      rec("sv03-006", { name: "Charizard ex", score: 0.6 }),
+    ],
+  };
+  it("findet deutsche Namen über die englische Namensliste", () => {
+    const out = filterByName(result, { name: "Mamolida", name_en: "Slowpoke" });
+    expect(out?.candidates[0].name).toBe("Alomomola");
+    expect(out?.sure).toBe(false);
+    expect(filterByName(result, { name: "Glurak-ex", name_en: null })?.candidates[0].ref).toBe("tcgdex:sv03-006");
+    expect(filterByName(result, { name: "Glurak-ex", name_en: null })?.sure).toBe(true);
+  });
+  it("ändert nichts ohne passenden Namen", () => {
+    expect(filterByName(result, { name: "Pikachu", name_en: "Pikachu" })).toBeNull();
+    expect(filterByName(result, null)).toBeNull();
   });
 });

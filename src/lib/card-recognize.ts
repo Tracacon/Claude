@@ -2,6 +2,7 @@ import "server-only";
 import { codeForCardId, type ScanHit, type ScanMatch } from "@/lib/card-scan";
 import { getCardInfo } from "@/lib/cards";
 import { EMBEDDING_MODEL, embeddingRequest, parseEmbeddings, type CatalogGame, type CatalogLang } from "@/lib/card-catalog";
+import { englishName } from "@/lib/pokemon-names-de";
 import { DESC_H, DESC_W, combinedScore, decodeDescriptor, fineCompare, type GrayImage } from "@/lib/card-match";
 
 /**
@@ -192,7 +193,8 @@ const simple = (s: string | null | undefined) => (s ?? "").toLowerCase().normali
  * Bildvergleichs steht die richtige Karte meist schon, nur nicht vorn.
  */
 export function filterByName(result: RecognizeResult, reading: { name: string | null; name_en: string | null } | null): RecognizeResult | null {
-  const names = [simple(reading?.name), simple(reading?.name_en)].filter((n) => n.length >= 3);
+  // Deutsche Namen über die Namensliste ins Englische (der Katalog kennt nur englische und japanische Namen)
+  const names = [simple(reading?.name), simple(reading?.name_en), englishName(reading?.name) ?? ""].filter((n) => n.length >= 3);
   if (names.length === 0) return null;
   const fits = (c: Recognized) => {
     const n = simple(c.name);
