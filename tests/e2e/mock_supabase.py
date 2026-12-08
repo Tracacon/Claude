@@ -393,6 +393,18 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(406, {"code": "PGRST116", "message": "no rows"})
                 return self.send(200, rows[0])
             return self.send(200, rows)
+        if url.path.startswith(("/storage/v1/object/listing-photos/", "/storage/v1/object/post-photos/")):
+            key = url.path.split("/object/", 1)[1]
+            data = files.get(key)
+            if data is None:
+                return self.send(404, {"message": "not found"})
+            self.send_response(200)
+            self.cors()
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if url.path.startswith("/storage/v1/object/public/") or url.path.startswith("/storage/v1/object/sign/"):
             public = url.path.startswith("/storage/v1/object/public/")
             bucket, path = url.path.split("/object/", 1)[1].split("/", 1)[1].split("/", 1)
@@ -521,6 +533,20 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/auth/v1/logout":
             return self.send(204)
         if url.path.startswith("/rest/v1/rpc/"):
+            if url.path.endswith("/can_read_app_photo"):
+                who = self.me()
+                uid = who["id"] if who else None
+                owner, file = data["p_path"].split("/", 1)
+                photo_id = file.removesuffix(".jpg").removesuffix("_t")
+                if owner == uid:
+                    return self.send(200, True)
+                if data["p_bucket"] == "post-photos":
+                    photo = post_photos.get(photo_id, {})
+                    post = posts.get(photo.get("post_id"))
+                    return self.send(200, bool(post and post["author_id"] == owner and can_view_post(uid, post)))
+                photo = photos.get(photo_id, {})
+                listing = listings.get(photo.get("listing_id"))
+                return self.send(200, bool(listing and listing["owner_id"] == owner and visible(listing, uid)))
             return self.rpc(url.path.rsplit("/", 1)[1], data)
         if url.path.startswith("/json/2/"):
             return self.odoo(url.path.split("/json/2/", 1)[1], data)

@@ -51,6 +51,7 @@
   "overrides": {
     "@opennextjs/aws": {
       "cookie": "0.7.2"
-    }
+    },
+    "terser": "5.51.3"
   }
 }

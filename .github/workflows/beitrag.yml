@@ -26,11 +26,13 @@ concurrency:
 
 jobs:
   beitrag:
+    if: github.ref == 'refs/heads/main'
+    environment: app-produktion
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      SUPABASE_SECRET_KEY: ${{ secrets.APP_PROD_SUPABASE_SECRET_KEY }}
       AUFTRAG: ${{ inputs.auftrag }}
       ORDNER: ${{ inputs.ordner }}
       EMAIL: ${{ inputs.email }}

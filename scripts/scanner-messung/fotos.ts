@@ -32,7 +32,7 @@ type Entry = { name: string; id: string | null; created_at?: string };
 async function list(prefix: string): Promise<Entry[]> {
   const res = await fetch(`${supabaseUrl()}/storage/v1/object/list/scan-tests`, {
     method: "POST",
-    headers: { ...supabaseHeaders(), "Content-Type": "application/json" },
+    headers: { ...await supabaseHeaders(), "Content-Type": "application/json" },
     body: JSON.stringify({ prefix, limit: 1000, offset: 0, sortBy: { column: "created_at", order: "desc" } }),
   });
   if (!res.ok) throw new Error(`Speicher: Antwort ${res.status} ${(await res.text()).slice(0, 200)}`);

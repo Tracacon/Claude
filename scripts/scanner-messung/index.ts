@@ -9,12 +9,14 @@
  * Ergebnis: Trefferquote je Verfahren und Spiel, Dauer, Fehlerliste – in der Zusammenfassung bei GitHub.
  *
  * Läuft bei GitHub (.github/workflows/scanner-messung.yml). Braucht:
- *   SUPABASE_URL, SUPABASE_SECRET_KEY (Testfotos lesen), CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN
+ *   SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SCANNER_READER_EMAIL, SCANNER_READER_PASSWORD
+ * (Lesekonto im Testprojekt), CLOUDFLARE_ACCOUNT_ID und CLOUDFLARE_API_TOKEN
  *   und den Zwischenspeicher des Kartenkatalogs (.katalog/karten.jsonl).
  * Optionen: --modelle=a,b,c  --speicher=.katalog/karten.jsonl  --max=300
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { createClient, type Session } from "@supabase/supabase-js";
 import { isPocketSet, topMatches } from "../../src/lib/card-catalog.ts";
 import { combinedScore, decodeDescriptor, fineCompare } from "../../src/lib/card-match.ts";
 import { DETAIL_PROMPT, PROMPT, mergeDetail, parseDetail, parseReading, responseText, type CardReading } from "../../src/lib/card-reading.ts";
@@ -54,15 +56,33 @@ export function supabaseUrl() {
   return env("SUPABASE_URL").trim().replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
 }
 
-export function supabaseHeaders(): Record<string, string> {
-  const key = env("SUPABASE_SECRET_KEY");
-  // Neue Schlüssel (sb_secret_…) nur als apikey, alte (JWT) zusätzlich als Bearer
-  return key.startsWith("eyJ") ? { apikey: key, Authorization: `Bearer ${key}` } : { apikey: key };
+let session: Session | null = null;
+let signingIn: Promise<Session> | null = null;
+
+export async function supabaseHeaders(): Promise<Record<string, string>> {
+  const key = env("SUPABASE_PUBLISHABLE_KEY");
+  if (!key.startsWith("sb_publishable_")) throw new Error("Scanner-Messung erwartet einen veröffentlichbaren Supabase-Schlüssel");
+  if (!session?.expires_at || session.expires_at <= Date.now() / 1000 + 30) {
+    signingIn ??= (async () => {
+      const client = createClient(supabaseUrl(), key, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { data, error } = await client.auth.signInWithPassword({
+        email: env("SCANNER_READER_EMAIL"),
+        password: env("SCANNER_READER_PASSWORD"),
+      });
+      if (error || !data.session) throw new Error("Scanner-Lesekonto konnte sich im Testprojekt nicht anmelden");
+      return data.session;
+    })().finally(() => { signingIn = null; });
+    session = await signingIn;
+  }
+  return { apikey: key, Authorization: `Bearer ${session.access_token}` };
 }
 
 async function loadSamples(store: Map<string, StoredCard>): Promise<{ samples: Sample[]; untagged: number; notes: string[] }> {
-  const url = `${supabaseUrl()}/rest/v1/scan_feedback?select=id,game,truth,chosen,note,photo,detail&photo=not.is.null&order=id.desc&limit=${MAX}`;
-  const res = await fetch(url, { headers: supabaseHeaders() });
+  const res = await fetch(`${supabaseUrl()}/rest/v1/rpc/scanner_measurement_feedback`, {
+    method: "POST",
+    headers: { ...await supabaseHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({ p_limit: MAX }),
+  });
   if (!res.ok) throw new Error(`Supabase: Antwort ${res.status} ${(await res.text()).slice(0, 200)}`);
   const rows = (await res.json()) as { id: number; game: string | null; truth: string | null; chosen: string | null; note: string | null; photo: string; detail: string | null }[];
   const samples: Sample[] = [];
@@ -82,7 +102,7 @@ async function loadSamples(store: Map<string, StoredCard>): Promise<{ samples: S
 export async function download(path: string): Promise<Buffer | null> {
   const file = join(CACHE, path.replace(/\//g, "_"));
   if (existsSync(file)) return readFileSync(file);
-  const res = await fetch(`${supabaseUrl()}/storage/v1/object/scan-tests/${path}`, { headers: supabaseHeaders() });
+  const res = await fetch(`${supabaseUrl()}/storage/v1/object/scan-tests/${path}`, { headers: await supabaseHeaders() });
   if (!res.ok) return null;
   const buf = Buffer.from(await res.arrayBuffer());
   writeFileSync(file, buf);

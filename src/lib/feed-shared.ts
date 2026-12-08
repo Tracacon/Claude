@@ -66,5 +66,5 @@ export type PostComment = {
 };
 
 export function postPhotoUrl(authorId: string, photoId: string, size: "full" | "thumb" = "full") {
-  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${POST_BUCKET}/${authorId}/${photoId}${size === "thumb" ? "_t" : ""}.jpg`;
+  return `/api/media/${POST_BUCKET}/${authorId}/${photoId}${size === "thumb" ? "_t" : ""}.jpg`;
 }

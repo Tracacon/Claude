@@ -205,7 +205,6 @@
     "cannot_message_self": "You can't message yourself.",
     "blocked": "You can't message each other because of a block.",
     "message_invalid": "Messages must be between 1 and 1,000 characters.",
-    "email_taken": "There is already an account for this email address.",
     "email_not_confirmed": "Your email address is not confirmed yet. Sign up again to get a new code.",
     "photo_missing": "The photo could not be sent. Please try again.",
     "not_an_image": "This file is not an image that can be processed.",
