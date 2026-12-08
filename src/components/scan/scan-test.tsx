@@ -70,6 +70,8 @@ type Row = {
   /** Woher das Ergebnis kommt: Bildvergleich, KI-Lesung oder beides übereinstimmend */
   via?: "image" | "reading" | "both";
 };
+type ImageCaptureLike = { takePhoto(): Promise<Blob> };
+
 type Job = { key: string; thumb: string; blob: Blob; detail: Blob | null; gray: ReturnType<typeof grayForMatch> };
 
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
@@ -190,8 +192,12 @@ export function ScanTest({ userId }: { userId: string }) {
     try {
       // Drei Aufnahmen kurz nacheinander: Karte am Umriss ausgeschnitten, dazu ihr unterer Rand in voller Auflösung.
       // Die mit dem schärfsten Rand (Kürzel und Nummer) gewinnt.
+      // Zuerst ein echtes Foto der Kamera (wo der Browser es kann): bei wenig Licht deutlich schärfer als das Videobild
       let best: { card: HTMLCanvasElement; edge: HTMLCanvasElement; score: number } | null = null;
-      for (let i = 0; i < SHOTS; i++) {
+      const f0 = frame();
+      const still = f0 ? await stillShot(f0) : null;
+      if (still) best = { ...still, score: Infinity };
+      for (let i = 0; i < SHOTS && !still; i++) {
         if (i > 0) await sleep(SHOT_GAP_MS);
         const f = frame();
         if (!f) continue;
@@ -214,6 +220,40 @@ export function ScanTest({ userId }: { userId: string }) {
     } finally {
       capturing.current = false;
       setShooting(false);
+    }
+  }
+
+  /**
+   * Echtes Kamerafoto (ImageCapture, z. B. Chrome auf Android; iPhone kann das im Browser nicht).
+   * Das Foto hat dieselbe Bildmitte wie das Videobild; der Rahmen wird über die lange Seite umgerechnet.
+   * Nur verwenden, wenn darin ein Kartenumriss gefunden wird – sonst null (dann zählen die Videobilder).
+   */
+  async function stillShot(f: NonNullable<ReturnType<typeof frame>>) {
+    const track = stream.current?.getVideoTracks()[0];
+    const Capture = (window as unknown as { ImageCapture?: new (t: MediaStreamTrack) => ImageCaptureLike }).ImageCapture;
+    if (!track || !Capture) return null;
+    try {
+      const bmp = await createImageBitmap(await new Capture(track).takePhoto(), { imageOrientation: "from-image" });
+      try {
+        const v = f.v;
+        const longPhoto = Math.max(bmp.width, bmp.height);
+        const longVideo = Math.max(v.videoWidth, v.videoHeight);
+        if (bmp.width > bmp.height !== v.videoWidth > v.videoHeight || longPhoto <= longVideo) return null;
+        const s = longPhoto / longVideo;
+        const ox = bmp.width / 2 - (v.videoWidth * s) / 2;
+        const oy = bmp.height / 2 - (v.videoHeight * s) / 2;
+        const x = Math.max(0, ox + f.x * s);
+        const y = Math.max(0, oy + f.y * s);
+        const w = Math.min(bmp.width - x, f.w * s);
+        const h = Math.min(bmp.height - y, f.h * s);
+        if (w < 100 || h < 100) return null;
+        const shot = cardShot(bmp, x, y, w, h, { card: MAIN_MAX, edge: 1600 });
+        return shot.found ? { card: shot.card, edge: shot.edge } : null;
+      } finally {
+        bmp.close();
+      }
+    } catch {
+      return null;
     }
   }
 
@@ -424,12 +464,13 @@ function ResultRow({
         )}
       </div>
       {row.state !== "reading" && !first && !answered && !row.searching && (
-        <button type="button" onClick={onSearch} className="btn btn-ghost w-full">{t("searchTruth")}</button>
+        <button type="button" onClick={onSearch} className="link min-h-11 text-xs">{t("searchTruth")}</button>
       )}
       {row.state === "done" && first && !answered && (
-        <div className="flex gap-2">
-          <button type="button" onClick={() => onAnswer(first.id)} className="btn btn-primary flex-1">{t("correct")}</button>
-          <button type="button" onClick={onToggle} className="btn btn-ghost flex-1">{row.open ? t("hideOthers") : t("others")}</button>
+        <div className="flex items-center gap-3 text-xs text-cream/70">
+          <span>{t("optional")}</span>
+          <button type="button" onClick={() => onAnswer(first.id)} className="link min-h-11">{t("correct")}</button>
+          <button type="button" onClick={onToggle} className="link min-h-11">{row.open ? t("hideOthers") : t("others")}</button>
         </div>
       )}
       {answered && (

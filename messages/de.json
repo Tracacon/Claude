@@ -1087,7 +1087,7 @@
   },
   "ScanTest": {
     "title": "Scanner-Test",
-    "intro": "Test der eigenen Kartenerkennung. Karte in den Rahmen legen – sobald ihr Umriss zu sehen ist, wird der Rahmen grün – und „Foto“ tippen. Das Ergebnis erscheint im Kamerabild. In der Liste darunter antippen, ob die Karte stimmt.",
+    "intro": "Test der eigenen Kartenerkennung. Karte in den Rahmen halten – sie darf ruhig kleiner sein als der Rahmen; sobald ihr Umriss zu sehen ist, wird der Rahmen grün – und „Foto“ tippen. Das Ergebnis erscheint im Kamerabild. Mehr ist nicht nötig: Jedes Foto wird gespeichert und von uns ausgewertet.",
     "tallyTotal": "{count, plural, one {# Test} other {# Tests}}",
     "tallyFirst": "Platz 1: {pct}",
     "tallyShown": "Unter den Treffern: {pct}",
@@ -1132,7 +1132,8 @@
     "truthNone": "Nichts gefunden – Name und Nummer einfach als Text speichern.",
     "truthAsText": "Als Text speichern (z. B. für One Piece)",
     "torch": "Taschenlampe",
-    "dark": "Wenig Licht – Taschenlampe einschalten oder heller ausleuchten"
+    "dark": "Wenig Licht – Taschenlampe einschalten oder heller ausleuchten",
+    "optional": "Freiwillig:"
   },
   "Stats": {
     "title": "Zahlen",

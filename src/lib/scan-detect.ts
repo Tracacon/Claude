@@ -93,7 +93,9 @@ const SLOPES = [-0.1, -0.075, -0.05, -0.025, 0, 0.025, 0.05, 0.075, 0.1];
 /** Erlaubte Abweichung vom Seitenverhältnis einer Karte */
 const RATIO_TOLERANCE = 0.1;
 /** So viele mögliche Linien je Seite werden kombiniert */
-const LINES_PER_SIDE = 5;
+const LINES_PER_SIDE = 6;
+/** Mindestgröße der Karte: Anteil an der Höhe des Ausschnitts (Karte darf deutlich kleiner sein als der Rahmen) */
+const MIN_CARD_HEIGHT = 0.35;
 
 /**
  * Sucht im Ausschnitt des Kartenrahmens (Rahmen plus etwas Rand, kleines Graustufenbild, etwa 120 Punkte hoch)
@@ -101,7 +103,8 @@ const LINES_PER_SIDE = 5;
  *
  * Je Seite werden mehrere mögliche Linien gesammelt (Kartenkante, aber auch Kanten von Nachbarkarten im
  * Binder oder vom Kasten im Kartenbild). Gewählt wird die Kombination aus vier Linien, die
- * - das Seitenverhältnis einer Karte hat (63 × 88 mm, ±10 %) und mindestens 55 % der Höhe füllt,
+ * - das Seitenverhältnis einer Karte hat (63 × 88 mm, ±10 %) und mindestens 35 % der Höhe füllt
+ *   (man muss nicht nah ran: eine Karte, die nur gut die Hälfte des Rahmens füllt, reicht),
  * - auf ganzer Länge und bis in die Ecken gerade Kanten sind (runde Dinge passen nur in der Mitte),
  * - und davon die am besten sichtbare.
  * Fußboden, Hände, Schuhe oder Muster ergeben keine solche Kombination.
@@ -199,6 +202,7 @@ export function findCard(
     return peaks.sort((a, b) => b.score - a.score).slice(0, LINES_PER_SIDE);
   };
   const r = (a: number, n: number) => Math.round(a * n);
+  // Vorauswahl der Linien im mittleren Streifen (40 % der Breite/Höhe; eine Karte liegt ungefähr mittig im Rahmen)
   const hLine = (y: number, sl: number, d: number) =>
     coverH(y, sl, r(0.3, w), r(0.7, w), d);
   const vLine = (x: number, sl: number, d: number) =>
@@ -228,14 +232,14 @@ export function findCard(
   // Karte heller als der Untergrund (heller Rand auf dunklem Binder/Tisch) oder dunkler (dunkle Karte auf hellem Tisch):
   // An allen vier Kanten wird es nach innen heller – bzw. überall dunkler. Nachbarkarten und Kästen im Bild passen nicht dazu.
   for (const bright of [true, false]) {
-    const tops = lines(r(0.01, h), r(0.42, h), bright ? 1 : 2, hLine);
-    const bottoms = lines(r(0.58, h), r(0.99, h), bright ? 2 : 1, hLine);
-    const lefts = lines(r(0.01, w), r(0.42, w), bright ? 3 : 4, vLine);
-    const rights = lines(r(0.58, w), r(0.99, w), bright ? 4 : 3, vLine);
+    const tops = lines(r(0.01, h), r(0.5, h), bright ? 1 : 2, hLine);
+    const bottoms = lines(r(0.5, h), r(0.99, h), bright ? 2 : 1, hLine);
+    const lefts = lines(r(0.01, w), r(0.5, w), bright ? 3 : 4, vLine);
+    const rights = lines(r(0.5, w), r(0.99, w), bright ? 4 : 3, vLine);
     for (const t of tops) {
       for (const b of bottoms) {
         const ch = b.pos - t.pos;
-        if (ch < h * 0.55) continue;
+        if (ch < h * MIN_CARD_HEIGHT) continue;
         for (const l of lefts) {
           for (const rt of rights) {
             const cw = rt.pos - l.pos;
@@ -251,9 +255,11 @@ export function findCard(
               fullV(rt, t.pos + py, b.pos - py),
             ];
             if (sides.some((c) => c < EDGE_COVER)) continue;
+            // Bei gleich guten Kanten gewinnt die größere Kombination (die ganze Karte, nicht ein Kasten darin)
             const score =
               sides.reduce((a, c) => a + c, 0) -
-              Math.abs(ratio / CARD_RATIO - 1);
+              Math.abs(ratio / CARD_RATIO - 1) +
+              0.3 * (ch / h);
             if (!best || score > best.score)
               best = {
                 score,
