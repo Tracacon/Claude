@@ -337,6 +337,7 @@ function RemovableRow({ id, className, name, onRemove, children }: { id: string;
     <li
       id={id}
       data-no-swipe
+      data-no-nav-gesture
       className={`relative overflow-hidden ${className}`}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
