@@ -8,7 +8,7 @@ import { recognizePhoto, saveScanFeedback, type RecognizeCandidate } from "@/lib
 import type { CardHit } from "@/lib/marketplace";
 import { createClient } from "@/lib/supabase/client";
 import { frameRect, sharpness } from "@/lib/scan-detect";
-import { appendGray, cardShot, findCardIn, grayForMatch } from "./gray";
+import { appendGray, cardFromFile, cardShot, findCardIn, grayForMatch } from "./gray";
 
 /**
  * Testseite für die eigene Kartenerkennung (Bildvergleich + Feinvergleich).
@@ -184,6 +184,40 @@ export function ScanTest({ userId }: { userId: string }) {
     return { v, r, x, y, w: Math.min(v.videoWidth - x, r.w + 2 * mx), h: Math.min(v.videoHeight - y, r.h + 2 * my) };
   }
 
+  /**
+   * Foto mit der Kamera-App des Handys (volle Qualität, Autofokus): Karte darin suchen und ausschneiden.
+   * Danach läuft die Vorschau weiter (falls das Handy sie beim Öffnen der Kamera-App beendet hat, startet sie neu).
+   */
+  async function fromCameraApp(file: File | undefined) {
+    if (!file || capturing.current) return;
+    capturing.current = true;
+    setShooting(true);
+    try {
+      const shot = await cardFromFile(file, MAIN_MAX, 1600);
+      if (!shot) {
+        setError(t("error.scan_image_invalid"));
+        return;
+      }
+      await queueShot(shot.card, shot.edge);
+    } finally {
+      capturing.current = false;
+      setShooting(false);
+      if (stream.current?.getVideoTracks()[0]?.readyState === "ended") void startCamera();
+    }
+  }
+
+  async function queueShot(card: HTMLCanvasElement, edge: HTMLCanvasElement) {
+    const [blob, detail] = await Promise.all([
+      new Promise<Blob | null>((res) => card.toBlob(res, "image/jpeg", 0.9)),
+      new Promise<Blob | null>((res) => edge.toBlob(res, "image/jpeg", 0.9)),
+    ]);
+    if (!blob) return;
+    const key = newKey();
+    const thumb = crop(card, 0, 0, card.width, card.height, 120 / card.width).toDataURL("image/jpeg", 0.7);
+    waiting.current.push({ key, thumb, blob, detail, gray: grayForMatch(card) });
+    work();
+  }
+
   /** Foto: das schärfste von drei kurz nacheinander aufgenommenen Bildern des Kartenrahmens */
   async function capture() {
     if (capturing.current) return;
@@ -207,16 +241,7 @@ export function ScanTest({ userId }: { userId: string }) {
         if (!best || score > best.score) best = { card: shot.card, edge: shot.edge, score };
       }
       if (!best) return;
-      const { card, edge } = best;
-      const [blob, detail] = await Promise.all([
-        new Promise<Blob | null>((res) => card.toBlob(res, "image/jpeg", 0.9)),
-        new Promise<Blob | null>((res) => edge.toBlob(res, "image/jpeg", 0.9)),
-      ]);
-      if (!blob) return;
-      const key = newKey();
-      const thumb = crop(card, 0, 0, card.width, card.height, 120 / card.width).toDataURL("image/jpeg", 0.7);
-      waiting.current.push({ key, thumb, blob, detail, gray: grayForMatch(card) });
-      work();
+      await queueShot(best.card, best.edge);
     } finally {
       capturing.current = false;
       setShooting(false);
@@ -407,9 +432,17 @@ export function ScanTest({ userId }: { userId: string }) {
           </button>
         )}
       </div>
-      <button type="button" onClick={() => void capture()} disabled={shooting} className="btn btn-primary w-full text-lg">
-        {shooting ? t("reading") : t("shoot")}
-      </button>
+      <div className="flex gap-2">
+        <button type="button" onClick={() => void capture()} disabled={shooting} className="btn btn-primary flex-1 text-lg">
+          {shooting ? t("reading") : t("shoot")}
+        </button>
+        {/* Kamera-App des Handys: schärfer, die kleine Nummer unten ist lesbar */}
+        <label className={`btn btn-ghost flex-1 cursor-pointer ${shooting ? "pointer-events-none opacity-60" : ""}`}>
+          {t("cameraApp")}
+          <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={shooting} onChange={(e) => { void fromCameraApp(e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+      </div>
+      <p className="text-xs text-cream/70">{t("cameraAppHint")}</p>
       {error && <p role="alert" className="error">{error}</p>}
 
       {rows.length > 0 && <h2 className="text-lg font-bold">{t("listTitle")}</h2>}

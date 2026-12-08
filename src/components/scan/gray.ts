@@ -78,3 +78,31 @@ export function cardShot(src: CanvasImageSource, x: number, y: number, w: number
   const edge = cut(src, cx, edgeTop, cw, cy + ch - edgeTop, Math.min(1, sizes.edge / cw));
   return { card, edge, found: Boolean(box) };
 }
+
+/**
+ * Foto aus der Kamera-App (oder Galerie): Kartenumriss im ganzen Foto suchen und ausschneiden, wie cardShot.
+ * Ohne Umriss: das ganze Foto. Nicht lesbar: null.
+ */
+export async function cardFromFile(file: File, card: number, edge: number) {
+  let src: ImageBitmap | HTMLImageElement;
+  try {
+    src = await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    try {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      URL.revokeObjectURL(url);
+      src = img;
+    } catch {
+      return null;
+    }
+  }
+  const w = "naturalWidth" in src ? src.naturalWidth : src.width;
+  const h = "naturalHeight" in src ? src.naturalHeight : src.height;
+  if (!w || !h) return null;
+  const shot = cardShot(src, 0, 0, w, h, { card, edge });
+  if ("close" in src) src.close();
+  return shot;
+}
