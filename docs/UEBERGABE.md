@@ -1,6 +1,7 @@
 # Übergabe: Weiterarbeiten an der Tracacon App
 
-Diese Datei ist für jede KI oder Person, die an der Tracacon App weiterarbeitet. Zuerst lesen, dann
+Diese Datei ist für jede KI oder Person, die an der Tracacon App weiterarbeitet. An der App arbeiten Claude und ChatGPT
+gemeinsam: Spielregeln in [`docs/ZUSAMMENARBEIT.md`](ZUSAMMENARBEIT.md). Zuerst lesen, dann
 [`README.md`](../README.md) (Funktionen, Einrichtung) und für den Kartenscanner [`docs/SCANNER.md`](SCANNER.md).
 
 Stand: 8. Dezember 2026.

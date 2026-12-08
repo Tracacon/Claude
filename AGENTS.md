@@ -10,6 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Tracacon App: zuerst lesen
 
+- [`docs/ZUSAMMENARBEIT.md`](docs/ZUSAMMENARBEIT.md): Spielregeln für Claude und ChatGPT (wer woran arbeitet, gegenseitig prüfen, Benennung).
 - [`docs/UEBERGABE.md`](docs/UEBERGABE.md): Für wen gebaut wird, Arbeitsweise, Zugänge, Prüfen, Ablauf einer Änderung, offene Punkte.
 - [`docs/SCANNER.md`](docs/SCANNER.md): Kartenscanner (Ablauf, Katalog, Messungen mit echten Fotos, nächste Schritte).
 - Antworten an den Auftraggeber auf Deutsch und in einfachen Worten. Er hat keine technischen Vorkenntnisse.
