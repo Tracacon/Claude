@@ -16,3 +16,5 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/katalog/luecken.ts
+        env:
+          NUR_PCJ: "1"

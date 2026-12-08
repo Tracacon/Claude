@@ -23,7 +23,7 @@ async function tcgdex(lang: string) {
 async function main() {
   const out: string[] = [];
   const by: Record<string, Map<string, Full>> = {};
-  for (const lang of ["en", "de", "ja", "fr"]) {
+  for (const lang of process.env.NUR_PCJ ? [] : ["en", "de", "ja", "fr"]) {
     const sets = await tcgdex(lang);
     by[lang] = new Map(sets.map((s) => [s.id, s]));
     let cards = 0, img = 0, declared = 0;
@@ -34,6 +34,28 @@ async function main() {
     }
     out.push(`TCGDEX ${lang}: sets=${sets.length} karten=${cards} mitBild=${img} angegeben=${declared}`);
   }
+  // Pokémon Japan: Aufbau der Detailseite (Nummer, Set, Bild)
+  for (const id of ["46488", "50856", "36718"]) {
+    const url = `https://www.pokemon-card.com/card-search/details.php/card/${id}/regu/all`;
+    try {
+      const text = await (await fetchWithRetry(url)).text();
+      const body = text.slice(text.indexOf("<body")).replace(/<script[\s\S]*?<\/script>/g, "").replace(/<(?:svg|noscript)[\s\S]*?<\/(?:svg|noscript)>/g, "");
+      const i = body.search(/card_images/);
+      out.push(`PCJ ${id} um Bild:\n${body.slice(Math.max(0, i - 1500), i + 2500).replace(/\n\s*\n/g, "\n")}`);
+      const j = body.search(/subtext|collector|number|regulation|illustrator|イラストレーター/i);
+      out.push(`PCJ ${id} um Nummer:\n${body.slice(Math.max(0, j - 800), j + 1200).replace(/\n\s*\n/g, "\n")}`);
+    } catch (e) {
+      out.push(`PCJ Fehler ${url}: ${e}`);
+    }
+  }
+  // Suche nach Set einschränken?
+  for (const q of ["pg=", "se_ta=&pg=SV8"]) {
+    try {
+      const t = await (await fetchWithRetry(`https://www.pokemon-card.com/card-search/resultAPI.php?keyword=&regulation_sidebar_form=all&${q}&sm_and_keyword=true&page=607`)).text();
+      out.push(`PCJ letzte Seite (${q}): ${t.slice(0, 1200)}`);
+    } catch (e) { out.push(`PCJ Fehler ${e}`); }
+  }
+  if (process.env.NUR_PCJ) { console.log(out.join("\n")); return; }
   // Deutsch gegen Englisch: gleiche Kartenkennung
   const en = new Map<string, { image?: string; set: string }>();
   for (const s of by.en.values()) for (const c of s.cards ?? []) en.set(c.id, { image: c.image, set: s.id });
@@ -56,23 +78,6 @@ async function main() {
   const sample = [...en].find(([id, e]) => !de.has(id) && e.image);
   out.push(`Beispiel Nur-EN: ${sample?.[0]} ${sample?.[1].image}`);
 
-  // Pokémon Japan (offizielle Kartensuche)
-  for (const url of [
-    "https://www.pokemon-card.com/card-search/resultAPI.php?keyword=&se_ta=&regulation_sidebar_form=all&pg=&illust=&sm_and_keyword=true&page=1",
-    "https://www.pokemon-card.com/card-search/details.php/card/46488/regu/all",
-  ]) {
-    try {
-      const res = await fetchWithRetry(url);
-      const text = await res.text();
-      out.push(`PCJ ${res.status} ${url}\n${text.slice(0, 3000)}`);
-      const m = text.match(/<h2[^>]*>[\s\S]{0,400}/g);
-      if (m) out.push(`PCJ h2: ${m.slice(0, 5).join(" | ").replace(/\s+/g, " ")}`);
-      const num = text.match(/\d{3}\s*\/\s*\d{3}/g);
-      if (num) out.push(`PCJ nummern: ${num.slice(0, 5).join(",")}`);
-    } catch (e) {
-      out.push(`PCJ Fehler ${url}: ${e}`);
-    }
-  }
   // One Piece englisch offiziell
   try {
     const res = await fetchWithRetry("https://en.onepiece-cardgame.com/cardlist/?series=569101");
