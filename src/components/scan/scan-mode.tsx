@@ -24,7 +24,7 @@ import {
   type DetectorState,
   type Point,
 } from "@/lib/scan-detect";
-import { appendGray, grayForMatch } from "./gray";
+import { appendGray, findCardIn, grayForMatch } from "./gray";
 import { ScanReview } from "./scan-review";
 import { QUICK_LANGUAGES, loadStack, saveStack, type ScanItem, type ScanStack } from "./scan-types";
 
@@ -185,6 +185,8 @@ export function ScanMode(props: ScanModeProps) {
   const stopped = useRef(false);
   const firstPocket = useRef<number | null>(props.pocket);
   const { unlock, ping } = useFeedback();
+  /** Liegt gerade eine Karte im Rahmen? (Rahmen wird grün) */
+  const [cardSeen, setCardSeen] = useState(false);
 
   const setStack = useCallback((s: ScanStack | ((old: ScanStack) => ScanStack)) => {
     setStackState((old) => {
@@ -376,8 +378,18 @@ export function ScanMode(props: ScanModeProps) {
     const id = window.setInterval(() => {
       if (stopped.current) return;
       const sig = signature();
-      if (!sig) return;
-      const r = detect(detector.current, sig);
+      const f = grabFrame();
+      if (!sig || !f) return;
+      // Nur auslösen, wenn wirklich eine Karte im Rahmen liegt (Umriss im Kartenformat), nicht bei Boden oder Händen
+      const seen = findCardIn(f.v, f.x, f.y, f.w, f.h).found;
+      setCardSeen((old) => (old === seen ? old : seen));
+      const prev = detector.current;
+      const r = detect(prev, sig);
+      if (r.capture && !seen) {
+        // Ruhig, aber keine Karte: nicht als gescannt merken, beim nächsten Bild erneut prüfen
+        detector.current = { ...r.state, lastScanned: prev.lastScanned, changed: prev.changed, stillCount: prev.stillCount };
+        return;
+      }
       detector.current = r.state;
       if (r.capture && queue.current.length < MAX_QUEUE && !capturing.current) void capture(sig);
     }, TICK_MS);
@@ -660,7 +672,7 @@ export function ScanMode(props: ScanModeProps) {
       {/* Rahmen */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
         <div
-          className={`relative overflow-hidden rounded-2xl border-4 shadow-[0_0_0_2000px_rgba(0,0,0,0.35)] ${status.kind === "ok" ? "border-ok" : "border-brand"}`}
+          className={`relative overflow-hidden rounded-2xl border-4 shadow-[0_0_0_2000px_rgba(0,0,0,0.35)] ${status.kind === "ok" || cardSeen ? "border-ok" : "border-brand"}`}
           style={pageMode ? { height: "70%", aspectRatio: `${3 * 63} / ${3 * 88}`, maxWidth: "92%" } : { height: "62%", aspectRatio: "63 / 88", maxWidth: "80%" }}
         >
           {/* Roter Scan-Balken: zeigt, dass der Scanner gerade arbeitet */}
@@ -700,7 +712,7 @@ export function ScanMode(props: ScanModeProps) {
         ) : (
           <>
             <p className="text-center font-semibold" aria-live="polite">
-              {status.kind === "ok" ? t("recognized", { name: status.text ?? "" }) : status.kind === "reading" ? t("reading") : status.kind === "none" ? t("notRecognized") : t("holdCard")}
+              {status.kind === "ok" ? t("recognized", { name: status.text ?? "" }) : status.kind === "reading" ? t("reading") : status.kind === "none" ? t("notRecognized") : cardSeen ? t("cardSeen") : t("holdCard")}
             </p>
             <div className="flex items-center justify-between text-sm">
               <span className="font-bold">{t("counter", { count: stack.items.length })}</span>

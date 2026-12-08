@@ -71,6 +71,152 @@ export function sharpness(gray: Signature, w: number, h: number): number {
   return sum2 / n - mean * mean;
 }
 
+// --- Liegt überhaupt eine Karte im Rahmen? -------------------------------------------------
+
+export type CardFinding = {
+  /** Ein Umriss im Kartenformat ist zu sehen */
+  found: boolean;
+  /** Lage der Kartenkanten (Anteile von Breite/Höhe des Bildes) */
+  box: { top: number; bottom: number; left: number; right: number } | null;
+  /** Karte ist zu klein im Bild (weiter weg als der Rahmen) */
+  tooSmall: boolean;
+};
+
+/** Mindest-Anteil einer Kartenkante, der als durchgehende Linie zu sehen sein muss */
+const EDGE_COVER = 0.5;
+/** So viel deutlicher als die üblichen Linien im Suchbereich muss eine Kartenkante sein */
+const EDGE_CLEAR = 0.1;
+/** Mindeststärke einer Kante (Sobel, entspricht etwa einem Helligkeitssprung von 12 Stufen) */
+const EDGE_MIN = 48;
+/** Erlaubte Schräglage der Karte (Steigung, etwa ±6°) */
+const SLOPES = [-0.1, -0.075, -0.05, -0.025, 0, 0.025, 0.05, 0.075, 0.1];
+
+/**
+ * Sucht im Ausschnitt des Kartenrahmens (Rahmen plus etwas Rand, kleines Graustufenbild, etwa 120 Punkte hoch)
+ * nach vier geraden Kanten, die ein Rechteck im Kartenformat bilden und den Rahmen ausfüllen.
+ * Fußboden, Hände oder Schuhe haben das nicht: Holzmaserung ergibt Linien nur in einer Richtung,
+ * Fliesen ein Raster an der falschen Stelle, runde Dinge keine geraden Kanten.
+ * So löst der Scanner nur aus, wenn wirklich eine Karte im Rahmen liegt.
+ */
+export function findCard(gray: ArrayLike<number>, w: number, h: number): CardFinding {
+  const none: CardFinding = { found: false, box: null, tooSmall: false };
+  if (w < 20 || h < 20 || gray.length < w * h) return none;
+  // Kantenrichtung je Punkt: 1 = waagrechte Kante (Helligkeit ändert sich nach oben/unten), 2 = senkrechte
+  const dir = new Uint8Array(w * h);
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      const gx = gray[i - w + 1] + 2 * gray[i + 1] + gray[i + w + 1] - gray[i - w - 1] - 2 * gray[i - 1] - gray[i + w - 1];
+      const gy = gray[i + w - 1] + 2 * gray[i + w] + gray[i + w + 1] - gray[i - w - 1] - 2 * gray[i - w] - gray[i - w + 1];
+      const ax = Math.abs(gx);
+      const ay = Math.abs(gy);
+      if (ay >= EDGE_MIN && ay > ax) dir[i] = 1;
+      else if (ax >= EDGE_MIN && ax > ay) dir[i] = 2;
+    }
+  }
+  const at = (x: number, y: number, d: number) => x >= 0 && y >= 0 && x < w && y < h && dir[y * w + x] === d;
+  /**
+   * Anteil einer (leicht schrägen) waagrechten Linie zwischen a und b, der auf einer Kante liegt.
+   * y0 ist die Höhe der Linie in der Bildmitte – so bleibt es dieselbe Linie, egal welches Stück geprüft wird.
+   */
+  const xc = w / 2;
+  const yc = h / 2;
+  const coverH = (y0: number, slope: number, a: number, b: number) => {
+    let n = 0;
+    for (let x = a; x < b; x++) {
+      const y = Math.round(y0 + slope * (x - xc));
+      if (at(x, y, 1) || at(x, y - 1, 1) || at(x, y + 1, 1)) n++;
+    }
+    return n / Math.max(1, b - a);
+  };
+  const coverV = (x0: number, slope: number, a: number, b: number) => {
+    let n = 0;
+    for (let y = a; y < b; y++) {
+      const x = Math.round(x0 + slope * (y - yc));
+      if (at(x, y, 2) || at(x - 1, y, 2) || at(x + 1, y, 2)) n++;
+    }
+    return n / Math.max(1, b - a);
+  };
+  /**
+   * Beste Linie in einem Suchbereich (Lage und Schräglage). Gesucht wird vom Rand nach innen:
+   * Bei gleich guten Linien gewinnt die äußere – das ist die Kartenkante, nicht ein Kasten im Kartenbild.
+   */
+  const bestLine = (outer: number, inner: number, cover: (p: number, s: number) => number) => {
+    const step = inner >= outer ? 1 : -1;
+    const lines: { pos: number; score: number; slope: number }[] = [];
+    for (let p = outer; p !== inner + step; p += step) {
+      let best = { pos: p, score: 0, slope: 0 };
+      for (const sl of SLOPES) {
+        const c = cover(p, sl);
+        if (c > best.score) best = { pos: p, score: c, slope: sl };
+      }
+      lines.push(best);
+    }
+    const max = Math.max(0, ...lines.map((l) => l.score));
+    // Die äußerste Linie, die fast so gut ist wie die beste (Kartenkante statt Kasten im Kartenbild)
+    const pick = lines.find((l) => l.score >= Math.max(0.3, max * 0.85)) ?? { pos: -1, score: 0, slope: 0 };
+    // Wie sehr hebt sich die Linie vom Üblichen im Suchbereich ab? (Teppich, Rauschen: kaum)
+    const sorted = lines.map((l) => l.score).sort((a, b) => a - b);
+    const typical = sorted[Math.floor(sorted.length / 2)] ?? 0;
+    return { ...pick, clear: pick.score - typical };
+  };
+  const r = (a: number, n: number) => Math.round(a * n);
+  // Die Karte füllt den Rahmen: Kanten nahe am Rand des Ausschnitts (Karte 60–100 % der Höhe)
+  const lo = 0.01;
+  const hi = 0.22;
+  const top = bestLine(r(lo, h), r(hi, h), (y, sl) => coverH(y, sl, r(0.3, w), r(0.7, w)));
+  const bottom = bestLine(r(1 - lo, h), r(1 - hi, h), (y, sl) => coverH(y, sl, r(0.3, w), r(0.7, w)));
+  const left = bestLine(r(lo, w), r(hi, w), (x, sl) => coverV(x, sl, r(0.3, h), r(0.7, h)));
+  const right = bestLine(r(1 - lo, w), r(1 - hi, w), (x, sl) => coverV(x, sl, r(0.3, h), r(0.7, h)));
+  if ([top, bottom, left, right].some((e) => e.pos < 0)) return none;
+  // Jede Kante muss fast über ihre ganze Länge (zwischen den beiden anderen Kanten) zu sehen sein –
+  // und sich klar abheben: Parallel daneben (außen und innen) darf kaum Kante sein. Teppich, Rauschen
+  // oder Muster haben überall Kanten und fallen so heraus.
+  const px = Math.round((right.pos - left.pos) * 0.12);
+  const py = Math.round((bottom.pos - top.pos) * 0.12);
+  if ([top, bottom, left, right].some((e) => e.clear < EDGE_CLEAR)) return none;
+  // Gerade bis in die Ecken: Die Linie muss auch an beiden Enden (je ein Drittel) auf der Kante liegen.
+  // Runde Dinge (Schuh, Teller) passen nur in der Mitte an eine Gerade.
+  const straightH = (e: { pos: number }) => {
+    const b = bestLine(e.pos - 1, e.pos + 1, (y, sl) => coverH(y, sl, left.pos + px, right.pos - px));
+    const third = Math.round((right.pos - left.pos - 2 * px) / 3);
+    const ends = Math.min(coverH(b.pos, b.slope, left.pos + px, left.pos + px + third), coverH(b.pos, b.slope, right.pos - px - third, right.pos - px));
+    return Math.min(b.score, ends / 0.85);
+  };
+  const straightV = (e: { pos: number }) => {
+    const b = bestLine(e.pos - 1, e.pos + 1, (x, sl) => coverV(x, sl, top.pos + py, bottom.pos - py));
+    const third = Math.round((bottom.pos - top.pos - 2 * py) / 3);
+    const ends = Math.min(coverV(b.pos, b.slope, top.pos + py, top.pos + py + third), coverV(b.pos, b.slope, bottom.pos - py - third, bottom.pos - py));
+    return Math.min(b.score, ends / 0.85);
+  };
+  const full = [straightH(top), straightH(bottom), straightV(left), straightV(right)];
+  if (full.some((c) => c < EDGE_COVER)) return none;
+  // Kartenkanten enden an den Ecken. Laufen sie über die Ecken hinaus weiter, ist es ein Muster
+  // (Fliesenfugen, Regal, Tischkante) und keine Karte.
+  const beyondH = (e: { pos: number }) => {
+    const b = bestLine(e.pos - 1, e.pos + 1, (y, sl) => coverH(y, sl, left.pos + px, right.pos - px));
+    const parts = [
+      [1, left.pos - 3],
+      [right.pos + 3, w - 1],
+    ].filter(([a, z]) => z - a >= 3);
+    return Math.max(0, ...parts.map(([a, z]) => coverH(b.pos, b.slope, a, z)));
+  };
+  const beyondV = (e: { pos: number }) => {
+    const b = bestLine(e.pos - 1, e.pos + 1, (x, sl) => coverV(x, sl, top.pos + py, bottom.pos - py));
+    const parts = [
+      [1, top.pos - 3],
+      [bottom.pos + 3, h - 1],
+    ].filter(([a, z]) => z - a >= 3);
+    return Math.max(0, ...parts.map(([a, z]) => coverV(b.pos, b.slope, a, z)));
+  };
+  if ([beyondH(top), beyondH(bottom), beyondV(left), beyondV(right)].some((c) => c > 0.6)) return none;
+  // Seitenverhältnis einer Karte (63 × 88 mm)
+  const ratio = (right.pos - left.pos) / (bottom.pos - top.pos);
+  if (ratio < CARD_RATIO * 0.86 || ratio > CARD_RATIO * 1.14) return none;
+  const box = { top: top.pos / h, bottom: bottom.pos / h, left: left.pos / w, right: right.pos / w };
+  return { found: true, box, tooSmall: false };
+}
+
 export type DetectorOptions = {
   /** Unterschied zum vorigen Bild, unter dem das Bild als ruhig gilt */
   still: number;

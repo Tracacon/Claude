@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { recognizePhoto, saveScanFeedback, type RecognizeCandidate } from "@/lib/actions/recognize";
 import { SIG_H, SIG_W, detect, frameRect, initialDetector, markBlank, sharpness, toGray, type DetectorState } from "@/lib/scan-detect";
-import { appendGray, grayForMatch } from "./gray";
+import { appendGray, findCardIn, grayForMatch } from "./gray";
 
 /**
  * Testseite für die eigene Kartenerkennung (Bildvergleich + Feinvergleich).
@@ -21,6 +21,27 @@ const PARALLEL = 3;
 const MAX_WAITING = 4;
 const MAIN_MAX = 1600;
 const TALLY_KEY = "tracacon-scan-test";
+/** Darunter passt das Foto zu keiner Katalogkarte: nichts anzeigen (Feinvergleich 0–1) */
+const MIN_FINE = 0.3;
+
+/** Kurzer Ton und Vibration als Rückmeldung „Karte erkannt“ */
+function feedback(audio: { current: AudioContext | null }) {
+  if ("vibrate" in navigator) navigator.vibrate(60);
+  try {
+    audio.current ??= new AudioContext();
+    const a = audio.current;
+    void a.resume();
+    const osc = a.createOscillator();
+    const gain = a.createGain();
+    osc.frequency.value = 880;
+    gain.gain.value = 0.08;
+    osc.connect(gain).connect(a.destination);
+    osc.start();
+    osc.stop(a.currentTime + 0.09);
+  } catch {
+    // kein Ton möglich
+  }
+}
 
 type Game = "" | "pokemon" | "onepiece";
 type Tally = { total: number; first: number; shown: number };
@@ -68,7 +89,7 @@ export function ScanTest() {
   const detector = useRef<DetectorState>(initialDetector());
   const capturing = useRef(false);
   const running = useRef(0);
-  const waiting = useRef<{ key: string; blob: Blob; gray: ReturnType<typeof grayForMatch>; sig: Uint8ClampedArray }[]>([]);
+  const waiting = useRef<{ key: string; thumb: string; blob: Blob; gray: ReturnType<typeof grayForMatch>; sig: Uint8ClampedArray }[]>([]);
   const gameRef = useRef<Game>("pokemon");
   const [game, setGame] = useState<Game>("pokemon");
   const [error, setError] = useState<string | null>(null);
@@ -78,8 +99,12 @@ export function ScanTest() {
   /** Größe des Kamerabilds: Der Rahmen wird daraus genau so berechnet wie der ausgewertete Ausschnitt */
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [busy, setBusy] = useState(0);
+  /** Liegt gerade eine Karte im Rahmen? (Rahmen wird grün) */
+  const [cardSeen, setCardSeen] = useState(false);
+  const audio = useRef<AudioContext | null>(null);
 
   const updateRow = (key: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const addRow = (row: Row) => setRows((rs) => [row, ...rs].slice(0, 60));
 
   // --- Kamera: einmal starten, bleibt an, bis die Seite verlassen wird ----------------------
   const startCamera = useCallback(async () => {
@@ -157,9 +182,7 @@ export function ScanTest() {
       if (!blob) return;
       const key = newKey();
       const thumb = crop(best.c, 0, 0, best.c.width, best.c.height, 120 / best.c.width).toDataURL("image/jpeg", 0.7);
-      const row: Row = { key, photo: thumb, state: "reading", candidates: [], sure: false, ms: 0, open: false };
-      setRows((rs) => [row, ...rs].slice(0, 60));
-      waiting.current.push({ key, blob, gray: best.gray, sig });
+      waiting.current.push({ key, thumb, blob, gray: best.gray, sig });
       work();
     } finally {
       capturing.current = false;
@@ -179,7 +202,7 @@ export function ScanTest() {
     }
   }
 
-  async function recognizeJob(job: { key: string; blob: Blob; gray: ReturnType<typeof grayForMatch>; sig: Uint8ClampedArray }) {
+  async function recognizeJob(job: { key: string; thumb: string; blob: Blob; gray: ReturnType<typeof grayForMatch>; sig: Uint8ClampedArray }) {
     const fd = new FormData();
     fd.set("photo", job.blob, "karte.jpg");
     appendGray(fd, job.gray);
@@ -188,21 +211,35 @@ export function ScanTest() {
     if ("error" in r) {
       const detail = `${t(`error.${r.error}`)}${"detail" in r && r.detail ? ` (${r.detail})` : ""}`;
       console.error("Scanner-Test", r);
-      updateRow(job.key, { state: "failed", detail });
+      addRow({ key: job.key, photo: job.thumb, state: "failed", candidates: [], sure: false, ms: 0, open: false, detail });
       if (r.error !== "scan_failed") setError(detail);
       return;
     }
-    // Leere Rutsche oder keine Karte: dieses Bild künftig überspringen
-    if (r.candidates.length === 0 || r.candidates[0].fine < 0.2) detector.current = markBlank(detector.current, job.sig);
-    updateRow(job.key, { state: "done", candidates: r.candidates, sure: r.sure, ms: r.ms });
+    // Passt zu keiner Karte (z. B. etwas Rechteckiges, aber keine Sammelkarte): nichts anzeigen, Bild künftig überspringen
+    if (r.candidates.length === 0 || r.candidates[0].fine < MIN_FINE) {
+      detector.current = markBlank(detector.current, job.sig);
+      return;
+    }
+    feedback(audio);
+    addRow({ key: job.key, photo: job.thumb, state: "done", candidates: r.candidates, sure: r.sure, ms: r.ms, open: false });
   }
 
   // --- Laufender Scan --------------------------------------------------------------------
   useEffect(() => {
     const id = window.setInterval(() => {
       const sig = signature();
-      if (!sig) return;
-      const r = detect(detector.current, sig);
+      const f = frame();
+      if (!sig || !f) return;
+      // Nur auslösen, wenn wirklich eine Karte im Rahmen liegt (Umriss im Kartenformat), nicht bei Boden oder Schuhen
+      const seen = findCardIn(f.v, f.x, f.y, f.w, f.h).found;
+      setCardSeen((old) => (old === seen ? old : seen));
+      const prev = detector.current;
+      const r = detect(prev, sig);
+      if (r.capture && !seen) {
+        // Ruhig, aber keine Karte: nicht als gescannt merken, beim nächsten Bild erneut prüfen
+        detector.current = { ...r.state, lastScanned: prev.lastScanned, changed: prev.changed, stillCount: prev.stillCount };
+        return;
+      }
       detector.current = r.state;
       if (r.capture && waiting.current.length < MAX_WAITING && !capturing.current) void capture(sig);
     }, TICK_MS);
@@ -286,8 +323,8 @@ export function ScanTest() {
           onLoadedMetadata={(e) => setSize({ w: e.currentTarget.videoWidth, h: e.currentTarget.videoHeight })}
           className="block h-auto w-full"
         />
-        {size && <Frame w={size.w} h={size.h} />}
-        <Latest row={rows[0]} busy={busy > 0} />
+        {size && <Frame w={size.w} h={size.h} seen={cardSeen} />}
+        <Latest row={rows[0]} busy={busy > 0} seen={cardSeen} />
       </div>
       {error && <p role="alert" className="error">{error}</p>}
 
@@ -356,40 +393,35 @@ function ResultRow({ row, onAnswer, onToggle }: { row: Row; onAnswer: (chosen: s
   );
 }
 
-/** Letztes Ergebnis direkt im Kamerabild (ohne Scrollen sichtbar) */
-function Latest({ row, busy }: { row: Row | undefined; busy: boolean }) {
+/** Hinweis und letztes Ergebnis direkt im Kamerabild (ohne Scrollen sichtbar) */
+function Latest({ row, busy, seen }: { row: Row | undefined; busy: boolean; seen: boolean }) {
   const t = useTranslations("ScanTest");
   const first = row?.candidates[0];
-  let content: React.ReactNode = t("hold");
-  if (row?.state === "done" && first) {
-    content = (
-      <span className="flex items-center justify-center gap-2">
-        {first.image && <img src={first.image} alt="" className="h-12 w-9 rounded object-cover" />}
-        <span className="text-left">
-          {row.sure ? "✓ " : "? "}
-          {first.name}
-          <br />
-          <span className="text-xs font-normal">{first.set} {first.number} · {first.lang.toUpperCase()}</span>
-        </span>
-      </span>
-    );
-  } else if (row?.state === "done") content = t("nothing");
-  else if (row?.state === "failed") content = <span className="text-xs">{row.detail ?? t("error.scan_failed")}</span>;
   return (
-    <div className="absolute inset-x-0 bottom-0 bg-black/70 p-2 text-center text-sm font-semibold text-white" aria-live="polite">
-      {content}
-      {busy && <p className="text-xs font-normal opacity-80">{t("reading")}</p>}
+    <div className="absolute inset-x-0 bottom-0 space-y-1 bg-black/70 p-2 text-center text-sm font-semibold text-white" aria-live="polite">
+      <p>{busy ? t("reading") : seen ? t("seen") : t("hold")}</p>
+      {row?.state === "done" && first && (
+        <p className="flex items-center justify-center gap-2 text-xs font-normal">
+          {first.image && <img src={first.image} alt="" className="h-10 w-7 rounded object-cover" />}
+          <span className="text-left">
+            <span className="font-bold">{row.sure ? "✓ " : "? "}{first.name}</span>
+            <br />
+            {first.set} {first.number} · {first.lang.toUpperCase()}
+          </span>
+        </p>
+      )}
+      {row?.state === "failed" && <p className="text-xs font-normal">{row.detail ?? t("error.scan_failed")}</p>}
     </div>
   );
 }
 
 /** Kartenrahmen über dem Kamerabild, genau an der Stelle, die ausgewertet wird */
-function Frame({ w, h }: { w: number; h: number }) {
+function Frame({ w, h, seen }: { w: number; h: number; seen: boolean }) {
   const r = frameRect(w, h);
   const pct = (a: number, b: number) => `${(a / b) * 100}%`;
   return (
     <div
-      className="pointer-events-none absolute rounded-xl border-4 border-brand shadow-[0_0_0_2000px_rgba(0,0,0,0.35)]"
+      className={`pointer-events-none absolute rounded-xl border-4 shadow-[0_0_0_2000px_rgba(0,0,0,0.35)] transition-colors ${seen ? "border-ok" : "border-brand"}`}
       style={{ left: pct(r.x, w), top: pct(r.y, h), width: pct(r.w, w), height: pct(r.h, h) }}
     />
   );
