@@ -26,6 +26,21 @@ const card = async (seed: number) => normalizeImage(await sharp(Buffer.from(svgC
 const meta = (n: number, d: string, over: Record<string, unknown> = {}) => ({ game: "pokemon", lang: "de", ref: `tcgdex:set-${n}`, set: "set", number: `${n}/100`, name: `Karte ${n}`, d, ...over });
 
 describe("Bilderkennung", () => {
+  it("übergibt einen offiziellen japanischen Treffer mit der richtigen Kartennummer an den Scan-Modus", async () => {
+    const { getCardInfo } = await import("@/lib/cards");
+    const image = "https://www.pokemon-card.com/assets/images/card_images/large/SMP2/036723_P_RIZADON.jpg";
+    vi.mocked(getCardInfo).mockResolvedValueOnce({
+      card_ref: "pokemon-ja:36723", card_name: "リザードン", card_name_en: null, card_set: "名探偵ピカチュウ",
+      card_number: "006/024", card_rarity: null, card_image: image,
+    });
+    const candidate = rec("jp-36723", { ref: "pokemon-ja:36723", lang: "ja", set: "SMP2" });
+    const match = await toScanMatch({ candidates: [candidate], sure: true });
+    expect(match?.reading).toMatchObject({ language: "ja", set_code: "SMP2", number: "006/024" });
+    expect(match?.hits[0]).toMatchObject({ id: "jp-36723", image });
+    expect(match?.sure).toBe(true);
+    expect(withReading({ candidates: [candidate], sure: false }, match).via).toBe("both");
+  });
+
   it("prüft das Graustufenbild vom Handy", () => {
     expect(validGray(new Uint8Array(172 * 240), 172, 240)).not.toBeNull();
     expect(validGray(new Uint8Array(10), 172, 240)).toBeNull();

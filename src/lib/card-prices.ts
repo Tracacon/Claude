@@ -46,6 +46,7 @@ export function parsePricing(card: unknown): CardPrices | null {
 /** Preise zu einer Karten-Kennung ("sv03.5-199" oder "tcgdex:sv03.5-199"). Fehler → null. */
 export async function getCardPrices(ref: string): Promise<CardPrices | null> {
   const id = ref.replace(/^tcgdex:/, "");
+  if (/^jp-\d{1,8}$/.test(id)) return null;
   if (!/^[A-Za-z0-9._-]{1,60}$/.test(id)) return null;
   const hit = cache.get(id);
   if (hit && Date.now() - hit.at < TTL) return hit.prices;

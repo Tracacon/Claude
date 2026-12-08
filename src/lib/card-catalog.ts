@@ -82,6 +82,18 @@ export function catalogId(game: CatalogGame, lang: CatalogLang, sourceId: string
   return id;
 }
 
+/** Gemeinsame Kartenverweise für Katalog, Scanner und Sammlung. */
+export function pokemonCardRef(id: string) {
+  const officialId = id.match(/^jp-(\d{1,8})$/)?.[1];
+  return officialId ? `pokemon-ja:${officialId}` : `tcgdex:${id}`;
+}
+
+export function pokemonCardId(ref: string): string | null {
+  const officialId = ref.match(/^pokemon-ja:(\d{1,8})$/)?.[1];
+  if (officialId) return `jp-${officialId}`;
+  return ref.match(/^tcgdex:([A-Za-z0-9._-]{1,60})$/)?.[1] ?? null;
+}
+
 export function catalogMetadata(card: CatalogCard): CatalogMetadata {
   return { game: card.game, lang: card.lang, ref: card.ref, set: card.set, number: card.number, name: card.name.slice(0, 120) };
 }

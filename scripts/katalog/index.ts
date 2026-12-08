@@ -1,7 +1,7 @@
 /**
  * Kartenkatalog aufbauen und aktuell halten.
  *
- * 1. Alle Karten mit Bild aus den Quellen holen (Pokémon: TCGdex, One Piece: OPTCG API und Bandai)
+ * 1. Alle Karten mit Bild aus den Quellen holen (Pokémon: TCGdex und Pokémon Japan, One Piece: OPTCG API und Bandai)
  * 2. Für neue oder geänderte Karten das Bild laden und einen Fingerabdruck berechnen (Cloudflare Workers AI)
  * 3. Fingerabdrücke im Katalog bei Cloudflare speichern (Vectorize)
  * 4. Selbsttest: verfälschte Kartenbilder im Katalog suchen und die Trefferquote melden
@@ -20,6 +20,7 @@
 import { appendFileSync } from "node:fs";
 import { CATALOG_GAMES, CATALOG_LANGS, isPocketSet, topMatches, type CatalogCard } from "../../src/lib/card-catalog.ts";
 import { DESCRIPTOR_VERSION, cardDescriptor, decodeDescriptor, encodeDescriptor, fineCompare } from "../../src/lib/card-match.ts";
+import { officialPokemonJapanCards } from "../../src/lib/pokemon-japan.ts";
 import { onePieceJapanCards } from "./bandai-japan.ts";
 import { CARD_GRAY_HEIGHT, PHOTO_GRAY_HEIGHT, distortImage, distortion, grayOf, normalizeImage, seededRandom, toDataUri } from "./bild.ts";
 import { EMBED_BATCH, createEmbedder } from "./fingerabdruck.ts";
@@ -82,6 +83,10 @@ async function collect() {
   const cards: CatalogCard[] = [];
   const complete = new Set<string>();
   if (games.includes("pokemon")) {
+    if (langs.includes("ja")) {
+      cards.push(...officialPokemonJapanCards);
+      log(`- Pokémon (ja, Pokémon Japan): ${officialPokemonJapanCards.length} offiziell belegte Karten mit Bild`);
+    }
     for (const lang of langs) {
       try {
         const found = await pokemonCards(lang);

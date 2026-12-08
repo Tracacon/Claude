@@ -15,7 +15,7 @@
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { isPocketSet, topMatches } from "../../src/lib/card-catalog.ts";
+import { isPocketSet, pokemonCardId, topMatches } from "../../src/lib/card-catalog.ts";
 import { combinedScore, decodeDescriptor, fineCompare } from "../../src/lib/card-match.ts";
 import { DETAIL_PROMPT, PROMPT, mergeDetail, parseDetail, parseReading, responseText, type CardReading } from "../../src/lib/card-reading.ts";
 import { PHOTO_GRAY_HEIGHT, grayOf, toDataUri } from "../katalog/bild.ts";
@@ -102,9 +102,11 @@ const simple = (s: string | null | undefined) => (s ?? "").toLowerCase().normali
 
 export function buildLookup(cards: StoredCard[]) {
   const bySetNumber = new Map<string, Set<string>>();
+  const japaneseSets = new Map<string, string>();
   const byNumber = new Map<string, StoredCard[]>();
   for (const c of cards) {
     const n = localNumber(c.number);
+    if (c.game === "pokemon" && c.lang === "ja") japaneseSets.set(c.set.toUpperCase(), c.set);
     const key = `${c.set}|${n}`;
     bySetNumber.set(key, (bySetNumber.get(key) ?? new Set()).add(c.ref));
     byNumber.set(n, [...(byNumber.get(n) ?? []), c]);
@@ -113,7 +115,9 @@ export function buildLookup(cards: StoredCard[]) {
   return (r: CardReading): string[] => {
     if (!r.number) return [];
     const n = localNumber(r.number);
-    const sets = r.set_code ? (setsByCode.get(r.set_code.toUpperCase()) ?? []) : [];
+    const code = r.set_code?.toUpperCase();
+    const japaneseSet = code && r.language === "ja" ? japaneseSets.get(code) : undefined;
+    const sets = japaneseSet ? [japaneseSet] : code ? (setsByCode.get(code) ?? []) : [];
     const viaCode = new Set<string>();
     for (const s of sets) for (const ref of bySetNumber.get(`${s}|${n}`) ?? []) viaCode.add(ref);
     // One Piece: Nummer wie "OP01-077" ist schon eindeutig
@@ -204,7 +208,7 @@ async function main() {
         return { reading: null, ms: 0 };
       }
     });
-    const ofGame = (game: string | null) => (ref: string) => !game || (game === "onepiece" ? /^(?:optcg|bandai-ja):/.test(ref) : ref.startsWith("tcgdex:"));
+    const ofGame = (game: string | null) => (ref: string) => !game || (game === "onepiece" ? /^(?:optcg|bandai-ja):/.test(ref) : pokemonCardId(ref) !== null);
     const reading: Outcome[] = results.map((r, i) => {
       const refs = r.reading ? lookup(r.reading).filter(ofGame(ready[i].s.game)) : [];
       return { first: refs.length === 1 ? refs[0] : null, top: refs.slice(0, 5) };
