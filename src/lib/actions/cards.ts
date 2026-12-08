@@ -137,6 +137,17 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
 
   const base64 = Buffer.from(await photo.arrayBuffer()).toString("base64");
 
+  // KI-Lesung (Name, Kürzel, Nummer) und Bildvergleich laufen gleichzeitig: Ist der Bildvergleich unsicher,
+  // ist die Lesung schon (fast) fertig, statt erst jetzt zu beginnen. Ist er sicher, wird auf die Lesung nicht gewartet.
+  const detailImage = detail ? { base64: Buffer.from(await detail.arrayBuffer()).toString("base64"), mime: detail.type } : null;
+  const readingTask = readAndMatch(ai, { base64, mime: photo.type }, process.env.CARD_SCAN_MODEL || DEFAULT_SCAN_MODEL, detailImage).then(
+    (m) => ({ ok: true as const, match: m }),
+    (e: unknown) => {
+      console.error("Kartenscanner (KI)", e instanceof Error ? e.message : e);
+      return { ok: false as const, match: null };
+    },
+  );
+
   // 1. Eigene Erkennung per Bildvergleich (schnell). Ist sie sicher, ist die Karte gefunden.
   const index = catalogIndex();
   const gray = index ? await grayFrom(formData) : null;
@@ -153,16 +164,10 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
     }
   }
 
-  // 2. Sonst die KI die Schrift lesen lassen und mit dem Bildvergleich abgleichen
-  let match: ScanMatch | null;
-  try {
-    const detailImage = detail ? { base64: Buffer.from(await detail.arrayBuffer()).toString("base64"), mime: detail.type } : null;
-    match = await readAndMatch(ai, { base64, mime: photo.type }, process.env.CARD_SCAN_MODEL || DEFAULT_SCAN_MODEL, detailImage);
-  } catch (e) {
-    console.error("Kartenscanner (KI)", e instanceof Error ? e.message : e);
-    match = null;
-    if (!recognized) return { error: "scan_failed", left: left as number };
-  }
+  // 2. Sonst die Lesung der KI mit dem Bildvergleich abgleichen
+  const read = await readingTask;
+  if (!read.ok && !recognized) return { error: "scan_failed", left: left as number };
+  const match: ScanMatch | null = read.match;
   if (match) {
     const agreed = agree(match, recognized);
     if (agreed.sure || !recognized) return { match: agreed, left: left as number };

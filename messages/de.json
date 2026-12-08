@@ -1098,7 +1098,7 @@
     "yourPhoto": "Dein Foto",
     "sure": "Die Erkennung ist sich sicher.",
     "unsure": "Die Erkennung ist sich nicht sicher.",
-    "time": "Dauer: {ms} ms",
+    "time": "Dauer: {s}",
     "none": "Nicht dabei – richtige Karte suchen",
     "cameraError": "Die Kamera ließ sich nicht starten. Bitte den Zugriff auf die Kamera erlauben.",
     "error": {
@@ -1135,7 +1135,8 @@
     "dark": "Wenig Licht – Taschenlampe einschalten oder heller ausleuchten",
     "optional": "Freiwillig:",
     "cameraApp": "Kamera-App",
-    "cameraAppHint": "Für die beste Erkennung: „Kamera-App“ öffnet die normale Kamera des Handys. Das Foto ist schärfer, so kann der Scanner auch die kleine Nummer unten lesen."
+    "cameraAppHint": "Für die beste Erkennung: „Kamera-App“ öffnet die normale Kamera des Handys. Das Foto ist schärfer, so kann der Scanner auch die kleine Nummer unten lesen.",
+    "steps": "Übertragung {upload} · Bildvergleich {image} · KI-Lesung {reading} · Kartenbilder {pictures}"
   },
   "Stats": {
     "title": "Zahlen",

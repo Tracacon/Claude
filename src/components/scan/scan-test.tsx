@@ -22,7 +22,8 @@ const SEEN_MS = 200;
 const SHOTS = 3;
 const SHOT_GAP_MS = 70;
 const PARALLEL = 3;
-const MAIN_MAX = 1600;
+/** Längste Seite des Kartenfotos: wie im Scan-Modus klein genug für schnelles Hochladen (die Nummer kommt aus dem Rand) */
+const MAIN_MAX = 1000;
 const TALLY_KEY = "tracacon-scan-test";
 /** Darunter passt das Foto zu keiner Katalogkarte: nichts anzeigen (Feinvergleich 0–1) */
 const MIN_FINE = 0.3;
@@ -55,6 +56,10 @@ type Row = {
   candidates: RecognizeCandidate[];
   sure: boolean;
   ms: number;
+  /** Dauer der Schritte auf dem Server (ms) */
+  steps?: { image: number; reading: number | null; pictures: number };
+  /** Zeit vom Tippen auf „Foto“ bis zum Ergebnis (ms), samt Hochladen */
+  total?: number;
   /** Antwort: Kennung der richtigen Karte, null = nicht dabei, undefined = noch offen */
   answer?: string | null;
   open: boolean;
@@ -72,8 +77,12 @@ type Row = {
 };
 type ImageCaptureLike = { takePhoto(): Promise<Blob> };
 
-type Job = { key: string; thumb: string; blob: Blob; detail: Blob | null; gray: ReturnType<typeof grayForMatch> };
+type Job = { key: string; thumb: string; blob: Blob; detail: Blob | null; gray: ReturnType<typeof grayForMatch>; started: number };
 
+/** Aktuelle Zeit in ms (für die Dauer-Anzeige; nur in Ereignissen aufgerufen) */
+const now = () => Date.now();
+/** Millisekunden als Sekunden mit einer Nachkommastelle, z. B. „2,4 s“ */
+const secs = (ms: number) => `${(ms / 1000).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 /** Zufällige Kennung aus 12 Zeichen (a–z, 0–9) für Testfotos */
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => (b % 36).toString(36)).join("");
@@ -190,6 +199,7 @@ export function ScanTest({ userId }: { userId: string }) {
    */
   async function fromCameraApp(file: File | undefined) {
     if (!file || capturing.current) return;
+    const started = now();
     capturing.current = true;
     setShooting(true);
     try {
@@ -198,7 +208,7 @@ export function ScanTest({ userId }: { userId: string }) {
         setError(t("error.scan_image_invalid"));
         return;
       }
-      await queueShot(shot.card, shot.edge);
+      await queueShot(shot.card, shot.edge, started);
     } finally {
       capturing.current = false;
       setShooting(false);
@@ -206,7 +216,7 @@ export function ScanTest({ userId }: { userId: string }) {
     }
   }
 
-  async function queueShot(card: HTMLCanvasElement, edge: HTMLCanvasElement) {
+  async function queueShot(card: HTMLCanvasElement, edge: HTMLCanvasElement, started: number) {
     const [blob, detail] = await Promise.all([
       new Promise<Blob | null>((res) => card.toBlob(res, "image/jpeg", 0.9)),
       new Promise<Blob | null>((res) => edge.toBlob(res, "image/jpeg", 0.9)),
@@ -214,13 +224,14 @@ export function ScanTest({ userId }: { userId: string }) {
     if (!blob) return;
     const key = newKey();
     const thumb = crop(card, 0, 0, card.width, card.height, 120 / card.width).toDataURL("image/jpeg", 0.7);
-    waiting.current.push({ key, thumb, blob, detail, gray: grayForMatch(card) });
+    waiting.current.push({ key, thumb, blob, detail, gray: grayForMatch(card), started });
     work();
   }
 
   /** Foto: das schärfste von drei kurz nacheinander aufgenommenen Bildern des Kartenrahmens */
   async function capture() {
     if (capturing.current) return;
+    const started = now();
     capturing.current = true;
     setShooting(true);
     try {
@@ -241,7 +252,7 @@ export function ScanTest({ userId }: { userId: string }) {
         if (!best || score > best.score) best = { card: shot.card, edge: shot.edge, score };
       }
       if (!best) return;
-      await queueShot(best.card, best.edge);
+      await queueShot(best.card, best.edge, started);
     } finally {
       capturing.current = false;
       setShooting(false);
@@ -315,7 +326,7 @@ export function ScanTest({ userId }: { userId: string }) {
     // Passt zu keiner Katalogkarte: trotzdem zeigen (Testseite), aber als „keine passende Karte“
     const weak = r.candidates.length === 0 || (r.via === "image" && r.candidates[0].fine < MIN_FINE);
     if (!weak) feedback(audio);
-    addRow({ key: job.key, photo: job.thumb, state: "done", candidates: r.candidates, sure: r.sure && !weak, ms: r.ms, open: false, weak, via: r.via, ...paths });
+    addRow({ key: job.key, photo: job.thumb, state: "done", candidates: r.candidates, sure: r.sure && !weak, ms: r.ms, steps: r.steps, total: now() - job.started, open: false, weak, via: r.via, ...paths });
   }
 
   // --- Rahmen grün, sobald eine Karte darin liegt (Hilfe zum Ausrichten) ----------------------
@@ -489,8 +500,14 @@ function ResultRow({
               <p className="truncate text-sm font-bold">{first.name}</p>
               <p className="text-cream/70">{first.set} {first.number} · {first.lang.toUpperCase()}</p>
               <p className="text-cream/60">
-                {row.sure ? t("sure") : t("unsure")} · {t("time", { ms: row.ms })}
+                {row.sure ? t("sure") : t("unsure")} · {t("time", { s: secs(row.total ?? row.ms) })}
                 {row.via && <> · {t(`via.${row.via}`)}</>}
+                {row.steps && (
+                  <>
+                    <br />
+                    {t("steps", { upload: secs(Math.max(0, (row.total ?? row.ms) - row.ms)), image: secs(row.steps.image), reading: row.steps.reading === null ? "–" : secs(row.steps.reading), pictures: secs(row.steps.pictures) })}
+                  </>
+                )}
               </p>
             </div>
           </>
