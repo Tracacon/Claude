@@ -4,35 +4,45 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { recognizePhoto, saveScanFeedback, type RecognizeCandidate } from "@/lib/actions/recognize";
-import { frameRect, sharpness } from "@/lib/scan-detect";
+import { SIG_H, SIG_W, detect, frameRect, initialDetector, markBlank, sharpness, toGray, type DetectorState } from "@/lib/scan-detect";
 import { appendGray, grayForMatch } from "./gray";
 
 /**
  * Testseite für die eigene Kartenerkennung (Bildvergleich + Feinvergleich).
- * Karte in den Rahmen halten, „Foto“ tippen, unter den gezeigten Treffern die richtige Karte antippen.
- * Die Trefferquote steht oben (auf diesem Gerät) und wird zusätzlich gespeichert.
+ * Scannt fortlaufend wie der Scan-Modus: Liegt eine neue Karte ruhig im Rahmen, wird sie erkannt.
+ * Die Ergebnisse sammeln sich in einer Liste; dort tippt man nebenbei an, welche Karte richtig war.
+ * Die Kamera bleibt die ganze Zeit an (einmal erlauben genügt, solange die Seite offen ist).
  */
 
+const TICK_MS = 140;
 const SHOTS = 3;
-const SHOT_GAP_MS = 120;
+const SHOT_GAP_MS = 70;
+const PARALLEL = 3;
+const MAX_WAITING = 4;
 const MAIN_MAX = 1600;
 const TALLY_KEY = "tracacon-scan-test";
 
 type Game = "" | "pokemon" | "onepiece";
 type Tally = { total: number; first: number; shown: number };
-type Result = { photo: string; candidates: RecognizeCandidate[]; sure: boolean; ms: number };
+type Row = {
+  key: string;
+  photo: string;
+  state: "reading" | "done" | "failed";
+  candidates: RecognizeCandidate[];
+  sure: boolean;
+  ms: number;
+  /** Antwort: Kennung der richtigen Karte, null = nicht dabei, undefined = noch offen */
+  answer?: string | null;
+  open: boolean;
+};
 
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
-
-function canvasOf(w: number, h: number) {
-  const c = document.createElement("canvas");
-  c.width = Math.max(1, Math.round(w));
-  c.height = Math.max(1, Math.round(h));
-  return c;
-}
+const newKey = () => Math.random().toString(36).slice(2, 10);
 
 function crop(src: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, scale: number) {
-  const c = canvasOf(sw * scale, sh * scale);
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(sw * scale));
+  c.height = Math.max(1, Math.round(sh * scale));
   const g = c.getContext("2d", { willReadFrequently: true })!;
   g.imageSmoothingQuality = "high";
   g.drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height);
@@ -53,20 +63,23 @@ export function ScanTest() {
   const t = useTranslations("ScanTest");
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
+  const detector = useRef<DetectorState>(initialDetector());
+  const capturing = useRef(false);
+  const running = useRef(0);
+  const waiting = useRef<{ key: string; blob: Blob; gray: ReturnType<typeof grayForMatch>; sig: Uint8ClampedArray }[]>([]);
+  const gameRef = useRef<Game>("pokemon");
   const [game, setGame] = useState<Game>("pokemon");
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<Result | null>(null);
+  const [rows, setRows] = useState<Row[]>([]);
   // Nur im Browser geladen (scan-test-loader.tsx): Der Zähler kann direkt aus dem Browser-Speicher kommen
   const [tally, setTally] = useState<Tally>(loadTally);
   /** Größe des Kamerabilds: Der Rahmen wird daraus genau so berechnet wie der ausgewertete Ausschnitt */
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const [busy, setBusy] = useState(0);
 
-  const stopCamera = useCallback(() => {
-    stream.current?.getTracks().forEach((tr) => tr.stop());
-    stream.current = null;
-  }, []);
+  const updateRow = (key: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
 
+  // --- Kamera: einmal starten, bleibt an, bis die Seite verlassen wird ----------------------
   const startCamera = useCallback(async () => {
     try {
       const s = await navigator.mediaDevices.getUserMedia({
@@ -93,64 +106,110 @@ export function ScanTest() {
     void startCamera().then((ok) => {
       if (!ok) setError(t("cameraError"));
     });
-    return stopCamera;
-  }, [startCamera, stopCamera, t]);
+    return () => {
+      stream.current?.getTracks().forEach((tr) => tr.stop());
+      stream.current = null;
+    };
+  }, [startCamera, t]);
 
-  /** Bild aus dem Kartenrahmen (wie im Scan-Modus: Rahmen plus 6 % Rand), das schärfste von drei */
-  async function grab(): Promise<HTMLCanvasElement | null> {
-    let best: { c: HTMLCanvasElement; score: number } | null = null;
-    for (let i = 0; i < SHOTS; i++) {
-      if (i > 0) await sleep(SHOT_GAP_MS);
-      const v = video.current;
-      if (!v || v.readyState < 2 || !v.videoWidth) continue;
-      const r = frameRect(v.videoWidth, v.videoHeight);
-      const mx = r.w * 0.06;
-      const my = r.h * 0.06;
-      const x = Math.max(0, r.x - mx);
-      const y = Math.max(0, r.y - my);
-      const c = crop(v, x, y, Math.min(v.videoWidth - x, r.w + 2 * mx), Math.min(v.videoHeight - y, r.h + 2 * my), 1);
-      const g = grayForMatch(c);
-      const score = sharpness(g.data as unknown as Uint8ClampedArray, g.width, g.height);
-      if (!best || score > best.score) best = { c, score };
-    }
-    return best?.c ?? null;
+  // --- Bild aus dem Kartenrahmen ---------------------------------------------------------
+  function frame(margin = 0.06) {
+    const v = video.current;
+    if (!v || v.readyState < 2 || !v.videoWidth) return null;
+    const r = frameRect(v.videoWidth, v.videoHeight);
+    const mx = r.w * margin;
+    const my = r.h * margin;
+    const x = Math.max(0, r.x - mx);
+    const y = Math.max(0, r.y - my);
+    return { v, r, x, y, w: Math.min(v.videoWidth - x, r.w + 2 * mx), h: Math.min(v.videoHeight - y, r.h + 2 * my) };
   }
 
-  async function shoot() {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
+  function signature() {
+    const f = frame(0);
+    if (!f) return null;
+    const c = crop(f.v, f.r.x, f.r.y, f.r.w, f.r.h, 1);
+    const small = crop(c, 0, 0, c.width, c.height, SIG_W / c.width);
+    const sig = toGray(small.getContext("2d", { willReadFrequently: true })!.getImageData(0, 0, SIG_W, SIG_H).data);
+    c.width = 0;
+    small.width = 0;
+    return sig;
+  }
+
+  /** Karte fotografieren: das schärfste von drei Bildern */
+  async function capture(sig: Uint8ClampedArray) {
+    if (capturing.current) return;
+    capturing.current = true;
     try {
-      const c = await grab();
-      if (!c) {
-        setError(t("cameraError"));
-        return;
+      let best: { c: HTMLCanvasElement; gray: ReturnType<typeof grayForMatch>; score: number } | null = null;
+      for (let i = 0; i < SHOTS; i++) {
+        if (i > 0) await sleep(SHOT_GAP_MS);
+        const f = frame();
+        if (!f) continue;
+        const c = crop(f.v, f.x, f.y, f.w, f.h, Math.min(1, MAIN_MAX / Math.max(f.w, f.h)));
+        const gray = grayForMatch(c);
+        const score = sharpness(gray.data as unknown as Uint8ClampedArray, gray.width, gray.height);
+        if (!best || score > best.score) best = { c, gray, score };
       }
-      const main = crop(c, 0, 0, c.width, c.height, Math.min(1, MAIN_MAX / Math.max(c.width, c.height)));
-      const blob = await new Promise<Blob | null>((res) => main.toBlob(res, "image/jpeg", 0.88));
-      const gray = grayForMatch(c);
-      if (!blob) {
-        setError(t("failed"));
-        return;
-      }
-      const fd = new FormData();
-      fd.set("photo", blob, "karte.jpg");
-      appendGray(fd, gray);
-      if (game) fd.set("game", game);
-      const r = await recognizePhoto(fd).catch(() => ({ error: "scan_failed" as const }));
-      if ("error" in r) {
-        setError(t(`error.${r.error}`));
-        return;
-      }
-      setResult({ photo: main.toDataURL("image/jpeg", 0.7), ...r });
+      if (!best) return;
+      const blob = await new Promise<Blob | null>((res) => best.c.toBlob(res, "image/jpeg", 0.88));
+      if (!blob) return;
+      const key = newKey();
+      const thumb = crop(best.c, 0, 0, best.c.width, best.c.height, 120 / best.c.width).toDataURL("image/jpeg", 0.7);
+      const row: Row = { key, photo: thumb, state: "reading", candidates: [], sure: false, ms: 0, open: false };
+      setRows((rs) => [row, ...rs].slice(0, 60));
+      waiting.current.push({ key, blob, gray: best.gray, sig });
+      work();
     } finally {
-      setBusy(false);
+      capturing.current = false;
     }
   }
 
-  function answer(chosen: string | null) {
-    if (!result) return;
-    const ids = result.candidates.map((c) => c.id);
+  function work() {
+    setBusy(waiting.current.length + running.current);
+    while (waiting.current.length > 0 && running.current < PARALLEL) {
+      const job = waiting.current.shift()!;
+      running.current++;
+      setBusy(waiting.current.length + running.current);
+      void recognizeJob(job).finally(() => {
+        running.current--;
+        work();
+      });
+    }
+  }
+
+  async function recognizeJob(job: { key: string; blob: Blob; gray: ReturnType<typeof grayForMatch>; sig: Uint8ClampedArray }) {
+    const fd = new FormData();
+    fd.set("photo", job.blob, "karte.jpg");
+    appendGray(fd, job.gray);
+    if (gameRef.current) fd.set("game", gameRef.current);
+    const r = await recognizePhoto(fd).catch(() => ({ error: "scan_failed" as const }));
+    if ("error" in r) {
+      updateRow(job.key, { state: "failed" });
+      if (r.error !== "scan_failed") setError(t(`error.${r.error}`));
+      return;
+    }
+    // Leere Rutsche oder keine Karte: dieses Bild künftig überspringen
+    if (r.candidates.length === 0 || r.candidates[0].fine < 0.2) detector.current = markBlank(detector.current, job.sig);
+    updateRow(job.key, { state: "done", candidates: r.candidates, sure: r.sure, ms: r.ms });
+  }
+
+  // --- Laufender Scan --------------------------------------------------------------------
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const sig = signature();
+      if (!sig) return;
+      const r = detect(detector.current, sig);
+      detector.current = r.state;
+      if (r.capture && waiting.current.length < MAX_WAITING && !capturing.current) void capture(sig);
+    }, TICK_MS);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- läuft, solange die Seite offen ist
+  }, []);
+
+  // --- Antworten ---------------------------------------------------------------------------
+  function answer(row: Row, chosen: string | null) {
+    if (row.answer !== undefined) return;
+    const ids = row.candidates.map((c) => c.id);
     const next: Tally = {
       total: tally.total + 1,
       first: tally.first + (chosen !== null && chosen === ids[0] ? 1 : 0),
@@ -162,13 +221,12 @@ export function ScanTest() {
     } catch {
       // kein Speicher im Browser
     }
-    void saveScanFeedback({ shown: ids, chosen, game: game || null, scores: result.candidates.map((c) => ({ emb: c.emb, fine: c.fine })) });
-    setResult(null);
+    updateRow(row.key, { answer: chosen, open: false });
+    void saveScanFeedback({ shown: ids, chosen, game: gameRef.current || null, scores: row.candidates.map((c) => ({ emb: c.emb, fine: c.fine })) });
   }
 
   function resetTally() {
-    const empty = { total: 0, first: 0, shown: 0 };
-    setTally(empty);
+    setTally({ total: 0, first: 0, shown: 0 });
     try {
       localStorage.removeItem(TALLY_KEY);
     } catch {
@@ -196,60 +254,103 @@ export function ScanTest() {
 
       <div>
         <label htmlFor="scan-test-game" className="label">{t("game")}</label>
-        <select id="scan-test-game" value={game} onChange={(e) => setGame(e.target.value as Game)} className="input">
+        <select
+          id="scan-test-game"
+          value={game}
+          onChange={(e) => {
+            const g = e.target.value as Game;
+            setGame(g);
+            gameRef.current = g;
+          }}
+          className="input"
+        >
           <option value="pokemon">Pokémon</option>
           <option value="onepiece">One Piece</option>
           <option value="">{t("allGames")}</option>
         </select>
       </div>
 
-      {result ? (
-        <div className="space-y-3">
-          <div className="flex items-start gap-3">
-            <img src={result.photo} alt={t("yourPhoto")} className="w-24 rounded-lg border-[3px] border-ink" />
-            <p className="text-sm text-cream/80">
-              {result.sure ? t("sure") : t("unsure")}
-              <br />
-              {t("time", { ms: result.ms })}
-            </p>
-          </div>
-          <p className="font-semibold">{t("which")}</p>
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {result.candidates.map((c, i) => (
+      {/* Kamera bleibt immer an */}
+      <div
+        className="relative mx-auto overflow-hidden rounded-2xl border-[3px] border-ink bg-black"
+        style={{ maxWidth: size ? `min(100%, calc(50vh * ${size.w / size.h}))` : undefined }}
+      >
+        <video
+          ref={video}
+          playsInline
+          muted
+          onLoadedMetadata={(e) => setSize({ w: e.currentTarget.videoWidth, h: e.currentTarget.videoHeight })}
+          className="block h-auto w-full"
+        />
+        {size && <Frame w={size.w} h={size.h} />}
+        <p className="absolute inset-x-0 bottom-0 bg-black/60 p-2 text-center text-sm font-semibold text-white" aria-live="polite">
+          {busy > 0 ? t("reading") : t("hold")}
+        </p>
+      </div>
+      {error && <p role="alert" className="error">{error}</p>}
+
+      {rows.length > 0 && <h2 className="text-lg font-bold">{t("listTitle")}</h2>}
+      <ul className="space-y-2">
+        {rows.map((row) => (
+          <ResultRow key={row.key} row={row} onAnswer={(c) => answer(row, c)} onToggle={() => updateRow(row.key, { open: !row.open })} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function ResultRow({ row, onAnswer, onToggle }: { row: Row; onAnswer: (chosen: string | null) => void; onToggle: () => void }) {
+  const t = useTranslations("ScanTest");
+  const first = row.candidates[0];
+  const answered = row.answer !== undefined;
+  return (
+    <li className="card space-y-2 p-2">
+      <div className="flex items-center gap-2">
+        <img src={row.photo} alt={t("yourPhoto")} className="h-20 w-14 shrink-0 rounded object-cover" />
+        {row.state === "reading" && <p className="text-sm text-cream/70">{t("reading")}</p>}
+        {row.state === "failed" && <p className="text-sm text-danger">{t("error.scan_failed")}</p>}
+        {row.state === "done" && !first && <p className="text-sm text-cream/70">{t("nothing")}</p>}
+        {row.state === "done" && first && (
+          <>
+            {first.image && <img src={first.image} alt="" className="h-20 w-14 shrink-0 rounded object-cover" />}
+            <div className="min-w-0 flex-1 text-xs">
+              <p className="truncate text-sm font-bold">{first.name}</p>
+              <p className="text-cream/70">{first.set} {first.number} · {first.lang.toUpperCase()}</p>
+              <p className="text-cream/60">
+                {row.sure ? t("sure") : t("unsure")} · {t("time", { ms: row.ms })}
+              </p>
+            </div>
+          </>
+        )}
+      </div>
+      {row.state === "done" && first && !answered && (
+        <div className="flex gap-2">
+          <button type="button" onClick={() => onAnswer(first.id)} className="btn btn-primary flex-1">{t("correct")}</button>
+          <button type="button" onClick={onToggle} className="btn btn-ghost flex-1">{row.open ? t("hideOthers") : t("others")}</button>
+        </div>
+      )}
+      {answered && (
+        <p className="text-xs font-semibold text-cream/70">
+          {row.answer === null ? t("answeredNone") : row.answer === first?.id ? t("answeredFirst") : t("answeredOther")}
+        </p>
+      )}
+      {row.open && !answered && (
+        <div className="space-y-2">
+          <ul className="grid grid-cols-3 gap-2">
+            {row.candidates.slice(1).map((c, i) => (
               <li key={c.id}>
-                <button type="button" onClick={() => answer(c.id)} className="card flex w-full flex-col items-center gap-1 p-2 text-center text-xs">
+                <button type="button" onClick={() => onAnswer(c.id)} className="flex w-full flex-col items-center gap-1 rounded-lg border-2 border-line p-1 text-center text-[11px]">
                   {c.image ? <img src={c.image} alt="" className="aspect-[63/88] w-full rounded object-cover" /> : <span className="flex aspect-[63/88] w-full items-center justify-center rounded bg-tint/5">?</span>}
-                  <span className="font-bold">{i + 1}. {c.name}</span>
+                  <span className="font-bold">{i + 2}. {c.name}</span>
                   <span className="text-cream/70">{c.set} {c.number} · {c.lang.toUpperCase()}</span>
-                  <span className="text-cream/60">{t("scores", { emb: Math.round(c.emb * 100), fine: Math.round(c.fine * 100) })}</span>
                 </button>
               </li>
             ))}
           </ul>
-          <button type="button" onClick={() => answer(null)} className="btn btn-ghost w-full">{t("none")}</button>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <div
-            className="relative mx-auto overflow-hidden rounded-2xl border-[3px] border-ink bg-black"
-            style={{ maxWidth: size ? `min(100%, calc(62vh * ${size.w / size.h}))` : undefined }}
-          >
-            <video
-              ref={video}
-              playsInline
-              muted
-              onLoadedMetadata={(e) => setSize({ w: e.currentTarget.videoWidth, h: e.currentTarget.videoHeight })}
-              className="block h-auto w-full"
-            />
-            {size && <Frame w={size.w} h={size.h} />}
-          </div>
-          <button type="button" onClick={() => void shoot()} disabled={busy} className="btn btn-primary w-full">
-            {busy ? t("reading") : t("shoot")}
-          </button>
+          <button type="button" onClick={() => onAnswer(null)} className="btn btn-ghost w-full">{t("none")}</button>
         </div>
       )}
-      {error && <p role="alert" className="error">{error}</p>}
-    </div>
+    </li>
   );
 }
 
