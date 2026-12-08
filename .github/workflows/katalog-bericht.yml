@@ -1,0 +1,18 @@
+name: Katalog-Lückenbericht
+# Nur lesen: zählt, welche Karten in den Quellen ein Bild haben. Läuft bei Änderungen auf dem Arbeitszweig.
+on:
+  push:
+    branches: [claude/katalog-vollstaendig]
+    paths: [scripts/katalog/luecken.ts, .github/workflows/katalog-bericht.yml]
+permissions:
+  contents: read
+jobs:
+  bericht:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/katalog/luecken.ts
