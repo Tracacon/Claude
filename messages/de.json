@@ -1087,7 +1087,7 @@
   },
   "ScanTest": {
     "title": "Scanner-Test",
-    "intro": "Test der eigenen Kartenerkennung. Karten nacheinander in den Rahmen legen – jede neue, ruhig liegende Karte wird automatisch erkannt. Unten in der Liste antippen, ob die Karte stimmt. Gezählt wird, wie oft sie auf Platz 1 stand.",
+    "intro": "Test der eigenen Kartenerkennung. Karte in den Rahmen legen – sobald ihr Umriss zu sehen ist, wird der Rahmen grün – und „Foto“ tippen. Das Ergebnis erscheint im Kamerabild. In der Liste darunter antippen, ob die Karte stimmt.",
     "tallyTotal": "{count, plural, one {# Test} other {# Tests}}",
     "tallyFirst": "Platz 1: {pct}",
     "tallyShown": "Unter den Treffern: {pct}",
@@ -1116,7 +1116,10 @@
     "hideOthers": "Weniger",
     "answeredFirst": "✓ Richtig erkannt",
     "answeredOther": "Richtige Karte stand weiter hinten",
-    "answeredNone": "Richtige Karte war nicht dabei"
+    "answeredNone": "Richtige Karte war nicht dabei",
+    "seen": "Karte im Rahmen – „Foto“ tippen",
+    "shoot": "Foto",
+    "weak": "Keine passende Karte gefunden"
   },
   "Stats": {
     "title": "Zahlen",
@@ -1453,6 +1456,7 @@
     "close": "Beenden",
     "torch": "Licht an oder aus",
     "holdCard": "Leg eine Karte in den Rahmen",
+    "cardSeen": "Karte im Rahmen – kurz ruhig halten",
     "reading": "Karte wird erkannt …",
     "recognized": "Erkannt: {name}",
     "notRecognized": "Nicht erkannt – bitte später prüfen oder neu hinlegen",

@@ -1087,7 +1087,7 @@
   },
   "ScanTest": {
     "title": "Scanner test",
-    "intro": "Test of our own card recognition. Put cards into the frame one after another – every new card lying still is recognised automatically. In the list below, tap whether the card is right. We count how often it was in first place.",
+    "intro": "Test of our own card recognition. Put a card into the frame – the frame turns green once its outline is visible – and tap “Photo”. The result appears in the camera view. In the list below, tap whether the card is right.",
     "tallyTotal": "{count, plural, one {# test} other {# tests}}",
     "tallyFirst": "First place: {pct}",
     "tallyShown": "Among results: {pct}",
@@ -1116,7 +1116,10 @@
     "hideOthers": "Less",
     "answeredFirst": "✓ Recognised correctly",
     "answeredOther": "Correct card was further down",
-    "answeredNone": "Correct card was not among them"
+    "answeredNone": "Correct card was not among them",
+    "seen": "Card in frame – tap “Photo”",
+    "shoot": "Photo",
+    "weak": "No matching card found"
   },
   "Stats": {
     "title": "Numbers",
@@ -1453,6 +1456,7 @@
     "close": "Finish",
     "torch": "Light on or off",
     "holdCard": "Place a card in the frame",
+    "cardSeen": "Card in frame – hold still for a moment",
     "reading": "Recognising card …",
     "recognized": "Recognised: {name}",
     "notRecognized": "Not recognised – check later or place it again",
