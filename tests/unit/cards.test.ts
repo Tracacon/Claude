@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { parseCardQuery, searchCards, getCardInfo } = await import("@/lib/cards");
+const { parseCardQuery, searchCards, searchJapanese, getCardImageIn, getCardInfo } = await import("@/lib/cards");
 
 const sets = [
   { id: "base1", name: "Base", cardCount: { official: 102 } },
@@ -33,6 +33,16 @@ describe("Eingabe zerlegen", () => {
 });
 
 describe("Kartensuche", () => {
+  it("findet eine japanische Karte mit dem offiziellen Bild auch ohne TCGdex", async () => {
+    const fetchMock = mockApi({});
+    const image = "https://www.pokemon-card.com/assets/images/card_images/large/SMP2/036723_P_RIZADON.jpg";
+    const [hit] = await searchJapanese("smp2", "6/24");
+    expect(hit).toMatchObject({ id: "jp-36723", name: "リザードン", number: "006/024", image });
+    expect(await getCardImageIn("ja", hit.id)).toBe(image);
+    expect(await getCardInfo(hit.id)).toMatchObject({ card_ref: "pokemon-ja:36723", card_image: image });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("führt deutsche und englische Treffer zusammen, neueste Sets zuerst", async () => {
     mockApi({
       "/de/sets": sets,

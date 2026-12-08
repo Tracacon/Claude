@@ -1,6 +1,6 @@
 # Kartenscanner der Tracacon App
 
-Eigene Kartenerkennung für Pokémon (deutsch, englisch, japanisch) und One Piece, ohne kommerziellen Anbieter.
+Eigene Kartenerkennung für Pokémon (deutsch, englisch, japanisch) und One Piece (englisch, japanisch), ohne kommerziellen Anbieter.
 Allgemeines zur App und zur Arbeitsweise: [`docs/UEBERGABE.md`](UEBERGABE.md). Kartenkatalog im Detail:
 [`scripts/katalog/README.md`](../scripts/katalog/README.md).
 
@@ -55,9 +55,10 @@ zum Prüfen selbst aus.
 ## 3. Kartenkatalog
 
 - Aufbau: `scripts/katalog/` per GitHub-Ablauf „Kartenkatalog“ (`.github/workflows/kartenkatalog.yml`), montags und auf
-  Knopfdruck. Etwa 46.000 Karten (Pokémon de/en/ja über TCGdex, One Piece über OPTCG API), davon rund 4.000 japanisch.
+  Knopfdruck. Pokémon (de/en/ja) kommt von TCGdex, One Piece (en) von OPTCG API und One Piece (ja) direkt aus
+  den offiziellen japanischen Bandai-Listen. One Piece ist im Scanner-Test per Bildvergleich verfügbar.
 - Vectorize-Metadaten je Karte: `game`, `lang`, `ref` (z. B. `tcgdex:sv03.5-199`), `set`, `number`, `name`, `d`
-  (Feinbild). Im Katalog stehen nur englische und japanische Namen. Deutsche Namen kommen über die Namensliste.
+  (Feinbild). Im Katalog stehen die Namen der jeweiligen Quelle.
 
 ## 4. Messen
 
@@ -87,7 +88,7 @@ gh api -X POST repos/Tracacon/claude/actions/workflows/scanner-messung.yml/dispa
 | --- | --- |
 | `messen` | Trefferquote für Testfotos, zu denen jemand die richtige Karte angegeben hat (Tabelle `scan_feedback`) |
 | `fotos` | **Alle** Testfotos aus dem Scanner-Test (Speicher `scan-tests`): Bildvergleich, KI-Lesung, Ergebnis wie in der App. Die Fotos selbst stehen als Base64 im Protokoll (`FOTO-BILD <kennung> …`, `RAND-BILD …`), um sie anzusehen und die richtige Karte selbst zu bestimmen. Niemand muss dafür Karten bestätigen. |
-| `kamera` | nur auf dem Zweig **`messung-kamera`**: 107 Fotos aus der Kamera-App (Ordner `testdaten/kamera/`, verkleinert). Dieser Zweig wird nie übernommen. |
+| `kamera` | 107 vorhandene Fotos aus der Kamera-App, geladen aus einem fest angegebenen Stand von `messung-kamera`. Benötigt nur Cloudflare und den Katalog-Zwischenspeicher. |
 
 Protokoll lesen: `gh api repos/Tracacon/claude/actions/runs/<id>/jobs` → Job-ID →
 `gh api repos/Tracacon/claude/actions/jobs/<job-id>/logs`.

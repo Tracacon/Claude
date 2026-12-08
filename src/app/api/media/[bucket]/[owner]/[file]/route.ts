@@ -23,5 +23,12 @@ export async function GET(request: Request, { params }: RouteContext<"/api/media
     signal: request.signal,
   });
   if (!photo || !IMAGE_TYPES.has(photo.type)) return new Response(null, { status: 404, headers: NO_CACHE });
-  return new Response(photo, { headers: { ...NO_CACHE, "Content-Type": photo.type } });
+  return new Response(photo, {
+    headers: {
+      "Cache-Control": "private, max-age=300, must-revalidate",
+      "Vary": "Cookie",
+      "Content-Type": photo.type,
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
 }

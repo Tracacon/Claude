@@ -13,6 +13,14 @@
 
 /** Name des Katalogs bei Cloudflare Vectorize */
 export const CATALOG_INDEX = "tracacon-karten";
+
+export const BANDAI_JAPAN_ORIGIN = "https://www.onepiece-cardgame.com";
+
+/** Der japanische Katalog und der Scanner verwenden dasselbe offizielle Kartenbild. */
+export function bandaiJapanImage(ref: string): string | null {
+  const file = ref.match(/^bandai-ja:([A-Za-z0-9_-]+\.png)$/)?.[1];
+  return file ? `${BANDAI_JAPAN_ORIGIN}/images/cardlist/card/${file}` : null;
+}
 /** Modell für die Fingerabdrücke (Bilder und Fotos müssen dasselbe Modell benutzen) */
 export const EMBEDDING_MODEL = "@cf/google/embeddinggemma-2";
 /** Länge eines Fingerabdrucks */
@@ -72,6 +80,18 @@ export function catalogId(game: CatalogGame, lang: CatalogLang, sourceId: string
   const id = `${GAME_SHORT[game]}:${lang}:${sourceId}`;
   if (new TextEncoder().encode(id).length > MAX_ID_BYTES) throw new Error(`Kennung zu lang: ${id}`);
   return id;
+}
+
+/** Gemeinsame Kartenverweise für Katalog, Scanner und Sammlung. */
+export function pokemonCardRef(id: string) {
+  const officialId = id.match(/^jp-(\d{1,8})$/)?.[1];
+  return officialId ? `pokemon-ja:${officialId}` : `tcgdex:${id}`;
+}
+
+export function pokemonCardId(ref: string): string | null {
+  const officialId = ref.match(/^pokemon-ja:(\d{1,8})$/)?.[1];
+  if (officialId) return `jp-${officialId}`;
+  return ref.match(/^tcgdex:([A-Za-z0-9._-]{1,60})$/)?.[1] ?? null;
 }
 
 export function catalogMetadata(card: CatalogCard): CatalogMetadata {

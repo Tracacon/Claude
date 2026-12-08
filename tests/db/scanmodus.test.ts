@@ -52,6 +52,22 @@ describe("Gescannte Karten speichern", () => {
     });
   });
 
+  it("speichert offizielle japanische Kartenbilder und weist fremde Bildquellen zurück", async () => {
+    const japanese = {
+      ...zobiris,
+      card_ref: "pokemon-ja:36723",
+      card_name: "リザードン",
+      card_set: "名探偵ピカチュウ",
+      card_number: "006/024",
+      card_language: "ja",
+      card_image: "https://www.pokemon-card.com/assets/images/card_images/large/SMP2/036723_P_RIZADON.jpg",
+    };
+    const [id] = await add(ana, null, [japanese]);
+    const saved = await t.db.query("select card_ref, card_image from public.listings where id = $1", [id]);
+    expect(saved.rows[0]).toEqual({ card_ref: japanese.card_ref, card_image: japanese.card_image });
+    await expect(add(ana, null, [{ ...japanese, card_image: "https://www.pokemon-card.com.invalid/assets/images/card_images/large/SMP2/036723_P_RIZADON.jpg" }])).rejects.toThrow();
+  });
+
   it("legt Karten in die gewünschten Fächer eines Binders, belegte Fächer werden übersprungen", async () => {
     const b = await binder(ana, "Delta");
     const ids = await add(ana, b, [

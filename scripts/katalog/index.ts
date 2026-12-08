@@ -1,7 +1,7 @@
 /**
  * Kartenkatalog aufbauen und aktuell halten.
  *
- * 1. Alle Karten mit Bild aus den Quellen holen (Pokémon: TCGdex, One Piece: OPTCG API)
+ * 1. Alle Karten mit Bild aus den Quellen holen (Pokémon: TCGdex und Pokémon Japan, One Piece: OPTCG API und Bandai)
  * 2. Für neue oder geänderte Karten das Bild laden und einen Fingerabdruck berechnen (Cloudflare Workers AI)
  * 3. Fingerabdrücke im Katalog bei Cloudflare speichern (Vectorize)
  * 4. Selbsttest: verfälschte Kartenbilder im Katalog suchen und die Trefferquote melden
@@ -10,7 +10,7 @@
  *   CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… node scripts/katalog/index.ts [Optionen]
  * Optionen:
  *   --spiele=pokemon,onepiece   welche Kartenspiele
- *   --sprachen=de,en,ja         Sprachen der Pokémon-Karten
+ *   --sprachen=de,en,ja         Sprachen der Karten
  *   --max=50000                 höchstens so viele neue Karten pro Lauf (der nächste Lauf macht weiter)
  *   --selbsttest=300            so viele Testbilder (0 = kein Selbsttest)
  *   --zeitlimit=100             nach so vielen Minuten keine neuen Karten mehr anfangen
@@ -20,6 +20,8 @@
 import { appendFileSync } from "node:fs";
 import { CATALOG_GAMES, CATALOG_LANGS, isPocketSet, topMatches, type CatalogCard } from "../../src/lib/card-catalog.ts";
 import { DESCRIPTOR_VERSION, cardDescriptor, decodeDescriptor, encodeDescriptor, fineCompare } from "../../src/lib/card-match.ts";
+import { officialPokemonJapanCards } from "../../src/lib/pokemon-japan.ts";
+import { onePieceJapanCards } from "./bandai-japan.ts";
 import { CARD_GRAY_HEIGHT, PHOTO_GRAY_HEIGHT, distortImage, distortion, grayOf, normalizeImage, seededRandom, toDataUri } from "./bild.ts";
 import { EMBED_BATCH, createEmbedder } from "./fingerabdruck.ts";
 import { fetchWithRetry, mapLimit, onePieceCards, pokemonCards } from "./quellen.ts";
@@ -81,6 +83,10 @@ async function collect() {
   const cards: CatalogCard[] = [];
   const complete = new Set<string>();
   if (games.includes("pokemon")) {
+    if (langs.includes("ja")) {
+      cards.push(...officialPokemonJapanCards);
+      log(`- Pokémon (ja, Pokémon Japan): ${officialPokemonJapanCards.length} offiziell belegte Karten mit Bild`);
+    }
     for (const lang of langs) {
       try {
         const found = await pokemonCards(lang);
@@ -92,7 +98,7 @@ async function collect() {
       }
     }
   }
-  if (games.includes("onepiece")) {
+  if (games.includes("onepiece") && langs.includes("en")) {
     try {
       const found = await onePieceCards();
       cards.push(...found.cards);
@@ -100,6 +106,16 @@ async function collect() {
       log(`- One Piece (en): ${found.cards.length} Karten mit Bild${found.complete ? "" : " (nicht alle Listen erreichbar)"}`);
     } catch (e) {
       log(`- One Piece: Quelle nicht erreichbar (${e instanceof Error ? e.message : e})`);
+    }
+  }
+  if (games.includes("onepiece") && langs.includes("ja")) {
+    try {
+      const found = await onePieceJapanCards();
+      cards.push(...found.cards);
+      if (found.complete) complete.add("onepiece:ja");
+      log(`- One Piece (ja, Bandai): ${found.cards.length} Kartenbilder aus ${found.lists}/${found.totalLists} Listen`);
+    } catch (error) {
+      log(`- One Piece (ja): Quelle nicht erreichbar (${error instanceof Error ? error.message : error})`);
     }
   }
   return { cards, complete };

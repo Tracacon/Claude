@@ -36,6 +36,12 @@ export function RegisterForm() {
           {resendState.resent && !resending && <span role="status" className="ml-2 text-ok">{t("resent")}</span>}
           <FormError code={resendState.errors?.token} />
         </form>
+        <p className="text-sm text-cream/80">
+          {t("existingAccountHint")}{" "}
+          <Link href="/anmelden" className="link">{t("toLogin")}</Link>
+          {" · "}
+          <Link href="/passwort-vergessen" className="link">{t("toReset")}</Link>
+        </p>
       </div>
     );
   }
@@ -51,13 +57,6 @@ export function RegisterForm() {
           <label htmlFor="email" className="label">{t("email")}</label>
           <input id="email" name="email" type="email" inputMode="email" autoComplete="email" required defaultValue={v.email} className="input" />
           <FormError code={e.email} />
-          {e.email === "email_taken" && (
-            <p className="mt-1 text-sm">
-              <Link href="/anmelden" className="link">{t("toLogin")}</Link>
-              {" · "}
-              <Link href="/passwort-vergessen" className="link">{t("toReset")}</Link>
-            </p>
-          )}
         </div>
         <div>
           <label htmlFor="nickname" className="label">{tO("nickname")}</label>

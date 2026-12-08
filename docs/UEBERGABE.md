@@ -92,7 +92,7 @@ unter diesem einen Konto und nie denselben Text zweimal. Daniel vorher Text und 
 
 ## 7. Sicherheitsumstellung
 
-1. Im Supabase SQL Editor die [Vorbereitung](../supabase/migrations/20261209110000_sicherheitsgrenzen.sql)
+1. Im Supabase SQL Editor die [Vorbereitung](../supabase/migrations/20261209120000_sicherheitsgrenzen.sql)
    ausführen und die GitHub-Umgebungen einrichten. Für den Scanner muss das Worker-Geheimnis
    `SUPABASE_SECRET_KEY` vorhanden sein. In Supabase Auth die Bestätigungen für E-Mail und Telefon prüfen.
    Beide müssen für die verschleierte Antwort der öffentlichen Registrierung aktiv sein, auch wenn Telefon als

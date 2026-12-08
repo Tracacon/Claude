@@ -6,7 +6,7 @@ Später bekommt das Handyfoto ebenfalls einen Fingerabdruck – die ähnlichsten
 
 | Teil | Was | Wo |
 |---|---|---|
-| Quellen | Pokémon (deutsch, englisch, japanisch) über [TCGdex](https://tcgdex.dev), One Piece (englisch) über [OPTCG API](https://optcgapi.com) | `quellen.ts` |
+| Quellen | Pokémon (deutsch, englisch, japanisch) über [TCGdex](https://tcgdex.dev), ergänzende japanische Sets direkt über [Pokémon Japan](https://www.pokemon-card.com/card-search/), One Piece auf Englisch über [OPTCG API](https://optcgapi.com), auf Japanisch über [Bandai](https://www.onepiece-cardgame.com/cardlist/) | `quellen.ts`, `bandai-japan.ts` |
 | Bilder | einheitlich vorbereiten; für den Selbsttest wie ein Handyfoto verfälschen | `bild.ts` |
 | Fingerabdruck | Cloudflare Workers AI, Modell `@cf/google/embeddinggemma-2` | `fingerabdruck.ts` |
 | Katalog | Cloudflare Vectorize, Name `tracacon-karten`, Filter nach `game`, `lang`, `ref` | `vectorize.ts` |
@@ -15,6 +15,13 @@ Später bekommt das Handyfoto ebenfalls einen Fingerabdruck – die ähnlichsten
 | Selbsttest | verfälschte Kartenbilder im Katalog suchen; Bildvergleich, Feinvergleich und beides zusammen im Vergleich | `selbsttest.ts` |
 
 Gemeinsame Regeln für Katalog und Scanner (Kennungen, Modell, Länge): `src/lib/card-catalog.ts`.
+
+Die ergänzenden japanischen Karten stehen in `src/lib/pokemon-japan-data.ts`. Die Produktkennung
+verweist auf `https://www.pokemon-card.com/card-search/index.php?mode=statuslist&pg=<Kennung>`.
+Jeder Eintrag enthält die offizielle Kartenkennung der Detailseite, die gedruckte Nummer, den Namen
+und die zugehörige Bilddatei. Ergänzt werden SMP2 und M5 vollständig nach Herstellerliste sowie die
+107 einzeln abgebildeten Einträge aus M6. Die sechs M6-Karten 071–076 stehen beim Hersteller paarweise
+in drei Bildern und sind noch nicht als Einzelbilder enthalten.
 
 ## Ablauf bei GitHub
 
@@ -48,6 +55,7 @@ Fehlende Feinbilder der Kandidaten werden dann nur für den Test geladen.
 
 ```bash
 node scripts/katalog/index.ts --nur-quellen          # nur zählen, ohne Cloudflare
+node scripts/katalog/index.ts --spiele=onepiece --sprachen=ja --nur-quellen
 CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… node scripts/katalog/index.ts --max=200 --selbsttest=50
 ```
 

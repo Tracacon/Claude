@@ -546,7 +546,13 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(200, bool(post and post["author_id"] == owner and can_view_post(uid, post)))
                 photo = photos.get(photo_id, {})
                 listing = listings.get(photo.get("listing_id"))
-                return self.send(200, bool(listing and listing["owner_id"] == owner and visible(listing, uid)))
+                if not listing or listing["owner_id"] != owner:
+                    return self.send(200, False)
+                in_conversation = listing["status"] == "done" and uid and not blocked_between(uid, owner) and any(
+                    chat["listing_id"] == listing["id"] and chat["seller_id"] == owner and chat["buyer_id"] == uid
+                    for chat in conversations.values()
+                )
+                return self.send(200, bool(visible(listing, uid) or in_conversation))
             return self.rpc(url.path.rsplit("/", 1)[1], data)
         if url.path.startswith("/json/2/"):
             return self.odoo(url.path.split("/json/2/", 1)[1], data)

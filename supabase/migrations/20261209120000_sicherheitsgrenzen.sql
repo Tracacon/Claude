@@ -91,7 +91,19 @@ begin
   return exists (
     select 1 from public.listing_photos ph join public.listings l on l.id = ph.listing_id
     where ph.id = v_photo and l.owner_id = v_owner and ph.owner_id = v_owner
-      and (public.is_team() or (public.can_view_listing(l.id) and not public.is_blocked_between(auth.uid(), v_owner)))
+      and (
+        public.is_team()
+        or (
+          not public.is_blocked_between(auth.uid(), v_owner)
+          and (
+            public.can_view_listing(l.id)
+            or (l.status = 'done' and exists (
+              select 1 from public.conversations c
+              where c.listing_id = l.id and c.seller_id = v_owner and c.buyer_id = auth.uid()
+            ))
+          )
+        )
+      )
   ) or exists (
     select 1 from public.binders b
     where b.owner_id = v_owner and b.cover_image = v_photo

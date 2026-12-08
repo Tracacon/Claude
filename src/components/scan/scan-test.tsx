@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { findCards } from "@/lib/actions/cards";
 import { recognizePhoto, saveScanFeedback, type RecognizeCandidate } from "@/lib/actions/recognize";
+import { pokemonCardRef } from "@/lib/card-catalog";
 import type { CardHit } from "@/lib/marketplace";
 import { createClient } from "@/lib/supabase/client";
 import { frameRect, sharpness } from "@/lib/scan-detect";
@@ -634,7 +635,7 @@ function TruthSearch({ onPick, onNote }: { onPick: (ref: string) => void; onNote
         <ul className="grid grid-cols-3 gap-2">
           {hits.map((h) => (
             <li key={h.id}>
-              <button type="button" onClick={() => onPick(`tcgdex:${h.id}`)} className="flex w-full flex-col items-center gap-1 rounded-lg border-2 border-line p-1 text-center text-[11px]">
+              <button type="button" onClick={() => onPick(pokemonCardRef(h.id))} className="flex w-full flex-col items-center gap-1 rounded-lg border-2 border-line p-1 text-center text-[11px]">
                 {h.image ? <img src={h.image} alt="" className="aspect-[63/88] w-full rounded object-cover" /> : <span className="flex aspect-[63/88] w-full items-center justify-center rounded bg-tint/5">?</span>}
                 <span className="font-bold">{h.name}</span>
                 <span className="text-cream/70">{h.set} {h.number}</span>

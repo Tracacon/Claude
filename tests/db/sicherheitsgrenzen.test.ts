@@ -36,6 +36,32 @@ describe("Sicherheitsgrenzen der App", () => {
     await expect(t.as(owner, "select public.claim_card_scan()")).rejects.toThrow(/permission denied/);
   });
 
+  it("erhält das Vorschaubild erledigter Inserate nur für berechtigte Chat-Beteiligte", async () => {
+    const t = await createDb();
+    const seller = uid(440);
+    const buyer = uid(441);
+    const stranger = uid(442);
+    const photo = uid(443);
+    const thumb = `${seller}/${photo}_t.jpg`;
+    await t.member(uid(439), "Team");
+    await t.member(seller, "Anbieterin");
+    await t.member(buyer, "Kaufinteressent");
+    await t.member(stranger, "Besucherin");
+    const listing = await t.as<{ id: string }>(seller, "select public.create_listing($1::jsonb) as id", [
+      JSON.stringify({ title: "Test-Inserat", tcg: "lorcana", kind: "single", offer: "trade", handover_event: true, photos: [photo] }),
+    ]);
+    await t.db.query("insert into storage.objects (bucket_id, name) values ('listing-photos', $1)", [thumb]);
+    await t.as(buyer, "select public.start_conversation($1)", [listing.rows[0].id]);
+    await t.db.query("update public.listings set status = 'done' where id = $1", [listing.rows[0].id]);
+    const read = async (viewer: string | null) =>
+      (await t.as(viewer, "select name from storage.objects where bucket_id = 'listing-photos' and name = $1", [thumb])).rows;
+    expect(await read(buyer)).toEqual([{ name: thumb }]);
+    expect(await read(stranger)).toHaveLength(0);
+    expect(await read(null)).toHaveLength(0);
+    await t.db.query("insert into public.blocks (blocker_id, blocked_id) values ($1, $2)", [seller, buyer]);
+    expect(await read(buyer)).toHaveLength(0);
+  });
+
   it("erlaubt die Buchung nur dem Server und behält die Tagesgrenzen bei", async () => {
     const t = await createDb();
     const ana = uid(420);
