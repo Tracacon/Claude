@@ -102,14 +102,25 @@ export function embeddingRequest(dataUris: readonly string[]) {
   };
 }
 
-/** Antwort der Bilderkennung lesen (mit oder ohne Hülle { result: … }) und die Fingerabdrücke normieren */
+/**
+ * Antwort der Bilderkennung lesen und die Fingerabdrücke normieren. Je nach Weg (REST oder Worker) kommt sie
+ * mit oder ohne Hülle { result: … }, als { data: [{ embedding }] } oder als { data: [[…]] } / { embeddings: [[…]] }.
+ */
 export function parseEmbeddings(json: unknown, expected: number): Float32Array[] {
-  const root = (json && typeof json === "object" && "result" in json ? (json as { result: unknown }).result : json) as { data?: EmbeddingData[] } | null;
-  const data = root?.data;
-  if (!Array.isArray(data) || data.length !== expected) throw new Error(`Fingerabdrücke: ${Array.isArray(data) ? data.length : 0} statt ${expected} erhalten`);
-  const sorted = [...data].sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
-  return sorted.map((d) => {
-    if (!Array.isArray(d.embedding) || d.embedding.length !== EMBEDDING_DIMENSIONS) throw new Error("Fingerabdruck hat die falsche Länge");
+  const root = (json && typeof json === "object" && "result" in json ? (json as { result: unknown }).result : json) as {
+    data?: (EmbeddingData | number[])[];
+    embeddings?: number[][];
+  } | null;
+  const data = root?.data ?? root?.embeddings;
+  if (!Array.isArray(data) || data.length !== expected) {
+    const keys = root && typeof root === "object" ? Object.keys(root).join(",") : typeof root;
+    throw new Error(`Fingerabdrücke: ${Array.isArray(data) ? data.length : 0} statt ${expected} erhalten (Antwort: ${keys})`);
+  }
+  const vectors = data.map((d, i) => (Array.isArray(d) ? { index: i, embedding: d } : d)).sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+  return vectors.map((d) => {
+    if (!Array.isArray(d.embedding) || d.embedding.length !== EMBEDDING_DIMENSIONS) {
+      throw new Error(`Fingerabdruck hat die falsche Länge (${Array.isArray(d.embedding) ? d.embedding.length : typeof d.embedding})`);
+    }
     return normalizeVector(d.embedding);
   });
 }

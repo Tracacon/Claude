@@ -15,7 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 export type RecognizeCandidate = Recognized & { image: string | null };
 export type RecognizeActionResult =
   | { candidates: RecognizeCandidate[]; sure: boolean; ms: number }
-  | { error: "not_allowed" | "scan_image_invalid" | "scan_unavailable" | "scan_failed" | "scan_limit_reached" };
+  | { error: "not_allowed" | "scan_image_invalid" | "scan_unavailable" | "scan_failed" | "scan_limit_reached"; detail?: string };
 
 const PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_PHOTO_BYTES = 2_200_000;
@@ -65,7 +65,7 @@ export async function recognizePhoto(formData: FormData): Promise<RecognizeActio
   // Zählt wie ein normaler Scan (Schutz vor Missbrauch und unerwarteten Kosten)
   const supabase = await createClient();
   const { error: limitError } = await supabase.rpc("claim_card_scan");
-  if (limitError) return { error: /scan_limit_reached/.test(limitError.message) ? "scan_limit_reached" : "scan_failed" };
+  if (limitError) return { error: /scan_limit_reached/.test(limitError.message) ? "scan_limit_reached" : "scan_failed", detail: `Tagesgrenze: ${limitError.message}`.slice(0, 300) };
 
   const started = Date.now();
   try {
@@ -75,8 +75,10 @@ export async function recognizePhoto(formData: FormData): Promise<RecognizeActio
     const images = await Promise.all(top.map(imageOf));
     return { candidates: top.map((c, i) => ({ ...c, image: images[i] })), sure: result.sure, ms: Date.now() - started };
   } catch (e) {
-    console.error("Bilderkennung", e instanceof Error ? e.message : e);
-    return { error: "scan_failed" };
+    const detail = e instanceof Error ? e.message : String(e);
+    console.error("Bilderkennung", detail);
+    // Nur das Team sieht diese Seite: genaue Fehlermeldung zeigen, damit sich Fehler schnell finden lassen
+    return { error: "scan_failed", detail: detail.slice(0, 300) };
   }
 }
 

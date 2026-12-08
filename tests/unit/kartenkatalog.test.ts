@@ -172,6 +172,10 @@ describe("Bilderkennung von Cloudflare", () => {
     const wrapped = parseEmbeddings({ success: true, result: { data: [e(0, 1)] } }, 1);
     expect(wrapped[0][0]).toBeCloseTo(Math.SQRT1_2);
     expect(() => parseEmbeddings({ data: [e(0, 1)] }, 2)).toThrow();
+    // Worker-Binding kann auch nackte Zahlenreihen liefern
+    expect(parseEmbeddings({ shape: [1, 768], data: [Array.from(vec(1, 0))] }, 1)[0][0]).toBeCloseTo(1);
+    expect(parseEmbeddings({ embeddings: [Array.from(vec(0, 1))] }, 1)[0][1]).toBeCloseTo(1);
+    expect(() => parseEmbeddings({ foo: 1 }, 1)).toThrow(/Antwort: foo/);
     expect(() => parseEmbeddings({ data: [{ index: 0, embedding: [1, 2] }] }, 1)).toThrow();
   });
 });
