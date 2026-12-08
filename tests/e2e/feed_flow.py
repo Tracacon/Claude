@@ -84,11 +84,64 @@ with sync_playwright() as p:
 
     # --- Leiste unten wie Instagram ---------------------------------------------
     nav = ana.get_by_role("navigation", name="Navigation")
-    names = [nav.get_by_role("link").nth(i).get_attribute("aria-label") for i in range(4)]
-    assert names == ["Startseite", "Marktplatz", "Nachrichten", "Suchen"], names
-    expect(nav.get_by_role("button", name="Mein Profil")).to_be_visible()
+    names = [nav.get_by_role("link").nth(i).get_attribute("aria-label") for i in range(3)]
+    assert names == ["Startseite", "Marktplatz", "Nachrichten"], names
+    expect(nav.get_by_role("link", name="Suchen")).to_have_count(0)
+    expect(nav.get_by_role("link", name="Mein Profil ansehen")).to_be_visible()
     expect(nav.get_by_text("Startseite")).to_have_count(0)  # nur Symbole, keine Beschriftung
-    step("Leiste unten: Feed, Marktplatz, Nachrichten, Suchen, Profil – nur Symbole")
+    expect(ana.get_by_role("banner").get_by_role("link", name="Suchen")).to_be_visible()
+    step("Leiste unten: Feed, Marktplatz, Nachrichten, Profil – Suchen als Lupe oben")
+
+    # --- Wischen zwischen den Bereichen -------------------------------------------
+    cdp = ana.context.new_cdp_session(ana)
+
+    def swipe(dx, y=420):
+        ana.wait_for_load_state("networkidle")
+        ana.wait_for_timeout(300)
+        x0 = 195 - dx / 2
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x0, "y": y}]})
+        for i in range(1, 7):
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x0 + dx * i / 6, "y": y}]})
+            ana.wait_for_timeout(16)
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+    ana.goto(f"{BASE}/de")
+    swipe(-200)
+    expect(ana).to_have_url(re.compile(r"/de/marktplatz$"))
+    # Nach dem Hereingleiten ist die neue Seite ganz sichtbar und an ihrem Platz
+    ana.wait_for_function("() => { const m = document.querySelector('main'); return m && !m.style.transform && !m.style.opacity; }")
+    swipe(-200)
+    expect(ana).to_have_url(re.compile(r"/de/nachrichten$"))
+    swipe(-200)
+    expect(ana).to_have_url(re.compile(r"/de/profil$"))
+    shot(ana, "wischen-profil")
+    swipe(-200, y=720)
+    expect(ana).to_have_url(re.compile(r"/de/profil\?tab=sammlung$"))
+    step("Nach links wischen: Home → Marktplatz → Nachrichten → Profil, dann durch die Profil-Reiter")
+    swipe(-200, y=720)
+    expect(ana).to_have_url(re.compile(r"/de/profil\?tab=inserate$"))
+    swipe(-200, y=720)
+    expect(ana).to_have_url(re.compile(r"/de/profil\?tab=abzeichen$"))
+    swipe(-200, y=720)
+    ana.wait_for_timeout(600)
+    expect(ana).to_have_url(re.compile(r"/de/profil\?tab=abzeichen$"))
+    swipe(200, y=720)
+    expect(ana).to_have_url(re.compile(r"/de/profil\?tab=inserate$"))
+    swipe(200, y=720)
+    expect(ana).to_have_url(re.compile(r"/de/profil\?tab=sammlung$"))
+    swipe(200, y=720)
+    expect(ana).to_have_url(re.compile(r"/de/profil$"))
+    swipe(200, y=720)
+    expect(ana).to_have_url(re.compile(r"/de/nachrichten$"))
+    step("Profil-Reiter bis zum Ende und zurück; am ersten Reiter geht es zu den Nachrichten")
+    ana.goto(f"{BASE}/de/marktplatz")
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 300, "y": 420}]})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": 290, "y": 300}]})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": 200, "y": 200}]})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    ana.wait_for_timeout(600)
+    expect(ana).to_have_url(re.compile(r"/de/marktplatz$"))
+    step("Kurzes oder schräges Wischen (Scrollen) wechselt nichts")
 
     # --- Beitrag mit zwei Fotos -----------------------------------------------------
     post_url = make_post(ana, [picture("a1.jpg", (200, 40, 60)), picture("a2.jpg", (40, 120, 200))], "Mein Glurak-Binder 🔥\nWer will tauschen?")
@@ -135,7 +188,7 @@ with sync_playwright() as p:
     step("Beitragsinhaberin löscht einen Kommentar")
 
     # --- Suchen und Entdecken ---------------------------------------------------
-    ben.get_by_role("navigation", name="Navigation").get_by_role("link", name="Suchen").click()
+    ben.get_by_role("banner").get_by_role("link", name="Suchen").click()
     expect(ben).to_have_url(re.compile(r"/de/suche$"))
     expect(ben.get_by_role("link", name=re.compile(r"^Beitrag: 1 Gefällt mir"))).to_be_visible()
     shot(ben, "63-entdecken")

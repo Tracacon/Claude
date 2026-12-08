@@ -17,6 +17,8 @@ describe("Menüstruktur", () => {
   it("feste übergeordnete Seiten", () => {
     expect(fixedParent("/einstellungen")).toBe("/profil");
     expect(fixedParent("/kummerkasten")).toBe("/profil");
+    expect(fixedParent("/suchauftraege")).toBe("/profil");
+    expect(fixedParent("/team/scan-test")).toBe("/profil");
     expect(fixedParent("/team/zahlen")).toBe("/profil");
     expect(fixedParent("/team/termine/abc/aushang")).toBe("/team/termine");
     expect(fixedParent("/termine/abc")).toBe("/termine");

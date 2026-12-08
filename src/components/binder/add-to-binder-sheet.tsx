@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { FormError } from "@/components/form-error";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
+import { AddChoices, addHrefs } from "@/components/add-choices";
 import { addToBinder } from "@/lib/actions/binders";
 
 /** Eigene Karte, die man in diesen Binder legen kann */
@@ -79,13 +80,7 @@ export function AddToBinderSheet({
             </p>
             <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-cream/70 hover:bg-tint/5" aria-label={t("close")}>✕</button>
           </div>
-          <Link href={newHref} className="flex items-center gap-4 rounded-xl border border-line px-3 py-3 hover:bg-tint/5">
-            <span className="flex size-11 items-center justify-center rounded-xl bg-brand/15 text-xl text-brand-ink" aria-hidden>📷</span>
-            <span>
-              <span className="block font-semibold">{t("addNew")}</span>
-              <span className="block text-sm text-cream/60">{single ? t("addNewHintPocket") : t("addNewHint")}</span>
-            </span>
-          </Link>
+          <AddChoices hrefs={addHrefs({ binder: binderId, pocket, handQuery: newHref.split("?")[1] })} />
           <p className="pt-1 font-semibold">{t("addExisting")}</p>
           {cards.length > 6 && (
             <input

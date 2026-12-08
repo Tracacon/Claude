@@ -1,0 +1,108 @@
+"use client";
+
+import { findCard, toGray, type CardFinding } from "@/lib/scan-detect";
+
+/** Höhe des Graustufenbilds für den Feinvergleich (wie im Selbsttest des Kartenkatalogs) */
+export const GRAY_HEIGHT = 240;
+
+/** Graustufenbild eines Kartenausschnitts für den Feinvergleich (src/lib/card-match.ts) */
+export function grayForMatch(src: HTMLCanvasElement): { data: Uint8Array; width: number; height: number } {
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round((src.width * GRAY_HEIGHT) / src.height));
+  c.height = GRAY_HEIGHT;
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  g.imageSmoothingQuality = "high";
+  g.drawImage(src, 0, 0, c.width, c.height);
+  const data = new Uint8Array(toGray(g.getImageData(0, 0, c.width, c.height).data));
+  const out = { data, width: c.width, height: c.height };
+  c.width = 0;
+  c.height = 0;
+  return out;
+}
+
+/** Graustufenbild an eine Anfrage hängen (Felder gray, gw, gh) */
+export function appendGray(fd: FormData, gray: { data: Uint8Array; width: number; height: number } | null) {
+  if (!gray) return;
+  fd.set("gray", new Blob([gray.data as BlobPart], { type: "application/octet-stream" }), "grau.bin");
+  fd.set("gw", String(gray.width));
+  fd.set("gh", String(gray.height));
+}
+
+/** Höhe des kleinen Bildes für die Kartenumriss-Suche (findCard) */
+const FIND_HEIGHT = 120;
+
+/** Liegt im Ausschnitt (x, y, w, h) des Kamerabilds eine Karte? Rechteck im Kartenformat, siehe findCard */
+export function findCardIn(src: CanvasImageSource, x: number, y: number, w: number, h: number): CardFinding {
+  const c = document.createElement("canvas");
+  c.height = FIND_HEIGHT;
+  c.width = Math.max(20, Math.round((w * FIND_HEIGHT) / h));
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  g.drawImage(src, x, y, w, h, 0, 0, c.width, c.height);
+  const gray = toGray(g.getImageData(0, 0, c.width, c.height).data);
+  const out = findCard(gray, c.width, c.height);
+  c.width = 0;
+  c.height = 0;
+  return out;
+}
+
+/** Längste Seite des Kartenfotos und Breite der Nahaufnahme vom unteren Rand */
+const CARD_MAX = 1600;
+const EDGE_MAX_W = 1600;
+/** Unterer Teil der Karte, in dem Kürzel und Nummer stehen */
+const EDGE_FROM = 0.78;
+
+function cut(src: CanvasImageSource, x: number, y: number, w: number, h: number, scale: number) {
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w * scale));
+  c.height = Math.max(1, Math.round(h * scale));
+  const g = c.getContext("2d")!;
+  g.imageSmoothingQuality = "high";
+  g.drawImage(src, x, y, w, h, 0, 0, c.width, c.height);
+  return c;
+}
+
+/**
+ * Eine Aufnahme aus dem Kamerabild: Im Rahmen-Ausschnitt (x, y, w, h) den Kartenumriss suchen und
+ * direkt aus dem Kamerabild in voller Auflösung ausschneiden – die Karte (für Bildvergleich und KI)
+ * und ihren unteren Rand (Kürzel und Nummer). Ohne Umriss: der ganze Ausschnitt und dessen unterer Teil.
+ */
+export function cardShot(src: CanvasImageSource, x: number, y: number, w: number, h: number, sizes = { card: CARD_MAX, edge: EDGE_MAX_W }) {
+  const f = findCardIn(src, x, y, w, h);
+  const box = f.found && f.box ? f.box : null;
+  const cx = box ? x + box.left * w : x;
+  const cy = box ? y + box.top * h : y;
+  const cw = box ? (box.right - box.left) * w : w;
+  const ch = box ? (box.bottom - box.top) * h : h;
+  const card = cut(src, cx, cy, cw, ch, Math.min(1, sizes.card / Math.max(cw, ch)));
+  const edgeTop = cy + ch * (box ? EDGE_FROM : 0.72);
+  const edge = cut(src, cx, edgeTop, cw, cy + ch - edgeTop, Math.min(1, sizes.edge / cw));
+  return { card, edge, found: Boolean(box) };
+}
+
+/**
+ * Foto aus der Kamera-App (oder Galerie): Kartenumriss im ganzen Foto suchen und ausschneiden, wie cardShot.
+ * Ohne Umriss: das ganze Foto. Nicht lesbar: null.
+ */
+export async function cardFromFile(file: File, card: number, edge: number) {
+  let src: ImageBitmap | HTMLImageElement;
+  try {
+    src = await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    try {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      URL.revokeObjectURL(url);
+      src = img;
+    } catch {
+      return null;
+    }
+  }
+  const w = "naturalWidth" in src ? src.naturalWidth : src.width;
+  const h = "naturalHeight" in src ? src.naturalHeight : src.height;
+  if (!w || !h) return null;
+  const shot = cardShot(src, 0, 0, w, h, { card, edge });
+  if ("close" in src) src.close();
+  return shot;
+}

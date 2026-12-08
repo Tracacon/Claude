@@ -37,6 +37,7 @@ PUBLIC_BUCKETS = ("listing-photos", "avatars", "post-photos")
 posts: dict[str, dict] = {}
 post_photos: dict[str, dict] = {}  # foto_id -> {post_id, position}
 post_likes: set[tuple[str, str]] = set()  # (post_id, user_id)
+listing_likes: set[tuple[str, str]] = set()  # (listing_id, user_id) – Herzen für Karten
 comments: dict[str, dict] = {}
 SERVICE_KEY = "sb_secret_test"
 ODOO_KEY = "odoo-test-key"
@@ -54,7 +55,9 @@ ig_refreshes: list[str] = []
 ig_enabled = {"on": False}  # nur im Instagram-Test eingeschaltet
 
 saved_searches: dict[str, dict] = {}  # Suchaufträge
-notes: list[dict] = []  # Benachrichtigungen "search_match"
+card_scans: dict[str, int] = {}  # Kartenscanner: Scans pro Mitglied
+scanned_saves: list[dict] = []  # Scan-Modus: gemeinsam gespeicherte Karten
+notes: list[dict] = []  # Benachrichtigungen "search_match" und "follow_request"
 
 
 def search_matches(l, s):
@@ -407,6 +410,8 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
             return
+        if url.path == "/test/scanned-saves":
+            return self.send(200, scanned_saves)
         if url.path == "/test/codes":
             return self.send(200, sent_codes)
         if url.path == "/test/odoo-calls":
@@ -680,6 +685,27 @@ class Handler(BaseHTTPRequestHandler):
             return self.service_rpc(name, data)
         if name in ("search_listings", "get_listing", "get_profile", "profile_listings", "list_follows"):
             return self.public_rpc(name, data)
+        if name == "listing_like_state":
+            me = self.me()
+            uid = me["id"] if me else None
+            rows = [l for i in (data.get("p_listings") or []) if (l := listings.get(i)) and visible(l, uid)]
+            return self.send(200, [{"listing_id": l["id"], "like_count": sum(1 for (x, _) in listing_likes if x == l["id"]),
+                                    "liked": (l["id"], uid) in listing_likes} for l in rows])
+        if name == "toggle_listing_like":
+            me = self.me()
+            if not me:
+                return self.send(401, {"code": "42501", "message": "not_authenticated"})
+            l = listings.get(data["p_listing"])
+            if not l or not visible(l, me["id"]):
+                raise RpcError(404, "P0002", "not_found")
+            if l["owner_id"] == me["id"]:
+                raise RpcError(400, "22023", "invalid_action")
+            key = (l["id"], me["id"])
+            if key in listing_likes:
+                listing_likes.discard(key)
+            else:
+                listing_likes.add(key)
+            return self.send(200, {"liked": key in listing_likes, "count": sum(1 for (x, _) in listing_likes if x == l["id"])})
         if name in ("list_events", "get_event", "event_listings", "listing_event_list", "event_sync_state", "profile_events"):
             return self.event_rpc(name, data)
         if name in ("feed", "get_post", "post_comments", "profile_posts", "explore_posts", "search_profiles"):
@@ -852,6 +878,32 @@ class Handler(BaseHTTPRequestHandler):
             s_["hits"] = {l["id"] for l in listings.values() if l["status"] in ("active", "reserved") and search_matches(l, s_)}
             saved_searches[sid] = s_
             return self.send(200, sid)
+        if name == "claim_card_scan":
+            used = card_scans.get(u["id"], 0)
+            if used >= 200:
+                raise RpcError(400, "P0001", "scan_limit_reached")
+            card_scans[u["id"]] = used + 1
+            return self.send(200, 200 - used - 1)
+        if name == "my_card_scans_left":
+            return self.send(200, 200 - card_scans.get(u["id"], 0))
+        if name == "add_scanned_cards":
+            # wie die Datenbank: Zustand Pflicht, Titel aus Name und Nummer, Status Sammlung
+            ids = []
+            for c in data["p_cards"]:
+                if not c.get("condition"):
+                    raise RpcError(400, "23514", "condition_required")
+                lid = str(uuid.uuid4())
+                l = {"id": lid, "owner_id": u["id"], "status": "collection", "removed_reason": None, "created_at": now_iso()}
+                apply_payload(l, {"title": " ".join(x for x in (c.get("card_name"), c.get("card_number")) if x), "tcg": "pokemon",
+                                  "kind": "single", "offer": "trade", "condition": c["condition"],
+                                  "card_language": c.get("card_language") or None, "handover_event": True})
+                for k in ("card_ref", "card_name", "card_name_en", "card_set", "card_number", "card_rarity", "card_image", "variant"):
+                    l[k] = c.get(k) or None
+                l["quantity"] = c.get("quantity") or 1
+                listings[lid] = l
+                ids.append(lid)
+            scanned_saves.append({"binder": data.get("p_binder"), "cards": data["p_cards"]})
+            return self.send(200, ids)
         if name == "delete_saved_search":
             s_ = saved_searches.get(data["p_id"])
             if s_ and s_["user_id"] == u["id"]:
@@ -866,14 +918,17 @@ class Handler(BaseHTTPRequestHandler):
         if name == "my_notifications":
             out = []
             for n in sorted((n for n in notes if n["user_id"] == u["id"]), key=lambda n: n["created_at"], reverse=True):
-                a, l = profiles[n["actor_id"]], listings.get(n["listing_id"])
-                out.append({"id": n["id"], "kind": "search_match", "created_at": n["created_at"], "read": n["read"],
+                a, l = profiles[n["actor_id"]], listings.get(n.get("listing_id"))
+                kind = n.get("kind", "search_match")
+                out.append({"id": n["id"], "kind": kind, "created_at": n["created_at"], "read": n["read"],
                             "actor": {"id": a["id"], "nickname": a["nickname"], "avatar_id": None},
                             "post_id": None, "post_author_id": None, "post_cover_id": None, "comment": None,
                             "listing_id": n["listing_id"], "listing_title": l["title"] if l else None,
                             "listing_owner_id": l["owner_id"] if l else None,
                             "listing_cover_id": (listing_photos(l["id"]) or [None])[0] if l else None,
-                            "search_query": saved_searches[n["search_id"]]["query"], "my_follow": None, "request_open": False})
+                            "search_query": saved_searches[n["search_id"]]["query"] if n.get("search_id") else None,
+                            "my_follow": follows.get((u["id"], a["id"])),
+                            "request_open": kind == "follow_request" and follows.get((a["id"], u["id"])) == "pending"})
             return self.send(200, out)
         if name == "unread_notification_count":
             return self.send(200, sum(1 for n in notes if n["user_id"] == u["id"] and not n["read"]))
@@ -915,13 +970,19 @@ class Handler(BaseHTTPRequestHandler):
             apply_payload(l, p)
             if len(p.get("photos") or []) > 6:
                 raise RpcError(400, "54000", "too_many_photos")
-            if (p.get("kind") or "single") in ("single", "slab") and len(p.get("photos") or []) < 2:
-                raise RpcError(400, "23514", "front_back_required")
             listings[lid] = l
             for i, pid in enumerate(p.get("photos") or []):
                 photos[pid] = {"listing_id": lid, "owner_id": u["id"], "position": i}
             notify_search_matches(l)
             return self.send(200, lid)
+        if name == "set_listing_details":
+            l = listings.get(data["p_id"])
+            if not l or l["owner_id"] != u["id"]:
+                raise RpcError(404, "P0002", "not_found")
+            for k in ("card_ref", "card_name", "card_name_en", "card_set", "card_number", "card_rarity", "card_image", "variant"):
+                if k in data["p"]:
+                    l[k] = data["p"][k] or None
+            return self.send(204)
         if name == "update_listing":
             l = listings.get(data["p_id"])
             if not l or l["owner_id"] != u["id"]:
@@ -929,8 +990,6 @@ class Handler(BaseHTTPRequestHandler):
             if l["status"] == "removed":
                 raise RpcError(403, "42501", "listing_removed")
             p = data["p"]
-            if (p.get("kind") or "single") in ("single", "slab") and len(p.get("photos") or []) < 2:
-                raise RpcError(400, "23514", "front_back_required")
             apply_payload(l, p)
             keep = p.get("photos") or []
             removed = [pid for pid in listing_photos(l["id"]) if pid not in keep]
@@ -950,6 +1009,18 @@ class Handler(BaseHTTPRequestHandler):
             l["status"] = data["p_status"]
             return self.send(204)
         if name == "delete_listing":
+            l = listings.get(data["p_id"])
+            if not l or l["owner_id"] != u["id"]:
+                raise RpcError(404, "P0002", "not_found")
+            gone = listing_photos(l["id"])
+            for pid in gone:
+                photos.pop(pid)
+            listings.pop(l["id"])
+            return self.send(200, gone)
+        if name == "remove_listing":
+            # Wie delete_listing, aber mit Pflicht-Grund (Statistik collection_removals)
+            if data.get("p_reason") not in ("traded", "sold", "gifted", "other"):
+                raise RpcError(400, "22023", "invalid_action")
             l = listings.get(data["p_id"])
             if not l or l["owner_id"] != u["id"]:
                 raise RpcError(404, "P0002", "not_found")
@@ -1196,6 +1267,10 @@ class Handler(BaseHTTPRequestHandler):
             key = (u["id"], target["id"])
             if key not in follows:
                 follows[key] = "pending" if target["follow_approval"] else "accepted"
+                if follows[key] == "pending":
+                    # Wie der Trigger in der Datenbank: Folgeanfrage erscheint unter Aktivität
+                    notes.append({"id": str(uuid.uuid4()), "kind": "follow_request", "user_id": target["id"], "actor_id": u["id"],
+                                  "listing_id": None, "search_id": None, "created_at": now_iso(), "read": False})
             return self.send(200, follows[key])
         if name == "unfollow_user":
             follows.pop((u["id"], data["p_target"]), None)

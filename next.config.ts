@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
     },
   },
   poweredByHeader: false,
+  // Fotos für den Kartenscanner: Karte (höchstens ca. 2 MB) plus Nahaufnahme des unteren Rands (ca. 1 MB)
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   async headers() {
     return [
       {

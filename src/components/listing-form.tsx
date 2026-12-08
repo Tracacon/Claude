@@ -13,10 +13,10 @@ import { isMarketOffer } from "@/lib/validation";
 import { eventDay } from "@/lib/event-format";
 import {
   CARD_LANGUAGES,
+  VARIANTS,
   COLLECTION_CHOICE,
   CONDITIONS,
   KINDS,
-  KINDS_NEEDING_BOTH_SIDES,
   KINDS_WITH_CARD,
   MAX_QUANTITY,
   TCGS,
@@ -36,6 +36,7 @@ export type ListingFormValues = {
   negotiable: boolean;
   condition: string;
   card_language: string;
+  variant?: string;
   grading: string;
   city: string;
   handover_event: boolean;
@@ -101,6 +102,7 @@ export function ListingForm({
   events = [],
   binders = [],
   returnTo,
+  startScan = false,
 }: {
   userId: string;
   listingId?: string;
@@ -111,6 +113,8 @@ export function ListingForm({
   binders?: BinderOption[];
   /** Nach dem Speichern bzw. Abbrechen hierhin (z. B. zurück zum Binder) */
   returnTo?: string;
+  /** Über „Karte scannen“ gekommen: Scanner hervorheben */
+  startScan?: boolean;
 }) {
   const locale = useLocale();
   const t = useTranslations("Listing");
@@ -118,6 +122,7 @@ export function ListingForm({
   const tKind = useTranslations("Kind");
   const tCond = useTranslations("Condition");
   const tLang = useTranslations("CardLanguage");
+  const tVariant = useTranslations("Variant");
   const tErr = useTranslations("Errors");
   const [state, action, pending] = useActionState<ListingFormState, FormData>(listingId ? updateListing : createListing, {});
   const [uploading, setUploading] = useState(false);
@@ -138,10 +143,11 @@ export function ListingForm({
   const [tcg, setTcg] = useState(val("tcg"));
   const [quantity, setQuantity] = useState(Number(val("quantity") || "1") || 1);
   const inCollection = offer === COLLECTION_CHOICE;
-  // Tausch und Verkauf: Titel, Spiel, Vorder- und Rückseite Pflicht. Sammlung und Verschenken: Vorderseite reicht.
+  // Eigene Fotos sind freiwillig. Tausch und Verkauf: Titel (oder erkannte Karte) und Spiel Pflicht.
+  // Einzelkarten: Zustand immer Pflicht.
   const forMarket = isMarketOffer(offer);
-  const needsPhoto = KINDS_NEEDING_BOTH_SIDES.includes(kind);
-  const bothSides = forMarket && needsPhoto;
+  const isCard = KINDS_WITH_CARD.includes(kind);
+  const conditionRequired = kind === "single";
   const photos = v?.photos ? (JSON.parse(v.photos || "[]") as string[]) : initial.photos;
   const e = state.errors ?? {};
   // React setzt Formulare nach jeder Aktion zurück. Ein neuer Schlüssel baut das Formular
@@ -150,8 +156,7 @@ export function ListingForm({
 
   const optional = <span className="ml-1 text-xs font-normal text-cream/50">({t("optional")})</span>;
   const detailsSummary = [
-    val("condition") && tCond(val("condition") as never),
-    val("card_language") && tLang(val("card_language") as never),
+    val("variant") && tVariant(val("variant") as never),
     val("grading"),
   ]
     .filter(Boolean)
@@ -176,13 +181,11 @@ export function ListingForm({
           key={photos.join(",")}
           userId={userId}
           initial={photos}
-          requireBothSides={bothSides}
-          cropCards={needsPhoto}
+          requireBothSides={false}
+          cropCards={isCard}
           onPendingChange={setUploading}
         />
-        <p className={`text-xs ${bothSides ? "text-brand-ink" : "text-cream/60"}`}>
-          {bothSides ? t("photosHintRequired") : needsPhoto ? t("photosHintFront") : t("photosHint")}
-        </p>
+        <p className="text-xs text-cream/60">{t("photosHint")}</p>
         <FormError code={e.photos} />
       </section>
 
@@ -193,7 +196,6 @@ export function ListingForm({
           <input
             id="title"
             name="title"
-            required={forMarket}
             maxLength={100}
             defaultValue={val("title")}
             placeholder={forMarket ? t("titlePlaceholder") : t("titlePlaceholderOptional")}
@@ -262,9 +264,32 @@ export function ListingForm({
         </Row>
         {KINDS_WITH_CARD.includes(kind) && (
           <div className="grid gap-4 px-4 py-3 sm:grid-cols-2">
-            <CardCodeFields initialCode={val("card_code")} initialNumber={val("card_no")} lookup={TCGS_WITH_CARD_LOOKUP.includes(tcg)} />
+            <CardCodeFields initialCode={val("card_code")} initialNumber={val("card_no")} lookup={TCGS_WITH_CARD_LOOKUP.includes(tcg)} startScan={startScan} />
           </div>
         )}
+        <Row
+          label={<>{t("condition")}{!conditionRequired && optional}</>}
+          htmlFor="condition"
+          error={<FormError code={e.condition} />}
+        >
+          <select
+            id="condition"
+            name="condition"
+            required={conditionRequired}
+            defaultValue={val("condition")}
+            className={inlineSelect}
+            aria-invalid={Boolean(e.condition)}
+          >
+            <option value="">{conditionRequired ? t("choose") : t("conditionNone")}</option>
+            {CONDITIONS.map((x) => <option key={x} value={x}>{tCond(x)}</option>)}
+          </select>
+        </Row>
+        <Row label={<>{t("cardLanguage")}{optional}</>} htmlFor="card_language">
+          <select id="card_language" name="card_language" defaultValue={val("card_language")} className={inlineSelect}>
+            <option value="">{t("languageNone")}</option>
+            {CARD_LANGUAGES.map((x) => <option key={x} value={x}>{tLang(x)}</option>)}
+          </select>
+        </Row>
         <Row label={t("quantity")} htmlFor="quantity" error={<FormError code={e.quantity} />}>
           <div className="flex items-center gap-1">
             <button type="button" onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="grid size-8 place-items-center rounded-full border border-line text-lg hover:border-brand" aria-label="−">−</button>
@@ -296,21 +321,16 @@ export function ListingForm({
       {/* Weitere Angaben zum Aufklappen */}
       <section className={group}>
         <Fold title={t("details")} summary={detailsSummary || t("optional")}>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <label htmlFor="condition" className="label">{t("condition")}</label>
-              <select id="condition" name="condition" defaultValue={val("condition")} className="input">
-                <option value="">{t("conditionNone")}</option>
-                {CONDITIONS.map((x) => <option key={x} value={x}>{tCond(x)}</option>)}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="card_language" className="label">{t("cardLanguage")}</label>
-              <select id="card_language" name="card_language" defaultValue={val("card_language")} className="input">
-                <option value="">{t("languageNone")}</option>
-                {CARD_LANGUAGES.map((x) => <option key={x} value={x}>{tLang(x)}</option>)}
-              </select>
-            </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {KINDS_WITH_CARD.includes(kind) && (
+              <div>
+                <label htmlFor="variant" className="label">{t("variant")}</label>
+                <select id="variant" name="variant" defaultValue={val("variant")} className="input">
+                  <option value="">{t("variantNone")}</option>
+                  {VARIANTS.map((x) => <option key={x} value={x}>{tVariant(x)}</option>)}
+                </select>
+              </div>
+            )}
             <div>
               <label htmlFor="grading" className="label">{t("grading")}</label>
               <input id="grading" name="grading" maxLength={40} placeholder={t("gradingHint")} defaultValue={val("grading")} className="input" />

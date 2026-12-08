@@ -337,3 +337,46 @@ body::before {
   border-radius: 6px;
   overflow: hidden;
 }
+
+/* Scan-Modus: dünner roter Balken, der über den Kartenrahmen auf und ab läuft (Scanner arbeitet) */
+.scan-line {
+  position: absolute;
+  inset: 0;
+  animation: scan-line 2.2s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.scan-line > span {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  background: #ff2b2b;
+  box-shadow: 0 0 6px 1px rgba(255, 43, 43, 0.85), 0 0 18px 4px rgba(255, 43, 43, 0.35);
+}
+@keyframes scan-line {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(100% - 2px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-line {
+    animation-duration: 6s;
+  }
+}
+
+/* Wischen zwischen Bereichen: das „Zurück“-Wischen des Browsers darf nicht dazwischenfunken */
+html,
+body {
+  overscroll-behavior-x: none;
+}
+/* Nichts darf seitlich über den Bildschirm ragen: Android-Chrome macht die Seite sonst breiter als den Bildschirm,
+   und die untere Leiste rutscht beim Scrollen aus dem Bild (clip statt hidden: Kopfzeile bleibt oben haften) */
+html,
+body {
+  overflow-x: clip;
+}
+
+/* Seitliches Wischen über den ganzen Inhalt gehört der App (Wechsel zwischen Bereichen);
+   hoch/runter scrollen und Zoomen bleiben. Bildreihen darin lassen sich weiter seitlich schieben. */
+main {
+  touch-action: pan-y pinch-zoom;
+}

@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Bilder kommen direkt aus Supabase Storage */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Avatar } from "@/components/avatar";
 import { PriceTag } from "@/components/listing-card";
@@ -14,9 +15,19 @@ import { createClient } from "@/lib/supabase/server";
 import { DeleteListing, ModerateListing, ReportForm, StartConversation, StatusSwitch } from "./listing-actions";
 import { BrandText } from "@/components/brand-text";
 import { BackLink } from "@/components/back-link";
+import { CardLikeButton } from "@/components/card-like-button";
 import { InterestButton } from "@/components/interest-button";
 import { QuickMarkPanel } from "@/components/quick-mark-panel";
+import { getCardLikes } from "@/lib/card-likes";
 import { getInterestedPeople, getInterestState } from "@/lib/interests";
+import { CardPriceBox } from "@/components/card-price-box";
+import { getCardPrices } from "@/lib/card-prices";
+
+/** Cardmarket-Preise laden, ohne den Rest der Seite aufzuhalten */
+async function ListingPrices({ cardRef, name, variant, language }: { cardRef: string; name: string | null; variant: string | null; language: string | null }) {
+  const prices = await getCardPrices(cardRef);
+  return <CardPriceBox prices={prices} name={name} variant={variant} language={language} />;
+}
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/marktplatz/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -41,6 +52,7 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
   const tOffer = await getTranslations("Offer");
   const tCond = await getTranslations("Condition");
   const tLang = await getTranslations("CardLanguage");
+  const tVariant = await getTranslations("Variant");
   const tStatus = await getTranslations("Status");
   const tRoles = await getTranslations("Roles");
   const format = await getFormatter();
@@ -56,9 +68,10 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
   }
 
   const bringTo = publicVisible || isOwner ? await getListingEvents(l.id) : [];
-  const [interest, interested] = await Promise.all([
+  const [interest, interested, likes] = await Promise.all([
     publicVisible || isOwner ? getInterestState(l.id) : Promise.resolve({ mine: false, count: 0 }),
     isOwner ? getInterestedPeople(l.id) : Promise.resolve([]),
+    publicVisible || inCollection ? getCardLikes([l.id]) : Promise.resolve({} as Awaited<ReturnType<typeof getCardLikes>>),
   ]);
   const tInt = await getTranslations("Interest");
   // Tauschinteresse gibt es nur bei Inseraten, die man tauschen kann
@@ -131,6 +144,16 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
         {interestControl && <div className="pointer-events-none absolute bottom-5 right-[24%] sm:right-[54%] [&>*]:pointer-events-auto">{interestControl}</div>}
         </div>
       )}
+      {/* Ohne eigene Fotos: Bild der Karte aus der Kartendatenbank */}
+      {photos.length === 0 && l.card_image && (
+        <div className="flex justify-center">
+          <img
+            src={l.card_image.replace(/\/low\.webp$/, "/high.webp")}
+            alt={l.title}
+            className="aspect-[63/88] w-[62%] max-w-xs rounded-2xl border-[3px] border-ink bg-night-3 object-contain sm:w-[40%]"
+          />
+        </div>
+      )}
       {photos.length === 0 && interestControl && <div className="flex justify-end">{interestControl}</div>}
 
       <header className="space-y-2">
@@ -146,6 +169,18 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
           <Link href={`/u/${owner.nickname}/binder/${data.binder.id}`} className="inline-flex items-center gap-1.5 text-sm text-brand-ink hover:underline">
             📁 {t("inBinder", { name: data.binder.name })}
           </Link>
+        )}
+        {(publicVisible || inCollection) && (
+          <div>
+            <CardLikeButton
+              listingId={l.id}
+              ownerId={l.owner_id}
+              count={likes[l.id]?.count ?? 0}
+              liked={likes[l.id]?.liked ?? false}
+              mine={isOwner}
+              loggedIn={Boolean(user)}
+            />
+          </div>
         )}
         {!inCollection && (
           <p className="text-3xl font-black text-brand-ink">
@@ -180,6 +215,9 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
         {l.card_language && (
           <div><dt className="text-cream/60">{t("cardLanguage")}</dt><dd>{tLang(l.card_language)}</dd></div>
         )}
+        {l.variant && (
+          <div><dt className="text-cream/60">{t("variant")}</dt><dd>{tVariant(l.variant as never)}</dd></div>
+        )}
         {l.grading && (
           <div><dt className="text-cream/60">{t("grading")}</dt><dd>{l.grading}</dd></div>
         )}
@@ -203,6 +241,12 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
         )}
         <div className="col-span-2 sm:col-span-3 text-xs text-cream/50">{t("postedAt", { date: date(l.created_at) })}</div>
       </dl>
+
+      {l.tcg === "pokemon" && l.card_ref && (
+        <Suspense fallback={null}>
+          <ListingPrices cardRef={l.card_ref} name={l.card_name_en ?? l.card_name} variant={l.variant} language={l.card_language} />
+        </Suspense>
+      )}
 
       <section className="card flex flex-wrap items-center gap-3">
         <Avatar userId={l.owner_id} avatarId={owner.avatar_id} nickname={owner.nickname} size="md" />

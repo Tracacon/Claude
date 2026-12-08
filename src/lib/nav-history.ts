@@ -35,7 +35,7 @@ export function fixedParent(path: string): string | null {
   const p = path.split("/").filter(Boolean);
   // Bereiche aus dem Profilmenü
   if (
-    ["/einstellungen", "/kummerkasten", "/highlights", "/meine-inserate", "/admin", "/moderation"].includes(path) ||
+    ["/einstellungen", "/kummerkasten", "/highlights", "/meine-inserate", "/suchauftraege", "/admin", "/moderation"].includes(path) ||
     (p[0] === "team" && p.length === 2)
   ) {
     return "/profil";

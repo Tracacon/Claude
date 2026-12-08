@@ -95,14 +95,11 @@ describe("Inserat anlegen", () => {
     await expect(create(null as unknown as string, { ...glurak, photos: [] })).rejects.toThrow(/permission denied/);
   });
 
-  it("verlangt Vorder- und Rückseite bei Einzelkarten und Slabs", async () => {
-    await expect(create(seller, { ...glurak, photos: [] })).rejects.toThrow(/front_back_required/);
-    await expect(create(seller, { ...glurak, photos: [photo(30)] })).rejects.toThrow(/front_back_required/);
-    await expect(create(seller, { ...glurak, kind: "slab", grading: "PSA 10", photos: [photo(30)] })).rejects.toThrow(
-      /front_back_required/,
-    );
-    const left = await t.db.query("select 1 from public.listing_photos where id = $1", [photo(30)]);
-    expect(left.rows).toHaveLength(0); // abgelehnt heißt: nichts gespeichert
+  it("eigene Fotos sind freiwillig, auch für Tausch und Verkauf", async () => {
+    const ohne = await create(seller, { ...glurak, photos: [] });
+    const slab = await create(seller, { ...glurak, kind: "slab", grading: "PSA 10", photos: [photo(30)] });
+    await t.as(seller, "select public.delete_listing($1)", [ohne]);
+    await t.as(seller, "select public.delete_listing($1)", [slab]);
   });
 
   it("erlaubt Slabs mit zwei Fotos und Sealed ohne Fotos", async () => {
@@ -112,13 +109,13 @@ describe("Inserat anlegen", () => {
     await t.as(seller, "select public.delete_listing($1)", [sealed]);
   });
 
-  it("verhindert, dass Pflichtfotos nachträglich gelöscht werden", async () => {
-    await expect(t.as(seller, "delete from public.listing_photos where id = $1", [photo(2)])).rejects.toThrow(
-      /front_back_required/,
-    );
-    await expect(
-      t.as(seller, "select public.update_listing($1, $2::jsonb)", [glurakId, JSON.stringify({ ...glurak, photos: [photo(1)] })]),
-    ).rejects.toThrow(/front_back_required/);
+  it("Fotos dürfen nachträglich gelöscht werden", async () => {
+    const id = await create(seller, { ...glurak, photos: [photo(40), photo(41)] });
+    await t.as(seller, "delete from public.listing_photos where id = $1", [photo(41)]);
+    await t.as(seller, "select public.update_listing($1, $2::jsonb)", [id, JSON.stringify({ ...glurak, photos: [] })]);
+    const left = await t.db.query<{ n: number }>("select count(*)::int as n from public.listing_photos where listing_id = $1", [id]);
+    expect(left.rows[0].n).toBe(0);
+    await t.as(seller, "select public.delete_listing($1)", [id]);
   });
 
   it("erlaubt höchstens 6 Fotos", async () => {

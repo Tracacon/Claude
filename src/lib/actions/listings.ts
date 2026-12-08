@@ -17,7 +17,7 @@ export type ListingFormState = { errors?: FieldErrors; values?: Record<string, s
 export type SimpleState = { ok?: boolean; error?: string };
 
 const FIELDS = [
-  "title", "description", "tcg", "kind", "offer", "quantity", "price", "negotiable", "condition", "card_language",
+  "title", "description", "tcg", "kind", "offer", "quantity", "price", "negotiable", "condition", "card_language", "variant",
   "grading", "city", "handover_event", "handover_pickup", "handover_shipping", "photos",
   "card_code", "card_no", "binder",
 ] as const;
@@ -63,6 +63,7 @@ async function saveCardDetails(listingId: string, tcg: string, card: ListingInpu
       }
     }
   }
+  if (card.variant) p = { ...p, variant: card.variant };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_listing_details", { p_id: listingId, p });
   if (error) console.error("set_listing_details", error.message);
@@ -113,8 +114,9 @@ export async function createListing(_prev: ListingFormState, formData: FormData)
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_listing", { p: listing });
   if (error || !data) return { errors: { _form: error ? mapDbError(error) : "generic" }, values };
-  if (title_auto) await setTitleAuto(data as string, true);
+  // Erst die Karte nachschlagen: Eine erkannte Karte darf im Marktplatz ohne eigenen Titel stehen
   await saveCardDetails(data as string, listing.tcg, card, title_auto);
+  if (title_auto) await setTitleAuto(data as string, true);
   await saveBinder(data as string, binder, formData);
   await saveListingEvents(data as string, formData);
   // Passende Suchaufträge anderer Mitglieder: Mitteilung aufs Handy
@@ -142,8 +144,8 @@ export async function updateListing(_prev: ListingFormState, formData: FormData)
   if (!title_auto) await setTitleAuto(id, false);
   const { data, error } = await supabase.rpc("update_listing", { p_id: id, p: listing });
   if (error) return { errors: { _form: mapDbError(error) }, values };
-  if (title_auto) await setTitleAuto(id, true);
   await saveCardDetails(id, listing.tcg, card, title_auto);
+  if (title_auto) await setTitleAuto(id, true);
   await saveBinder(id, binder, formData);
 
   await removePhotoFiles(profile.id, (data as string[] | null) ?? []);

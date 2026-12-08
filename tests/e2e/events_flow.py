@@ -115,6 +115,8 @@ with sync_playwright() as p:
     tns_url = ana.url
     ana.get_by_role("link", name="+ Karte mitbringen").click()
     expect(ana).to_have_url(re.compile(r"/de/marktplatz/neu\?termin="))
+    ana.get_by_role("link", name=re.compile("^Von Hand eintragen")).click()
+    expect(ana).to_have_url(re.compile(r"/de/marktplatz/neu\?termin=.*&hand=1"))
     tns_box = ana.get_by_role("checkbox", name=re.compile("TNS Stuttgart Testabend"))
     expect(tns_box).to_be_checked()
     messe_box = ana.get_by_role("checkbox", name=re.compile("Messe Kornwestheim"))
@@ -125,8 +127,9 @@ with sync_playwright() as p:
         ana.get_by_role("button", name="Übernehmen").click()
     expect(ana.get_by_text("Wird hochgeladen")).to_have_count(0, timeout=15000)
     ana.get_by_label("Titel").fill("Glurak ex Tauschbinder")
-    ana.get_by_label("Spiel").select_option("pokemon")
+    ana.get_by_label("TCG", exact=True).select_option("pokemon")
     ana.get_by_label("Preis (€)").fill("45")
+    ana.get_by_label("Zustand").select_option("near_mint")
     ana.get_by_role("button", name="Inserat veröffentlichen").click()
     expect(ana).to_have_url(re.compile(r"/de/marktplatz/[0-9a-f-]{36}$"))
     listing_url = ana.url
@@ -152,7 +155,8 @@ with sync_playwright() as p:
     step("Termin beim Bearbeiten wieder abgewählt")
 
     # --- Team: Abgleich und Aushang ----------------------------------------------
-    admin.get_by_role("button", name="Mein Profil").click()
+    admin.goto(f"{BASE}/de/profil")
+    admin.get_by_role("button", name="Profilmenü").click()
     admin.get_by_role("menu").get_by_role("link", name="Termine & Check-in").click()
     expect(admin.get_by_role("heading", name="Termine und Check-in")).to_be_visible()
     expect(admin.get_by_text("Zuletzt abgeglichen").first).to_be_visible()
@@ -206,7 +210,7 @@ with sync_playwright() as p:
     expect(ana).to_have_url(re.compile(r"/de/termine/[0-9a-f-]{36}\?eingecheckt=neu&besuche=1$"))
     expect(ana.get_by_role("heading", name="Du bist eingecheckt!")).to_be_visible()
     expect(ana.get_by_text("Willkommen bei TNS Stuttgart Testabend. Das ist dein 1. Besuch.")).to_be_visible()
-    expect(ana.get_by_role("button", name="Mein Profil")).to_be_visible()  # bleibt angemeldet
+    expect(ana.get_by_role("link", name="Mein Profil ansehen")).to_be_visible()  # bleibt angemeldet
     shot(ana, "53-eingecheckt")
     ana.goto(BASE + tns_checkin)
     expect(ana.get_by_role("heading", name="Du bist schon eingecheckt")).to_be_visible()

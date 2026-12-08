@@ -26,12 +26,16 @@ export function parseOfferFilter(v: unknown): OfferFilter {
   return v === "tausch" || v === "verkauf" || v === "verschenken" ? v : "alle";
 }
 
+/** Reihenfolge der Reiter (auch fürs Wischen) */
+const PROFILE_TABS = ["beitraege", "sammlung", "inserate", "abzeichen"] as const;
+
 export function parseProfileTab(v: unknown): ProfileTab {
   // Ohne Angabe öffnet das Profil die Beiträge (wie bei Instagram)
   return v === "sammlung" || v === "inserate" || v === "abzeichen" ? v : "beitraege";
 }
 import { BADGE_ICONS, type PublicProfile } from "@/lib/social";
 import { MessageButton } from "@/components/message-button";
+import { TabSwipe } from "@/components/swipe/tab-swipe";
 import { ProfileHighlights } from "@/components/profile-highlights";
 import type { Highlight } from "@/lib/highlights";
 
@@ -135,6 +139,8 @@ export async function ProfileView({
     );
   };
 
+  const tabHref = (x: ProfileTab) => (x === "beitraege" ? basePath : `${basePath}?tab=${x}`);
+
   return (
     <div className="space-y-5">
       <header className="space-y-3">
@@ -220,11 +226,12 @@ export async function ProfileView({
         {p.can_view && <ProfileHighlights nickname={p.nickname} highlights={highlights} isMe={p.is_me} />}
       </header>
 
+      <TabSwipe hrefs={PROFILE_TABS.map(tabHref)} current={PROFILE_TABS.indexOf(tab)} className="space-y-5">
       <nav className="flex border-b border-line" aria-label={t("sections")}>
-        {(["beitraege", "sammlung", "inserate", "abzeichen"] as const).map((x) => (
+        {PROFILE_TABS.map((x) => (
           <Link
             key={x}
-            href={x === "beitraege" ? basePath : `${basePath}?tab=${x}`}
+            href={tabHref(x)}
             aria-current={tab === x ? "page" : undefined}
             aria-label={x === "beitraege" ? t("posts") : x === "sammlung" ? t("collection") : x === "inserate" ? `${t("listings")} (${p.listing_count})` : t("badges")}
             title={x === "beitraege" ? t("posts") : x === "sammlung" ? t("collection") : x === "inserate" ? t("listings") : t("badges")}
@@ -342,7 +349,7 @@ export async function ProfileView({
           })()}
         </div>
       )}
+      </TabSwipe>
     </div>
   );
 }
-

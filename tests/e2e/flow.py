@@ -191,7 +191,7 @@ with sync_playwright() as p:
     m.get_by_role("button", name="Los geht's").click()
     expect(m).to_have_url(re.compile(r"/de/profil$"))
     step("Inzwischen vergebener Nickname: neue Wahl auf der Begrüßungsseite")
-    m.get_by_role("button", name="Mein Profil").click()
+    m.get_by_role("button", name="Profilmenü").click()
     expect(m.get_by_role("menu")).to_be_visible()
     expect(m.get_by_role("link", name="Verwaltung")).to_have_count(0)
     m.keyboard.press("Escape")
@@ -208,7 +208,7 @@ with sync_playwright() as p:
 
     # --- Admin vergibt Rollen -----------------------------------------------
     a.goto(f"{BASE}/de/profil")
-    a.get_by_role("button", name="Mein Profil").click()
+    a.get_by_role("button", name="Profilmenü").click()
     a.get_by_role("link", name="Verwaltung").click()
     expect(a.get_by_role("heading", name=re.compile("Verwaltung"))).to_be_visible()
     row = a.locator("li", has_text="sammler@example.com")
@@ -233,8 +233,9 @@ with sync_playwright() as p:
     step("Sprachumschaltung auf Englisch")
 
     # --- Abmelden -------------------------------------------------------------
-    a.get_by_role("button", name="My profile").click()
-    a.get_by_role("button", name="Sign out").click()
+    a.goto(f"{BASE}/en/profil")
+    a.get_by_role("button", name="Profile menu").click()
+    a.get_by_role("menu").get_by_role("button", name="Sign out").click()
     expect(a).to_have_url(re.compile(r"/en$"))
     expect(a.get_by_role("link", name="Sign in", exact=True).first).to_be_visible()
     a.goto(f"{BASE}/de/profil")

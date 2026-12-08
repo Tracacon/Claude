@@ -11,6 +11,8 @@ export function offerHasPrice(offer: string) {
 }
 export const CONDITIONS = ["mint", "near_mint", "excellent", "good", "light_played", "played", "poor"] as const;
 export const CARD_LANGUAGES = ["de", "en", "ja", "fr", "it", "es", "pt", "ko", "zh", "other"] as const;
+/** Variante einer Einzelkarte (Spalte listings.variant) */
+export const VARIANTS = ["normal", "holo", "reverse_holo", "first_edition", "promo", "full_art", "alt_art"] as const;
 export const STATUSES = ["collection", "active", "reserved", "done", "removed"] as const;
 /** Auswahl im Formular: nur in die Sammlung legen (nicht im Marktplatz) */
 export const COLLECTION_CHOICE = "collection";
@@ -89,6 +91,7 @@ export type ListingDetail = {
     negotiable: boolean;
     condition: Condition | null;
     card_language: string | null;
+    variant: string | null;
     grading: string | null;
     card_ref: string | null;
     card_name: string | null;
@@ -136,7 +139,14 @@ export type CollectionItem = {
   pocket: number | null;
   created_at: string;
   total_count: number;
+  /** Bild aus der Kartendatenbank (wenn es kein eigenes Foto gibt) */
+  card_image: string | null;
 };
+
+/** Bild für ein Sammlungsstück: eigenes Foto, sonst das Bild aus der Kartendatenbank */
+export function collectionImage(i: { owner_id: string; cover_photo_id: string | null; card_image?: string | null }) {
+  return i.cover_photo_id ? photoUrl(i.owner_id, i.cover_photo_id, "thumb") : (i.card_image ?? null);
+}
 
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
