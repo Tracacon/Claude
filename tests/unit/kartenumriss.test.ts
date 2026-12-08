@@ -48,6 +48,19 @@ describe("Karte im Rahmen erkennen", () => {
     expect((await find(card)).found).toBe(true);
   });
 
+  it("findet auch Karten, die den Rahmen nur zur Hälfte füllen (man muss nicht nah ran)", async () => {
+    for (const [scale, dx, dy] of [[0.5, 0, 0], [0.45, -20, 15], [0.6, 25, -20], [0.4, 0, 0]]) {
+      const ch = H * scale;
+      const cw = ch * (63 / 88);
+      const x = (W - cw) / 2 + dx;
+      const y = (H - ch) / 2 + dy;
+      const card = await svg(`<rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="6" fill="#f2d33c"/><rect x="${x + cw * 0.08}" y="${y + ch * 0.12}" width="${cw * 0.84}" height="${ch * 0.4}" fill="#6aa7d8"/>`, "#333");
+      const f = await find(card);
+      expect(f.found).toBe(true);
+      expect(Math.abs(f.box!.bottom - f.box!.top - scale)).toBeLessThan(0.04);
+    }
+  });
+
   it("zu kleine Bilder werden abgelehnt", () => {
     expect(findCard(new Uint8Array(10 * 10), 10, 10).found).toBe(false);
   });

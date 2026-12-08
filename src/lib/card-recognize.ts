@@ -167,7 +167,7 @@ export function agree(reading: ScanMatch, recognized: RecognizeResult | null): S
  * - Ist die KI sicher, die Karte aber nicht unter den Kandidaten, kommt sie als neuer Kandidat nach vorn.
  */
 export function withReading(result: RecognizeResult, reading: ScanMatch | null): RecognizeResult & { via: "image" | "reading" | "both" } {
-  if (!reading || reading.hits.length === 0) return { ...result, via: "image" };
+  if (!reading) return { ...result, via: "image" };
   for (const hit of reading.hits.slice(0, 4)) {
     const idx = result.candidates.findIndex((c) => c.ref === `tcgdex:${hit.id}`);
     if (idx >= 0) {

@@ -147,6 +147,11 @@ describe("Namensabgleich", () => {
     expect(filterByName(result, { name: "Glurak-ex", name_en: null })?.candidates[0].ref).toBe("tcgdex:sv03-006");
     expect(filterByName(result, { name: "Glurak-ex", name_en: null })?.sure).toBe(true);
   });
+  it("nutzt den Namen auch, wenn die KI keine Nummer lesen konnte (keine Treffer über die Nummer)", () => {
+    const r = withReading(result, { reading: { name: "Mamolida", name_en: null, language: "de", set_code: null, number: null }, hits: [], sure: false });
+    expect(r.candidates[0].name).toBe("Alomomola");
+    expect(r.via).toBe("both");
+  });
   it("ändert nichts ohne passenden Namen", () => {
     expect(filterByName(result, { name: "Pikachu", name_en: "Pikachu" })).toBeNull();
     expect(filterByName(result, null)).toBeNull();

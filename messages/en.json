@@ -1087,7 +1087,7 @@
   },
   "ScanTest": {
     "title": "Scanner test",
-    "intro": "Test of our own card recognition. Put a card into the frame – the frame turns green once its outline is visible – and tap “Photo”. The result appears in the camera view. In the list below, tap whether the card is right.",
+    "intro": "Test of our own card recognition. Hold the card in the frame – it may be smaller than the frame; once its outline is visible, the frame turns green – and tap “Photo”. The result appears in the camera view. Nothing else is needed: every photo is saved and evaluated by us.",
     "tallyTotal": "{count, plural, one {# test} other {# tests}}",
     "tallyFirst": "First place: {pct}",
     "tallyShown": "Among results: {pct}",
@@ -1132,7 +1132,8 @@
     "truthNone": "Nothing found – just save name and number as text.",
     "truthAsText": "Save as text (e.g. for One Piece)",
     "torch": "Torch",
-    "dark": "Low light – turn on the torch or add light"
+    "dark": "Low light – turn on the torch or add light",
+    "optional": "Optional:"
   },
   "Stats": {
     "title": "Numbers",
