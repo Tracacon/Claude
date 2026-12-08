@@ -134,7 +134,7 @@ describe("Namensabgleich", () => {
   const result = {
     sure: false,
     candidates: [
-      rec("sv08-162", { name: "Manaphy", score: 0.9 }),
+      rec("sv08-162", { name: "Manaphy", score: 0.9, fine: 0.4 }),
       rec("sv01-048", { name: "Alomomola", score: 0.8 }),
       rec("sv10.5b-108", { name: "Alomomola", score: 0.7 }),
       rec("sv03-006", { name: "Charizard ex", score: 0.6 }),

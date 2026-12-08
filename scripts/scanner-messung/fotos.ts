@@ -12,12 +12,14 @@ import { combinedScore, decodeDescriptor, fineCompare } from "../../src/lib/card
 import { PHOTO_GRAY_HEIGHT, grayOf, toDataUri } from "../katalog/bild.ts";
 import { createEmbedder } from "../katalog/fingerabdruck.ts";
 import { loadStore, type StoredCard } from "../katalog/speicher.ts";
-import { englishName } from "../../src/lib/pokemon-names-de.ts";
+import { filterByName } from "../../src/lib/card-name-match.ts";
 import { findCard } from "../../src/lib/scan-detect.ts";
 import { CACHE, buildLookup, download, read, supabaseHeaders, supabaseUrl } from "./index.ts";
 
 const option = (name: string, fallback: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback;
 const MAX = Number(option("max", "60")) || 60;
+const SHOW_IMAGES = option("bilder", "ja") !== "nein";
+const SHOW_CROP = option("zuschnitt", "nein") === "ja";
 const MODEL = option("modell", "@cf/meta/llama-4-scout-17b-16e-instruct");
 const env = (k: string) => {
   const v = process.env[k];
@@ -37,7 +39,6 @@ async function list(prefix: string): Promise<Entry[]> {
   return (await res.json()) as Entry[];
 }
 
-const simple = (t: string | null | undefined) => (t ?? "").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "");
 
 /** Wie das Handy: Kartenumriss im Foto suchen (kleines Graustufenbild, 120 Punkte hoch) und ausschneiden */
 async function cropLikePhone(photo: Buffer): Promise<{ jpeg: Buffer; found: boolean }> {
@@ -105,25 +106,21 @@ async function main() {
     };
     const raw = await rank(photo);
     const crop = await cropLikePhone(photo);
-    const cropped = crop.found ? await rank(crop.jpeg) : raw;
+    const cropped = crop.found && SHOW_CROP ? await rank(crop.jpeg) : raw;
     // KI-Lesung
     const r = await read(MODEL, photo, detail).catch((e) => ({ reading: null, ms: 0, error: String(e) }));
     const found = r.reading ? lookup(r.reading) : [];
     console.log(`\n=== ${f.key} (${f.at}) Foto ${meta.width}×${meta.height}${detail ? " + Rand" : ""} · Umriss ${crop.found ? "gefunden" : "nicht gefunden"}`);
     firstThree(raw).forEach((t, i) => console.log(`BILD ${i + 1}: ${describe(t.ref)} (Bild ${t.emb.toFixed(3)}, Fein ${t.fine.toFixed(3)})`));
-    if (crop.found) firstThree(cropped).forEach((t, i) => console.log(`ZUGESCHNITTEN ${i + 1}: ${describe(t.ref)} (Bild ${t.emb.toFixed(3)}, Fein ${t.fine.toFixed(3)})`));
+    if (crop.found && SHOW_CROP) firstThree(cropped).forEach((t, i) => console.log(`ZUGESCHNITTEN ${i + 1}: ${describe(t.ref)} (Bild ${t.emb.toFixed(3)}, Fein ${t.fine.toFixed(3)})`));
     console.log(`LESUNG: ${r.reading ? JSON.stringify(r.reading) : "nichts"} → ${found.length ? found.slice(0, 3).map(describe).join(" | ") : "keine Karte"} (${r.ms} ms)`);
-    // Wie in der App: Name gelesen, aber keine Karte über Nummer gefunden → Bild-Kandidaten mit passendem Namen
-    const names = r.reading ? [simple(r.reading.name), simple(r.reading.name_en), englishName(r.reading.name) ?? ""].filter((n) => n.length >= 3) : [];
-    if (names.length > 0) {
-      const fits = (ref: string) => {
-        const n = simple((byRef.get(ref) as StoredCard | undefined)?.name);
-        return names.some((x) => n === x || n.startsWith(x) || x.startsWith(n));
-      };
-      const named = firstThree(cropped.filter((c) => fits(c.ref)));
-      console.log(`NAME: ${named.length ? named.map((t) => describe(t.ref)).join(" | ") : "kein Kandidat mit diesem Namen"}`);
-    }
+    // Wie in der App: Bildvergleich des Fotos, dazu der Namensabgleich mit der Lesung
+    const asCandidates = raw.map((c) => ({ ...c, name: (byRef.get(c.ref) as StoredCard | undefined)?.name ?? "" }));
+    const named = filterByName({ candidates: asCandidates, sure: false }, r.reading);
+    const final = named ? named.candidates : asCandidates;
+    console.log(`ERGEBNIS${named ? " (mit Name)" : ""}: ${firstThree(final).map((t) => describe(t.ref)).join(" | ")}`);
     // Fotos klein ins Protokoll (für die Sichtprüfung)
+    if (!SHOW_IMAGES) continue;
     const small = await sharp(photo).resize({ height: 420 }).jpeg({ quality: 70 }).toBuffer();
     console.log(`FOTO-BILD ${f.key} ${small.toString("base64")}`);
     if (detail) {
