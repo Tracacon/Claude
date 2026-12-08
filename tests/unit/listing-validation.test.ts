@@ -115,3 +115,24 @@ describe("Inserat prüfen", () => {
     expect(listingSchema.safeParse({ ...base, offer: "trade", tcg: "" }).error?.issues[0].message).toBe("tcg_required");
   });
 });
+
+describe("Bulk", () => {
+  const bulk = { ...base, kind: "bulk", offer: "trade", title: "", condition: "", card_code: "", card_no: "", quantity: "3", bulk_set: "Stürmische Funken", bulk_count: "100", bulk_holo: "with" };
+  it("setzt Titel aus Set und Anzahl, Anzahl im Inserat immer 1", () => {
+    const r = listingSchema.parse(bulk);
+    expect(r.title).toBe("Bulk · Stürmische Funken · ca. 100 Karten");
+    expect(r.title_auto).toBe(false);
+    expect(r.quantity).toBe(1);
+    expect(r.bulk).toEqual({ set: "Stürmische Funken", count: 100, holo: true });
+    expect(listingSchema.parse({ ...bulk, bulk_set: "", bulk_holo: "without" }).bulk).toEqual({ set: null, count: 100, holo: false });
+  });
+  it("braucht eine ungefähre Anzahl zwischen 1 und 100.000", () => {
+    expect(listingSchema.safeParse({ ...bulk, bulk_count: "" }).success).toBe(false);
+    expect(listingSchema.safeParse({ ...bulk, bulk_count: "0" }).success).toBe(false);
+    expect(listingSchema.safeParse({ ...bulk, bulk_count: "100001" }).success).toBe(false);
+    expect(listingSchema.safeParse({ ...bulk, bulk_count: "1.500" }).success).toBe(true);
+  });
+  it("andere Arten haben keine Bulk-Angaben", () => {
+    expect(listingSchema.parse({ ...base, bulk_set: "X", bulk_count: "5" }).bulk).toBeNull();
+  });
+});

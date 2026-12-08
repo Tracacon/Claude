@@ -66,6 +66,9 @@ export default async function EditListingPage({ params, searchParams }: PageProp
           card_code: cardCodeOf(l.card_ref, l.card_set),
           card_no: l.card_number ?? "",
           binder: l.binder_id ?? "",
+          bulk_set: l.kind === "bulk" ? (l.card_set ?? "") : "",
+          bulk_count: l.bulk_count ? String(l.bulk_count) : "",
+          bulk_holo: l.bulk_holo === true ? "with" : l.bulk_holo === false ? "without" : "",
         }}
         events={events}
         binders={binders}

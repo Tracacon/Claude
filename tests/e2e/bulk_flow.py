@@ -1,0 +1,43 @@
+# Bulk anbieten: Formular (Set, ungefähre Anzahl, mit/ohne Holos), Pflichtangabe Anzahl, Inseratseite.
+# Aufruf wie die anderen Flows (siehe README.md): python3 tests/e2e/bulk_flow.py http://127.0.0.1:3005 ./screenshots
+import os, re, sys
+from playwright.sync_api import sync_playwright, expect
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:3005"
+OUT = sys.argv[2] if len(sys.argv) > 2 else "screenshots"
+os.makedirs(OUT, exist_ok=True)
+with sync_playwright() as p:
+    b = p.chromium.launch(args=["--no-sandbox"])
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, locale="de-DE")
+    a = ctx.new_page()
+    a.goto(f"{BASE}/de/registrieren")
+    a.get_by_label("E-Mail-Adresse").fill("bulk@example.com")
+    a.get_by_label("Nickname").fill("bulkfan")
+    a.get_by_label("Passwort", exact=True).fill("Sammeln-2026!")
+    a.get_by_label("Passwort wiederholen").fill("Sammeln-2026!")
+    a.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
+    a.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
+    a.get_by_role("button", name="Konto erstellen").click()
+    a.get_by_label("Bestätigungscode").fill("123456")
+    a.get_by_role("button", name="Konto aktivieren").click()
+    expect(a).to_have_url(re.compile(r"/de/profil$"))
+    a.goto(f"{BASE}/de/marktplatz/neu")
+    a.wait_for_timeout(1500)
+    a.get_by_role("link", name=re.compile("Von Hand eintragen")).click()
+    a.get_by_text("Tausch", exact=True).first.click()
+    a.locator("#kind").select_option("bulk")
+    expect(a.locator("#bulk_set")).to_be_visible()
+    expect(a.locator("#quantity")).to_have_count(0)
+    a.get_by_role("button", name="Inserat veröffentlichen").click()
+    expect(a.get_by_text("Bitte gib ungefähr an, wie viele Karten im Bulk sind.")).to_be_visible()
+    a.locator("#bulk_set").fill("Stürmische Funken")
+    a.locator("#bulk_count").fill("100")
+    a.get_by_role("button", name="mit Holos").click()
+    a.screenshot(path=f"{OUT}/bulk-1-formular.png", full_page=True)
+    a.get_by_role("button", name="Inserat veröffentlichen").click()
+    expect(a).to_have_url(re.compile(r"/de/marktplatz/[0-9a-f-]+$"))
+    expect(a.get_by_role("heading", name="Bulk · Stürmische Funken · ca. 100 Karten")).to_be_visible()
+    expect(a.get_by_text("ca. 100 Karten", exact=True)).to_be_visible()
+    expect(a.get_by_text("mit Holos")).to_be_visible()
+    a.screenshot(path=f"{OUT}/bulk-2-inserat.png", full_page=True)
+    print("Bulk: alles in Ordnung")
+    b.close()
