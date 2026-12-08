@@ -8,7 +8,7 @@ import { recognizePhoto, saveScanFeedback, type RecognizeCandidate } from "@/lib
 import type { CardHit } from "@/lib/marketplace";
 import { createClient } from "@/lib/supabase/client";
 import { frameRect, sharpness } from "@/lib/scan-detect";
-import { appendGray, cardShot, findCardIn, grayForMatch } from "./gray";
+import { appendGray, cardFromFile, cardShot, findCardIn, grayForMatch } from "./gray";
 
 /**
  * Testseite für die eigene Kartenerkennung (Bildvergleich + Feinvergleich).
@@ -22,7 +22,8 @@ const SEEN_MS = 200;
 const SHOTS = 3;
 const SHOT_GAP_MS = 70;
 const PARALLEL = 3;
-const MAIN_MAX = 1600;
+/** Längste Seite des Kartenfotos: wie im Scan-Modus klein genug für schnelles Hochladen (die Nummer kommt aus dem Rand) */
+const MAIN_MAX = 1000;
 const TALLY_KEY = "tracacon-scan-test";
 /** Darunter passt das Foto zu keiner Katalogkarte: nichts anzeigen (Feinvergleich 0–1) */
 const MIN_FINE = 0.3;
@@ -55,6 +56,10 @@ type Row = {
   candidates: RecognizeCandidate[];
   sure: boolean;
   ms: number;
+  /** Dauer der Schritte auf dem Server (ms) */
+  steps?: { image: number; reading: number | null; pictures: number };
+  /** Zeit vom Tippen auf „Foto“ bis zum Ergebnis (ms), samt Hochladen */
+  total?: number;
   /** Antwort: Kennung der richtigen Karte, null = nicht dabei, undefined = noch offen */
   answer?: string | null;
   open: boolean;
@@ -72,8 +77,12 @@ type Row = {
 };
 type ImageCaptureLike = { takePhoto(): Promise<Blob> };
 
-type Job = { key: string; thumb: string; blob: Blob; detail: Blob | null; gray: ReturnType<typeof grayForMatch> };
+type Job = { key: string; thumb: string; blob: Blob; detail: Blob | null; gray: ReturnType<typeof grayForMatch>; started: number };
 
+/** Aktuelle Zeit in ms (für die Dauer-Anzeige; nur in Ereignissen aufgerufen) */
+const now = () => Date.now();
+/** Millisekunden als Sekunden mit einer Nachkommastelle, z. B. „2,4 s“ */
+const secs = (ms: number) => `${(ms / 1000).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 /** Zufällige Kennung aus 12 Zeichen (a–z, 0–9) für Testfotos */
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => (b % 36).toString(36)).join("");
@@ -184,9 +193,45 @@ export function ScanTest({ userId }: { userId: string }) {
     return { v, r, x, y, w: Math.min(v.videoWidth - x, r.w + 2 * mx), h: Math.min(v.videoHeight - y, r.h + 2 * my) };
   }
 
+  /**
+   * Foto mit der Kamera-App des Handys (volle Qualität, Autofokus): Karte darin suchen und ausschneiden.
+   * Danach läuft die Vorschau weiter (falls das Handy sie beim Öffnen der Kamera-App beendet hat, startet sie neu).
+   */
+  async function fromCameraApp(file: File | undefined) {
+    if (!file || capturing.current) return;
+    const started = now();
+    capturing.current = true;
+    setShooting(true);
+    try {
+      const shot = await cardFromFile(file, MAIN_MAX, 1600);
+      if (!shot) {
+        setError(t("error.scan_image_invalid"));
+        return;
+      }
+      await queueShot(shot.card, shot.edge, started);
+    } finally {
+      capturing.current = false;
+      setShooting(false);
+      if (stream.current?.getVideoTracks()[0]?.readyState === "ended") void startCamera();
+    }
+  }
+
+  async function queueShot(card: HTMLCanvasElement, edge: HTMLCanvasElement, started: number) {
+    const [blob, detail] = await Promise.all([
+      new Promise<Blob | null>((res) => card.toBlob(res, "image/jpeg", 0.9)),
+      new Promise<Blob | null>((res) => edge.toBlob(res, "image/jpeg", 0.9)),
+    ]);
+    if (!blob) return;
+    const key = newKey();
+    const thumb = crop(card, 0, 0, card.width, card.height, 120 / card.width).toDataURL("image/jpeg", 0.7);
+    waiting.current.push({ key, thumb, blob, detail, gray: grayForMatch(card), started });
+    work();
+  }
+
   /** Foto: das schärfste von drei kurz nacheinander aufgenommenen Bildern des Kartenrahmens */
   async function capture() {
     if (capturing.current) return;
+    const started = now();
     capturing.current = true;
     setShooting(true);
     try {
@@ -207,16 +252,7 @@ export function ScanTest({ userId }: { userId: string }) {
         if (!best || score > best.score) best = { card: shot.card, edge: shot.edge, score };
       }
       if (!best) return;
-      const { card, edge } = best;
-      const [blob, detail] = await Promise.all([
-        new Promise<Blob | null>((res) => card.toBlob(res, "image/jpeg", 0.9)),
-        new Promise<Blob | null>((res) => edge.toBlob(res, "image/jpeg", 0.9)),
-      ]);
-      if (!blob) return;
-      const key = newKey();
-      const thumb = crop(card, 0, 0, card.width, card.height, 120 / card.width).toDataURL("image/jpeg", 0.7);
-      waiting.current.push({ key, thumb, blob, detail, gray: grayForMatch(card) });
-      work();
+      await queueShot(best.card, best.edge, started);
     } finally {
       capturing.current = false;
       setShooting(false);
@@ -290,7 +326,7 @@ export function ScanTest({ userId }: { userId: string }) {
     // Passt zu keiner Katalogkarte: trotzdem zeigen (Testseite), aber als „keine passende Karte“
     const weak = r.candidates.length === 0 || (r.via === "image" && r.candidates[0].fine < MIN_FINE);
     if (!weak) feedback(audio);
-    addRow({ key: job.key, photo: job.thumb, state: "done", candidates: r.candidates, sure: r.sure && !weak, ms: r.ms, open: false, weak, via: r.via, ...paths });
+    addRow({ key: job.key, photo: job.thumb, state: "done", candidates: r.candidates, sure: r.sure && !weak, ms: r.ms, steps: r.steps, total: now() - job.started, open: false, weak, via: r.via, ...paths });
   }
 
   // --- Rahmen grün, sobald eine Karte darin liegt (Hilfe zum Ausrichten) ----------------------
@@ -407,9 +443,17 @@ export function ScanTest({ userId }: { userId: string }) {
           </button>
         )}
       </div>
-      <button type="button" onClick={() => void capture()} disabled={shooting} className="btn btn-primary w-full text-lg">
-        {shooting ? t("reading") : t("shoot")}
-      </button>
+      <div className="flex gap-2">
+        <button type="button" onClick={() => void capture()} disabled={shooting} className="btn btn-primary flex-1 text-lg">
+          {shooting ? t("reading") : t("shoot")}
+        </button>
+        {/* Kamera-App des Handys: schärfer, die kleine Nummer unten ist lesbar */}
+        <label className={`btn btn-ghost flex-1 cursor-pointer ${shooting ? "pointer-events-none opacity-60" : ""}`}>
+          {t("cameraApp")}
+          <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={shooting} onChange={(e) => { void fromCameraApp(e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+      </div>
+      <p className="text-xs text-cream/70">{t("cameraAppHint")}</p>
       {error && <p role="alert" className="error">{error}</p>}
 
       {rows.length > 0 && <h2 className="text-lg font-bold">{t("listTitle")}</h2>}
@@ -456,8 +500,14 @@ function ResultRow({
               <p className="truncate text-sm font-bold">{first.name}</p>
               <p className="text-cream/70">{first.set} {first.number} · {first.lang.toUpperCase()}</p>
               <p className="text-cream/60">
-                {row.sure ? t("sure") : t("unsure")} · {t("time", { ms: row.ms })}
+                {row.sure ? t("sure") : t("unsure")} · {t("time", { s: secs(row.total ?? row.ms) })}
                 {row.via && <> · {t(`via.${row.via}`)}</>}
+                {row.steps && (
+                  <>
+                    <br />
+                    {t("steps", { upload: secs(Math.max(0, (row.total ?? row.ms) - row.ms)), image: secs(row.steps.image), reading: row.steps.reading === null ? "–" : secs(row.steps.reading), pictures: secs(row.steps.pictures) })}
+                  </>
+                )}
               </p>
             </div>
           </>

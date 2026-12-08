@@ -138,12 +138,32 @@ export async function matchReading(reading: CardReading): Promise<ScanMatch> {
   // Über den Namen suchen (englischer Name klappt für alle Sprachen, der gedruckte für Deutsch)
   const queries = [...new Set([reading.name_en, asian ? null : reading.name].filter((x): x is string => !!x))];
   const number = !asian && reading.number ? reading.number.split("/")[0] : null;
+  // Mit Gesamtzahl („001/078“) sucht die Kartendatenbank nur in Sets dieser Größe; sonst nur mit der Nummer, dann nur mit dem Namen
+  const withTotal = !asian && reading.number?.includes("/") ? reading.number : null;
+  // Beide Namen (englisch, gedruckt) gleichzeitig suchen – jede Suche wartet sonst auf die Kartendatenbank
+  const lists = await Promise.all(
+    queries.map(async (q) => {
+      const exactList = withTotal ? await searchCards(`${q} ${withTotal}`).catch(() => []) : [];
+      const list = exactList.length > 0 ? exactList : await searchCards(number ? `${q} ${number}` : q).catch(() => []);
+      const fallback = number && list.length === 0 ? await searchCards(q).catch(() => []) : [];
+      return [...list, ...fallback];
+    }),
+  );
   const seen = new Map<string, ScanHit>();
-  for (const q of queries) {
-    const list = await searchCards(number ? `${q} ${number}` : q).catch(() => []);
-    const fallback = number && list.length === 0 ? await searchCards(q).catch(() => []) : [];
-    for (const h of [...list, ...fallback]) if (!seen.has(h.id)) seen.set(h.id, withCode(h));
-    if (seen.size >= MAX_HITS) break;
-  }
-  return { reading, hits: [...seen.values()].slice(0, MAX_HITS), sure: false };
+  for (const h of lists.flat()) if (!seen.has(h.id) && seen.size < MAX_HITS * 2) seen.set(h.id, withCode(h));
+  // Nummer mit Gesamtzahl („001/078“) gelesen: Die Karte, deren Nummer genau so lautet und deren Name passt, kommt nach vorn.
+  // Das trennt gleiche Nummern verschiedener Sets, auch wenn das Kürzel fehlt oder falsch gelesen wurde (z. B. „F“ statt Set).
+  const full = asian ? null : fullNumber(reading.number);
+  const hits = [...seen.values()];
+  const exact = (h: ScanHit) => Boolean(full) && fullNumber(h.number) === full && nameFits(h);
+  hits.sort((a, b) => Number(exact(b)) - Number(exact(a)));
+  return { reading, hits: hits.slice(0, MAX_HITS), sure: hits.filter(exact).length === 1 };
+}
+
+/** Nummer mit Gesamtzahl ohne führende Nullen („001/078“ → „1/78“); ohne Gesamtzahl null */
+function fullNumber(n: string | null | undefined): string | null {
+  const [a, b] = (n ?? "").toUpperCase().split("/");
+  if (!a || !b) return null;
+  const strip = (x: string) => x.trim().replace(/^([A-Z]*)0*(\d+)$/, "$1$2");
+  return `${strip(a)}/${strip(b)}`;
 }

@@ -8,7 +8,7 @@
 import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
-import { topMatches } from "../../src/lib/card-catalog.ts";
+import { isPocketSet, topMatches } from "../../src/lib/card-catalog.ts";
 import { combinedScore, decodeDescriptor, fineCompare } from "../../src/lib/card-match.ts";
 import { PHOTO_GRAY_HEIGHT, grayOf, toDataUri } from "../katalog/bild.ts";
 import { createEmbedder } from "../katalog/fingerabdruck.ts";
@@ -64,7 +64,8 @@ async function main() {
   mkdirSync(CACHE, { recursive: true });
   const store = loadStore(option("speicher", ".katalog/karten.jsonl"));
   if (store.size === 0) throw new Error("Kartenkatalog (Zwischenspeicher) fehlt");
-  const catalog = [...store.values()];
+  // Pokémon TCG Pocket (nur im Handyspiel) wie in der App nicht berücksichtigen
+  const catalog = [...store.values()].filter((c) => !(c.game === "pokemon" && isPocketSet(c.set)));
   const byRef = new Map(catalog.map((c) => [c.ref, c]));
   const lookup = buildLookup(catalog);
   const describe = (ref: string) => {
@@ -106,7 +107,7 @@ async function main() {
         : null;
     const rank = async (jpeg: Buffer): Promise<Ranked[]> => {
       const [v] = await embed([toDataUri(jpeg)]);
-      const pool = topMatches(v, catalog, 40);
+      const pool = topMatches(v, catalog, 50);
       const gray = await grayOf(jpeg, PHOTO_GRAY_HEIGHT);
       const fine = fineCompare(gray, pool.map((h) => (h.item.d ? decodeDescriptor(h.item.d) : null)));
       return pool

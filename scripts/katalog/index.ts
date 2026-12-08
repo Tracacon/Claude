@@ -18,7 +18,7 @@
  *   --nur-quellen               nur zählen, nichts berechnen (ohne Cloudflare)
  */
 import { appendFileSync } from "node:fs";
-import { CATALOG_GAMES, CATALOG_LANGS, topMatches, type CatalogCard } from "../../src/lib/card-catalog.ts";
+import { CATALOG_GAMES, CATALOG_LANGS, isPocketSet, topMatches, type CatalogCard } from "../../src/lib/card-catalog.ts";
 import { DESCRIPTOR_VERSION, cardDescriptor, decodeDescriptor, encodeDescriptor, fineCompare } from "../../src/lib/card-match.ts";
 import { CARD_GRAY_HEIGHT, PHOTO_GRAY_HEIGHT, distortImage, distortion, grayOf, normalizeImage, seededRandom, toDataUri } from "./bild.ts";
 import { EMBED_BATCH, createEmbedder } from "./fingerabdruck.ts";
@@ -111,13 +111,16 @@ async function main() {
   const { cards, complete } = await collect();
   const store = loadStore(storeFile);
   const { todo, changed, gone } = planUpdate(cards, store);
+  // Pokémon TCG Pocket (nur im Handyspiel) gehört nicht in den Katalog: immer entfernen, unabhängig von der Sicherheitsgrenze unten
+  const pocket = [...store.values()].filter((c) => c.game === "pokemon" && isPocketSet(c.set)).map((c) => c.id);
+  const pocketIds = new Set(pocket);
   // Nur Karten entfernen, deren Quelle vollständig geladen wurde (sonst würde ein Ausfall den Katalog leeren)
   const goneSafe = gone.filter((id) => {
     const c = store.get(id)!;
-    return complete.has(`${c.game}:${c.lang}`) && games.includes(c.game);
+    return !pocketIds.has(id) && complete.has(`${c.game}:${c.lang}`) && games.includes(c.game);
   });
   log("");
-  log(`Bisher im Katalog: ${store.size} · neu oder geändert: ${todo.length} · nur Angaben geändert: ${changed.length} · nicht mehr in der Quelle: ${goneSafe.length}`);
+  log(`Bisher im Katalog: ${store.size} · neu oder geändert: ${todo.length} · nur Angaben geändert: ${changed.length} · nicht mehr in der Quelle: ${goneSafe.length} · Pocket-Karten zum Entfernen: ${pocket.length}`);
 
   if (dryRun) return finish();
 
@@ -172,6 +175,12 @@ async function main() {
   const left = todo.length - added - refreshed - failed;
   if (left > 0) log(`Noch offen: ${left} Karten – der nächste Lauf macht weiter.`);
 
+  if (pocket.length > 0) {
+    deleteCards(pocket);
+    for (const id of pocket) store.delete(id);
+    saveStore(storeFile, store);
+    log(`Entfernt (Pokémon TCG Pocket, keine echten Karten): ${pocket.length}`);
+  }
   if (goneSafe.length > 0 && goneSafe.length < Math.max(50, store.size * 0.1)) {
     deleteCards(goneSafe);
     for (const id of goneSafe) store.delete(id);

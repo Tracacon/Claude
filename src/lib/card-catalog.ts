@@ -51,6 +51,23 @@ export type CatalogMetadata = Pick<CatalogCard, "game" | "lang" | "ref" | "set" 
 const MAX_ID_BYTES = 64;
 
 /** Kennung im Katalog aus Spiel, Sprache und Kennung in der Quelle */
+/**
+ * Sets von „Pokémon TCG Pocket“ (nur im Handyspiel, keine echten Karten), z. B. „A1“ (Genetic Apex), „B1a“, Promos „P-A“.
+ * TCGdex führt sie wie echte Sets. Im Katalog und beim Scannen haben sie nichts verloren: Kein Foto einer echten
+ * Karte darf zu einer solchen Karte führen.
+ */
+export function isPocketSet(setId: string) {
+  return /^(?:[AB]\d+[a-z]?|P-[A-Z])$/.test(setId);
+}
+
+/** Karten-Kennung aus dem Verweis („tcgdex:A1-001“ → Set „A1“) als Pocket-Karte erkennen */
+export function isPocketRef(ref: string) {
+  if (!ref.startsWith("tcgdex:")) return false;
+  const id = ref.slice("tcgdex:".length);
+  const i = id.lastIndexOf("-");
+  return i > 0 && isPocketSet(id.slice(0, i));
+}
+
 export function catalogId(game: CatalogGame, lang: CatalogLang, sourceId: string): string {
   const id = `${GAME_SHORT[game]}:${lang}:${sourceId}`;
   if (new TextEncoder().encode(id).length > MAX_ID_BYTES) throw new Error(`Kennung zu lang: ${id}`);

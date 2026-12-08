@@ -24,7 +24,7 @@ import {
   type DetectorState,
   type Point,
 } from "@/lib/scan-detect";
-import { appendGray, cardShot, findCardIn, grayForMatch } from "./gray";
+import { appendGray, cardFromFile, cardShot, findCardIn, grayForMatch } from "./gray";
 import { ScanReview } from "./scan-review";
 import { QUICK_LANGUAGES, loadStack, saveStack, type ScanItem, type ScanStack } from "./scan-types";
 
@@ -303,6 +303,38 @@ export function ScanMode(props: ScanModeProps) {
     } finally {
       if (best) release(best.main, best.detail);
       capturing.current = false;
+    }
+  }
+
+  /**
+   * Foto mit der Kamera-App des Handys (volle Qualität, Autofokus – die kleine Nummer ist lesbar).
+   * Karte im Foto suchen, ausschneiden und wie ein Foto aus der Vorschau erkennen lassen.
+   */
+  async function fromCameraApp(file: File | undefined) {
+    if (!file || capturing.current) return;
+    capturing.current = true;
+    try {
+      const shot = await cardFromFile(file, MAIN_MAX, DETAIL_MAX_W);
+      if (!shot) {
+        setError("scan_image_invalid");
+        return;
+      }
+      try {
+        const thumbC = cropTo(shot.card, 0, 0, shot.card.width, shot.card.height, 90 / shot.card.width);
+        const thumb = thumbC.toDataURL("image/jpeg", 0.6);
+        release(thumbC);
+        const gray = grayForMatch(shot.card);
+        const [blob, detail] = await Promise.all([toBlobUnder(shot.card, MAIN_BYTES), toBlobUnder(shot.edge, DETAIL_BYTES)]);
+        queue.current.push({ blob, detail, gray, thumb, sig: new Uint8ClampedArray(SIG_W * SIG_H) });
+        setBusy(queue.current.length + running.current);
+        void work();
+      } finally {
+        release(shot.card, shot.edge);
+      }
+    } finally {
+      capturing.current = false;
+      // Manche Handys beenden die Vorschau, während die Kamera-App offen ist: dann neu starten
+      if (!stopped.current && stream.current?.getVideoTracks()[0]?.readyState === "ended") void startCamera();
     }
   }
 
@@ -725,6 +757,11 @@ export function ScanMode(props: ScanModeProps) {
             )}
             {errorText && <p role="alert" className="error">{errorText}</p>}
             <div className="flex gap-2">
+              {/* Kamera-App des Handys: schärfere Fotos, die kleine Nummer unten ist lesbar */}
+              <label className="btn btn-ghost cursor-pointer">
+                {t("cameraApp")}
+                <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { void fromCameraApp(e.target.files?.[0]); e.target.value = ""; }} />
+              </label>
               <button type="button" onClick={stopLive} className="btn btn-primary flex-1">{t("done", { count: stack.items.length })}</button>
             </div>
           </>
