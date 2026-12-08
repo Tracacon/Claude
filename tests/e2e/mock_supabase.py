@@ -982,6 +982,14 @@ class Handler(BaseHTTPRequestHandler):
             for k in ("card_ref", "card_name", "card_name_en", "card_set", "card_number", "card_rarity", "card_image", "variant"):
                 if k in data["p"]:
                     l[k] = data["p"][k] or None
+            # Bulk: ungefähre Anzahl und mit/ohne Holos (wie die Datenbank: 1 bis 100.000)
+            if "bulk_count" in data["p"]:
+                n = data["p"]["bulk_count"]
+                if n is not None and not (1 <= int(n) <= 100000):
+                    raise RpcError(400, "23514", "check_violation")
+                l["bulk_count"] = n
+            if "bulk_holo" in data["p"]:
+                l["bulk_holo"] = data["p"]["bulk_holo"]
             return self.send(204)
         if name == "update_listing":
             l = listings.get(data["p_id"])

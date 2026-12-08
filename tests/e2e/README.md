@@ -1,6 +1,6 @@
 # Oberflächentest (Browser)
 
-`flow.py` testet Phase 1 in Chrome (Anmeldung, Begrüßung, Profil, Verwaltung, Sprache, Abmelden, Konto löschen). `marketplace_flow.py` testet Phase 2 (Inserate mit Fotos, Suche, Melden, Moderation, Bearbeiten, Löschen). `chat_flow.py` testet Phase 3 mit zwei Personen (Nachrichten, Ungelesen, Melden, Blockieren, Ausblenden). Weitere Flows: `social_flow.py`, `events_flow.py`, `feed_flow.py`, `feedback_flow.py`, `instagram_flow.py`, `search_flow.py`, `scan_flow.py`. `marketplace_flow.py` und `chat_flow.py` brauchen Pillow (`pip install pillow`).
+`flow.py` testet Phase 1 in Chrome (Anmeldung, Begrüßung, Profil, Verwaltung, Sprache, Abmelden, Konto löschen). `marketplace_flow.py` testet Phase 2 (Inserate mit Fotos, Suche, Melden, Moderation, Bearbeiten, Löschen). `chat_flow.py` testet Phase 3 mit zwei Personen (Nachrichten, Ungelesen, Melden, Blockieren, Ausblenden). Weitere Flows: `social_flow.py`, `events_flow.py`, `feed_flow.py`, `feedback_flow.py`, `instagram_flow.py`, `search_flow.py`, `scan_flow.py`, `bulk_flow.py`. `marketplace_flow.py` und `chat_flow.py` brauchen Pillow (`pip install pillow`).
 
 Supabase wird dabei durch `mock_supabase.py` ersetzt (gültiger Code: `123456`, erster Nutzer wird Admin). Die echten Zugriffsregeln der Datenbank prüft `tests/db` gegen Postgres.
 

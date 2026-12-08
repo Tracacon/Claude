@@ -192,7 +192,14 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
       {l.description && <p className="whitespace-pre-line text-cream/90">{l.description}</p>}
 
       <dl className="card grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-        {(l.card_name || l.card_set || l.card_number) && (
+        {l.kind === "bulk" && (
+          <>
+            {l.card_set && <div className="col-span-2 sm:col-span-1"><dt className="text-cream/60">{t("bulkSet")}</dt><dd className="font-medium">{l.card_set}</dd></div>}
+            {l.bulk_count && <div><dt className="text-cream/60">{t("bulkCount")}</dt><dd>{t("bulkCountValue", { count: l.bulk_count })}</dd></div>}
+            {typeof l.bulk_holo === "boolean" && <div><dt className="text-cream/60">{t("bulkHolo")}</dt><dd>{t(l.bulk_holo ? "bulkHoloWith" : "bulkHoloWithout")}</dd></div>}
+          </>
+        )}
+        {l.kind !== "bulk" && (l.card_name || l.card_set || l.card_number) && (
           <div className="col-span-2 flex items-center gap-3 sm:col-span-3">
             {l.card_image && (
               <img src={l.card_image} alt="" loading="lazy" width={40} height={56} className="h-14 w-10 shrink-0 rounded object-cover" />

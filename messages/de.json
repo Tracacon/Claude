@@ -243,7 +243,9 @@
     "scan_busy": "Heute wurde schon sehr viel gescannt. Bitte versuch es morgen wieder.",
     "condition_required": "Bitte gib den Zustand der Karte an.",
     "card_search_failed": "Die Kartendaten konnten gerade nicht geladen werden. Bitte versuch es gleich noch einmal.",
-    "invalid_action": "Das hat nicht geklappt. Bitte prüfe deine Angaben."
+    "invalid_action": "Das hat nicht geklappt. Bitte prüfe deine Angaben.",
+    "bulk_count_required": "Bitte gib ungefähr an, wie viele Karten im Bulk sind.",
+    "invalid_bulk_count": "Die Anzahl muss eine ganze Zahl zwischen 1 und 100.000 sein."
   },
   "Tcg": {
     "pokemon": "Pokémon",
@@ -261,6 +263,7 @@
     "slab": "Slab (gegradet)",
     "sealed": "Sealed (OVP)",
     "lot": "Konvolut",
+    "bulk": "Bulk",
     "accessory": "Zubehör",
     "other": "Sonstiges"
   },
@@ -456,7 +459,19 @@
     "tcg": "TCG",
     "variant": "Variante",
     "variantNone": "Keine Angabe",
-    "cardmarket": "Preis bei Cardmarket ansehen"
+    "cardmarket": "Preis bei Cardmarket ansehen",
+    "bulkHint": "Kiste mit vielen Karten zum Stöbern, z. B. Doppelte aus einem Set. Ein Foto vom Bulk hilft anderen beim Entscheiden.",
+    "bulkSet": "Set",
+    "bulkSetPlaceholder": "z. B. Stürmische Funken oder „gemischt“",
+    "bulkCount": "Anzahl Karten",
+    "bulkApprox": "ca.",
+    "bulkCards": "Karten",
+    "bulkHolo": "Holos",
+    "bulkHoloWith": "mit Holos",
+    "bulkHoloWithout": "ohne Holos",
+    "bulkTitlePlaceholder": "Titel (freiwillig, sonst z. B. „Bulk · Stürmische Funken · ca. 100 Karten“)",
+    "bulkTitleHint": "Ohne Titel setzt die App ihn aus Set und Anzahl zusammen.",
+    "bulkCountValue": "ca. {count} Karten"
   },
   "Moderation": {
     "title": "Moderation",
@@ -1451,7 +1466,7 @@
     "page": "Binder-Seite scannen",
     "pageHint": "Ein Foto einer ganzen Binder-Seite: Die App erkennt alle 9 Karten auf einmal.",
     "hand": "Von Hand eintragen",
-    "handHint": "Wenn der Scanner eine Karte nicht erkennt – und für Slabs, Sealed und Konvolute."
+    "handHint": "Wenn der Scanner eine Karte nicht erkennt – und für Slabs, Sealed, Konvolute und Bulk."
   },
   "ScanMode": {
     "title": "Karten scannen",

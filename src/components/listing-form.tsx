@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useActionState, useEffect, useState, type ReactNode } from "react";
 import { useReturn } from "@/lib/use-return";
+import { SET_CODES } from "@/lib/set-codes";
 import { CardCodeFields } from "@/components/card-code-fields";
 import { FormError } from "@/components/form-error";
 import { PhotoUploader } from "@/components/photo-uploader";
@@ -12,6 +13,7 @@ import { createListing, updateListing, type ListingFormState } from "@/lib/actio
 import { isMarketOffer } from "@/lib/validation";
 import { eventDay } from "@/lib/event-format";
 import {
+  BULK_MAX,
   CARD_LANGUAGES,
   VARIANTS,
   COLLECTION_CHOICE,
@@ -50,6 +52,10 @@ export type ListingFormValues = {
   binder: string;
   /** Gewünschtes Fach im Binder ("" = nächstes freies) */
   pocket?: string;
+  /** Bulk: Set-Name, ungefähre Anzahl Karten, "with" / "without" / "" (Holos) */
+  bulk_set?: string;
+  bulk_count?: string;
+  bulk_holo?: string;
 };
 
 export type BinderOption = { id: string; name: string };
@@ -148,6 +154,8 @@ export function ListingForm({
   const forMarket = isMarketOffer(offer);
   const isCard = KINDS_WITH_CARD.includes(kind);
   const conditionRequired = kind === "single";
+  const isBulk = kind === "bulk";
+  const [bulkHolo, setBulkHolo] = useState(val("bulk_holo"));
   const photos = v?.photos ? (JSON.parse(v.photos || "[]") as string[]) : initial.photos;
   const e = state.errors ?? {};
   // React setzt Formulare nach jeder Aktion zurück. Ein neuer Schlüssel baut das Formular
@@ -198,11 +206,11 @@ export function ListingForm({
             name="title"
             maxLength={100}
             defaultValue={val("title")}
-            placeholder={forMarket ? t("titlePlaceholder") : t("titlePlaceholderOptional")}
+            placeholder={isBulk ? t("bulkTitlePlaceholder") : forMarket ? t("titlePlaceholder") : t("titlePlaceholderOptional")}
             className="w-full bg-transparent py-1 text-base font-semibold outline-none placeholder:font-normal placeholder:text-cream/40"
             aria-describedby="title-hint"
           />
-          <p id="title-hint" className="text-xs text-cream/50">{forMarket ? t("titleHint") : t("titleHintOptional")}</p>
+          <p id="title-hint" className="text-xs text-cream/50">{isBulk ? t("bulkTitleHint") : forMarket ? t("titleHint") : t("titleHintOptional")}</p>
           <FormError code={e.title} />
         </div>
         <div className="px-4 py-3">
@@ -262,6 +270,67 @@ export function ListingForm({
             {KINDS.map((x) => <option key={x} value={x}>{tKind(x)}</option>)}
           </select>
         </Row>
+        {isBulk && (
+          <div className="space-y-4 px-4 py-3">
+            <p className="text-xs text-cream/60">{t("bulkHint")}</p>
+            <div>
+              <label htmlFor="bulk_set" className="label">{t("bulkSet")}{optional}</label>
+              <input
+                id="bulk_set"
+                name="bulk_set"
+                maxLength={100}
+                list={tcg === "pokemon" ? "bulk-sets" : undefined}
+                defaultValue={val("bulk_set")}
+                placeholder={t("bulkSetPlaceholder")}
+                className="input"
+              />
+              {tcg === "pokemon" && (
+                <datalist id="bulk-sets">
+                  {[...SET_CODES].reverse().map((x) => <option key={x.id} value={x.name}>{x.code}</option>)}
+                </datalist>
+              )}
+              <FormError code={e.bulk_set} />
+            </div>
+            <div>
+              <label htmlFor="bulk_count" className="label">{t("bulkCount")}</label>
+              <div className="flex items-center gap-2">
+                <span className="text-cream/70" aria-hidden>{t("bulkApprox")}</span>
+                <input
+                  id="bulk_count"
+                  name="bulk_count"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={BULK_MAX}
+                  required
+                  defaultValue={val("bulk_count")}
+                  placeholder="100"
+                  className="input w-32"
+                  aria-invalid={Boolean(e.bulk_count)}
+                />
+                <span className="text-cream/70" aria-hidden>{t("bulkCards")}</span>
+              </div>
+              <FormError code={e.bulk_count} />
+            </div>
+            <fieldset>
+              <legend className="label">{t("bulkHolo")}{optional}</legend>
+              <input type="hidden" name="bulk_holo" value={bulkHolo} />
+              <div className="flex flex-wrap gap-2">
+                {(["with", "without"] as const).map((h) => (
+                  <button
+                    key={h}
+                    type="button"
+                    aria-pressed={bulkHolo === h}
+                    onClick={() => setBulkHolo(bulkHolo === h ? "" : h)}
+                    className={`min-h-11 rounded-full border-2 px-4 text-sm font-bold ${bulkHolo === h ? "border-ink bg-brand text-on-brand" : "border-line text-cream/80"}`}
+                  >
+                    {t(h === "with" ? "bulkHoloWith" : "bulkHoloWithout")}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+        )}
         {KINDS_WITH_CARD.includes(kind) && (
           <div className="grid gap-4 px-4 py-3 sm:grid-cols-2">
             <CardCodeFields initialCode={val("card_code")} initialNumber={val("card_no")} lookup={TCGS_WITH_CARD_LOOKUP.includes(tcg)} startScan={startScan} />
@@ -290,6 +359,9 @@ export function ListingForm({
             {CARD_LANGUAGES.map((x) => <option key={x} value={x}>{tLang(x)}</option>)}
           </select>
         </Row>
+        {isBulk ? (
+          <input type="hidden" name="quantity" value="1" />
+        ) : (
         <Row label={t("quantity")} htmlFor="quantity" error={<FormError code={e.quantity} />}>
           <div className="flex items-center gap-1">
             <button type="button" onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="grid size-8 place-items-center rounded-full border border-line text-lg hover:border-brand" aria-label="−">−</button>
@@ -307,6 +379,7 @@ export function ListingForm({
             <button type="button" onClick={() => setQuantity((q) => Math.min(MAX_QUANTITY, q + 1))} className="grid size-8 place-items-center rounded-full border border-line text-lg hover:border-brand" aria-label="+">+</button>
           </div>
         </Row>
+        )}
         <Row label={t("binder")} htmlFor="binder">
           <input type="hidden" name="binder_field" value="1" />
           <input type="hidden" name="pocket" value={initial.pocket ?? ""} />

@@ -243,7 +243,9 @@
     "scan_busy": "There have been a lot of scans today. Please try again tomorrow.",
     "condition_required": "Please choose the card's condition.",
     "card_search_failed": "The card data could not be loaded right now. Please try again in a moment.",
-    "invalid_action": "That didn't work. Please check your entries."
+    "invalid_action": "That didn't work. Please check your entries.",
+    "bulk_count_required": "Please give a rough number of cards in the bulk.",
+    "invalid_bulk_count": "The number must be a whole number between 1 and 100,000."
   },
   "Tcg": {
     "pokemon": "Pokémon",
@@ -261,6 +263,7 @@
     "slab": "Slab (graded)",
     "sealed": "Sealed product",
     "lot": "Bundle",
+    "bulk": "Bulk",
     "accessory": "Accessories",
     "other": "Other"
   },
@@ -456,7 +459,19 @@
     "tcg": "TCG",
     "variant": "Variant",
     "variantNone": "Not specified",
-    "cardmarket": "Check the price on Cardmarket"
+    "cardmarket": "Check the price on Cardmarket",
+    "bulkHint": "A box with lots of cards to browse, e.g. duplicates from one set. A photo of the bulk helps others decide.",
+    "bulkSet": "Set",
+    "bulkSetPlaceholder": "e.g. Surging Sparks or “mixed”",
+    "bulkCount": "Number of cards",
+    "bulkApprox": "approx.",
+    "bulkCards": "cards",
+    "bulkHolo": "Holos",
+    "bulkHoloWith": "with holos",
+    "bulkHoloWithout": "without holos",
+    "bulkTitlePlaceholder": "Title (optional, otherwise e.g. “Bulk · Surging Sparks · approx. 100 cards”)",
+    "bulkTitleHint": "Without a title, the app builds one from set and number of cards.",
+    "bulkCountValue": "approx. {count} cards"
   },
   "Moderation": {
     "title": "Moderation",
@@ -1451,7 +1466,7 @@
     "page": "Scan a binder page",
     "pageHint": "One photo of a whole binder page: the app recognises all 9 cards at once.",
     "hand": "Add by hand",
-    "handHint": "When the scanner can't recognise a card – and for slabs, sealed products and lots."
+    "handHint": "When the scanner can't recognise a card – and for slabs, sealed products, lots and bulk."
   },
   "ScanMode": {
     "title": "Scan cards",

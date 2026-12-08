@@ -3,6 +3,7 @@ import {
   CARD_LANGUAGES,
   COLLECTION_CHOICE,
   CONDITIONS,
+  BULK_MAX,
   KINDS,
   KINDS_WITH_CARD,
   MAX_PHOTOS,
@@ -175,6 +176,17 @@ export const listingSchema = z
       .max(20, { message: "too_long" })
       .refine((v) => /^[A-Za-z0-9/.\- ]*$/.test(v), { message: "invalid_card_number" })
       .transform((v) => (v === "" ? null : v.replace(/\s+/g, ""))),
+    // Bulk: Set-Name (frei, z. B. „Stürmische Funken“), ungefähre Anzahl Karten, mit oder ohne Holos
+    bulk_set: optionalText(100).optional().transform((v) => v ?? null),
+    bulk_count: z
+      .string()
+      .optional()
+      .transform((v) => (v === undefined || v.trim() === "" ? null : Number(v.trim().replace(/\./g, ""))))
+      .pipe(z.number({ message: "invalid_bulk_count" }).int({ message: "invalid_bulk_count" }).min(1, { message: "invalid_bulk_count" }).max(BULK_MAX, { message: "invalid_bulk_count" }).nullable()),
+    bulk_holo: z
+      .union([z.literal("with"), z.literal("without"), z.literal("")])
+      .optional()
+      .transform((v) => (v === "with" ? true : v === "without" ? false : null)),
     city: optionalText(80),
     handover_event: checkbox,
     handover_pickup: checkbox,
@@ -214,7 +226,7 @@ export const listingSchema = z
       ctx.addIssue({ code: "custom", path: ["condition"], message: "condition_required" });
       return z.NEVER;
     }
-    if (forMarket && v.title.length < 3 && !(v.title === "" && identified)) {
+    if (forMarket && v.title.length < 3 && !(v.title === "" && (identified || v.kind === "bulk"))) {
       ctx.addIssue({ code: "custom", path: ["title"], message: v.title === "" ? "title_required" : "title_short" });
       return z.NEVER;
     }
@@ -226,18 +238,27 @@ export const listingSchema = z
       ctx.addIssue({ code: "custom", path: ["tcg"], message: "tcg_required" });
       return z.NEVER;
     }
+    const isBulk = v.kind === "bulk";
+    if (isBulk && v.bulk_count === null) {
+      ctx.addIssue({ code: "custom", path: ["bulk_count"], message: "bulk_count_required" });
+      return z.NEVER;
+    }
     if (!inCollection && !v.handover_event && !v.handover_pickup && !v.handover_shipping) {
       ctx.addIssue({ code: "custom", path: ["handover"], message: "handover_required" });
       return z.NEVER;
     }
     const card = { code: withCard ? v.card_code : null, number: withCard ? v.card_no : null, variant: withCard ? v.variant : null };
-    const { price: _price, card_code: _code, card_no: _no, variant: _variant, binder, ...rest } = v;
-    void [_price, _code, _no, _variant];
+    const bulk = isBulk ? { set: v.bulk_set, count: v.bulk_count, holo: v.bulk_holo } : null;
+    const { price: _price, card_code: _code, card_no: _no, variant: _variant, bulk_set: _bs, bulk_count: _bc, bulk_holo: _bh, binder, ...rest } = v;
+    void [_price, _code, _no, _variant, _bs, _bc, _bh];
     // Ohne Titel: automatischer Titel aus Kürzel und Nummer bzw. allgemein (wird später durch den
     // Kartennamen aus der Kartendatenbank ersetzt, falls gefunden)
-    const title_auto = v.title === "";
-    const title = title_auto
-      ? [card.code, card.number].filter(Boolean).join(" ") || (KINDS_WITH_CARD.includes(v.kind) ? "Sammlungskarte" : "Sammlungsstück")
+    // Bulk ohne eigenen Titel: Titel aus Set und Anzahl, gilt als echter Titel (darf in den Marktplatz)
+    const title_auto = v.title === "" && !bulk;
+    const title = v.title === ""
+      ? bulk
+        ? ["Bulk", bulk.set, `ca. ${bulk.count} Karten`].filter(Boolean).join(" · ")
+        : [card.code, card.number].filter(Boolean).join(" ") || (KINDS_WITH_CARD.includes(v.kind) ? "Sammlungskarte" : "Sammlungsstück")
       : v.title;
     // Die Datenbank verlangt mindestens eine Übergabeart; in der Sammlung bleibt "beim Event" als Vorgabe
     const handover_event = rest.handover_event || (inCollection && !rest.handover_pickup && !rest.handover_shipping);
@@ -251,7 +272,10 @@ export const listingSchema = z
       status: inCollection ? ("collection" as const) : ("active" as const),
       price_cents: cents,
       negotiable: offerHasPrice(offer) ? v.negotiable : false,
+      // Bulk ist eine Kiste: Anzahl im Inserat immer 1 (die Kartenzahl steht in bulk.count)
+      quantity: isBulk ? 1 : rest.quantity,
       card,
+      bulk,
       binder,
     };
   });
