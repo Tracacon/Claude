@@ -147,6 +147,21 @@ describe("Karte finden", () => {
     expect(urls.some((u) => u.includes("ヤドラン") || u.includes("%E3%83%A4"))).toBe(false);
   });
 
+  it("Nummer mit Gesamtzahl trennt gleiche Nummern verschiedener Sets (Kürzel falsch gelesen)", async () => {
+    mockApi({
+      "/de/sets": [{ id: "bw5", name: "Dunkle Erkundungen", cardCount: { official: 108 } }, { id: "swsh10.5", name: "Pokémon GO", cardCount: { official: 78 } }],
+      "/en/sets": [],
+      "/de/cards": [{ id: "bw5-1", localId: "1", name: "Bisasam" }, { id: "swsh10.5-001", localId: "001", name: "Bisasam" }],
+      "/en/cards": [],
+    });
+    // Zwischengespeicherte Set-Liste aus anderen Tests überspringen
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 400 * 86_400_000);
+    const m = await matchReading({ name: "Bisasam", name_en: "Bulbasaur", language: "de", set_code: "F", number: "001/078" });
+    now.mockRestore();
+    expect(m.hits[0].id).toBe("swsh10.5-001");
+    expect(m.sure).toBe(true);
+  });
+
   it("nichts gefunden → leere Liste statt Fehler", async () => {
     mockApi({});
     const m = await matchReading({ name: "Unbekannt", name_en: null, language: "de", set_code: "XYZ", number: "1/2" });

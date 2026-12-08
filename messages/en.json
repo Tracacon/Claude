@@ -1133,7 +1133,9 @@
     "truthAsText": "Save as text (e.g. for One Piece)",
     "torch": "Torch",
     "dark": "Low light – turn on the torch or add light",
-    "optional": "Optional:"
+    "optional": "Optional:",
+    "cameraApp": "Camera app",
+    "cameraAppHint": "For the best recognition: “Camera app” opens the phone’s regular camera. The photo is sharper, so the scanner can also read the small number at the bottom."
   },
   "Stats": {
     "title": "Numbers",
@@ -1521,7 +1523,8 @@
     "more": "Keep scanning",
     "saving": "Saving …",
     "save": "Save {count, plural, one {# card} other {# cards}}",
-    "allVariant": "Variant for all"
+    "allVariant": "Variant for all",
+    "cameraApp": "Camera app"
   },
   "CardLike": {
     "like": "Like",
