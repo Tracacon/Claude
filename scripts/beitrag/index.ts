@@ -8,6 +8,7 @@
  *
  * Ordner eines Beitrags: text.md (Beschreibung, höchstens 2200 Zeichen) und 1 bis 10 Bilder (.jpg/.png, nach Name sortiert).
  * Derselbe Text wird nie zweimal gepostet (zweiter Lauf erkennt den vorhandenen Beitrag).
+ * Datenbank: nur über die Funktionen aus 20261209100000_offizielles_konto.sql (der Schlüssel darf die Tabellen nicht direkt lesen).
  */
 import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
@@ -39,10 +40,9 @@ async function call(path: string, init: RequestInit = {}) {
   return text ? JSON.parse(text) : null;
 }
 
-/** Profil des offiziellen Kontos (Nickname ohne Rücksicht auf Groß- und Kleinschreibung) */
-async function findAccount(): Promise<{ id: string; nickname: string } | null> {
-  const rows = (await call(`/rest/v1/profiles?select=id,nickname&nickname=ilike.${encodeURIComponent(KONTO)}`)) as { id: string; nickname: string }[];
-  return rows.find((r) => r.nickname.toLowerCase() === KONTO) ?? null;
+/** Kennung des offiziellen Kontos (Datenbankfunktion, der Schlüssel darf die Tabellen nicht direkt lesen) */
+async function findAccount(): Promise<string | null> {
+  return (await call("/rest/v1/rpc/official_account", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })) as string | null;
 }
 
 /** Text und Bilder eines Beitrags aus dem Ordner lesen und prüfen */
@@ -60,7 +60,7 @@ export function readPostFolder(folder: string) {
 async function createAccount(email: string) {
   const found = await findAccount();
   if (found) {
-    console.log(`Konto „${found.nickname}“ gibt es schon (${found.id}). Nichts zu tun.`);
+    console.log(`Konto „${KONTO}“ gibt es schon (${found}). Nichts zu tun.`);
     return;
   }
   // Login-Konto mit bestätigter Adresse und zufälligem Passwort (wird nirgends gespeichert; Anmelden ginge nur über „Passwort vergessen“)
@@ -70,27 +70,29 @@ async function createAccount(email: string) {
     body: JSON.stringify({ email, password: randomBytes(24).toString("base64url"), email_confirm: true, user_metadata: { locale: "de" } }),
   })) as { id: string };
   // Profil: Nickname, Alter und Regeln bestätigt (wie nach der Begrüßung), kurze Beschreibung
-  const now = new Date().toISOString();
-  await call(`/rest/v1/profiles?id=eq.${user.id}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify({ nickname: KONTO, age_confirmed_at: now, terms_accepted_at: now, bio: KONTO_BIO, website: "https://www.tracacon.de" }),
+  await call("/rest/v1/rpc/setup_official_account", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ p_user: user.id, p_bio: KONTO_BIO, p_website: "https://www.tracacon.de" }),
   });
   console.log(`Konto „${KONTO}“ angelegt (${user.id}, ${email}).`);
 }
 
+async function removeFiles(paths: string[]) {
+  if (paths.length === 0) return;
+  await call(`/storage/v1/object/${BUCKET}`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ prefixes: paths }),
+  }).catch(() => undefined);
+}
+
 async function publish(folder: string, probe: boolean) {
   const { caption, images } = readPostFolder(folder);
-  const account = await findAccount();
-  if (!account) throw new Error(`Konto „${KONTO}“ gibt es noch nicht – zuerst mit --konto-anlegen anlegen`);
-  const same = (await call(
-    `/rest/v1/posts?select=id&author_id=eq.${account.id}&caption=eq.${encodeURIComponent(caption)}&limit=1`,
-  )) as { id: string }[];
-  if (same.length > 0) {
-    console.log(`Diesen Beitrag gibt es schon: /de/p/${same[0].id}. Nichts zu tun.`);
-    return;
-  }
-  console.log(`Beitrag von „${account.nickname}“: ${images.length} Bild(er), ${caption.length} Zeichen Text.`);
+  const accountId = await findAccount();
+  if (!accountId) throw new Error(`Konto „${KONTO}“ gibt es noch nicht – zuerst mit --konto-anlegen anlegen`);
+  const account = { id: accountId };
+  console.log(`Beitrag von „${KONTO}“: ${images.length} Bild(er), ${caption.length} Zeichen Text.`);
   if (probe) return console.log("Probelauf: nichts veröffentlicht.");
 
   // Bilder wie in der App: groß (längste Seite 1350) und klein (600) in den Ordner des Kontos
@@ -112,26 +114,21 @@ async function publish(folder: string, probe: boolean) {
       }
       photoIds.push(id);
     }
-    const [post] = (await call("/rest/v1/posts", {
+    // Gleicher Text schon veröffentlicht: kein zweiter Beitrag (dann die eben geladenen Bilder wieder entfernen)
+    const r = (await call("/rest/v1/rpc/publish_official_post", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Prefer: "return=representation" },
-      body: JSON.stringify({ author_id: account.id, caption }),
-    })) as { id: string }[];
-    await call("/rest/v1/post_photos", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify(photoIds.map((id, position) => ({ id, post_id: post.id, position }))),
-    });
-    console.log(`Veröffentlicht: /de/p/${post.id}`);
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ p_caption: caption, p_photos: photoIds }),
+    })) as { id: string; created: boolean };
+    if (!r.created) {
+      await removeFiles(uploaded);
+      console.log(`Diesen Beitrag gibt es schon: /de/p/${r.id}. Nichts zu tun.`);
+      return;
+    }
+    console.log(`Veröffentlicht: /de/p/${r.id}`);
   } catch (e) {
     // Halb hochgeladene Bilder wieder entfernen
-    if (uploaded.length > 0) {
-      await call(`/storage/v1/object/${BUCKET}`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prefixes: uploaded }),
-      }).catch(() => undefined);
-    }
+    await removeFiles(uploaded);
     throw e;
   }
 }
