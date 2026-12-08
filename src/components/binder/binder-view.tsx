@@ -297,7 +297,8 @@ export function BinderView({
       : t("page", { page: page + 1, count: pageCount });
 
   return (
-    <div className="space-y-3">
+    // Im Binder ziehen und blättern die Finger Karten – dort keine Zurück- oder Neuladen-Geste
+    <div className="space-y-3" data-no-nav-gesture>
       {sortable && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-cream/70" role="status">
