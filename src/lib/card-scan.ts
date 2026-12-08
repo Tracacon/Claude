@@ -2,6 +2,7 @@ import "server-only";
 import { searchByCode, searchCards, searchJapanese } from "@/lib/cards";
 import { DETAIL_PROMPT, PROMPT, mergeDetail, parseDetail, parseReading, responseText, type CardReading } from "@/lib/card-reading";
 import type { CardHit } from "@/lib/marketplace";
+import { officialPokemonJapanCard } from "@/lib/pokemon-japan";
 import { SET_CODES } from "@/lib/set-codes";
 
 export { mergeDetail, parseDetail, parseReading, type CardReading, type ScanLanguage } from "@/lib/card-reading";
@@ -96,6 +97,8 @@ const setCodeById = new Map(SET_CODES.map((s) => [s.id, s.code]));
 
 /** Set-Kürzel zu einer Karten-Kennung: "sv03.5-199" → "MEW" */
 export function codeForCardId(id: string) {
+  const official = officialPokemonJapanCard(id);
+  if (official) return official.set;
   const i = id.lastIndexOf("-");
   return i > 0 ? (setCodeById.get(id.slice(0, i)) ?? null) : null;
 }

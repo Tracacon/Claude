@@ -1,7 +1,7 @@
 import "server-only";
 import { codeForCardId, type ScanHit, type ScanMatch } from "@/lib/card-scan";
 import { getCardInfo } from "@/lib/cards";
-import { EMBEDDING_MODEL, embeddingRequest, isPocketRef, isPocketSet, parseEmbeddings, type CatalogGame, type CatalogLang } from "@/lib/card-catalog";
+import { EMBEDDING_MODEL, embeddingRequest, isPocketRef, isPocketSet, parseEmbeddings, pokemonCardId, pokemonCardRef, type CatalogGame, type CatalogLang } from "@/lib/card-catalog";
 import { filterByName as matchByName } from "@/lib/card-name-match";
 import { DESC_H, DESC_W, combinedScore, decodeDescriptor, fineCompare, type GrayImage } from "@/lib/card-match";
 
@@ -126,26 +126,28 @@ const MAX_HITS = 4;
 /** Treffer der Bilderkennung in die Form des Scan-Modus bringen (Pokémon, Kartendaten von TCGdex) */
 export async function toScanMatch(result: RecognizeResult): Promise<ScanMatch | null> {
   const seen = new Set<string>();
-  const picks = result.candidates.filter((c) => {
-    if (c.game !== "pokemon" || !c.ref.startsWith("tcgdex:") || seen.has(c.ref)) return false;
-    seen.add(c.ref);
-    return true;
-  }).slice(0, MAX_HITS);
+  const picks: { candidate: Recognized; id: string }[] = [];
+  for (const candidate of result.candidates) {
+    const id = pokemonCardId(candidate.ref);
+    if (candidate.game !== "pokemon" || !id || seen.has(id)) continue;
+    seen.add(id);
+    picks.push({ candidate, id });
+    if (picks.length === MAX_HITS) break;
+  }
   if (picks.length === 0) return null;
-  const infos = await Promise.all(picks.map((c) => getCardInfo(c.ref.slice("tcgdex:".length)).catch(() => null)));
+  const infos = await Promise.all(picks.map(({ id }) => getCardInfo(id).catch(() => null)));
   const hits: ScanHit[] = [];
-  picks.forEach((c, i) => {
-    const info = infos[i];
+  picks.forEach(({ id }, index) => {
+    const info = infos[index];
     if (!info) return;
-    const id = c.ref.slice("tcgdex:".length);
     hits.push({ id, name: info.card_name, name_en: info.card_name_en, set: info.card_set, number: info.card_number, image: info.card_image, code: codeForCardId(id) });
   });
   if (hits.length === 0) return null;
   const first = picks[0];
   return {
-    reading: { name: hits[0].name, name_en: hits[0].name_en, language: first.lang, set_code: hits[0].code, number: hits[0].number },
+    reading: { name: hits[0].name, name_en: hits[0].name_en, language: first.candidate.lang, set_code: hits[0].code, number: hits[0].number },
     hits,
-    sure: result.sure && hits[0].id === first.ref.slice("tcgdex:".length),
+    sure: result.sure && hits[0].id === first.id,
   };
 }
 
@@ -156,7 +158,7 @@ export async function toScanMatch(result: RecognizeResult): Promise<ScanMatch | 
 export function agree(reading: ScanMatch, recognized: RecognizeResult | null): ScanMatch {
   if (!recognized || reading.hits.length === 0) return reading;
   const top = recognized.candidates.slice(0, 5).map((c) => c.ref);
-  const idx = reading.hits.findIndex((h) => top.includes(`tcgdex:${h.id}`));
+  const idx = reading.hits.findIndex((h) => top.includes(pokemonCardRef(h.id)));
   if (idx < 0) return reading;
   const hits = [reading.hits[idx], ...reading.hits.filter((_, i) => i !== idx)];
   return { ...reading, hits, sure: true };
@@ -170,7 +172,7 @@ export function agree(reading: ScanMatch, recognized: RecognizeResult | null): S
 export function withReading(result: RecognizeResult, reading: ScanMatch | null): RecognizeResult & { via: "image" | "reading" | "both" } {
   if (!reading) return { ...result, via: "image" };
   for (const hit of reading.hits.slice(0, 4)) {
-    const idx = result.candidates.findIndex((c) => c.ref === `tcgdex:${hit.id}`);
+    const idx = result.candidates.findIndex((c) => c.ref === pokemonCardRef(hit.id));
     if (idx >= 0) {
       const candidates = [result.candidates[idx], ...result.candidates.filter((_, i) => i !== idx)];
       return { candidates, sure: true, via: "both" };
@@ -182,7 +184,7 @@ export function withReading(result: RecognizeResult, reading: ScanMatch | null):
   if (!reading.sure) return { ...result, via: "image" };
   const hit = reading.hits[0];
   const lang = (reading.reading.language === "de" || reading.reading.language === "en" || reading.reading.language === "ja" ? reading.reading.language : "de") as CatalogLang;
-  const fromReading: Recognized = { id: `pk:${lang}:${hit.id}`, game: "pokemon", lang, ref: `tcgdex:${hit.id}`, set: hit.set, number: hit.number, name: hit.name, emb: 0, fine: 0, score: 0 };
+  const fromReading: Recognized = { id: `pk:${lang}:${hit.id}`, game: "pokemon", lang, ref: pokemonCardRef(hit.id), set: hit.set, number: hit.number, name: hit.name, emb: 0, fine: 0, score: 0 };
   return { candidates: [fromReading, ...result.candidates], sure: true, via: "reading" };
 }
 

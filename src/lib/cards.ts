@@ -1,7 +1,8 @@
 import "server-only";
 import type { CardHit, CardInfo } from "@/lib/marketplace";
 import { normalizeSetCode, setsForCode } from "@/lib/set-codes";
-import { isPocketSet } from "@/lib/card-catalog";
+import { isPocketSet, pokemonCardId } from "@/lib/card-catalog";
+import { officialPokemonJapanCard, officialPokemonJapanSet } from "@/lib/pokemon-japan";
 
 /**
  * Pokémon-Kartensuche über TCGdex (https://tcgdex.dev): kostenlos, ohne Zugangsschlüssel,
@@ -242,6 +243,17 @@ export async function searchJapanese(codeInput: string, numberInput: string): Pr
   const code = codeInput.trim().toLowerCase();
   const wanted = normalizeCardNumber(numberInput);
   if (!/^[a-z0-9-]{1,12}$/.test(code) || !wanted) return [];
+  const officialHits = officialPokemonJapanSet(code)
+    .filter((card) => normalizeCardNumber(card.number) === wanted)
+    .map((card): CardHit => ({
+      id: pokemonCardId(card.ref)!,
+      name: card.name,
+      name_en: null,
+      set: card.setName,
+      number: card.number,
+      image: card.image,
+    }));
+  if (officialHits.length > 0) return officialHits;
   const sets = await getSets("ja");
   const ids = [...sets.keys()].filter((id) => id.toLowerCase() === code);
   const hits: CardHit[] = [];
@@ -262,12 +274,26 @@ export const CARD_ID_PATTERN = /^[A-Za-z0-9._-]{1,60}$/;
 /** Bild einer Karte in einer bestimmten Sprache (für Treffer der Bilderkennung, die je Sprache getrennt sind) */
 export async function getCardImageIn(lang: Lang, id: string): Promise<string | null> {
   if (!CARD_ID_PATTERN.test(id)) return null;
+  if (lang === "ja") {
+    const official = officialPokemonJapanCard(id);
+    if (official) return official.image;
+  }
   const card = await getJson<CardBrief>(`/${lang}/cards/${encodeURIComponent(id)}`).catch(() => null);
   return cardImage(card?.image);
 }
 
 export async function getCardInfo(id: string): Promise<CardInfo | null> {
   if (!CARD_ID_PATTERN.test(id)) return null;
+  const official = officialPokemonJapanCard(id);
+  if (official) return {
+    card_ref: official.ref,
+    card_name: official.name,
+    card_name_en: null,
+    card_set: official.setName,
+    card_number: official.number,
+    card_rarity: null,
+    card_image: official.image,
+  };
   const path = `/cards/${encodeURIComponent(id)}`;
   const [de, en] = await Promise.all([
     getJson<CardFull>(`/de${path}`).catch(() => null),
