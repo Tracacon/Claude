@@ -7,6 +7,9 @@ name: Scanner-Messung
 on:
   workflow_dispatch:
     inputs:
+      auftrag:
+        description: "messen = Trefferquote mit richtigen Karten; fotos = alle Testfotos ansehen (ohne Angabe nötig)"
+        default: "messen"
       modelle:
         description: "KI-Modelle für die Lesung (durch Komma getrennt, leer = Standard)"
         default: ""
@@ -68,5 +71,7 @@ jobs:
         if: steps.zugang.outputs.bereit == 'ja'
         env:
           MODELLE: ${{ inputs.modelle }}
+          AUFTRAG: ${{ inputs.auftrag }}
         run: |
+          if [ "$AUFTRAG" = "fotos" ]; then node scripts/scanner-messung/fotos.ts; exit 0; fi
           if [ -n "$MODELLE" ]; then node scripts/scanner-messung/index.ts --modelle="$MODELLE"; else node scripts/scanner-messung/index.ts; fi
