@@ -1119,7 +1119,12 @@
     "answeredNone": "Correct card was not among them",
     "seen": "Card in frame – tap “Photo”",
     "shoot": "Photo",
-    "weak": "No matching card found"
+    "weak": "No matching card found",
+    "via": {
+      "image": "image match",
+      "reading": "AI reading",
+      "both": "image and AI agree"
+    }
   },
   "Stats": {
     "title": "Numbers",

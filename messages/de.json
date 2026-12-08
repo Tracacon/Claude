@@ -1119,7 +1119,12 @@
     "answeredNone": "Richtige Karte war nicht dabei",
     "seen": "Karte im Rahmen – „Foto“ tippen",
     "shoot": "Foto",
-    "weak": "Keine passende Karte gefunden"
+    "weak": "Keine passende Karte gefunden",
+    "via": {
+      "image": "Bildvergleich",
+      "reading": "KI-Lesung",
+      "both": "Bild und KI stimmen überein"
+    }
   },
   "Stats": {
     "title": "Zahlen",

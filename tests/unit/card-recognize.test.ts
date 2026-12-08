@@ -13,7 +13,7 @@ vi.mock("@/lib/cards", async (orig) => ({
       : { card_ref: `tcgdex:${id}`, card_name: `Karte ${id}`, card_name_en: `Card ${id}`, card_set: "151", card_number: "199/165", card_rarity: null, card_image: `https://assets.tcgdex.net/de/sv/${id}/low.webp` },
   ),
 }));
-const { agree, rankCandidates, recognizeCard, toScanMatch, validGray } = await import("@/lib/card-recognize");
+const { agree, rankCandidates, recognizeCard, toScanMatch, validGray, withReading } = await import("@/lib/card-recognize");
 type Rec = Awaited<ReturnType<typeof recognizeCard>>["candidates"][number];
 const rec = (ref: string, over: Partial<Rec> = {}): Rec => ({ id: `pk:de:${ref}`, game: "pokemon", lang: "de", ref: `tcgdex:${ref}`, set: "sv03.5", number: "1", name: "x", emb: 0.8, fine: 0.7, score: 0.7, ...over });
 
@@ -104,5 +104,28 @@ describe("Bilderkennung im Scan-Modus", () => {
     expect(r.sure).toBe(true);
     expect(agree(reading, { sure: false, candidates: [rec("z-9")] })).toBe(reading);
     expect(agree(reading, null)).toBe(reading);
+  });
+});
+
+describe("Bildvergleich und KI-Lesung zusammen", () => {
+  const hit = (id: string) => ({ id, name: `Karte ${id}`, name_en: null, set: "151", number: "1/165", image: null, code: null });
+  const reading = (ids: string[], sure: boolean) => ({ reading: { name: "x", name_en: null, language: "de" as const, set_code: null, number: null }, hits: ids.map(hit), sure });
+
+  it("Karte aus der KI-Lesung unter den Kandidaten: nach vorn und sicher", () => {
+    const r = withReading({ sure: false, candidates: [rec("a-1"), rec("b-2"), rec("c-3")] }, reading(["c-3"], false));
+    expect(r.candidates.map((c) => c.ref)).toEqual(["tcgdex:c-3", "tcgdex:a-1", "tcgdex:b-2"]);
+    expect(r).toMatchObject({ sure: true, via: "both" });
+  });
+
+  it("sichere KI-Lesung ohne passenden Kandidaten: als neuer Kandidat vorn", () => {
+    const r = withReading({ sure: false, candidates: [rec("a-1")] }, reading(["z-9"], true));
+    expect(r.candidates[0]).toMatchObject({ ref: "tcgdex:z-9", name: "Karte z-9", lang: "de", fine: 0 });
+    expect(r).toMatchObject({ sure: true, via: "reading" });
+  });
+
+  it("unsichere KI-Lesung ohne Treffer ändert nichts", () => {
+    const before = { sure: false, candidates: [rec("a-1")] };
+    expect(withReading(before, reading(["z-9"], false))).toMatchObject({ sure: false, via: "image" });
+    expect(withReading(before, null).candidates).toEqual(before.candidates);
   });
 });

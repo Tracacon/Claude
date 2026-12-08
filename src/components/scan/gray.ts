@@ -44,3 +44,25 @@ export function findCardIn(src: CanvasImageSource, x: number, y: number, w: numb
   c.height = 0;
   return out;
 }
+
+/**
+ * Karte aus dem Rahmen-Ausschnitt genau ausschneiden (Umriss aus findCard), damit Bildvergleich und
+ * Feinvergleich nur die Karte sehen – wie die Bilder im Katalog – und nicht Tisch oder Hand drumherum.
+ * Ohne erkannten Umriss bleibt der Ausschnitt, wie er ist.
+ */
+export function cropToCard(src: HTMLCanvasElement): { canvas: HTMLCanvasElement; found: boolean } {
+  const f = findCardIn(src, 0, 0, src.width, src.height);
+  if (!f.found || !f.box) return { canvas: src, found: false };
+  const x = Math.max(0, Math.floor(f.box.left * src.width));
+  const y = Math.max(0, Math.floor(f.box.top * src.height));
+  const w = Math.min(src.width - x, Math.ceil((f.box.right - f.box.left) * src.width));
+  const h = Math.min(src.height - y, Math.ceil((f.box.bottom - f.box.top) * src.height));
+  if (w < 40 || h < 56) return { canvas: src, found: false };
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d")!;
+  g.imageSmoothingQuality = "high";
+  g.drawImage(src, x, y, w, h, 0, 0, w, h);
+  return { canvas: c, found: true };
+}

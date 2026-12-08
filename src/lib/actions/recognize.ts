@@ -3,7 +3,8 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getMyProfile } from "@/lib/auth";
 import { CATALOG_GAMES, type CatalogGame } from "@/lib/card-catalog";
-import { recognizeCard, validGray, type AiRunner, type CatalogIndex, type Recognized } from "@/lib/card-recognize";
+import { recognizeCard, validGray, withReading, type AiRunner, type CatalogIndex, type Recognized } from "@/lib/card-recognize";
+import { DEFAULT_SCAN_MODEL, readAndMatch } from "@/lib/card-scan";
 import { getCardImageIn } from "@/lib/cards";
 import { createClient } from "@/lib/supabase/server";
 
@@ -14,7 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export type RecognizeCandidate = Recognized & { image: string | null };
 export type RecognizeActionResult =
-  | { candidates: RecognizeCandidate[]; sure: boolean; ms: number }
+  | { candidates: RecognizeCandidate[]; sure: boolean; via: "image" | "reading" | "both"; ms: number }
   | { error: "not_allowed" | "scan_image_invalid" | "scan_unavailable" | "scan_failed" | "scan_limit_reached"; detail?: string };
 
 const PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -70,10 +71,16 @@ export async function recognizePhoto(formData: FormData): Promise<RecognizeActio
   const started = Date.now();
   try {
     const base64 = Buffer.from(await photo.arrayBuffer()).toString("base64");
-    const result = await recognizeCard(env, { base64, mime: photo.type }, gray, { game });
+    const image = await recognizeCard(env, { base64, mime: photo.type }, gray, { game });
+    // Wie im Scan-Modus: Ist der Bildvergleich unsicher, liest die KI Name und Nummer (nur Pokémon)
+    const reading =
+      image.sure || game === "onepiece"
+        ? null
+        : await readAndMatch(env.ai, { base64, mime: photo.type }, process.env.CARD_SCAN_MODEL || DEFAULT_SCAN_MODEL).catch(() => null);
+    const result = withReading(image, reading);
     const top = result.candidates.slice(0, SHOWN);
     const images = await Promise.all(top.map(imageOf));
-    return { candidates: top.map((c, i) => ({ ...c, image: images[i] })), sure: result.sure, ms: Date.now() - started };
+    return { candidates: top.map((c, i) => ({ ...c, image: images[i] })), sure: result.sure, via: result.via, ms: Date.now() - started };
   } catch (e) {
     const detail = e instanceof Error ? e.message : String(e);
     console.error("Bilderkennung", detail);

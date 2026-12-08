@@ -159,3 +159,24 @@ export function agree(reading: ScanMatch, recognized: RecognizeResult | null): S
   const hits = [reading.hits[idx], ...reading.hits.filter((_, i) => i !== idx)];
   return { ...reading, hits, sure: true };
 }
+
+/**
+ * Bildvergleich mit der KI-Lesung (Name, Kürzel, Nummer) zusammenführen:
+ * - Steht eine von der KI gefundene Karte unter den Kandidaten, kommt sie nach vorn und gilt als sicher.
+ * - Ist die KI sicher, die Karte aber nicht unter den Kandidaten, kommt sie als neuer Kandidat nach vorn.
+ */
+export function withReading(result: RecognizeResult, reading: ScanMatch | null): RecognizeResult & { via: "image" | "reading" | "both" } {
+  if (!reading || reading.hits.length === 0) return { ...result, via: "image" };
+  for (const hit of reading.hits.slice(0, 4)) {
+    const idx = result.candidates.findIndex((c) => c.ref === `tcgdex:${hit.id}`);
+    if (idx >= 0) {
+      const candidates = [result.candidates[idx], ...result.candidates.filter((_, i) => i !== idx)];
+      return { candidates, sure: true, via: "both" };
+    }
+  }
+  if (!reading.sure) return { ...result, via: "image" };
+  const hit = reading.hits[0];
+  const lang = (reading.reading.language === "de" || reading.reading.language === "en" || reading.reading.language === "ja" ? reading.reading.language : "de") as CatalogLang;
+  const fromReading: Recognized = { id: `pk:${lang}:${hit.id}`, game: "pokemon", lang, ref: `tcgdex:${hit.id}`, set: hit.set, number: hit.number, name: hit.name, emb: 0, fine: 0, score: 0 };
+  return { candidates: [fromReading, ...result.candidates], sure: true, via: "reading" };
+}

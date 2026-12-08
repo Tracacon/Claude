@@ -121,7 +121,8 @@ function dot(a: Float32Array, b: Float32Array) {
 /** Lagen, in denen die Karte im Foto liegen kann (Ausschnitt aus dem Kartenrahmen des Scanners) */
 export function coarsePlacements(): Placement[] {
   const out: Placement[] = [];
-  for (const size of [0.74, 0.79, 0.84, 0.89, 0.94, 0.99]) {
+  // Bis 1,03: Ist die Karte schon genau ausgeschnitten (cropToCard), füllt sie das ganze Bild
+  for (const size of [0.74, 0.79, 0.84, 0.89, 0.94, 0.99, 1.03]) {
     for (const cx of [0.46, 0.48, 0.5, 0.52, 0.54]) {
       for (const cy of [0.47, 0.5, 0.53]) {
         for (const angle of [-3, 0, 3]) out.push({ cx, cy, size, angle });

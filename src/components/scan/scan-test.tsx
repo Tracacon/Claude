@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { recognizePhoto, saveScanFeedback, type RecognizeCandidate } from "@/lib/actions/recognize";
 import { frameRect, sharpness } from "@/lib/scan-detect";
-import { appendGray, findCardIn, grayForMatch } from "./gray";
+import { appendGray, cropToCard, findCardIn, grayForMatch } from "./gray";
 
 /**
  * Testseite für die eigene Kartenerkennung (Bildvergleich + Feinvergleich).
@@ -59,6 +59,8 @@ type Row = {
   detail?: string;
   /** Passt zu keiner Katalogkarte */
   weak?: boolean;
+  /** Woher das Ergebnis kommt: Bildvergleich, KI-Lesung oder beides übereinstimmend */
+  via?: "image" | "reading" | "both";
 };
 type Job = { key: string; thumb: string; blob: Blob; gray: ReturnType<typeof grayForMatch> };
 
@@ -171,11 +173,13 @@ export function ScanTest() {
         if (!best || score > best.score) best = { c, gray, score };
       }
       if (!best) return;
-      const blob = await new Promise<Blob | null>((res) => best.c.toBlob(res, "image/jpeg", 0.88));
+      // Nur die Karte selbst weitergeben (ohne Tisch drumherum), wenn ihr Umriss zu sehen ist
+      const card = cropToCard(best.c).canvas;
+      const blob = await new Promise<Blob | null>((res) => card.toBlob(res, "image/jpeg", 0.9));
       if (!blob) return;
       const key = newKey();
-      const thumb = crop(best.c, 0, 0, best.c.width, best.c.height, 120 / best.c.width).toDataURL("image/jpeg", 0.7);
-      waiting.current.push({ key, thumb, blob, gray: best.gray });
+      const thumb = crop(card, 0, 0, card.width, card.height, 120 / card.width).toDataURL("image/jpeg", 0.7);
+      waiting.current.push({ key, thumb, blob, gray: card === best.c ? best.gray : grayForMatch(card) });
       work();
     } finally {
       capturing.current = false;
@@ -210,9 +214,9 @@ export function ScanTest() {
       return;
     }
     // Passt zu keiner Katalogkarte: trotzdem zeigen (Testseite), aber als „keine passende Karte“
-    const weak = r.candidates.length === 0 || r.candidates[0].fine < MIN_FINE;
+    const weak = r.candidates.length === 0 || (r.via === "image" && r.candidates[0].fine < MIN_FINE);
     if (!weak) feedback(audio);
-    addRow({ key: job.key, photo: job.thumb, state: "done", candidates: r.candidates, sure: r.sure && !weak, ms: r.ms, open: false, weak });
+    addRow({ key: job.key, photo: job.thumb, state: "done", candidates: r.candidates, sure: r.sure && !weak, ms: r.ms, open: false, weak, via: r.via });
   }
 
   // --- Rahmen grün, sobald eine Karte darin liegt (Hilfe zum Ausrichten) ----------------------
@@ -339,6 +343,7 @@ function ResultRow({ row, onAnswer, onToggle }: { row: Row; onAnswer: (chosen: s
               <p className="text-cream/70">{first.set} {first.number} · {first.lang.toUpperCase()}</p>
               <p className="text-cream/60">
                 {row.sure ? t("sure") : t("unsure")} · {t("time", { ms: row.ms })}
+                {row.via && <> · {t(`via.${row.via}`)}</>}
               </p>
             </div>
           </>
