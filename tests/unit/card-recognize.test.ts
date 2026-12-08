@@ -45,6 +45,9 @@ describe("Bilderkennung", () => {
       { id: "pk:de:set-3", score: 0.79, metadata: meta(3, ds[2]) },
       { id: "pk:de:set-4", score: 0.7, metadata: meta(4, ds[3]) },
       { id: "kaputt", score: 0.9 }, // ohne Angaben: wird übergangen
+      // Pokémon TCG Pocket (nur im Handyspiel): nie ein Kandidat
+      { id: "pk:en:A2-119", score: 0.95, metadata: meta(5, ds[2], { ref: "tcgdex:A2-119", set: "A2" }) },
+      { id: "pk:en:P-A-007", score: 0.95, metadata: meta(6, ds[2], { ref: "tcgdex:P-A-007", set: "P-A" }) },
     ];
     const r = rankCandidates(matches, gray);
     expect(r.candidates).toHaveLength(4);
@@ -73,7 +76,7 @@ describe("Bilderkennung", () => {
     expect(input.messages[0][0].content[0].image_url.url).toBe("data:image/jpeg;base64,QUJD");
     const [q, opts] = index.query.mock.calls[0] as unknown as [number[], Record<string, unknown>];
     expect(q).toHaveLength(768);
-    expect(opts).toEqual({ topK: 40, returnMetadata: "all", filter: { game: "onepiece" } });
+    expect(opts).toEqual({ topK: 50, returnMetadata: "all", filter: { game: "onepiece" } });
   });
 });
 

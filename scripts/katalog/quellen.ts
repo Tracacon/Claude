@@ -5,7 +5,7 @@
  *
  * Beide werden von Freiwilligen betrieben: wenige Anfragen gleichzeitig, kurze Pausen, Wiederholung bei Fehlern.
  */
-import { catalogId, type CatalogCard, type CatalogLang } from "../../src/lib/card-catalog.ts";
+import { catalogId, isPocketSet, type CatalogCard, type CatalogLang } from "../../src/lib/card-catalog.ts";
 
 export const USER_AGENT = "Tracacon-Kartenkatalog (+https://github.com/Tracacon/Claude)";
 const TCGDEX = process.env.TCGDEX_API_URL ?? "https://api.tcgdex.net/v2";
@@ -87,7 +87,8 @@ export function tcgdexCards(set: TcgdexSet, lang: CatalogLang): CatalogCard[] {
 }
 
 export async function pokemonCards(lang: CatalogLang): Promise<CatalogCard[]> {
-  const sets = (await getJson<TcgdexSetBrief[]>(`${TCGDEX}/${lang}/sets`)) ?? [];
+  // Ohne Pokémon TCG Pocket (nur im Handyspiel, keine echten Karten)
+  const sets = ((await getJson<TcgdexSetBrief[]>(`${TCGDEX}/${lang}/sets`)) ?? []).filter((s) => !isPocketSet(s.id));
   const details = await mapLimit(sets, 3, (s) => getJson<TcgdexSet>(`${TCGDEX}/${lang}/sets/${encodeURIComponent(s.id)}`));
   return details.flatMap((d) => (d ? tcgdexCards(d, lang) : []));
 }

@@ -15,7 +15,7 @@
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { topMatches } from "../../src/lib/card-catalog.ts";
+import { isPocketSet, topMatches } from "../../src/lib/card-catalog.ts";
 import { combinedScore, decodeDescriptor, fineCompare } from "../../src/lib/card-match.ts";
 import { DETAIL_PROMPT, PROMPT, mergeDetail, parseDetail, parseReading, responseText, type CardReading } from "../../src/lib/card-reading.ts";
 import { PHOTO_GRAY_HEIGHT, grayOf, toDataUri } from "../katalog/bild.ts";
@@ -31,7 +31,7 @@ const MODELS = option("modelle", "@cf/meta/llama-4-scout-17b-16e-instruct,@cf/mi
 const STORE = option("speicher", ".katalog/karten.jsonl");
 const MAX = Number(option("max", "300")) || 300;
 export const CACHE = ".messung";
-const CANDIDATES = 40;
+const CANDIDATES = 50;
 
 const env = (k: string) => {
   const v = process.env[k];
@@ -161,7 +161,8 @@ async function main() {
   log();
   const store = loadStore(STORE);
   if (store.size === 0) throw new Error("Kartenkatalog (Zwischenspeicher) fehlt – erst den Ablauf „Kartenkatalog“ laufen lassen");
-  const catalog = [...store.values()];
+  // Pokémon TCG Pocket (nur im Handyspiel) wie in der App nicht berücksichtigen
+  const catalog = [...store.values()].filter((c) => !(c.game === "pokemon" && isPocketSet(c.set)));
   const lookup = buildLookup(catalog);
   const { samples, untagged, notes } = await loadSamples(store);
   log(`Testfotos mit richtiger Karte: **${samples.length}** · ohne Angabe der richtigen Karte: ${untagged}`);

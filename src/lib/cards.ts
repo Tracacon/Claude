@@ -1,6 +1,7 @@
 import "server-only";
 import type { CardHit, CardInfo } from "@/lib/marketplace";
 import { normalizeSetCode, setsForCode } from "@/lib/set-codes";
+import { isPocketSet } from "@/lib/card-catalog";
 
 /**
  * Pokémon-Kartensuche über TCGdex (https://tcgdex.dev): kostenlos, ohne Zugangsschlüssel,
@@ -155,9 +156,7 @@ export async function searchCards(input: string): Promise<CardHit[]> {
 }
 
 /** Sets aus dem Handyspiel "TCG Pocket" (A1, A1a, B1, P-A …) gibt es nicht als echte Karten */
-export function isPocketSet(setId: string) {
-  return /^(?:[AB]\d+[a-z]?|P-[A-Z])$/.test(setId);
-}
+export { isPocketSet };
 
 /** Nummer vergleichbar machen: "199/165" → "199", "005" → "5", "tg05" → "TG5" */
 export function normalizeCardNumber(input: string) {

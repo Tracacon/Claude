@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { catalogId, catalogMetadata, normalizeVector, topMatches, type CatalogCard } from "@/lib/card-catalog";
+import { catalogId, catalogMetadata, isPocketRef, isPocketSet, normalizeVector, topMatches, type CatalogCard } from "@/lib/card-catalog";
 import { DESC_H, DESC_W, cardDescriptor, decodeDescriptor, encodeDescriptor, fineCompare, standardize } from "@/lib/card-match";
 import { CARD_GRAY_HEIGHT, PHOTO_GRAY_HEIGHT, distortImage, distortion, grayOf, normalizeImage, seededRandom } from "../../scripts/katalog/bild";
 import { embeddingRequest, parseEmbeddings } from "../../scripts/katalog/fingerabdruck";
@@ -270,5 +270,16 @@ describe("Feinvergleich", () => {
       expect(scores.indexOf(Math.max(...scores))).toBe(target);
       expect(res[6].score).toBe(0);
     }
+  });
+});
+
+describe("Pokémon TCG Pocket (nur im Handyspiel)", () => {
+  it("erkennt Pocket-Sets und -Karten, echte Sets nicht", () => {
+    expect(["A1", "A2", "A2b", "A4a", "B1", "B1a", "P-A", "P-B"].every(isPocketSet)).toBe(true);
+    expect(["sv03.5", "base1", "me01", "swsh9tg", "sv10.5b", "sm12a"].some(isPocketSet)).toBe(false);
+    expect(isPocketRef("tcgdex:A2-119")).toBe(true);
+    expect(isPocketRef("tcgdex:P-A-007")).toBe(true);
+    expect(isPocketRef("tcgdex:sv03.5-199")).toBe(false);
+    expect(isPocketRef("optcg:OP01-001")).toBe(false);
   });
 });
