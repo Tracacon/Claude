@@ -12,7 +12,7 @@ import { combinedScore, decodeDescriptor, fineCompare } from "../../src/lib/card
 import { PHOTO_GRAY_HEIGHT, grayOf, toDataUri } from "../katalog/bild.ts";
 import { createEmbedder } from "../katalog/fingerabdruck.ts";
 import { loadStore } from "../katalog/speicher.ts";
-import { CACHE, buildLookup, download, read, supabaseHeaders } from "./index.ts";
+import { CACHE, buildLookup, download, read, supabaseHeaders, supabaseUrl } from "./index.ts";
 
 const option = (name: string, fallback: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback;
 const MAX = Number(option("max", "60")) || 60;
@@ -26,7 +26,7 @@ const env = (k: string) => {
 type Entry = { name: string; id: string | null; created_at?: string };
 
 async function list(prefix: string): Promise<Entry[]> {
-  const res = await fetch(`${env("SUPABASE_URL")}/storage/v1/object/list/scan-tests`, {
+  const res = await fetch(`${supabaseUrl()}/storage/v1/object/list/scan-tests`, {
     method: "POST",
     headers: { ...supabaseHeaders(), "Content-Type": "application/json" },
     body: JSON.stringify({ prefix, limit: 1000, offset: 0, sortBy: { column: "created_at", order: "desc" } }),

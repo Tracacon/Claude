@@ -49,6 +49,11 @@ const log = (line = "") => {
 
 type Sample = { id: number; game: string | null; truth: string; photo: string; detail: string | null };
 
+/** Projekt-Adresse ohne Zusatz: Supabase zeigt sie teils als „…supabase.co/rest/v1/“ an */
+export function supabaseUrl() {
+  return env("SUPABASE_URL").trim().replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
+}
+
 export function supabaseHeaders(): Record<string, string> {
   const key = env("SUPABASE_SECRET_KEY");
   // Neue Schlüssel (sb_secret_…) nur als apikey, alte (JWT) zusätzlich als Bearer
@@ -56,7 +61,7 @@ export function supabaseHeaders(): Record<string, string> {
 }
 
 async function loadSamples(store: Map<string, StoredCard>): Promise<{ samples: Sample[]; untagged: number; notes: string[] }> {
-  const url = `${env("SUPABASE_URL")}/rest/v1/scan_feedback?select=id,game,truth,chosen,note,photo,detail&photo=not.is.null&order=id.desc&limit=${MAX}`;
+  const url = `${supabaseUrl()}/rest/v1/scan_feedback?select=id,game,truth,chosen,note,photo,detail&photo=not.is.null&order=id.desc&limit=${MAX}`;
   const res = await fetch(url, { headers: supabaseHeaders() });
   if (!res.ok) throw new Error(`Supabase: Antwort ${res.status} ${(await res.text()).slice(0, 200)}`);
   const rows = (await res.json()) as { id: number; game: string | null; truth: string | null; chosen: string | null; note: string | null; photo: string; detail: string | null }[];
@@ -77,7 +82,7 @@ async function loadSamples(store: Map<string, StoredCard>): Promise<{ samples: S
 export async function download(path: string): Promise<Buffer | null> {
   const file = join(CACHE, path.replace(/\//g, "_"));
   if (existsSync(file)) return readFileSync(file);
-  const res = await fetch(`${env("SUPABASE_URL")}/storage/v1/object/scan-tests/${path}`, { headers: supabaseHeaders() });
+  const res = await fetch(`${supabaseUrl()}/storage/v1/object/scan-tests/${path}`, { headers: supabaseHeaders() });
   if (!res.ok) return null;
   const buf = Buffer.from(await res.arrayBuffer());
   writeFileSync(file, buf);
