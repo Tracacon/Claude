@@ -8,7 +8,7 @@ import { recognizePhoto, saveScanFeedback, type RecognizeCandidate } from "@/lib
 import type { CardHit } from "@/lib/marketplace";
 import { createClient } from "@/lib/supabase/client";
 import { frameRect, sharpness } from "@/lib/scan-detect";
-import { appendGray, cropToCard, findCardIn, grayForMatch } from "./gray";
+import { appendGray, cardShot, findCardIn, grayForMatch } from "./gray";
 
 /**
  * Testseite für die eigene Kartenerkennung (Bildvergleich + Feinvergleich).
@@ -114,6 +114,21 @@ export function ScanTest({ userId }: { userId: string }) {
   /** Größe des Kamerabilds: Der Rahmen wird daraus genau so berechnet wie der ausgewertete Ausschnitt */
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [busy, setBusy] = useState(0);
+  /** Taschenlampe: null = nicht verfügbar */
+  const [torch, setTorch] = useState<boolean | null>(null);
+  /** Zu wenig Licht im Rahmen */
+  const [dark, setDark] = useState(false);
+
+  async function toggleTorch() {
+    const track = stream.current?.getVideoTracks()[0];
+    if (!track || torch === null) return;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: !torch } as MediaTrackConstraintSet] });
+      setTorch(!torch);
+    } catch {
+      setTorch(null);
+    }
+  }
   /** Liegt gerade eine Karte im Rahmen? (Rahmen wird grün) */
   const [cardSeen, setCardSeen] = useState(false);
   const audio = useRef<AudioContext | null>(null);
@@ -130,7 +145,7 @@ export function ScanTest({ userId }: { userId: string }) {
       });
       stream.current = s;
       const track = s.getVideoTracks()[0];
-      const caps = (track.getCapabilities?.() ?? {}) as { focusMode?: string[] };
+      const caps = (track.getCapabilities?.() ?? {}) as { focusMode?: string[]; torch?: boolean };
       if (caps.focusMode?.includes("continuous")) {
         await track.applyConstraints({ advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet] }).catch(() => undefined);
       }
@@ -138,15 +153,16 @@ export function ScanTest({ userId }: { userId: string }) {
         video.current.srcObject = s;
         await video.current.play().catch(() => undefined);
       }
-      return true;
+      return { ok: true, torch: caps.torch === true };
     } catch {
-      return false;
+      return { ok: false, torch: false };
     }
   }, []);
 
   useEffect(() => {
-    void startCamera().then((ok) => {
+    void startCamera().then(({ ok, torch: hasTorch }) => {
       if (!ok) setError(t("cameraError"));
+      setTorch(hasTorch ? false : null);
     });
     return () => {
       stream.current?.getTracks().forEach((tr) => tr.stop());
@@ -172,28 +188,28 @@ export function ScanTest({ userId }: { userId: string }) {
     capturing.current = true;
     setShooting(true);
     try {
-      let best: { c: HTMLCanvasElement; gray: ReturnType<typeof grayForMatch>; score: number; f: NonNullable<ReturnType<typeof frame>> } | null = null;
+      // Drei Aufnahmen kurz nacheinander: Karte am Umriss ausgeschnitten, dazu ihr unterer Rand in voller Auflösung.
+      // Die mit dem schärfsten Rand (Kürzel und Nummer) gewinnt.
+      let best: { card: HTMLCanvasElement; edge: HTMLCanvasElement; score: number } | null = null;
       for (let i = 0; i < SHOTS; i++) {
         if (i > 0) await sleep(SHOT_GAP_MS);
         const f = frame();
         if (!f) continue;
-        const c = crop(f.v, f.x, f.y, f.w, f.h, Math.min(1, MAIN_MAX / Math.max(f.w, f.h)));
-        const gray = grayForMatch(c);
-        const score = sharpness(gray.data as unknown as Uint8ClampedArray, gray.width, gray.height);
-        if (!best || score > best.score) best = { c, gray, score, f };
+        const shot = cardShot(f.v, f.x, f.y, f.w, f.h, { card: MAIN_MAX, edge: 1600 });
+        const g = grayForMatch(shot.edge);
+        const score = sharpness(g.data as unknown as Uint8ClampedArray, g.width, g.height);
+        if (!best || score > best.score) best = { card: shot.card, edge: shot.edge, score };
       }
       if (!best) return;
-      // Nur die Karte selbst weitergeben (ohne Tisch drumherum), wenn ihr Umriss zu sehen ist
-      const card = cropToCard(best.c).canvas;
-      const blob = await new Promise<Blob | null>((res) => card.toBlob(res, "image/jpeg", 0.9));
+      const { card, edge } = best;
+      const [blob, detail] = await Promise.all([
+        new Promise<Blob | null>((res) => card.toBlob(res, "image/jpeg", 0.9)),
+        new Promise<Blob | null>((res) => edge.toBlob(res, "image/jpeg", 0.9)),
+      ]);
       if (!blob) return;
-      // Unterer Rand (Kürzel und Nummer) in voller Auflösung aus dem Kamerabild
-      const f = best.f;
-      const edge = crop(f.v, f.x, f.y + f.h * 0.72, f.w, f.h * 0.28, Math.min(1, 1600 / f.w));
-      const detail = await new Promise<Blob | null>((res) => edge.toBlob(res, "image/jpeg", 0.9));
       const key = newKey();
       const thumb = crop(card, 0, 0, card.width, card.height, 120 / card.width).toDataURL("image/jpeg", 0.7);
-      waiting.current.push({ key, thumb, blob, detail, gray: card === best.c ? best.gray : grayForMatch(card) });
+      waiting.current.push({ key, thumb, blob, detail, gray: grayForMatch(card) });
       work();
     } finally {
       capturing.current = false;
@@ -244,6 +260,8 @@ export function ScanTest({ userId }: { userId: string }) {
       if (!f) return;
       const seen = findCardIn(f.v, f.x, f.y, f.w, f.h).found;
       setCardSeen((old) => (old === seen ? old : seen));
+      const darkNow = brightness(f.v, f.x, f.y, f.w, f.h) < DARK;
+      setDark((old) => (old === darkNow ? old : darkNow));
     }, SEEN_MS);
     return () => window.clearInterval(id);
   }, []);
@@ -336,7 +354,18 @@ export function ScanTest({ userId }: { userId: string }) {
           className="block h-auto w-full"
         />
         {size && <Frame w={size.w} h={size.h} seen={cardSeen} />}
-        <Latest row={rows[0]} busy={busy > 0} seen={cardSeen} />
+        <Latest row={rows[0]} busy={busy > 0} seen={cardSeen} dark={dark && !torch} />
+        {torch !== null && (
+          <button
+            type="button"
+            onClick={() => void toggleTorch()}
+            aria-pressed={torch}
+            aria-label={t("torch")}
+            className={`absolute right-2 top-2 flex size-11 items-center justify-center rounded-xl ${torch ? "bg-sun text-ink" : "bg-black/60 text-white"}`}
+          >
+            <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" /></svg>
+          </button>
+        )}
       </div>
       <button type="button" onClick={() => void capture()} disabled={shooting} className="btn btn-primary w-full text-lg">
         {shooting ? t("reading") : t("shoot")}
@@ -430,12 +459,13 @@ function ResultRow({
 }
 
 /** Hinweis und letztes Ergebnis direkt im Kamerabild (ohne Scrollen sichtbar) */
-function Latest({ row, busy, seen }: { row: Row | undefined; busy: boolean; seen: boolean }) {
+function Latest({ row, busy, seen, dark }: { row: Row | undefined; busy: boolean; seen: boolean; dark: boolean }) {
   const t = useTranslations("ScanTest");
   const first = row?.candidates[0];
   return (
     <div className="absolute inset-x-0 bottom-0 space-y-1 bg-black/70 p-2 text-center text-sm font-semibold text-white" aria-live="polite">
       <p>{busy ? t("reading") : seen ? t("seen") : t("hold")}</p>
+      {dark && <p className="text-xs font-normal text-sun">{t("dark")}</p>}
       {row?.state === "done" && first && (
         <p className="flex items-center justify-center gap-2 text-xs font-normal">
           {!row.weak && first.image && <img src={first.image} alt="" className="h-10 w-7 rounded object-cover" />}
@@ -525,4 +555,20 @@ function TruthSearch({ onPick, onNote }: { onPick: (ref: string) => void; onNote
       <button type="button" onClick={() => onNote(q.trim() || "?")} className="link min-h-11 text-xs">{t("truthAsText")}</button>
     </div>
   );
+}
+
+/** Darunter ist es zu dunkel für scharfe Fotos (mittlere Helligkeit 0–255) */
+const DARK = 70;
+
+/** Mittlere Helligkeit eines Ausschnitts (aus einem 16 × 16 Punkte kleinen Bild) */
+function brightness(src: CanvasImageSource, x: number, y: number, w: number, h: number) {
+  const c = document.createElement("canvas");
+  c.width = 16;
+  c.height = 16;
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  g.drawImage(src, x, y, w, h, 0, 0, 16, 16);
+  const d = g.getImageData(0, 0, 16, 16).data;
+  let sum = 0;
+  for (let i = 0; i < d.length; i += 4) sum += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
+  return sum / 256;
 }

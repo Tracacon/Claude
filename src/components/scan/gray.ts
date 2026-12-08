@@ -45,24 +45,36 @@ export function findCardIn(src: CanvasImageSource, x: number, y: number, w: numb
   return out;
 }
 
-/**
- * Karte aus dem Rahmen-Ausschnitt genau ausschneiden (Umriss aus findCard), damit Bildvergleich und
- * Feinvergleich nur die Karte sehen – wie die Bilder im Katalog – und nicht Tisch oder Hand drumherum.
- * Ohne erkannten Umriss bleibt der Ausschnitt, wie er ist.
- */
-export function cropToCard(src: HTMLCanvasElement): { canvas: HTMLCanvasElement; found: boolean } {
-  const f = findCardIn(src, 0, 0, src.width, src.height);
-  if (!f.found || !f.box) return { canvas: src, found: false };
-  const x = Math.max(0, Math.floor(f.box.left * src.width));
-  const y = Math.max(0, Math.floor(f.box.top * src.height));
-  const w = Math.min(src.width - x, Math.ceil((f.box.right - f.box.left) * src.width));
-  const h = Math.min(src.height - y, Math.ceil((f.box.bottom - f.box.top) * src.height));
-  if (w < 40 || h < 56) return { canvas: src, found: false };
+/** Längste Seite des Kartenfotos und Breite der Nahaufnahme vom unteren Rand */
+const CARD_MAX = 1600;
+const EDGE_MAX_W = 1600;
+/** Unterer Teil der Karte, in dem Kürzel und Nummer stehen */
+const EDGE_FROM = 0.78;
+
+function cut(src: CanvasImageSource, x: number, y: number, w: number, h: number, scale: number) {
   const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
+  c.width = Math.max(1, Math.round(w * scale));
+  c.height = Math.max(1, Math.round(h * scale));
   const g = c.getContext("2d")!;
   g.imageSmoothingQuality = "high";
-  g.drawImage(src, x, y, w, h, 0, 0, w, h);
-  return { canvas: c, found: true };
+  g.drawImage(src, x, y, w, h, 0, 0, c.width, c.height);
+  return c;
+}
+
+/**
+ * Eine Aufnahme aus dem Kamerabild: Im Rahmen-Ausschnitt (x, y, w, h) den Kartenumriss suchen und
+ * direkt aus dem Kamerabild in voller Auflösung ausschneiden – die Karte (für Bildvergleich und KI)
+ * und ihren unteren Rand (Kürzel und Nummer). Ohne Umriss: der ganze Ausschnitt und dessen unterer Teil.
+ */
+export function cardShot(src: CanvasImageSource, x: number, y: number, w: number, h: number, sizes = { card: CARD_MAX, edge: EDGE_MAX_W }) {
+  const f = findCardIn(src, x, y, w, h);
+  const box = f.found && f.box ? f.box : null;
+  const cx = box ? x + box.left * w : x;
+  const cy = box ? y + box.top * h : y;
+  const cw = box ? (box.right - box.left) * w : w;
+  const ch = box ? (box.bottom - box.top) * h : h;
+  const card = cut(src, cx, cy, cw, ch, Math.min(1, sizes.card / Math.max(cw, ch)));
+  const edgeTop = cy + ch * (box ? EDGE_FROM : 0.72);
+  const edge = cut(src, cx, edgeTop, cw, cy + ch - edgeTop, Math.min(1, sizes.edge / cw));
+  return { card, edge, found: Boolean(box) };
 }

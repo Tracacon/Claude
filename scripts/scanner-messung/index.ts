@@ -30,7 +30,7 @@ const MODELS = option("modelle", "@cf/meta/llama-4-scout-17b-16e-instruct,@cf/mi
   .filter(Boolean);
 const STORE = option("speicher", ".katalog/karten.jsonl");
 const MAX = Number(option("max", "300")) || 300;
-const CACHE = ".messung";
+export const CACHE = ".messung";
 const CANDIDATES = 40;
 
 const env = (k: string) => {
@@ -49,14 +49,19 @@ const log = (line = "") => {
 
 type Sample = { id: number; game: string | null; truth: string; photo: string; detail: string | null };
 
-function supabaseHeaders(): Record<string, string> {
+/** Projekt-Adresse ohne Zusatz: Supabase zeigt sie teils als „…supabase.co/rest/v1/“ an */
+export function supabaseUrl() {
+  return env("SUPABASE_URL").trim().replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
+}
+
+export function supabaseHeaders(): Record<string, string> {
   const key = env("SUPABASE_SECRET_KEY");
   // Neue Schlüssel (sb_secret_…) nur als apikey, alte (JWT) zusätzlich als Bearer
   return key.startsWith("eyJ") ? { apikey: key, Authorization: `Bearer ${key}` } : { apikey: key };
 }
 
 async function loadSamples(store: Map<string, StoredCard>): Promise<{ samples: Sample[]; untagged: number; notes: string[] }> {
-  const url = `${env("SUPABASE_URL")}/rest/v1/scan_feedback?select=id,game,truth,chosen,note,photo,detail&photo=not.is.null&order=id.desc&limit=${MAX}`;
+  const url = `${supabaseUrl()}/rest/v1/scan_feedback?select=id,game,truth,chosen,note,photo,detail&photo=not.is.null&order=id.desc&limit=${MAX}`;
   const res = await fetch(url, { headers: supabaseHeaders() });
   if (!res.ok) throw new Error(`Supabase: Antwort ${res.status} ${(await res.text()).slice(0, 200)}`);
   const rows = (await res.json()) as { id: number; game: string | null; truth: string | null; chosen: string | null; note: string | null; photo: string; detail: string | null }[];
@@ -74,10 +79,10 @@ async function loadSamples(store: Map<string, StoredCard>): Promise<{ samples: S
   return { samples, untagged, notes };
 }
 
-async function download(path: string): Promise<Buffer | null> {
+export async function download(path: string): Promise<Buffer | null> {
   const file = join(CACHE, path.replace(/\//g, "_"));
   if (existsSync(file)) return readFileSync(file);
-  const res = await fetch(`${env("SUPABASE_URL")}/storage/v1/object/scan-tests/${path}`, { headers: supabaseHeaders() });
+  const res = await fetch(`${supabaseUrl()}/storage/v1/object/scan-tests/${path}`, { headers: supabaseHeaders() });
   if (!res.ok) return null;
   const buf = Buffer.from(await res.arrayBuffer());
   writeFileSync(file, buf);
@@ -138,7 +143,7 @@ async function ask(model: string, prompt: string, jpeg: Buffer): Promise<string>
   return responseText(json.result ?? json);
 }
 
-async function read(model: string, photo: Buffer, detail: Buffer | null) {
+export async function read(model: string, photo: Buffer, detail: Buffer | null) {
   const started = Date.now();
   const [main, extra] = await Promise.all([ask(model, PROMPT, photo), detail ? ask(model, DETAIL_PROMPT, detail).catch(() => "") : Promise.resolve("")]);
   const reading = parseReading(main);

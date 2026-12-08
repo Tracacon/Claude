@@ -1130,7 +1130,9 @@
     "truthPlaceholder": "Name or number, e.g. Charizard 199",
     "truthSearch": "Search",
     "truthNone": "Nothing found – just save name and number as text.",
-    "truthAsText": "Save as text (e.g. for One Piece)"
+    "truthAsText": "Save as text (e.g. for One Piece)",
+    "torch": "Torch",
+    "dark": "Low light – turn on the torch or add light"
   },
   "Stats": {
     "title": "Numbers",

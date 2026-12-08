@@ -2,6 +2,7 @@ import "server-only";
 import { codeForCardId, type ScanHit, type ScanMatch } from "@/lib/card-scan";
 import { getCardInfo } from "@/lib/cards";
 import { EMBEDDING_MODEL, embeddingRequest, parseEmbeddings, type CatalogGame, type CatalogLang } from "@/lib/card-catalog";
+import { englishName } from "@/lib/pokemon-names-de";
 import { DESC_H, DESC_W, combinedScore, decodeDescriptor, fineCompare, type GrayImage } from "@/lib/card-match";
 
 /**
@@ -174,9 +175,34 @@ export function withReading(result: RecognizeResult, reading: ScanMatch | null):
       return { candidates, sure: true, via: "both" };
     }
   }
+  // Name gelesen, Nummer nicht: unter den Bild-Kandidaten die mit passendem Namen nach vorn
+  const named = filterByName(result, reading.reading);
+  if (named) return { ...named, via: "both" };
   if (!reading.sure) return { ...result, via: "image" };
   const hit = reading.hits[0];
   const lang = (reading.reading.language === "de" || reading.reading.language === "en" || reading.reading.language === "ja" ? reading.reading.language : "de") as CatalogLang;
   const fromReading: Recognized = { id: `pk:${lang}:${hit.id}`, game: "pokemon", lang, ref: `tcgdex:${hit.id}`, set: hit.set, number: hit.number, name: hit.name, emb: 0, fine: 0, score: 0 };
   return { candidates: [fromReading, ...result.candidates], sure: true, via: "reading" };
+}
+
+const simple = (s: string | null | undefined) => (s ?? "").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "");
+
+/**
+ * Bild-Kandidaten, deren Name zum gelesenen Namen passt (gedruckter oder englischer Name).
+ * Hilft, wenn die KI den Namen lesen kann, die winzige Nummer aber nicht: Unter den Kandidaten des
+ * Bildvergleichs steht die richtige Karte meist schon, nur nicht vorn.
+ */
+export function filterByName(result: RecognizeResult, reading: { name: string | null; name_en: string | null } | null): RecognizeResult | null {
+  // Deutsche Namen über die Namensliste ins Englische (der Katalog kennt nur englische und japanische Namen)
+  const names = [simple(reading?.name), simple(reading?.name_en), englishName(reading?.name) ?? ""].filter((n) => n.length >= 3);
+  if (names.length === 0) return null;
+  const fits = (c: Recognized) => {
+    const n = simple(c.name);
+    return names.some((x) => n === x || n.startsWith(x) || x.startsWith(n));
+  };
+  const candidates = result.candidates.filter(fits);
+  if (candidates.length === 0) return null;
+  // Sicher, wenn alle passenden Kandidaten dieselbe Karte sind (z. B. nur in verschiedenen Sprachen)
+  const sure = new Set(candidates.map((c) => c.ref)).size === 1;
+  return { candidates: [...candidates, ...result.candidates.filter((c) => !fits(c))], sure };
 }
