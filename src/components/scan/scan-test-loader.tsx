@@ -8,6 +8,6 @@ const ScanTest = dynamic(() => import("./scan-test").then((m) => m.ScanTest), {
   loading: () => <p className="text-cream/70">…</p>,
 });
 
-export function ScanTestLoader() {
-  return <ScanTest />;
+export function ScanTestLoader({ userId }: { userId: string }) {
+  return <ScanTest userId={userId} />;
 }

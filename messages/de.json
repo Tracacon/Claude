@@ -1099,7 +1099,7 @@
     "sure": "Die Erkennung ist sich sicher.",
     "unsure": "Die Erkennung ist sich nicht sicher.",
     "time": "Dauer: {ms} ms",
-    "none": "Nicht dabei",
+    "none": "Nicht dabei – richtige Karte suchen",
     "cameraError": "Die Kamera ließ sich nicht starten. Bitte den Zugriff auf die Kamera erlauben.",
     "error": {
       "not_allowed": "Nur für das Team.",
@@ -1119,7 +1119,18 @@
     "answeredNone": "Richtige Karte war nicht dabei",
     "seen": "Karte im Rahmen – „Foto“ tippen",
     "shoot": "Foto",
-    "weak": "Keine passende Karte gefunden"
+    "weak": "Keine passende Karte gefunden",
+    "via": {
+      "image": "Bildvergleich",
+      "reading": "KI-Lesung",
+      "both": "Bild und KI stimmen überein"
+    },
+    "searchTruth": "Richtige Karte suchen",
+    "truthTitle": "Welche Karte war es?",
+    "truthPlaceholder": "Name oder Nummer, z. B. Glurak 199",
+    "truthSearch": "Suchen",
+    "truthNone": "Nichts gefunden – Name und Nummer einfach als Text speichern.",
+    "truthAsText": "Als Text speichern (z. B. für One Piece)"
   },
   "Stats": {
     "title": "Zahlen",

@@ -24,7 +24,7 @@ import {
   type DetectorState,
   type Point,
 } from "@/lib/scan-detect";
-import { appendGray, findCardIn, grayForMatch } from "./gray";
+import { appendGray, cropToCard, findCardIn, grayForMatch } from "./gray";
 import { ScanReview } from "./scan-review";
 import { QUICK_LANGUAGES, loadStack, saveStack, type ScanItem, type ScanStack } from "./scan-types";
 
@@ -294,9 +294,12 @@ export function ScanMode(props: ScanModeProps) {
       const thumbC = cropTo(best.main, 0, 0, best.main.width, best.main.height, 90 / best.main.width);
       const thumb = thumbC.toDataURL("image/jpeg", 0.6);
       release(thumbC);
+      // Nur die Karte selbst (ohne Tisch drumherum) an die Erkennung, wenn ihr Umriss zu sehen ist
+      const card = cropToCard(best.main).canvas;
       // Graustufenbild für den Bildvergleich (Feinvergleich auf dem Server)
-      const gray = grayForMatch(best.main);
-      const [blob, detailBlob] = await Promise.all([toBlobUnder(best.main, MAIN_BYTES), toBlobUnder(best.detail, DETAIL_BYTES)]);
+      const gray = grayForMatch(card);
+      const [blob, detailBlob] = await Promise.all([toBlobUnder(card, MAIN_BYTES), toBlobUnder(best.detail, DETAIL_BYTES)]);
+      if (card !== best.main) release(card);
       queue.current.push({ blob, detail: detailBlob, gray, thumb, sig });
       setBusy(queue.current.length + running.current);
       void work();

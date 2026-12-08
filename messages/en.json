@@ -1099,7 +1099,7 @@
     "sure": "The recognition is confident.",
     "unsure": "The recognition is not sure.",
     "time": "Time: {ms} ms",
-    "none": "Not among them",
+    "none": "Not among them – search the right card",
     "cameraError": "The camera could not be started. Please allow camera access.",
     "error": {
       "not_allowed": "Team only.",
@@ -1119,7 +1119,18 @@
     "answeredNone": "Correct card was not among them",
     "seen": "Card in frame – tap “Photo”",
     "shoot": "Photo",
-    "weak": "No matching card found"
+    "weak": "No matching card found",
+    "via": {
+      "image": "image match",
+      "reading": "AI reading",
+      "both": "image and AI agree"
+    },
+    "searchTruth": "Search the right card",
+    "truthTitle": "Which card was it?",
+    "truthPlaceholder": "Name or number, e.g. Charizard 199",
+    "truthSearch": "Search",
+    "truthNone": "Nothing found – just save name and number as text.",
+    "truthAsText": "Save as text (e.g. for One Piece)"
   },
   "Stats": {
     "title": "Numbers",

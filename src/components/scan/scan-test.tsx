@@ -3,9 +3,12 @@
 
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { findCards } from "@/lib/actions/cards";
 import { recognizePhoto, saveScanFeedback, type RecognizeCandidate } from "@/lib/actions/recognize";
+import type { CardHit } from "@/lib/marketplace";
+import { createClient } from "@/lib/supabase/client";
 import { frameRect, sharpness } from "@/lib/scan-detect";
-import { appendGray, findCardIn, grayForMatch } from "./gray";
+import { appendGray, cropToCard, findCardIn, grayForMatch } from "./gray";
 
 /**
  * Testseite für die eigene Kartenerkennung (Bildvergleich + Feinvergleich).
@@ -59,11 +62,20 @@ type Row = {
   detail?: string;
   /** Passt zu keiner Katalogkarte */
   weak?: boolean;
+  /** Gespeicherte Testfotos (Pfade im Speicher „scan-tests“) */
+  photoPath?: string;
+  detailPath?: string;
+  /** „Nicht dabei“ gewählt: richtige Karte suchen */
+  searching?: boolean;
+  /** Woher das Ergebnis kommt: Bildvergleich, KI-Lesung oder beides übereinstimmend */
+  via?: "image" | "reading" | "both";
 };
-type Job = { key: string; thumb: string; blob: Blob; gray: ReturnType<typeof grayForMatch> };
+type Job = { key: string; thumb: string; blob: Blob; detail: Blob | null; gray: ReturnType<typeof grayForMatch> };
 
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
-const newKey = () => Math.random().toString(36).slice(2, 10);
+/** Zufällige Kennung aus 12 Zeichen (a–z, 0–9) für Testfotos */
+const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => (b % 36).toString(36)).join("");
+const TEST_BUCKET = "scan-tests";
 
 function crop(src: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, scale: number) {
   const c = document.createElement("canvas");
@@ -85,7 +97,7 @@ function loadTally(): Tally {
   return { total: 0, first: 0, shown: 0 };
 }
 
-export function ScanTest() {
+export function ScanTest({ userId }: { userId: string }) {
   const t = useTranslations("ScanTest");
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -160,7 +172,7 @@ export function ScanTest() {
     capturing.current = true;
     setShooting(true);
     try {
-      let best: { c: HTMLCanvasElement; gray: ReturnType<typeof grayForMatch>; score: number } | null = null;
+      let best: { c: HTMLCanvasElement; gray: ReturnType<typeof grayForMatch>; score: number; f: NonNullable<ReturnType<typeof frame>> } | null = null;
       for (let i = 0; i < SHOTS; i++) {
         if (i > 0) await sleep(SHOT_GAP_MS);
         const f = frame();
@@ -168,14 +180,20 @@ export function ScanTest() {
         const c = crop(f.v, f.x, f.y, f.w, f.h, Math.min(1, MAIN_MAX / Math.max(f.w, f.h)));
         const gray = grayForMatch(c);
         const score = sharpness(gray.data as unknown as Uint8ClampedArray, gray.width, gray.height);
-        if (!best || score > best.score) best = { c, gray, score };
+        if (!best || score > best.score) best = { c, gray, score, f };
       }
       if (!best) return;
-      const blob = await new Promise<Blob | null>((res) => best.c.toBlob(res, "image/jpeg", 0.88));
+      // Nur die Karte selbst weitergeben (ohne Tisch drumherum), wenn ihr Umriss zu sehen ist
+      const card = cropToCard(best.c).canvas;
+      const blob = await new Promise<Blob | null>((res) => card.toBlob(res, "image/jpeg", 0.9));
       if (!blob) return;
+      // Unterer Rand (Kürzel und Nummer) in voller Auflösung aus dem Kamerabild
+      const f = best.f;
+      const edge = crop(f.v, f.x, f.y + f.h * 0.72, f.w, f.h * 0.28, Math.min(1, 1600 / f.w));
+      const detail = await new Promise<Blob | null>((res) => edge.toBlob(res, "image/jpeg", 0.9));
       const key = newKey();
-      const thumb = crop(best.c, 0, 0, best.c.width, best.c.height, 120 / best.c.width).toDataURL("image/jpeg", 0.7);
-      waiting.current.push({ key, thumb, blob, gray: best.gray });
+      const thumb = crop(card, 0, 0, card.width, card.height, 120 / card.width).toDataURL("image/jpeg", 0.7);
+      waiting.current.push({ key, thumb, blob, detail, gray: card === best.c ? best.gray : grayForMatch(card) });
       work();
     } finally {
       capturing.current = false;
@@ -199,20 +217,24 @@ export function ScanTest() {
   async function recognizeJob(job: Job) {
     const fd = new FormData();
     fd.set("photo", job.blob, "karte.jpg");
+    if (job.detail) fd.set("detail", job.detail, "rand.jpg");
     appendGray(fd, job.gray);
     if (gameRef.current) fd.set("game", gameRef.current);
+    // Testfotos speichern (nur Team), damit jede Änderung am Scanner mit echten Fotos gemessen werden kann
+    const stored = saveTestPhotos(userId, job);
     const r = await recognizePhoto(fd).catch(() => ({ error: "scan_failed" as const }));
+    const paths = await stored;
     if ("error" in r) {
       const detail = `${t(`error.${r.error}`)}${"detail" in r && r.detail ? ` (${r.detail})` : ""}`;
       console.error("Scanner-Test", r);
-      addRow({ key: job.key, photo: job.thumb, state: "failed", candidates: [], sure: false, ms: 0, open: false, detail });
+      addRow({ key: job.key, photo: job.thumb, state: "failed", candidates: [], sure: false, ms: 0, open: false, detail, ...paths });
       if (r.error !== "scan_failed") setError(detail);
       return;
     }
     // Passt zu keiner Katalogkarte: trotzdem zeigen (Testseite), aber als „keine passende Karte“
-    const weak = r.candidates.length === 0 || r.candidates[0].fine < MIN_FINE;
+    const weak = r.candidates.length === 0 || (r.via === "image" && r.candidates[0].fine < MIN_FINE);
     if (!weak) feedback(audio);
-    addRow({ key: job.key, photo: job.thumb, state: "done", candidates: r.candidates, sure: r.sure && !weak, ms: r.ms, open: false, weak });
+    addRow({ key: job.key, photo: job.thumb, state: "done", candidates: r.candidates, sure: r.sure && !weak, ms: r.ms, open: false, weak, via: r.via, ...paths });
   }
 
   // --- Rahmen grün, sobald eine Karte darin liegt (Hilfe zum Ausrichten) ----------------------
@@ -227,8 +249,10 @@ export function ScanTest() {
   }, []);
 
   // --- Antworten ---------------------------------------------------------------------------
-  function answer(row: Row, chosen: string | null) {
+  /** truth: richtige Karte als Verweis (aus Kandidat oder Suche), note: Freitext, wenn sie nicht zu finden war */
+  function answer(row: Row, chosen: string | null, truth: string | null = null, note: string | null = null) {
     if (row.answer !== undefined) return;
+    const picked = row.candidates.find((c) => c.id === chosen);
     const ids = row.candidates.map((c) => c.id);
     const next: Tally = {
       total: tally.total + 1,
@@ -241,8 +265,17 @@ export function ScanTest() {
     } catch {
       // kein Speicher im Browser
     }
-    updateRow(row.key, { answer: chosen, open: false });
-    void saveScanFeedback({ shown: ids, chosen, game: gameRef.current || null, scores: row.candidates.map((c) => ({ emb: c.emb, fine: c.fine })) });
+    updateRow(row.key, { answer: chosen, open: false, searching: false });
+    void saveScanFeedback({
+      shown: ids,
+      chosen,
+      game: gameRef.current || null,
+      scores: row.candidates.map((c) => ({ emb: c.emb, fine: c.fine })),
+      photo: row.photoPath ?? null,
+      detail: row.detailPath ?? null,
+      truth: picked?.ref ?? truth,
+      note,
+    });
   }
 
   function resetTally() {
@@ -313,14 +346,30 @@ export function ScanTest() {
       {rows.length > 0 && <h2 className="text-lg font-bold">{t("listTitle")}</h2>}
       <ul className="space-y-2">
         {rows.map((row) => (
-          <ResultRow key={row.key} row={row} onAnswer={(c) => answer(row, c)} onToggle={() => updateRow(row.key, { open: !row.open })} />
+          <ResultRow
+            key={row.key}
+            row={row}
+            onAnswer={(c, truth, note) => answer(row, c, truth, note)}
+            onToggle={() => updateRow(row.key, { open: !row.open })}
+            onSearch={() => updateRow(row.key, { searching: true })}
+          />
         ))}
       </ul>
     </div>
   );
 }
 
-function ResultRow({ row, onAnswer, onToggle }: { row: Row; onAnswer: (chosen: string | null) => void; onToggle: () => void }) {
+function ResultRow({
+  row,
+  onAnswer,
+  onToggle,
+  onSearch,
+}: {
+  row: Row;
+  onAnswer: (chosen: string | null, truth?: string | null, note?: string | null) => void;
+  onToggle: () => void;
+  onSearch: () => void;
+}) {
   const t = useTranslations("ScanTest");
   const first = row.candidates[0];
   const answered = row.answer !== undefined;
@@ -339,11 +388,15 @@ function ResultRow({ row, onAnswer, onToggle }: { row: Row; onAnswer: (chosen: s
               <p className="text-cream/70">{first.set} {first.number} · {first.lang.toUpperCase()}</p>
               <p className="text-cream/60">
                 {row.sure ? t("sure") : t("unsure")} · {t("time", { ms: row.ms })}
+                {row.via && <> · {t(`via.${row.via}`)}</>}
               </p>
             </div>
           </>
         )}
       </div>
+      {row.state !== "reading" && !first && !answered && !row.searching && (
+        <button type="button" onClick={onSearch} className="btn btn-ghost w-full">{t("searchTruth")}</button>
+      )}
       {row.state === "done" && first && !answered && (
         <div className="flex gap-2">
           <button type="button" onClick={() => onAnswer(first.id)} className="btn btn-primary flex-1">{t("correct")}</button>
@@ -368,9 +421,10 @@ function ResultRow({ row, onAnswer, onToggle }: { row: Row; onAnswer: (chosen: s
               </li>
             ))}
           </ul>
-          <button type="button" onClick={() => onAnswer(null)} className="btn btn-ghost w-full">{t("none")}</button>
+          {!row.searching && <button type="button" onClick={onSearch} className="btn btn-ghost w-full">{t("none")}</button>}
         </div>
       )}
+      {row.searching && !answered && <TruthSearch onPick={(ref) => onAnswer(null, ref)} onNote={(note) => onAnswer(null, null, note)} />}
     </li>
   );
 }
@@ -406,5 +460,69 @@ function Frame({ w, h, seen }: { w: number; h: number; seen: boolean }) {
       className={`pointer-events-none absolute rounded-xl border-4 shadow-[0_0_0_2000px_rgba(0,0,0,0.35)] transition-colors ${seen ? "border-ok" : "border-brand"}`}
       style={{ left: pct(r.x, w), top: pct(r.y, h), width: pct(r.w, w), height: pct(r.h, h) }}
     />
+  );
+}
+
+/** Testfotos (Karte und unterer Rand) im Speicher „scan-tests“ ablegen; Pfade für die Rückmeldung */
+async function saveTestPhotos(userId: string, job: Job): Promise<{ photoPath?: string; detailPath?: string }> {
+  try {
+    const supabase = createClient();
+    const opts = { contentType: "image/jpeg", upsert: false };
+    const photoPath = `${userId}/${job.key}_karte.jpg`;
+    const detailPath = `${userId}/${job.key}_rand.jpg`;
+    const [a, b] = await Promise.all([
+      supabase.storage.from(TEST_BUCKET).upload(photoPath, job.blob, opts),
+      job.detail ? supabase.storage.from(TEST_BUCKET).upload(detailPath, job.detail, opts) : Promise.resolve({ error: null }),
+    ]);
+    return { photoPath: a.error ? undefined : photoPath, detailPath: job.detail && !b.error ? detailPath : undefined };
+  } catch (e) {
+    console.error("Testfoto speichern", e);
+    return {};
+  }
+}
+
+/** Richtige Karte suchen, wenn sie nicht unter den Treffern war (Pokémon über die Kartensuche, sonst Freitext) */
+function TruthSearch({ onPick, onNote }: { onPick: (ref: string) => void; onNote: (note: string) => void }) {
+  const t = useTranslations("ScanTest");
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<CardHit[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function search() {
+    if (!q.trim()) return;
+    setBusy(true);
+    const r = await findCards(q).catch(() => ({ error: "card_search_failed" as const }));
+    setHits("hits" in r ? r.hits.slice(0, 9) : []);
+    setBusy(false);
+  }
+  return (
+    <div className="space-y-2 rounded-lg border-2 border-line p-2">
+      <p className="text-xs font-semibold">{t("truthTitle")}</p>
+      <div className="flex gap-2">
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && void search()}
+          placeholder={t("truthPlaceholder")}
+          className="input min-w-0 flex-1"
+          aria-label={t("truthTitle")}
+        />
+        <button type="button" onClick={() => void search()} disabled={busy} className="btn btn-primary">{t("truthSearch")}</button>
+      </div>
+      {hits && hits.length === 0 && <p className="text-xs text-cream/70">{t("truthNone")}</p>}
+      {hits && hits.length > 0 && (
+        <ul className="grid grid-cols-3 gap-2">
+          {hits.map((h) => (
+            <li key={h.id}>
+              <button type="button" onClick={() => onPick(`tcgdex:${h.id}`)} className="flex w-full flex-col items-center gap-1 rounded-lg border-2 border-line p-1 text-center text-[11px]">
+                {h.image ? <img src={h.image} alt="" className="aspect-[63/88] w-full rounded object-cover" /> : <span className="flex aspect-[63/88] w-full items-center justify-center rounded bg-tint/5">?</span>}
+                <span className="font-bold">{h.name}</span>
+                <span className="text-cream/70">{h.set} {h.number}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button type="button" onClick={() => onNote(q.trim() || "?")} className="link min-h-11 text-xs">{t("truthAsText")}</button>
+    </div>
   );
 }

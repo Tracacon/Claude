@@ -13,6 +13,6 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/team/sca
 export default async function ScanTestPage({ params }: PageProps<"/[locale]/team/scan-test">) {
   const { locale } = await params;
   setRequestLocale(locale);
-  await requireRole("team", "admin");
-  return <ScanTestLoader />;
+  const profile = await requireRole("team", "admin");
+  return <ScanTestLoader userId={profile.id} />;
 }
