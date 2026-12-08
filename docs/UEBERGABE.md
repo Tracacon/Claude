@@ -78,7 +78,14 @@ npm run cf:build     # Bau für Cloudflare (macht die GitHub-Prüfung auch)
    nicht am Pull Request. Einmal im Pull Request kurz darauf hinweisen. Maßgeblich ist die GitHub-Prüfung „pruefen“.
 4. Daniel übernimmt den Pull Request. Danach baut Cloudflare `main` automatisch, nach einigen Minuten ist es live.
 
-## 6. Bekannte offene Punkte
+## 6. Beiträge im Feed (Konto „tracacon.de“)
+
+Neuigkeiten (z. B. neue Funktionen) postet das offizielle Konto **tracacon.de**, ohne Passwort über den GitHub-Ablauf
+**Beitrag** (`.github/workflows/beitrag.yml`, Skript `scripts/beitrag/index.ts`). Ein Beitrag ist ein Ordner unter
+`beitraege/` mit `text.md` und 1 bis 10 Bildern. Erst `auftrag=probe`, dann `auftrag=beitrag`. Das Skript postet nur
+unter diesem einen Konto und nie denselben Text zweimal. Daniel vorher Text und Bild zeigen.
+
+## 7. Bekannte offene Punkte
 
 - **Kartenscanner:** siehe `docs/SCANNER.md`, Abschnitt „Nächste Schritte“.
 - E-Mail-Benachrichtigung bei neuen Chat-Nachrichten fehlt (E-Mail-Dienst noch nicht gewählt).
