@@ -40,6 +40,7 @@ export function fixedParent(path: string): string | null {
   ) {
     return "/profil";
   }
+  if (p[0] === "einstellungen" && p.length === 2) return "/einstellungen";
   if (path === "/binder/neu") return "/profil?tab=sammlung";
   if (path === "/aktivitaet" || path === "/termine") return "/";
   if (path === "/anfragen") return "/aktivitaet";

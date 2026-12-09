@@ -689,7 +689,16 @@
     "showOnline": "Online-Status zeigen",
     "showOnlineText": "Deine Follower und Leute, denen du folgst, sehen einen grünen Punkt, wenn du gerade in der App bist. Schaltest du das aus, siehst du auch den Online-Status der anderen nicht.",
     "showSignup": "„Neu dabei“ zeigen",
-    "showSignupText": "In den ersten 14 Tagen erscheinst du im Balken „Neu dabei“ auf der Startseite."
+    "showSignupText": "In den ersten 14 Tagen erscheinst du im Balken „Neu dabei“ auf der Startseite.",
+    "sectionProfile": "Profil",
+    "sectionProfileHint": "Profilbild, Ort, Über mich, Links",
+    "sectionPrivacy": "Privatsphäre",
+    "sectionPrivacyHint": "Wer dich sieht, Online-Status, Mitteilungen",
+    "sectionAccount": "Konto",
+    "sectionAccountHint": "Sprache, Passwort, Konto löschen",
+    "backToSettings": "Zurück zu den Einstellungen",
+    "autoSaveNote": "Änderungen werden sofort gespeichert.",
+    "savingNow": "Wird gespeichert …"
   },
   "Photos": {
     "camera": "Foto aufnehmen",

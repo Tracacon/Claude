@@ -75,13 +75,8 @@ export function ProfileForm({ initial }: { initial: Values }) {
         />
         <FormError code={state.errors?.website2} />
       </div>
-      <div>
-        <label htmlFor="locale" className="label">{t("locale")}</label>
-        <select id="locale" name="locale" defaultValue={v.locale} className="input">
-          <option value="de">Deutsch</option>
-          <option value="en">English</option>
-        </select>
-      </div>
+      {/* Sprache steht unter „Konto“; hier unverändert mitschicken */}
+      <input type="hidden" name="locale" value={v.locale} />
       <FormError code={state.errors?._form} />
       <div className="flex items-center gap-3">
         <button type="submit" className="btn-primary" disabled={pending}>
