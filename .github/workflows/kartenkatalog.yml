@@ -13,6 +13,9 @@ on:
       selbsttest:
         description: "Anzahl Testbilder für den Selbsttest (0 = keiner)"
         default: "300"
+      selbsttest_sets:
+        description: "Selbsttest nur für diese Sets (Muster, z. B. ^swsh; leer = alle)"
+        default: ""
   schedule:
     - cron: "17 3 * * 1"
 
@@ -66,7 +69,8 @@ jobs:
         env:
           MAX: ${{ inputs.max }}
           SELBSTTEST: ${{ inputs.selbsttest }}
-        run: node scripts/katalog/index.ts --max="${MAX:-50000}" --selbsttest="${SELBSTTEST:-300}" --zeitlimit=150
+          SETS: ${{ inputs.selbsttest_sets }}
+        run: node scripts/katalog/index.ts --max="${MAX:-50000}" --selbsttest="${SELBSTTEST:-300}" --selbsttest-sets="${SETS}" --zeitlimit=150
 
       - name: Zwischenspeicher aufbewahren
         if: always() && steps.zugang.outputs.bereit == 'ja'

@@ -57,6 +57,10 @@ zum Prüfen selbst aus.
 - Aufbau: `scripts/katalog/` per GitHub-Ablauf „Kartenkatalog“ (`.github/workflows/kartenkatalog.yml`), montags und auf
   Knopfdruck. Quellen:
   - Pokémon de/en: TCGdex. Englische Karten ohne TCGdex-Bild (alte Promos) mit Ersatzbild von pokemontcg.io.
+    Ebenso die Schwert-&-Schild-Teilsets ohne TCGdex-Bild (Trainer-Galerie `swsh9tg`–`swsh12tg`, Galar-Galerie
+    `swsh12.5gg`, Glänzendes Schicksal `swsh4.5sv`, `cel25cc`), auch als deutsche Einträge (`POKEMONTCG_SETS`).
+  - Selbsttest für einzelne Sets: Eingabe `selbsttest_sets` (z. B. `^swsh`, dazu `max=0`). Stand 9.12.: Schwert &
+    Schild 99 % Platz 1, Karmesin & Purpur 97 % (verfälschte Katalogbilder).
     Deutsche Karten ohne eigenes Bild findet der Bildvergleich über die englische Karte (gleiches Bild, gleiche
     Kennung); `getCardInfo` liefert trotzdem den deutschen Namen.
   - Pokémon ja: komplette offizielle Kartensuche von pokemon-card.com (`scripts/katalog/pokemon-japan-offiziell.ts`,

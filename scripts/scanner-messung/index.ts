@@ -61,8 +61,12 @@ export function supabaseHeaders(): Record<string, string> {
 }
 
 async function loadSamples(store: Map<string, StoredCard>): Promise<{ samples: Sample[]; untagged: number; notes: string[] }> {
-  const url = `${supabaseUrl()}/rest/v1/scan_feedback?select=id,game,truth,chosen,note,photo,detail&photo=not.is.null&order=id.desc&limit=${MAX}`;
-  const res = await fetch(url, { headers: supabaseHeaders() });
+  // Lesefunktion (Migration …_messung_lesezugang.sql): der geheime Schlüssel darf die Tabelle nicht direkt lesen
+  const res = await fetch(`${supabaseUrl()}/rest/v1/rpc/scan_feedback_for_measurement`, {
+    method: "POST",
+    headers: { ...supabaseHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({ p_limit: MAX }),
+  });
   if (!res.ok) throw new Error(`Supabase: Antwort ${res.status} ${(await res.text()).slice(0, 200)}`);
   const rows = (await res.json()) as { id: number; game: string | null; truth: string | null; chosen: string | null; note: string | null; photo: string; detail: string | null }[];
   const samples: Sample[] = [];

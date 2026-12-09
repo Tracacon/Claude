@@ -107,7 +107,8 @@ async function collect() {
         mkdirSync(dirname(storeFile), { recursive: true });
         const found = await pokemonJapanOfficialCards({
           cacheFile: join(dirname(storeFile), "pokemon-japan.json"),
-          detailUntil: Math.min(deadline, Date.now() + count("japan-minuten", 90) * 60_000),
+          // Ohne neue Karten (--max=0, z. B. nur Selbsttest) keine Detailseiten laden
+          detailUntil: maxNew === 0 ? 0 : Math.min(deadline, Date.now() + count("japan-minuten", 90) * 60_000),
           numberFor: (c) => byName.get(`${c.set.toLowerCase()}|${c.name.normalize("NFKC")}`),
           log,
         });
@@ -270,7 +271,18 @@ async function main() {
 async function selfTest(catalog: StoredCard[]) {
   const rand = seededRandom(20261207);
   // Auswahl und Verfälschungen vorab festlegen, damit jeder Lauf dieselben Testbilder erzeugt
-  const picks = pickTestCards(catalog, testCount, rand).map((card) => ({ card, d: distortion(rand) }));
+  // Optional nur bestimmte Sets testen (z. B. --selbsttest-sets=^swsh für Schwert & Schild)
+  const only = option("selbsttest-sets", "");
+  let pool = catalog;
+  if (only) {
+    const re = new RegExp(only, "i");
+    pool = catalog.filter((c) => re.test(c.set));
+    const bySet = new Map<string, number>();
+    for (const c of pool) bySet.set(`${c.set}/${c.lang}`, (bySet.get(`${c.set}/${c.lang}`) ?? 0) + 1);
+    log(`Selbsttest nur für Sets /${only}/: ${pool.length} Karten im Katalog`);
+    log(`Je Set und Sprache: ${[...bySet].sort().map(([k, n]) => `${k}:${n}`).join(" ")}`);
+  }
+  const picks = pickTestCards(pool, testCount, rand).map((card) => ({ card, d: distortion(rand) }));
   const embed = createEmbedder(process.env.CLOUDFLARE_ACCOUNT_ID!, process.env.CLOUDFLARE_API_TOKEN!);
   const prepared = await mapLimit(picks, DOWNLOADS, async ({ card, d }) => {
     const img = await loadImage(card.image);
