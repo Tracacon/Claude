@@ -107,7 +107,8 @@ async function collect() {
         mkdirSync(dirname(storeFile), { recursive: true });
         const found = await pokemonJapanOfficialCards({
           cacheFile: join(dirname(storeFile), "pokemon-japan.json"),
-          detailUntil: Math.min(deadline, Date.now() + count("japan-minuten", 90) * 60_000),
+          // Ohne neue Karten (--max=0, z. B. nur Selbsttest) keine Detailseiten laden
+          detailUntil: maxNew === 0 ? 0 : Math.min(deadline, Date.now() + count("japan-minuten", 90) * 60_000),
           numberFor: (c) => byName.get(`${c.set.toLowerCase()}|${c.name.normalize("NFKC")}`),
           log,
         });
