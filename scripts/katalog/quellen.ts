@@ -71,16 +71,32 @@ export function printedNumber(localId: string, official: number | null | undefin
  * Gibt es das Bild dort nicht, schlägt das Laden fehl und die Karte bleibt draußen.
  */
 export function pokemontcgImage(setId: string, localId: string): string | null {
-  if (!/^[a-z]{2,8}\d{0,2}$/.test(setId) || !/^[A-Za-z]{0,6}\d{1,4}[a-z]?$/.test(localId)) return null;
-  return `https://images.pokemontcg.io/${setId}/${localId}_hires.png`;
+  const set = POKEMONTCG_SETS[setId] ?? (/^[a-z]{2,8}\d{0,2}$/.test(setId) ? setId : null);
+  if (!set || !/^[A-Za-z]{0,6}\d{1,4}[a-z]?$/.test(localId)) return null;
+  return `https://images.pokemontcg.io/${set}/${localId}_hires.png`;
 }
+
+/**
+ * Teil-Sets aus Schwert & Schild, die bei TCGdex kein Bild haben (Trainer-Galerie, Galar-Galerie,
+ * Glänzendes Schicksal, Celebrations Classic Collection). Kürzel bei pokemontcg.io.
+ * Diese Karten gibt es sonst in keiner Sprache im Katalog, deshalb auch für deutsche Einträge.
+ */
+export const POKEMONTCG_SETS: Record<string, string> = {
+  swsh9tg: "swsh9tg",
+  swsh10tg: "swsh10tg",
+  swsh11tg: "swsh11tg",
+  swsh12tg: "swsh12tg",
+  "swsh12.5gg": "swsh12pt5gg",
+  "swsh4.5sv": "swsh45sv",
+  cel25cc: "cel25c",
+};
 
 /** Karten eines TCGdex-Sets in Katalogkarten umwandeln (Karten ohne Bild werden übersprungen) */
 export function tcgdexCards(set: TcgdexSet, lang: CatalogLang): CatalogCard[] {
   const out: CatalogCard[] = [];
   for (const c of set.cards ?? []) {
     if (!c.id || !c.localId) continue;
-    const fallback = !c.image && lang === "en" ? pokemontcgImage(set.id, c.localId) : null;
+    const fallback = !c.image && (lang === "en" || (lang === "de" && set.id in POKEMONTCG_SETS)) ? pokemontcgImage(set.id, c.localId) : null;
     if (fallback) {
       out.push({ id: catalogId("pokemon", lang, c.id), game: "pokemon", lang, ref: `tcgdex:${c.id}`, set: set.id, setName: set.name, number: printedNumber(c.localId, set.cardCount?.official), name: c.name, image: fallback });
       continue;

@@ -76,4 +76,12 @@ describe("Offizielle Quellen für den Kartenkatalog", () => {
     expect(numbers.get("sv8|ナゾノクサ")).toBe("001/106");
     expect(numbers.has("sv8|ピカチュウex")).toBe(false);
   });
+
+  it("Schwert & Schild: Trainer-Galerie, Galar-Galerie und Glänzendes Schicksal mit Bild von pokemontcg.io, auch deutsch", () => {
+    expect(pokemontcgImage("swsh9tg", "TG01")).toBe("https://images.pokemontcg.io/swsh9tg/TG01_hires.png");
+    expect(pokemontcgImage("swsh12.5gg", "GG01")).toBe("https://images.pokemontcg.io/swsh12pt5gg/GG01_hires.png");
+    expect(pokemontcgImage("swsh4.5sv", "SV001")).toBe("https://images.pokemontcg.io/swsh45sv/SV001_hires.png");
+    const de = tcgdexCards({ id: "swsh9tg", name: "Strahlende Sterne Trainer-Galerie", cards: [{ id: "swsh9tg-TG01", localId: "TG01", name: "Flamara" }] }, "de");
+    expect(de.map((c) => [c.id, c.image])).toEqual([["pk:de:swsh9tg-TG01", "https://images.pokemontcg.io/swsh9tg/TG01_hires.png"]]);
+  });
 });
