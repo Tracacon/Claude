@@ -16,7 +16,7 @@
  *   --zeitlimit=100             nach so vielen Minuten keine neuen Karten mehr anfangen
  *   --speicher=.katalog/karten.jsonl
  *   --nur-quellen               nur zählen, nichts berechnen (ohne Cloudflare)
- *   --japan-minuten=45          höchstens so lange Nummern japanischer Pokémon-Karten nachladen
+ *   --japan-minuten=90          höchstens so lange Nummern japanischer Pokémon-Karten nachladen
  */
 import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -27,7 +27,7 @@ import { onePieceJapanCards } from "./bandai-japan.ts";
 import { pokemonJapanOfficialCards } from "./pokemon-japan-offiziell.ts";
 import { CARD_GRAY_HEIGHT, PHOTO_GRAY_HEIGHT, distortImage, distortion, grayOf, normalizeImage, seededRandom, toDataUri } from "./bild.ts";
 import { EMBED_BATCH, createEmbedder } from "./fingerabdruck.ts";
-import { fetchWithRetry, mapLimit, onePieceCards, pokemonCards } from "./quellen.ts";
+import { fetchWithRetry, japanNumbersByName, mapLimit, onePieceCards, pokemonCards, tcgdexSets, type TcgdexSet } from "./quellen.ts";
 import { METHODS, evaluate, misses, pickTestCards, report, sureReport, type Candidate, type TestOutcome } from "./selbsttest.ts";
 import { loadStore, planUpdate, saveStore, type StoredCard } from "./speicher.ts";
 import { deleteCards, ensureIndex, upsertCards } from "./vectorize.ts";
@@ -94,12 +94,21 @@ async function collect() {
   if (games.includes("pokemon")) {
     let official: CatalogCard[] = officialPokemonJapanCards;
     let officialComplete = false;
+    let jaSets: TcgdexSet[] | null = null;
     if (langs.includes("ja")) {
+      try {
+        jaSets = await tcgdexSets("ja");
+      } catch (e) {
+        log(`- Pokémon (ja, TCGdex): Quelle nicht erreichbar (${e instanceof Error ? e.message : e})`);
+      }
+      // Nummern zuerst aus TCGdex (gleiches Set, eindeutiger Name); nur der Rest kommt von den Detailseiten
+      const byName = jaSets ? japanNumbersByName(jaSets) : new Map<string, string>();
       try {
         mkdirSync(dirname(storeFile), { recursive: true });
         const found = await pokemonJapanOfficialCards({
           cacheFile: join(dirname(storeFile), "pokemon-japan.json"),
-          detailUntil: Math.min(deadline, Date.now() + count("japan-minuten", 45) * 60_000),
+          detailUntil: Math.min(deadline, Date.now() + count("japan-minuten", 90) * 60_000),
+          numberFor: (c) => byName.get(`${c.set.toLowerCase()}|${c.name.normalize("NFKC")}`),
           log,
         });
         // Fest eingetragene Karten behalten ihre geprüften Angaben
@@ -114,7 +123,8 @@ async function collect() {
     const officialKeys = new Set(official.map(japanKey).filter(Boolean));
     for (const lang of langs) {
       try {
-        let found = await pokemonCards(lang);
+        if (lang === "ja" && !jaSets) continue;
+        let found = await pokemonCards(lang, lang === "ja" ? jaSets! : undefined);
         if (lang === "ja") {
           // Doppelte Karten (TCGdex und offizielle Liste) nur einmal: die offizielle gewinnt
           const before = found.length;

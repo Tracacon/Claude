@@ -3,7 +3,7 @@ import { bandaiImage } from "@/lib/card-catalog";
 import { parseJapanDetail } from "@/lib/pokemon-japan";
 import { parseBandaiJapanList } from "../../scripts/katalog/bandai-japan";
 import { parseJapanList } from "../../scripts/katalog/pokemon-japan-offiziell";
-import { pokemontcgImage, tcgdexCards } from "../../scripts/katalog/quellen";
+import { japanNumbersByName, pokemontcgImage, tcgdexCards } from "../../scripts/katalog/quellen";
 
 describe("Offizielle Quellen für den Kartenkatalog", () => {
   it("Pokémon Japan: Detailseite liefert Name, Bild, Set und Nummer", () => {
@@ -63,5 +63,17 @@ describe("Offizielle Quellen für den Kartenkatalog", () => {
     expect(tcgdexCards({ id: "basep", name: "x", cards: [{ id: "basep-7", localId: "7", name: "Mewtu" }] }, "de")).toEqual([]);
     expect(pokemontcgImage("sv03.5", "1")).toBeNull();
     expect(pokemontcgImage("base1", "../1")).toBeNull();
+  });
+
+  it("Japanische Nummern aus TCGdex: nur bei eindeutigem Namen im Set", () => {
+    const numbers = japanNumbersByName([
+      { id: "SV8", name: "超電ブレイカー", cardCount: { official: 106 }, cards: [
+        { id: "SV8-001", localId: "001", name: "ナゾノクサ" },
+        { id: "SV8-033", localId: "033", name: "ピカチュウex" },
+        { id: "SV8-132", localId: "132", name: "ピカチュウex" },
+      ] },
+    ]);
+    expect(numbers.get("sv8|ナゾノクサ")).toBe("001/106");
+    expect(numbers.has("sv8|ピカチュウex")).toBe(false);
   });
 });

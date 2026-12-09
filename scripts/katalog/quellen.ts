@@ -102,11 +102,32 @@ export function tcgdexCards(set: TcgdexSet, lang: CatalogLang): CatalogCard[] {
   return out;
 }
 
-export async function pokemonCards(lang: CatalogLang): Promise<CatalogCard[]> {
+/** Alle Sets einer Sprache mit ihren Karten (auch Karten ohne Bild) */
+export async function tcgdexSets(lang: CatalogLang): Promise<TcgdexSet[]> {
   // Ohne Pokémon TCG Pocket (nur im Handyspiel, keine echten Karten)
   const sets = ((await getJson<TcgdexSetBrief[]>(`${TCGDEX}/${lang}/sets`)) ?? []).filter((s) => !isPocketSet(s.id));
   const details = await mapLimit(sets, 3, (s) => getJson<TcgdexSet>(`${TCGDEX}/${lang}/sets/${encodeURIComponent(s.id)}`));
-  return details.flatMap((d) => (d ? tcgdexCards(d, lang) : []));
+  return details.filter((d): d is TcgdexSet => !!d);
+}
+
+export async function pokemonCards(lang: CatalogLang, sets?: TcgdexSet[]): Promise<CatalogCard[]> {
+  return (sets ?? (await tcgdexSets(lang))).flatMap((d) => tcgdexCards(d, lang));
+}
+
+/**
+ * Nummern japanischer Karten aus TCGdex: Set-Kürzel + Name → Nummer, nur wenn der Name im Set genau einmal vorkommt.
+ * TCGdex kennt viele japanische Karten auch ohne Bild; so muss nicht jede offizielle Detailseite geladen werden.
+ */
+export function japanNumbersByName(sets: readonly TcgdexSet[]): Map<string, string> {
+  const found = new Map<string, string | null>();
+  for (const set of sets) {
+    for (const c of set.cards ?? []) {
+      if (!c.localId || !c.name) continue;
+      const key = `${set.id.toLowerCase()}|${c.name.normalize("NFKC")}`;
+      found.set(key, found.has(key) ? null : printedNumber(c.localId, set.cardCount?.official));
+    }
+  }
+  return new Map([...found].filter((e): e is [string, string] => e[1] !== null));
 }
 
 // --- One Piece (OPTCG API) ----------------------------------------------------------

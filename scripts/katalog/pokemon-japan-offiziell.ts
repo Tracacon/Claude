@@ -46,7 +46,13 @@ function loadNumbers(file: string): Numbers {
   }
 }
 
-export async function pokemonJapanOfficialCards(opts: { cacheFile: string; detailUntil: number; log: (s: string) => void }) {
+export async function pokemonJapanOfficialCards(opts: {
+  cacheFile: string;
+  detailUntil: number;
+  /** Nummer aus einer anderen Quelle (spart die Detailseite) */
+  numberFor?: (card: CatalogCard) => string | undefined;
+  log: (s: string) => void;
+}) {
   const first = await getPage(1);
   if (!first?.cardList || !first.maxPage) throw new Error("Pokémon Japan: Kartenliste nicht lesbar");
   const pages = Array.from({ length: first.maxPage - 1 }, (_, i) => i + 2);
@@ -57,28 +63,43 @@ export async function pokemonJapanOfficialCards(opts: { cacheFile: string; detai
 
   // Nummern: aus dem Zwischenspeicher, fehlende von den Detailseiten (bis zur Zeitgrenze)
   const numbers = loadNumbers(opts.cacheFile);
+  let fromOther = 0;
+  for (const c of byId.values()) {
+    if (numbers[c.id]) continue;
+    const n = opts.numberFor?.(c);
+    if (n) {
+      numbers[c.id] = n;
+      fromOther++;
+    }
+  }
   const missing = [...byId.values()].filter((c) => !(c.id in numbers));
   let loaded = 0;
+  let failed = 0;
+  const started = Date.now();
   for (let i = 0; i < missing.length && Date.now() < opts.detailUntil; i += 200) {
     const chunk = missing.slice(i, i + 200);
     await mapLimit(chunk, 4, async (c) => {
       const officialId = c.id.replace(/^pk:ja:jp-/, "");
       try {
         const res = await fetchWithRetry(`${POKEMON_JAPAN_ORIGIN}/card-search/details.php/card/${officialId}/regu/all`);
-        if (!res.ok) return;
+        if (!res.ok) {
+          failed++;
+          return;
+        }
         const detail = parseJapanDetail(officialId, await res.text());
         if (detail) {
           numbers[c.id] = detail.number;
           loaded++;
         }
       } catch {
-        // nächster Lauf versucht es wieder
+        failed++; // nächster Lauf versucht es wieder
       }
     });
     writeFileSync(opts.cacheFile, JSON.stringify(numbers));
   }
   const cards = [...byId.values()].map((c) => ({ ...c, number: numbers[c.id] ?? "" }));
   const withNumber = cards.filter((c) => c.number).length;
-  opts.log(`- Pokémon (ja, pokemon-card.com): ${cards.length} von ${first.hitCnt ?? "?"} Karten · mit Nummer ${withNumber} (neu geladen ${loaded})${complete ? "" : " · Liste unvollständig"}`);
+  const minutes = ((Date.now() - started) / 60_000).toFixed(1);
+  opts.log(`- Pokémon (ja, pokemon-card.com): ${cards.length} von ${first.hitCnt ?? "?"} Karten · mit Nummer ${withNumber} (aus TCGdex ${fromOther}, Detailseiten ${loaded} in ${minutes} min, Fehler ${failed})${complete ? "" : " · Liste unvollständig"}`);
   return { cards, complete: complete && cards.length > 0 };
 }
