@@ -9,7 +9,11 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import type { CatalogCard } from "../../src/lib/card-catalog.ts";
 import { POKEMON_JAPAN_ORIGIN, officialJapanCard, parseJapanDetail } from "../../src/lib/pokemon-japan.ts";
-import { fetchWithRetry, mapLimit } from "./quellen.ts";
+import { USER_AGENT, fetchWithRetry, mapLimit } from "./quellen.ts";
+
+/** Pause zwischen zwei Detailseiten (höflich bleiben, keine Sperre auslösen) */
+const DETAIL_PAUSE_MS = 1000;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const LIST = `${POKEMON_JAPAN_ORIGIN}/card-search/resultAPI.php?keyword=&se_ta=&regulation_sidebar_form=all&pg=&illust=&sm_and_keyword=true&page=`;
 
@@ -76,27 +80,36 @@ export async function pokemonJapanOfficialCards(opts: {
   let loaded = 0;
   let failed = 0;
   const started = Date.now();
-  for (let i = 0; i < missing.length && Date.now() < opts.detailUntil; i += 200) {
-    const chunk = missing.slice(i, i + 200);
-    await mapLimit(chunk, 4, async (c) => {
-      const officialId = c.id.replace(/^pk:ja:jp-/, "");
-      try {
-        const res = await fetchWithRetry(`${POKEMON_JAPAN_ORIGIN}/card-search/details.php/card/${officialId}/regu/all`);
-        if (!res.ok) {
-          failed++;
-          return;
-        }
-        const detail = parseJapanDetail(officialId, await res.text());
-        if (detail) {
-          numbers[c.id] = detail.number;
-          loaded++;
-        }
-      } catch {
-        failed++; // nächster Lauf versucht es wieder
+  // Langsam und einzeln: Die Seite sperrt nach rund 1.000 schnellen Abrufen. Bei vielen Fehlern in Folge
+  // aufhören (der nächste Lauf macht weiter), statt die Sperre zu verlängern.
+  let streak = 0;
+  for (let i = 0; i < missing.length && Date.now() < opts.detailUntil && streak < 20; i++) {
+    const c = missing[i];
+    const officialId = c.id.replace(/^pk:ja:jp-/, "");
+    try {
+      const res = await fetch(`${POKEMON_JAPAN_ORIGIN}/card-search/details.php/card/${officialId}/regu/all`, {
+        headers: { "User-Agent": USER_AGENT },
+        signal: AbortSignal.timeout(30_000),
+      });
+      const detail = res.ok ? parseJapanDetail(officialId, await res.text()) : null;
+      if (detail) {
+        numbers[c.id] = detail.number;
+        loaded++;
+        streak = 0;
+      } else {
+        failed++;
+        streak++;
+        if (!res.ok) opts.log(`  Detailseite ${officialId}: Antwort ${res.status}`);
       }
-    });
-    writeFileSync(opts.cacheFile, JSON.stringify(numbers));
+    } catch {
+      failed++;
+      streak++;
+    }
+    if (loaded % 100 === 0) writeFileSync(opts.cacheFile, JSON.stringify(numbers));
+    await sleep(streak > 0 ? 5000 * streak : DETAIL_PAUSE_MS);
   }
+  writeFileSync(opts.cacheFile, JSON.stringify(numbers));
+  if (streak >= 20) opts.log("  Detailseiten: zu viele Fehler in Folge, Rest im nächsten Lauf");
   const cards = [...byId.values()].map((c) => ({ ...c, number: numbers[c.id] ?? "" }));
   const withNumber = cards.filter((c) => c.number).length;
   const minutes = ((Date.now() - started) / 60_000).toFixed(1);
