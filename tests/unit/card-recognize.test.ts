@@ -135,10 +135,25 @@ describe("Bildvergleich und KI-Lesung zusammen", () => {
     expect(r).toMatchObject({ sure: true, via: "both" });
   });
 
-  it("sichere KI-Lesung ohne passenden Kandidaten: als neuer Kandidat vorn", () => {
-    const r = withReading({ sure: false, candidates: [rec("a-1")] }, reading(["z-9"], true));
+  it("sichere KI-Lesung ohne passenden Kandidaten: als neuer Kandidat vorn (bei unsicherem Bild)", () => {
+    const r = withReading({ sure: false, candidates: [rec("a-1", { fine: 0.3 })] }, reading(["z-9"], true));
     expect(r.candidates[0]).toMatchObject({ ref: "tcgdex:z-9", name: "Karte z-9", lang: "de", fine: 0 });
     expect(r).toMatchObject({ sure: true, via: "reading" });
+  });
+
+  it("sehr eindeutiges Bild schlägt eine Lesung, deren Karte das Bild nicht kennt", () => {
+    const r = withReading({ sure: false, candidates: [rec("a-1", { fine: 0.7 })] }, reading(["z-9"], true));
+    expect(r.candidates[0].ref).toBe("tcgdex:a-1");
+    expect(r.via).toBe("image");
+  });
+
+  it("gelesene Nummer bestätigt eine Bild-Karte, auch wenn das Kürzel falsch gelesen ist (Schwert & Schild)", () => {
+    // Relaxo-VMAX aus Schwert & Schild (142/202): die KI liest „SV2A 142/202“, ihre Suche landet bei einer fremden Karte
+    const candidates = [rec("swsh5-1", { number: "1/163", name: "Bulbasaur", fine: 0.4 }), rec("swsh1-142", { number: "142/202", name: "Snorlax VMAX", fine: 0.38 })];
+    const wrong = { reading: { name: "Relaxo VMAX", name_en: null, language: "de" as const, set_code: "SV2A", number: "142/202" }, hits: [hit("sv2a-142")], sure: true };
+    const r = withReading({ sure: false, candidates }, wrong);
+    expect(r.candidates[0].ref).toBe("tcgdex:swsh1-142");
+    expect(r).toMatchObject({ sure: true, via: "both" });
   });
 
   it("unsichere KI-Lesung ohne Treffer ändert nichts", () => {

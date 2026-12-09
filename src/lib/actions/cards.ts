@@ -4,6 +4,8 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getMyProfile } from "@/lib/auth";
 import { matchReading, parseReading, readAndMatch, DEFAULT_SCAN_MODEL, type AiBinding, type ScanMatch } from "@/lib/card-scan";
 import { agree, filterByName, recognizeCard, toScanMatch, validGray, type CatalogIndex, type RecognizeResult } from "@/lib/card-recognize";
+import { STRONG_FINE } from "@/lib/card-name-match";
+import { pickByNumber } from "@/lib/card-number-match";
 import { searchByCode, searchCards, type CodeSearchResult } from "@/lib/cards";
 import { getCardPrices } from "@/lib/card-prices";
 import type { CardPrices } from "@/lib/card-prices-shared";
@@ -168,8 +170,23 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   const read = await readingTask;
   if (!read.ok && !recognized) return { error: "scan_failed", left: left as number };
   const match: ScanMatch | null = read.match;
+  if (match && recognized) {
+    // Gelesene Nummer passt zu einer der vordersten Bild-Karten: beide Verfahren bestätigen sich (Kürzel egal)
+    const byNumber = pickByNumber(recognized.candidates, match.reading);
+    if (byNumber) {
+      const m = await toScanMatch({ candidates: [byNumber, ...recognized.candidates.filter((c) => c !== byNumber)], sure: true }).catch(() => null);
+      if (m) return { match: m, left: left as number };
+    }
+  }
   if (match) {
     const agreed = agree(match, recognized);
+    // Die Lesung zeigt eine Karte, die der Bildvergleich nicht vorn sieht, das Bild ist aber sehr eindeutig:
+    // dem Bild trauen (die KI erfindet bei Schwert & Schild oft ein Kürzel und landet bei einer fremden Karte)
+    // (agree gibt die Lesung unverändert zurück, wenn keine ihrer Karten unter den vordersten Bild-Kandidaten steht)
+    if (recognized && agreed === match && (recognized.candidates[0]?.fine ?? 0) >= STRONG_FINE) {
+      const m = await toScanMatch(recognized).catch(() => null);
+      if (m) return { match: { ...m, sure: false }, left: left as number };
+    }
     if (agreed.sure || !recognized) return { match: agreed, left: left as number };
     // Name gelesen, aber Nummer nicht eindeutig: unter den Bild-Kandidaten die Karten mit diesem Namen nehmen
     const named = filterByName(recognized, match.reading);
