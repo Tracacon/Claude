@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 import { newPasswordSchema, onboardingSchema, profileSchema, toFieldErrors, type FieldErrors } from "@/lib/validation";
 
 export type FormState = { ok?: boolean; errors?: FieldErrors; values?: Record<string, string> };
+export type SimpleState = { error?: string };
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "");
 
@@ -98,7 +99,7 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
   // Im Formular den bereinigten Namen zeigen (aus einem eingefügten Link wird "name")
   values.instagram = parsed.data.instagram ?? "";
   if (parsed.data.locale !== profile.locale) {
-    return redirect({ href: "/einstellungen", locale: parsed.data.locale }, RedirectType.replace);
+    return redirect({ href: "/einstellungen/profil", locale: parsed.data.locale }, RedirectType.replace);
   }
   return { ok: true, values };
 }
@@ -139,4 +140,18 @@ export async function deleteAccount(_prev: FormState, formData: FormData): Promi
   await supabase.auth.signOut({ scope: "local" });
   const locale = await getLocale();
   return redirect({ href: "/", locale }, RedirectType.replace);
+}
+
+/** Sprache der App ändern (Einstellungen → Konto), wird sofort übernommen */
+export async function setAppLocale(_prev: SimpleState, formData: FormData): Promise<SimpleState> {
+  const profile = await requireProfile();
+  const locale = str(formData, "locale");
+  if (locale !== "de" && locale !== "en") return { error: "generic" };
+  if (locale !== profile.locale) {
+    const supabase = await createClient();
+    const { error } = await supabase.from("profiles").update({ locale }).eq("id", profile.id);
+    if (error) return { error: mapDbError(error) };
+    revalidatePath("/", "layout");
+  }
+  return redirect({ href: "/einstellungen/konto", locale }, RedirectType.replace);
 }

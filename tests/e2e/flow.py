@@ -100,7 +100,7 @@ with sync_playwright() as p:
     step("Konto mit Bestätigungscode aktiviert, Profil direkt fertig")
 
     a.get_by_role("link", name="Profil bearbeiten").click()
-    expect(a).to_have_url(re.compile(r"/de/einstellungen$"))
+    expect(a).to_have_url(re.compile(r"/de/einstellungen/profil$"))
     a.get_by_label("Ort", exact=True).fill("Stuttgart")
     a.get_by_label("Über mich").fill("Sammle Pokémon und One Piece.")
     a.get_by_label("Link (z. B. Instagram)").fill("http://unsicher.de")
@@ -142,6 +142,8 @@ with sync_playwright() as p:
     step("Anmeldung auf einem zweiten Gerät mit E-Mail und Passwort")
 
     phone.goto(f"{BASE}/de/einstellungen")
+    phone.get_by_role("link", name=re.compile("^Konto")).click()
+    expect(phone).to_have_url(re.compile(r"/de/einstellungen/konto$"))
     phone.get_by_label("Neues Passwort").fill("Neues-Passwort-1")
     phone.get_by_label("Passwort wiederholen").fill("Neues-Passwort-1")
     phone.get_by_role("button", name="Passwort speichern").click()
@@ -244,7 +246,7 @@ with sync_playwright() as p:
     step("Abmelden beendet die Sitzung")
 
     # --- Konto löschen ---------------------------------------------------------
-    m.goto(f"{BASE}/de/einstellungen")
+    m.goto(f"{BASE}/de/einstellungen/konto")
     m.get_by_text("Konto löschen").click()
     m.get_by_label("Zur Bestätigung LÖSCHEN eingeben").fill("nein")
     m.get_by_role("button", name="Konto endgültig löschen").click()

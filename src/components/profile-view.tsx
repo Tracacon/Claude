@@ -206,7 +206,7 @@ export async function ProfileView({
         <div className="flex gap-2">
           {p.is_me ? (
             <>
-              <Link href="/einstellungen" className="btn-ghost flex-1">{t("editProfile")}</Link>
+              <Link href="/einstellungen/profil" className="btn-ghost flex-1">{t("editProfile")}</Link>
               <Link href="/beitrag/neu" className="btn-ghost flex-1">+ {t("newPost")}</Link>
             </>
           ) : loggedIn && !p.blocked ? (

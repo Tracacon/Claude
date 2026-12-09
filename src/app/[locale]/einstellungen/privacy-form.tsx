@@ -10,11 +10,9 @@ export function PrivacyForm({ visibility, approval }: { visibility: "public" | "
   const [state, action, pending] = useActionState<SocialState, FormData>(updatePrivacy, {});
 
   return (
-    <form action={action} className="card space-y-4">
-      <div>
-        <h2 className="font-semibold">{t("privacy")}</h2>
-        <p className="text-sm text-cream/70">{t("privacyIntro")}</p>
-      </div>
+    <form action={action} className="card space-y-4" onChange={(e) => e.currentTarget.requestSubmit()}>
+      {/* Überschrift „Privatsphäre“ steht schon über der Seite */}
+      <p className="text-sm text-cream/70">{t("privacyIntro")}</p>
       <fieldset className="space-y-2">
         <legend className="label">{t("whoSees")}</legend>
         <label className="flex items-start gap-3 rounded-xl border border-line p-3">
@@ -40,10 +38,10 @@ export function PrivacyForm({ visibility, approval }: { visibility: "public" | "
         </span>
       </label>
       <p className="text-xs text-cream/60">{t("marketNote")}</p>
-      <div className="flex items-center gap-3">
-        <button type="submit" className="btn-primary" disabled={pending}>{t("save")}</button>
-        {state.ok && !pending && <span role="status" className="text-sm text-ok">{t("saved")}</span>}
-      </div>
+      {/* Jede Änderung wird sofort gespeichert */}
+      <p role="status" aria-live="polite" className="min-h-5 text-sm">
+        {pending ? <span className="text-cream/60">{t("savingNow")}</span> : state.ok ? <span className="text-ok">✓ {t("saved")}</span> : null}
+      </p>
       <FormError code={state.error} />
     </form>
   );

@@ -93,7 +93,7 @@ with sync_playwright() as p:
     step("Tippen auf das Profil öffnet ein Menü; ein Eintrag führt weiter und schließt es")
 
     # --- Profilbild und Angaben ---------------------------------------------------
-    seller.goto(f"{BASE}/de/einstellungen")
+    seller.goto(f"{BASE}/de/einstellungen/profil")
     seller.get_by_role("button", name="Profilbild hinzufügen").first.click()
     sheet = seller.get_by_role("dialog", name="Profilbild")
     expect(sheet.get_by_text("Foto aufnehmen")).to_be_visible()
@@ -146,12 +146,20 @@ with sync_playwright() as p:
 
     # --- Privatsphäre ---------------------------------------------------------------
     seller.goto(f"{BASE}/de/einstellungen")
+    shot(seller, "30-einstellungen-uebersicht")
+    seller.get_by_role("link", name=re.compile("^Privatsphäre")).click()
+    expect(seller).to_have_url(re.compile(r"/de/einstellungen/privatsphaere$"))
+    # Ohne Speichern-Knopf: jede Änderung wird sofort gespeichert
+    expect(seller.get_by_role("button", name="Speichern", exact=True)).to_have_count(0)
     seller.get_by_label(re.compile("Nur meine Follower")).check()
+    expect(seller.get_by_text("✓ Gespeichert.").first).to_be_visible()
     seller.get_by_label(re.compile("Follower bestätigen")).check()
-    seller.get_by_role("button", name="Speichern", exact=True).nth(1).click()
-    expect(seller.get_by_text("Gespeichert.").last).to_be_visible()
+    expect(seller.get_by_text("✓ Gespeichert.").first).to_be_visible()
+    seller.reload()
+    expect(seller.get_by_label(re.compile("Nur meine Follower"))).to_be_checked()
+    expect(seller.get_by_label(re.compile("Follower bestätigen"))).to_be_checked()
     shot(seller, "31-einstellungen")
-    step("Profil auf „nur Follower“ und Follower-Bestätigung gestellt")
+    step("Einstellungen in Bereichen; Profil auf „nur Follower“ und Follower-Bestätigung ohne Speichern-Knopf")
 
     fan.goto(f"{BASE}/de/u/Sammlerin")
     expect(fan.get_by_text("Dieses Profil ist privat")).to_be_visible()

@@ -685,7 +685,16 @@
     "showOnline": "Show online status",
     "showOnlineText": "Your followers and people you follow see a green dot when you're in the app. If you turn this off, you won't see others' online status either.",
     "showSignup": "Show “New member”",
-    "showSignupText": "During your first 14 days you appear in the “New” bar on the home page."
+    "showSignupText": "During your first 14 days you appear in the “New” bar on the home page.",
+    "sectionProfile": "Profile",
+    "sectionProfileHint": "Profile picture, location, about, links",
+    "sectionPrivacy": "Privacy",
+    "sectionPrivacyHint": "Who sees you, online status, notifications",
+    "sectionAccount": "Account",
+    "sectionAccountHint": "Language, password, delete account",
+    "backToSettings": "Back to settings",
+    "autoSaveNote": "Changes are saved right away.",
+    "savingNow": "Saving …"
   },
   "Photos": {
     "camera": "Take photo",
