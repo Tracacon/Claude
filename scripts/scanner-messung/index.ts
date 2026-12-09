@@ -164,7 +164,7 @@ export async function read(model: string, photo: Buffer, detail: Buffer | null) 
 
 type Outcome = { first: string | null; top: string[] };
 /** Bildvergleich mit den Angaben der vordersten Karten (für den Abgleich mit der Lesung wie in der App) */
-type ImageOutcome = Outcome & { cards: { ref: string; number: string; name: string }[]; fine: number };
+type ImageOutcome = Outcome & { cards: { ref: string; number: string; name: string }[]; fine: number; gap: number };
 const pct = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)} %` : "–");
 
 async function main() {
@@ -200,9 +200,30 @@ async function main() {
         .map((h, j) => ({ ref: h.item.ref, number: h.item.number, name: h.item.name, fine: fine[j].score, score: combinedScore(h.score, fine[j].score) }))
         .sort((a, b) => b.score - a.score);
       const refs = [...new Set(ranked.map((r) => r.ref))];
-      image.push({ first: refs[0] ?? null, top: refs.slice(0, 5), cards: ranked.slice(0, 10), fine: ranked[0]?.fine ?? 0 });
+      // Abstand zu Platz 2 wie in der App (gleiche Karte in anderer Sprache zählt nicht als Konkurrenz)
+      const rival = ranked.find((r) => r.ref !== ranked[0]?.ref);
+      const gap = ranked[0] ? ranked[0].score - (rival?.score ?? 0) : 0;
+      image.push({ first: refs[0] ?? null, top: refs.slice(0, 5), cards: ranked.slice(0, 10), fine: ranked[0]?.fine ?? 0, gap });
     }
   }
+
+  // Schwellen für „sicher“: Wie viele Fotos wären ohne KI-Lesung fertig, und wie viele davon falsch?
+  log("### Bildvergleich allein sicher? (Feinvergleich ab … und Abstand zu Platz 2 ab …)");
+  log();
+  const gaps = [0.02, 0.04, 0.06, 0.08, 0.1];
+  log(`| Feinvergleich | ${gaps.map((g) => `Abstand ${g}`).join(" | ")} |`);
+  log(`|---|${gaps.map(() => "---").join("|")}|`);
+  for (const f of [0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6]) {
+    const cells = gaps.map((g) => {
+      const sure = image.map((o, i) => ({ o, i })).filter(({ o }) => o.fine >= f && o.gap >= g);
+      const wrong = sure.filter(({ o, i }) => o.first !== ready[i].s.truth).length;
+      return `${sure.length} sicher, ${wrong} falsch`;
+    });
+    log(`| ${f} | ${cells.join(" | ")} |`);
+  }
+  log();
+  log(`Je Foto (Feinvergleich / Abstand / richtig): ${image.map((o, i) => `${o.fine.toFixed(2)}/${o.gap.toFixed(3)}/${o.first === ready[i].s.truth ? "ja" : "nein"}`).join(" · ")}`);
+  log();
 
   // 2. KI-Lesung je Modell, 3. beides zusammen
   const rows: { label: string; outcomes: Outcome[]; ms?: number; errors?: number }[] = [{ label: "Bildvergleich", outcomes: image }];

@@ -220,17 +220,17 @@ export function ScanReview({
                   </div>
                 )}
 
+                {/* Nicht sicher: die möglichen Ausgaben gleich mit Bild zeigen, ein Tippen bestätigt */}
+                {it.hits.length > 1 && !it.sure && (
+                  <div className="px-3 pb-3">
+                    <HitPicker label={t("whichCard")} hits={it.hits} picked={it.picked} nameOf={nameOf} onPick={(i) => update(it.key, { picked: i, sure: true })} />
+                  </div>
+                )}
+
                 {isOpen && (
                   <div className="space-y-3 border-t border-line px-3 pb-4 pt-3">
-                    {it.hits.length > 1 && (
-                      <div>
-                        <label htmlFor={`hit-${it.key}`} className="label">{t("whichCard")}</label>
-                        <select id={`hit-${it.key}`} value={it.picked} onChange={(e) => update(it.key, { picked: Number(e.target.value), sure: true })} className={select}>
-                          {it.hits.map((x, i) => (
-                            <option key={x.id} value={i}>{nameOf(x)} · {x.set} · {x.number}</option>
-                          ))}
-                        </select>
-                      </div>
+                    {it.hits.length > 1 && it.sure && (
+                      <HitPicker label={t("whichCard")} hits={it.hits} picked={it.picked} nameOf={nameOf} onPick={(i) => update(it.key, { picked: i, sure: true })} />
                     )}
                     {h && (
                       <div className="grid grid-cols-2 gap-3">
@@ -423,6 +423,44 @@ function PageGrid({
           </ol>
         </section>
       ))}
+    </div>
+  );
+}
+
+/** Mögliche Karten mit Bild zum Antippen (statt einer Textliste): Ausgaben unterscheiden sich oft nur im Bild */
+function HitPicker({ label, hits, picked, nameOf, onPick }: {
+  label: string;
+  hits: ScanHit[];
+  picked: number;
+  nameOf: (h: ScanHit) => string;
+  onPick: (index: number) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} data-no-swipe>
+      <p className="label">{label}</p>
+      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        {hits.map((x, i) => {
+          const on = i === picked;
+          return (
+            <li key={x.id}>
+              <button
+                type="button"
+                aria-pressed={on}
+                onClick={() => onPick(i)}
+                className={`flex w-full flex-col items-stretch gap-1 rounded-lg border-2 p-1 text-left ${on ? "border-brand bg-brand/10" : "border-line"}`}
+              >
+                {x.image ? (
+                  <img src={x.image} alt="" loading="lazy" className="aspect-[63/88] w-full rounded object-cover" />
+                ) : (
+                  <span className="flex aspect-[63/88] w-full items-center justify-center rounded bg-night text-xs text-cream/60">{x.number}</span>
+                )}
+                <span className="truncate text-xs font-bold">{nameOf(x)}</span>
+                <span className="truncate text-[11px] text-cream/70">{[x.code ?? x.set, x.number].filter(Boolean).join(" · ")}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
