@@ -19,6 +19,8 @@ export type PostItem = {
   source?: "app" | "instagram";
   external_url?: string | null;
   is_video?: boolean;
+  /** Wer den Beitrag sieht: alle (Standard) oder nur Follower */
+  audience?: "public" | "followers";
   author: FeedAuthor;
   photos: string[];
   like_count: number;
@@ -39,6 +41,8 @@ export type ListingItem = {
   price_cents: number | null;
   negotiable: boolean;
   city: string | null;
+  /** Offizielles Kartenbild (aus der Kartendatenbank), wenn kein eigenes Foto da ist */
+  card_image?: string | null;
   author: FeedAuthor;
   photos: string[];
   is_mine: boolean;
@@ -68,3 +72,6 @@ export type PostComment = {
 export function postPhotoUrl(authorId: string, photoId: string, size: "full" | "thumb" = "full") {
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${POST_BUCKET}/${authorId}/${photoId}${size === "thumb" ? "_t" : ""}.jpg`;
 }
+
+export const POST_AUDIENCES = ["public", "followers"] as const;
+export type PostAudience = (typeof POST_AUDIENCES)[number];

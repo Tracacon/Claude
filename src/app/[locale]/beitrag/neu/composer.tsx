@@ -7,14 +7,14 @@ import { FormError } from "@/components/form-error";
 import { ImageCropper } from "@/components/image-cropper";
 import { PhotoSourceSheet } from "@/components/photo-source-sheet";
 import { createPost, type PostState } from "@/lib/actions/posts";
-import { CAPTION_MAX, POST_BUCKET, POST_PHOTOS_MAX } from "@/lib/feed-shared";
+import { CAPTION_MAX, POST_AUDIENCES, POST_BUCKET, POST_PHOTOS_MAX, type PostAudience } from "@/lib/feed-shared";
 import { canvasToJpeg, loadImage } from "@/lib/image";
 import { createClient } from "@/lib/supabase/client";
 
 type Photo = { id: string; preview: string; state: "uploading" | "ready" | "error" };
 
 /** Neuer Beitrag: Fotos wählen, im Hochformat 4:5 zuschneiden, Text schreiben, teilen */
-export function PostComposer({ userId }: { userId: string }) {
+export function PostComposer({ userId, privateProfile }: { userId: string; privateProfile: boolean }) {
   const t = useTranslations("Feed");
   const tP = useTranslations("Photos");
   const [state, action, pending] = useActionState<PostState, FormData>(createPost, {});
@@ -23,6 +23,7 @@ export function PostComposer({ userId }: { userId: string }) {
   const [queue, setQueue] = useState<File[]>([]);
   const [crop, setCrop] = useState<{ img: HTMLImageElement; url: string } | null>(null);
   const [caption, setCaption] = useState("");
+  const [audience, setAudience] = useState<PostAudience>("public");
   const [error, setError] = useState<string | null>(null);
 
   async function openNext(list: File[]) {
@@ -135,6 +136,35 @@ export function PostComposer({ userId }: { userId: string }) {
         />
         <p className="hint text-right">{caption.length}/{CAPTION_MAX}</p>
       </div>
+
+      {/* Wer sieht den Beitrag? Privates Profil: ohnehin nur Follower */}
+      {privateProfile ? (
+        <p className="rounded-xl bg-night-3 p-3 text-sm text-cream/80">🔒 {t("audiencePrivateProfile")}</p>
+      ) : (
+        <fieldset>
+          <legend className="label">{t("audience")}</legend>
+          <input type="hidden" name="audience" value={audience} />
+          <div className="grid grid-cols-2 gap-2">
+            {POST_AUDIENCES.map((a) => {
+              const on = audience === a;
+              return (
+                <button
+                  key={a}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setAudience(a)}
+                  className={`rounded-2xl border-2 px-3 py-2.5 text-left ${on ? "border-ink bg-brand text-on-brand" : "border-line"}`}
+                >
+                  <span className="block font-bold">{a === "public" ? "🌍" : "👥"} {t(a === "public" ? "audiencePublic" : "audienceFollowers")}</span>
+                  <span className={`block text-xs ${on ? "text-on-brand/80" : "text-cream/60"}`}>
+                    {t(a === "public" ? "audiencePublicHint" : "audienceFollowersHint")}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
 
       <FormError code={error ?? state.error} />
       <button type="submit" className="btn-primary w-full" disabled={pending || uploading || ready.length === 0}>

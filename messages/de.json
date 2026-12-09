@@ -859,7 +859,14 @@
     "profileEmptyMe": "Teile Fotos deiner Sammlung, Pulls und Tauschbinder.",
     "postsOf": "Beiträge von {nickname}",
     "explorePosts": "Beiträge entdecken",
-    "streamEnd": "Das waren alle Beiträge."
+    "streamEnd": "Das waren alle Beiträge.",
+    "audience": "Wer sieht den Beitrag?",
+    "audiencePublic": "Alle",
+    "audiencePublicHint": "Erscheint im Feed der ganzen Community",
+    "audienceFollowers": "Nur Follower",
+    "audienceFollowersHint": "Nur Leute, die dir folgen",
+    "audiencePrivateProfile": "Dein Profil ist privat: Diesen Beitrag sehen nur deine Follower.",
+    "audienceFollowersBadge": "Nur Follower"
   },
   "Search": {
     "title": "Suchen",

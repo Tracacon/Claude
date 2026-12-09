@@ -859,7 +859,14 @@
     "profileEmptyMe": "Share photos of your collection, pulls and trade binders.",
     "postsOf": "Posts by {nickname}",
     "explorePosts": "Explore posts",
-    "streamEnd": "That's all the posts."
+    "streamEnd": "That's all the posts.",
+    "audience": "Who can see this post?",
+    "audiencePublic": "Everyone",
+    "audiencePublicHint": "Shows up in the whole community's feed",
+    "audienceFollowers": "Followers only",
+    "audienceFollowersHint": "Only people who follow you",
+    "audiencePrivateProfile": "Your profile is private: only your followers will see this post.",
+    "audienceFollowersBadge": "Followers only"
   },
   "Search": {
     "title": "Search",

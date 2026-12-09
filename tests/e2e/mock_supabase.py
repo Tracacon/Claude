@@ -155,7 +155,9 @@ def ev_public(e, uid):
 
 def can_view_post(uid, po):
     return bool(po) and (not po["hidden"] or po["author_id"] == uid or is_team(uid)) and can_view(uid, po["author_id"]) \
-        and (uid is None or is_team(uid) or not blocked_between(uid, po["author_id"]))
+        and (uid is None or is_team(uid) or not blocked_between(uid, po["author_id"])) \
+        and (po.get("audience", "public") == "public" or po["author_id"] == uid or is_team(uid)
+             or follows.get((uid, po["author_id"])) == "accepted")
 
 
 def photos_of(pid):
@@ -167,6 +169,7 @@ def post_item(po, uid):
     return {"type": "post", "id": po["id"], "created_at": po["created_at"], "sort_at": max(po["created_at"], po.get("highlighted_at") or ""),
             "caption": po["caption"], "highlighted": bool(po.get("highlighted_at")) and po.get("source", "app") == "app", "hidden": po["hidden"],
             "source": po.get("source", "app"), "external_url": po.get("external_url"), "is_video": po.get("is_video", False),
+            "audience": po.get("audience", "public"),
             "author": {"id": a["id"], "nickname": a["nickname"], "avatar_id": a["avatar_id"], "role": a["role"]},
             "photos": photos_of(po["id"]), "like_count": sum(1 for (p_, _) in post_likes if p_ == po["id"]),
             "comment_count": sum(1 for c in comments.values() if c["post_id"] == po["id"]),
@@ -723,7 +726,7 @@ class Handler(BaseHTTPRequestHandler):
                     continue
                 a = profiles[po["author_id"]]
                 if (po["author_id"] == uid or po.get("highlighted_at") or follows.get((uid, po["author_id"])) == "accepted"
-                        or (not follows_any and a["profile_visibility"] == "public")):
+                        or (po.get("audience", "public") == "public" and a["profile_visibility"] == "public")):
                     items.append(post_item(po, uid))
             for l in listings.values():
                 if l["status"] != "active" or l["owner_id"] == uid or (uid and blocked_between(uid, l["owner_id"])):
@@ -734,6 +737,7 @@ class Handler(BaseHTTPRequestHandler):
                 items.append({"type": "listing", "id": l["id"], "created_at": l["created_at"], "sort_at": l["created_at"],
                               "title": l["title"], "tcg": l["tcg"], "kind": l["kind"], "offer": l["offer"],
                               "price_cents": l["price_cents"], "negotiable": l["negotiable"], "city": l.get("city"),
+                              "card_image": l.get("card_image"),
                               "author": {"id": o["id"], "nickname": o["nickname"], "avatar_id": o["avatar_id"] if can_view(uid, o["id"]) else None,
                                          "role": o["role"]},
                               "photos": listing_photos(l["id"]), "is_mine": False})
@@ -756,12 +760,13 @@ class Handler(BaseHTTPRequestHandler):
             p = profile_by_nick(data["p_nickname"])
             if not p or not can_view(uid, p["id"]):
                 return self.send(200, [])
-            rows = [po for po in posts.values() if po["author_id"] == p["id"] and (not po["hidden"] or po["author_id"] == uid or is_team(uid))]
+            rows = [po for po in posts.values() if po["author_id"] == p["id"] and can_view_post(uid, po)]
             rows.sort(key=lambda x: x["created_at"], reverse=True)
             return self.send(200, [grid_row(po) for po in rows])
         if name == "explore_posts":
             rows = [po for po in posts.values() if not po["hidden"] and can_view_post(uid, po)
-                    and (profiles[po["author_id"]]["profile_visibility"] == "public" or po.get("highlighted_at"))]
+                    and ((profiles[po["author_id"]]["profile_visibility"] == "public" and po.get("audience", "public") == "public")
+                         or po.get("highlighted_at"))]
             rows.sort(key=lambda x: (bool(x.get("highlighted_at")), x["created_at"]), reverse=True)
             return self.send(200, [grid_row(po) for po in rows[:30]])
         if name == "search_profiles":
@@ -1316,8 +1321,10 @@ class Handler(BaseHTTPRequestHandler):
                 if f"post-photos/{u['id']}/{f}.jpg" not in files or f in post_photos:
                     raise RpcError(400, "22023", "photo_missing")
             pid = str(uuid.uuid4())
+            if (data.get("p_audience") or "public") not in ("public", "followers"):
+                raise RpcError(400, "22023", "invalid_audience")
             posts[pid] = {"id": pid, "author_id": u["id"], "caption": (data.get("p_caption") or "").strip(), "created_at": now_iso(),
-                          "highlighted_at": None, "hidden": False}
+                          "highlighted_at": None, "hidden": False, "audience": data.get("p_audience") or "public"}
             for i, f in enumerate(ph):
                 post_photos[f] = {"post_id": pid, "position": i}
             return self.send(200, pid)

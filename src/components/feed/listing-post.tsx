@@ -30,9 +30,16 @@ export function ListingPost({ item }: { item: ListingItem }) {
           </span>
         </Link>
       </header>
-      {/* Ohne Foto keine große leere Fläche: nur ein schmaler Streifen mit dem Preis */}
-      <Link href={`/marktplatz/${item.id}`} className={`relative block bg-night-3 ${item.photos[0] ? "aspect-[4/5]" : "h-16"}`}>
-        {item.photos[0] && <img src={photoUrl(item.author.id, item.photos[0])} alt="" loading="lazy" className="h-full w-full object-cover" />}
+      {/* Eigenes Foto, sonst das offizielle Kartenbild; ohne beides nur ein schmaler Streifen mit dem Preis */}
+      <Link
+        href={`/marktplatz/${item.id}`}
+        className={`relative block bg-night-3 ${item.photos[0] || item.card_image ? "aspect-[4/5]" : "h-16"}`}
+      >
+        {item.photos[0] ? (
+          <img src={photoUrl(item.author.id, item.photos[0])} alt="" loading="lazy" className="h-full w-full object-cover" />
+        ) : item.card_image ? (
+          <img src={item.card_image} alt="" loading="lazy" className="h-full w-full object-contain p-6" />
+        ) : null}
         {price && (
           <span className="absolute bottom-3 left-3 rounded-lg bg-brand px-2.5 py-1 font-display text-lg font-bold text-on-brand shadow-cta">
             {price}

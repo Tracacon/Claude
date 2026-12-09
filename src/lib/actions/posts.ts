@@ -7,7 +7,7 @@ import { redirect } from "@/i18n/navigation";
 import { requireProfile, requireRole } from "@/lib/auth";
 import { mapDbError } from "@/lib/db-errors";
 import { getFeed, getPost } from "@/lib/feed";
-import { CAPTION_MAX, COMMENT_MAX, POST_BUCKET, POST_PHOTOS_MAX, type FeedItem, type PostItem } from "@/lib/feed-shared";
+import { CAPTION_MAX, COMMENT_MAX, POST_BUCKET, POST_PHOTOS_MAX, type FeedItem, type PostAudience, type PostItem } from "@/lib/feed-shared";
 import { UUID_PATTERN } from "@/lib/marketplace";
 import { pushNotifyPostAuthor } from "@/lib/push";
 import { createClient } from "@/lib/supabase/server";
@@ -38,9 +38,10 @@ export async function createPost(_prev: PostState, formData: FormData): Promise<
   if (photos.length === 0) return { error: "photo_required" };
   if (photos.length > POST_PHOTOS_MAX) return { error: "too_many_photos" };
   if (caption.length > CAPTION_MAX) return { error: "caption_too_long" };
+  const audience: PostAudience = formData.get("audience") === "followers" ? "followers" : "public";
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("create_post", { p_caption: caption, p_photos: photos });
+  const { data, error } = await supabase.rpc("create_post", { p_caption: caption, p_photos: photos, p_audience: audience });
   if (error || !data) return { error: error ? mapDbError(error) : "generic" };
   revalidatePath("/", "layout");
   const locale = await getLocale();

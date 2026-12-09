@@ -85,12 +85,13 @@ describe("Feed", () => {
     expect(captions(d)).not.toContain("Cems geheime Sammlung");
   });
 
-  it("mit Folgen: nur Gefolgte, Eigene und Hervorgehobene; Inserate nur von Gefolgten", async () => {
+  it("mit Folgen: Gefolgte, Eigene, Hervorgehobene und alle öffentlichen Beiträge; Inserate nur von Gefolgten", async () => {
     // Ana folgt Cem (Anfrage), Cem nimmt an
     await t.as(ana, "select public.follow_user($1)", [cem]);
     await t.as(cem, "select public.respond_follow_request($1, true)", [ana]);
     const f = await feed(ana);
-    expect(captions(f).sort()).toEqual(["Cems geheime Sammlung", "Mein Glurak-Binder 🔥"]);
+    // Bens Beitrag ist öffentlich: Ana sieht ihn, obwohl sie Ben (noch) nicht folgt
+    expect(captions(f).sort()).toEqual(["Bens Booster", "Cems geheime Sammlung", "Mein Glurak-Binder 🔥"]);
     expect(f.some((i) => i.type === "listing")).toBe(false);
 
     await t.as(ana, "select public.follow_user($1)", [ben]);
@@ -99,9 +100,41 @@ describe("Feed", () => {
     expect(f2.some((i) => i.type === "listing" && i.title === "Bens Display")).toBe(true);
   });
 
+  it("Beitrag nur für Follower: nicht im Feed, Profil, Entdecken oder als Einzelbeitrag für andere", async () => {
+    const ids = [await upload(ben)];
+    const r = await t.as<{ create_post: string }>(ben, "select public.create_post($1, $2::uuid[], 'followers')", ["Nur für meine Leute", ids]);
+    const id = r.rows[0].create_post;
+    await expect(t.as(ben, "select public.create_post('x', $1::uuid[], 'geheim')", [[await upload(ben)]])).rejects.toThrow(/invalid_audience/);
+    // Dan folgt Ben nicht, Gäste auch nicht
+    expect(captions(await feed(dan))).not.toContain("Nur für meine Leute");
+    expect(captions(await feed(null))).not.toContain("Nur für meine Leute");
+    expect((await t.as<{ get_post: unknown }>(dan, "select public.get_post($1)", [id])).rows[0].get_post).toBeNull();
+    expect((await t.as(dan, "select id from public.profile_posts('Ben')")).rows.map((x) => (x as { id: string }).id)).not.toContain(id);
+    expect((await t.as(dan, "select id from public.explore_posts(60)")).rows.map((x) => (x as { id: string }).id)).not.toContain(id);
+    // Ben selbst, das Team und Follower sehen ihn
+    expect(captions(await feed(ben))).toContain("Nur für meine Leute");
+    expect((await t.as<{ get_post: { audience: string } }>(tom, "select public.get_post($1)", [id])).rows[0].get_post.audience).toBe("followers");
+    await t.as(dan, "select public.follow_user($1)", [ben]);
+    expect(captions(await feed(dan))).toContain("Nur für meine Leute");
+    await t.as(dan, "select public.unfollow_user($1)", [ben]);
+  });
+
+  it("Inserat ohne eigenes Foto bringt das Kartenbild mit", async () => {
+    const r = await t.as<{ create_listing: string }>(ben, "select public.create_listing($1::jsonb)", [
+      JSON.stringify({ title: "Glurak ex", tcg: "pokemon", kind: "single", offer: "sell", price_cents: 5000, handover_event: true }),
+    ]);
+    await t.as(ben, "select public.set_listing_details($1, $2::jsonb)", [
+      r.rows[0].create_listing,
+      JSON.stringify({ card_ref: "tcgdex:sv03.5-199", card_name: "Glurak ex", card_image: "https://assets.tcgdex.net/de/sv/sv03.5/199" }),
+    ]);
+    const item = (await feed(null)).find((i) => i.type === "listing" && i.title === "Glurak ex") as Item & { card_image?: string };
+    expect(item?.card_image).toBe("https://assets.tcgdex.net/de/sv/sv03.5/199");
+  });
+
   it("Hervorgehobenes erscheint bei allen und steht oben", async () => {
     const dans = await post(dan, "Dans Lieblingskarte");
-    expect(captions(await feed(ana))).not.toContain("Dans Lieblingskarte");
+    await post(ben, "Bens Neuestes");
+    expect((await feed(ana))[0]).toMatchObject({ caption: "Bens Neuestes" });
     await expect(t.as(ana, "select public.set_post_highlight($1, true)", [dans])).rejects.toThrow(/forbidden/);
     await t.as(tom, "select public.set_post_highlight($1, true)", [dans]);
     const f = await feed(ana);
@@ -221,7 +254,7 @@ describe("Profil, Entdecken, Suche", () => {
     expect(grid.rows.length).toBe(1);
     expect(Number(grid.rows[0].photo_count)).toBe(3);
     const prof = await t.as<{ get_profile: { post_count: number } }>(null, "select public.get_profile('Ben')");
-    expect(prof.rows[0].get_profile.post_count).toBe(6);
+    expect(prof.rows[0].get_profile.post_count).toBe(8);
     expect((await t.as(dan, "select * from public.profile_posts('Cem')")).rows).toHaveLength(0);
     expect((await t.as(ana, "select * from public.profile_posts('Cem')")).rows).toHaveLength(1);
   });

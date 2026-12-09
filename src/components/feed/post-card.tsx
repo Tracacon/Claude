@@ -95,6 +95,7 @@ export function PostCard({
           <span className="min-w-0">
             <span className="block truncate text-sm font-semibold">{post.author.nickname}</span>
             {post.highlighted && <span className="block text-xs text-brand-ink">✦ {t("highlighted")}</span>}
+            {post.audience === "followers" && <span className="block text-xs text-cream/60">👥 {t("audienceFollowersBadge")}</span>}
             {post.hidden && <span className="block text-xs text-danger">{t("hidden")}</span>}
           </span>
         </Link>
