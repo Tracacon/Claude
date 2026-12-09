@@ -18,7 +18,7 @@ export function EventStrip({ events, locale, allLabel }: { events: EventSummary[
                     <span className="text-2xl font-extrabold">{s.day}</span>
                   </span>
                 </span>
-                <span className="line-clamp-1 w-full text-xs font-bold text-cream/85">{e.city ?? e.name}</span>
+                <span className="line-clamp-2 w-full break-words text-[11px] font-bold leading-tight text-cream/85 [hyphens:auto]">{e.city ?? e.name}</span>
               </Link>
             </li>
           );

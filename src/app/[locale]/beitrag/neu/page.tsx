@@ -17,7 +17,7 @@ export default async function NewPostPage({ params }: PageProps<"/[locale]/beitr
   return (
     <div className="mx-auto max-w-[470px] space-y-4">
       <h1 className="text-2xl font-bold">{t("newPost")}</h1>
-      <PostComposer userId={profile.id} />
+      <PostComposer userId={profile.id} privateProfile={profile.profile_visibility === "followers"} />
     </div>
   );
 }

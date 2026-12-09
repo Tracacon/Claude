@@ -106,19 +106,6 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
           <p className="mt-2 text-xs text-cream/60">{t("removedContact")}</p>
         </div>
       )}
-      {isOwner && (inCollection || publicVisible) && (
-        <section className="space-y-2">
-          <p className="px-1 text-xs font-semibold uppercase tracking-wide text-cream/60">{tQ("markAs")}</p>
-          <QuickMarkPanel
-            listingId={l.id}
-            mark={inCollection ? null : l.offer}
-            offer={l.offer}
-            priceCents={l.price_cents}
-            negotiable={l.negotiable}
-            returnTo={`/marktplatz/${l.id}`}
-          />
-        </section>
-      )}
       {!publicVisible && !inCollection && l.status !== "removed" && <p className="card text-sm text-cream/70">{t("notVisible")}</p>}
 
       {photos.length > 0 && (
@@ -341,6 +328,20 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
       {isOwner && (
         <section className="card space-y-4">
           <h2 className="font-semibold">{t("ownerTools")}</h2>
+          {/* Angebot und Preis schnell ändern: im eigenen Bereich, damit das Inserat oben so aussieht wie für alle anderen */}
+          {(inCollection || publicVisible) && (
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-cream/60">{tQ("markAs")}</p>
+              <QuickMarkPanel
+                listingId={l.id}
+                mark={inCollection ? null : l.offer}
+                offer={l.offer}
+                priceCents={l.price_cents}
+                negotiable={l.negotiable}
+                returnTo={`/marktplatz/${l.id}`}
+              />
+            </div>
+          )}
           {l.status !== "removed" && (
             <>
               <div className="flex flex-wrap gap-3">

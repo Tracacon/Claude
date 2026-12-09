@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { LanguageSwitch } from "./language-switch";
+import { ThemeToggle } from "./theme-toggle";
 
 export async function SiteFooter() {
   const t = await getTranslations("Nav");
@@ -16,6 +18,11 @@ export async function SiteFooter() {
         <Link href="/regeln" className="hover:text-cream">
           {t("rules")}
         </Link>
+        {/* Auf dem Handy nur hier (oben ist dafür kein Platz) */}
+        <span className="flex w-full items-center gap-2 sm:hidden">
+          <ThemeToggle labels={{ toLight: t("themeLight"), toDark: t("themeDark") }} />
+          <LanguageSwitch label={t("language")} />
+        </span>
       </div>
     </footer>
   );

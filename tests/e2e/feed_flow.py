@@ -56,7 +56,7 @@ def picture(name, color):
     return path
 
 
-def make_post(page, files, caption):
+def make_post(page, files, caption, followers_only=False):
     page.get_by_role("button", name="Erstellen").click()
     page.get_by_role("dialog", name="Erstellen").get_by_role("link", name=re.compile("^Beitrag")).click()
     expect(page).to_have_url(re.compile(r"/de/beitrag/neu$"))
@@ -65,6 +65,10 @@ def make_post(page, files, caption):
         page.get_by_role("button", name="Übernehmen").click()
     expect(page.get_by_text("Wird hochgeladen …")).to_have_count(0, timeout=15000)
     page.get_by_label("Text").fill(caption)
+    # Standard: für alle sichtbar
+    expect(page.get_by_role("button", name=re.compile("^🌍 Alle"))).to_have_attribute("aria-pressed", "true")
+    if followers_only:
+        page.get_by_role("button", name=re.compile("^👥 Nur Follower")).click()
     page.get_by_role("button", name="Teilen", exact=True).click()
     expect(page).to_have_url(re.compile(r"/de/p/[0-9a-f-]{36}$"))
     return page.url
@@ -221,13 +225,21 @@ with sync_playwright() as p:
     # --- Folgen ändert den Feed; Hervorheben -------------------------------------
     ben.get_by_role("button", name="Folgen", exact=True).click()
     expect(ben.get_by_role("button", name="Folge ich")).to_be_visible()
-    make_post(admin, [picture("c1.jpg", (30, 200, 210))], "Nächste Trade Night am Dienstag!")
+    make_post(admin, [picture("c0.jpg", (90, 60, 210))], "Nur für meine Follower", followers_only=True)
+    expect(admin.get_by_text("👥 Nur Follower")).to_be_visible()
     ben.goto(f"{BASE}/de")
     expect(ben.get_by_role("article", name="Beitrag von Ana")).to_be_visible()
     expect(ben.get_by_role("article", name="Beitrag von Chefin")).to_have_count(0)
-    step("Wer jemandem folgt, sieht nur Gefolgte im Feed")
+    step("Beitrag „Nur Follower“ sehen andere nicht")
 
-    admin.get_by_role("article", name="Beitrag von Chefin").get_by_role("button", name="Mehr Optionen").click()
+    make_post(admin, [picture("c1.jpg", (30, 200, 210))], "Nächste Trade Night am Dienstag!")
+    ben.goto(f"{BASE}/de")
+    expect(ben.get_by_role("article", name="Beitrag von Chefin")).to_have_count(1)
+    expect(ben.get_by_text("Nächste Trade Night am Dienstag!")).to_be_visible()
+    step("Öffentliche Beiträge sehen alle im Feed, auch ohne zu folgen")
+
+    admin.goto(f"{BASE}/de")
+    admin.get_by_role("article", name="Beitrag von Chefin").filter(has_text="Nächste Trade Night").get_by_role("button", name="Mehr Optionen").click()
     admin.get_by_role("button", name="Für alle hervorheben").click()
     expect(admin.get_by_text("Gespeichert ✓")).to_be_visible()
     ben.reload()

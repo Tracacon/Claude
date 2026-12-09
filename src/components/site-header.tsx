@@ -109,8 +109,11 @@ export async function SiteHeader() {
                 </Link>
               </>
             )}
-            <ThemeToggle labels={{ toLight: t("themeLight"), toDark: t("themeDark") }} />
-            <LanguageSwitch label={t("language")} />
+            {/* Hell/Dunkel und Sprache: auf dem Handy unten in der Fußzeile, damit die Kopfzeile ruhig bleibt */}
+            <span className="hidden items-center gap-1 sm:flex">
+              <ThemeToggle labels={{ toLight: t("themeLight"), toDark: t("themeDark") }} />
+              <LanguageSwitch label={t("language")} />
+            </span>
           </nav>
         </div>
         <NewMembersBar people={newMembers} />
