@@ -47,9 +47,13 @@ export type RecognizeResult = {
   sure: boolean;
 };
 
-/** Schwellen für „sicher“ (vorläufig; werden mit echten Fotos von der Testseite nachgestellt) */
-export const SURE_FINE = 0.5;
-export const SURE_GAP = 0.08;
+/**
+ * Schwellen für „sicher“: Dann ist die Karte ohne KI-Lesung gefunden (spart 2–3 Sekunden).
+ * Eingestellt am 9.12.2026 mit 66 echten Testfotos (Scanner-Messung, Tabelle „Bildvergleich allein sicher?“):
+ * 0,4 / 0,07 → 50 von 66 sicher, 0 falsch (vorher 0,5 / 0,08 → 44). Falsche Treffer hatten höchstens 0,055 Abstand.
+ */
+export const SURE_FINE = 0.4;
+export const SURE_GAP = 0.07;
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 

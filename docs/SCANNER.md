@@ -111,10 +111,11 @@ welchem Licht. Echte Fotos der Kamera-App reichen.
 1. **Tempo messen:** Zeiten aus dem Scanner-Test auswerten. Die KI-Lesung startet erst seit 8. Dezember gleichzeitig
    mit dem Bildvergleich. Danach entscheiden: schnelleres KI-Modell (Messung über
    `scanner-messung.yml`, Eingabe `modelle`), kleinere Bilder, eigene Nummernsuche im Katalog statt TCGdex.
-2. **Bildvergleich sicherer machen**, damit öfter gar keine KI-Lesung nötig ist (spart 2–3 s): Schwellen
-   `SURE_FINE`/`SURE_GAP` mit den gespeicherten Testfotos neu einstellen.
-3. **Auswahl der Ausgabe mit Bildern:** Ist das Pokémon klar, die Ausgabe aber nicht, die passenden Ausgaben mit
-   Kartenbild zum Antippen zeigen (heute Auswahlliste mit Text in `scan-review.tsx`).
+2. **Bildvergleich sicherer machen** (erledigt 9.12.): `SURE_FINE` 0,4 und `SURE_GAP` 0,07, eingestellt mit der Tabelle
+   „Bildvergleich allein sicher?“ der Scanner-Messung (50 von 66 Fotos ohne KI-Lesung, 0 falsch). Mit mehr
+   Rückmeldungen erneut prüfen.
+3. **Auswahl der Ausgabe mit Bildern** (erledigt 9.12.): `HitPicker` in `scan-review.tsx` zeigt die möglichen Karten
+   mit Bild; bei unsicheren Karten gleich sichtbar, ein Tippen bestätigt.
 4. **Kamera-App in den Ablauf des Scan-Modus einbauen**, falls sie sich im Alltag bewährt (z. B. als eigener
    „Foto-Modus“ ohne Vorschau).
 5. Offene Fehler aus der Kamera-Messung: Promo-Nummern wie „SWSH284“ ohne Set-Kürzel, Japanisch mit Dakuten
