@@ -16,6 +16,23 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/marktpla
   return { title: t("title"), description: t("intro") };
 }
 
+/** Schnellfilter „bis … €“ */
+const QUICK_MAX = [10, 50, 100] as const;
+
+/** Antippbarer Filter; aktiv = farbig hinterlegt */
+function Chip({ href, on, children }: { href: { pathname: "/marktplatz"; query: Record<string, string> }; on: boolean; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      aria-current={on ? "true" : undefined}
+      className={`inline-flex min-h-9 items-center rounded-full border-2 px-3.5 text-sm font-bold ${on ? "border-ink bg-brand text-on-brand" : "border-line bg-night-2 text-cream/85"}`}
+    >
+      {on && <span aria-hidden className="mr-1">✓</span>}
+      {children}
+    </Link>
+  );
+}
+
 const pick = <T extends string>(list: readonly T[], v: unknown): T | null =>
   typeof v === "string" && (list as readonly string[]).includes(v) ? (v as T) : null;
 
@@ -70,6 +87,16 @@ export default async function MarketPage({ params, searchParams }: PageProps<"/[
     ? (await getMySavedSearches()).some((s) => sameSearch(s, { query: qTrim, tcg, kind, offer, max_cents: maxCents }))
     : false;
 
+  /** Adresse mit geänderten Filtern (null = Filter entfernen), zurück auf Seite 1 */
+  const link = (change: Partial<Record<"spiel" | "angebot" | "preis_max", string | null>>) => {
+    const next: Record<string, string> = { ...query(1) };
+    for (const [k, v] of Object.entries(change)) {
+      if (v) next[k] = v;
+      else delete next[k];
+    }
+    return { pathname: "/marktplatz" as const, query: next };
+  };
+
   const query = (p: number) => ({
     ...(q ? { q } : {}),
     ...(tcg ? { spiel: tcg } : {}),
@@ -91,57 +118,78 @@ export default async function MarketPage({ params, searchParams }: PageProps<"/[
         <Link href="/marktplatz/neu" className="btn-primary hidden sm:inline-flex">+ {t("sell")}</Link>
       </div>
 
-      <form role="search" className="card space-y-3 p-4 sm:p-4">
+      <form role="search" className="space-y-3">
         <div className="flex gap-2">
           <label htmlFor="q" className="sr-only">{t("search")}</label>
           <input id="q" name="q" type="search" defaultValue={q} placeholder={t("searchPlaceholder")} className="input" />
-          <button type="submit" className="btn-primary shrink-0">{t("filter")}</button>
+          <button type="submit" className="btn-primary shrink-0">{t("searchButton")}</button>
         </div>
-        <details open={filtered || sort !== "newest"}>
-          <summary className="cursor-pointer text-sm text-cream/70">{t("game")}, {t("kind")}, {t("offer")}, {t("sort")} …</summary>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div>
-              <label htmlFor="spiel" className="label">{t("game")}</label>
-              <select id="spiel" name="spiel" defaultValue={tcg ?? ""} className="input">
-                <option value="">{t("allGames")}</option>
-                {TCGS.map((x) => <option key={x} value={x}>{tTcg(x)}</option>)}
-              </select>
+        {/* Gewählte Schnellfilter bleiben bei einer neuen Suche erhalten */}
+        {tcg && <input type="hidden" name="spiel" value={tcg} />}
+        {offer && <input type="hidden" name="angebot" value={offer} />}
+
+        {/* Schnellfilter zum Antippen: nochmal tippen nimmt den Filter wieder heraus */}
+        <nav aria-label={t("game")} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <ul className="flex gap-2">
+            {TCGS.filter((x) => x !== "other").map((x) => (
+              <li key={x} className="shrink-0">
+                <Chip href={link({ spiel: tcg === x ? null : x })} on={tcg === x}>{tTcg(x)}</Chip>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <nav aria-label={`${t("offer")} · ${t("priceMax")}`} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <ul className="flex gap-2">
+            {(["sell", "trade", "gift"] as const).map((x) => (
+              <li key={x} className="shrink-0">
+                <Chip href={link({ angebot: offer === x ? null : x })} on={offer === x}>{tOffer(x)}</Chip>
+              </li>
+            ))}
+            {QUICK_MAX.map((euro) => {
+              const on = maxRaw === String(euro);
+              return (
+                <li key={euro} className="shrink-0">
+                  <Chip href={link({ preis_max: on ? null : String(euro) })} on={on}>{t("upTo", { price: `${euro} €` })}</Chip>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        <details open={Boolean(kind || minRaw || sort !== "newest" || (maxRaw && !QUICK_MAX.map(String).includes(maxRaw)))} className="text-sm">
+          <summary className="cursor-pointer text-cream/70">{t("moreFilters")}</summary>
+          <div className="card mt-2 space-y-3 p-4 sm:p-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div>
+                <label htmlFor="art" className="label">{t("kind")}</label>
+                <select id="art" name="art" defaultValue={kind ?? ""} className="input">
+                  <option value="">{t("allKinds")}</option>
+                  {KINDS.map((x) => <option key={x} value={x}>{tKind(x)}</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="sort" className="label">{t("sort")}</label>
+                <select id="sort" name="sort" defaultValue={sort} className="input">
+                  <option value="newest">{t("sortNewest")}</option>
+                  <option value="price_asc">{t("sortPriceAsc")}</option>
+                  <option value="price_desc">{t("sortPriceDesc")}</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="preis_min" className="label">{t("priceMin")}</label>
+                <input id="preis_min" name="preis_min" inputMode="decimal" defaultValue={minRaw} className="input" />
+              </div>
+              <div>
+                <label htmlFor="preis_max" className="label">{t("priceMax")}</label>
+                <input id="preis_max" name="preis_max" inputMode="decimal" defaultValue={maxRaw} className="input" />
+              </div>
             </div>
-            <div>
-              <label htmlFor="art" className="label">{t("kind")}</label>
-              <select id="art" name="art" defaultValue={kind ?? ""} className="input">
-                <option value="">{t("allKinds")}</option>
-                {KINDS.map((x) => <option key={x} value={x}>{tKind(x)}</option>)}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="angebot" className="label">{t("offer")}</label>
-              <select id="angebot" name="angebot" defaultValue={offer ?? ""} className="input">
-                <option value="">{t("allOffers")}</option>
-                {OFFERS.map((x) => <option key={x} value={x}>{tOffer(x)}</option>)}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="preis_min" className="label">{t("priceMin")}</label>
-              <input id="preis_min" name="preis_min" inputMode="decimal" defaultValue={minRaw} className="input" />
-            </div>
-            <div>
-              <label htmlFor="preis_max" className="label">{t("priceMax")}</label>
-              <input id="preis_max" name="preis_max" inputMode="decimal" defaultValue={maxRaw} className="input" />
-            </div>
-            <div>
-              <label htmlFor="sort" className="label">{t("sort")}</label>
-              <select id="sort" name="sort" defaultValue={sort} className="input">
-                <option value="newest">{t("sortNewest")}</option>
-                <option value="price_asc">{t("sortPriceAsc")}</option>
-                <option value="price_desc">{t("sortPriceDesc")}</option>
-              </select>
-            </div>
+            <button type="submit" className="btn-primary w-full sm:w-auto">{t("apply")}</button>
           </div>
-          {filtered && (
-            <Link href="/marktplatz" className="link mt-3 inline-block text-sm">{t("reset")}</Link>
-          )}
         </details>
+        {filtered && (
+          <Link href="/marktplatz" className="link inline-block text-sm">{t("reset")}</Link>
+        )}
       </form>
 
       {qTrim.length >= 2 && (

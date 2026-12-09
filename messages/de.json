@@ -339,7 +339,11 @@
     "vb": "VB",
     "noPhoto": "Kein Foto",
     "sell": "Inserieren",
-    "giftOnly": "Zu verschenken"
+    "giftOnly": "Zu verschenken",
+    "searchButton": "Suchen",
+    "moreFilters": "Mehr Filter: Art, Preis, Sortierung",
+    "apply": "Anwenden",
+    "upTo": "bis {price}"
   },
   "Listing": {
     "backToList": "Zurück",

@@ -339,7 +339,11 @@
     "vb": "OBO",
     "noPhoto": "No photo",
     "sell": "Sell",
-    "giftOnly": "Free"
+    "giftOnly": "Free",
+    "searchButton": "Search",
+    "moreFilters": "More filters: type, price, sorting",
+    "apply": "Apply",
+    "upTo": "up to {price}"
   },
   "Listing": {
     "backToList": "Back",
