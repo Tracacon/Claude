@@ -2,7 +2,8 @@ import "server-only";
 import { codeForCardId, type ScanHit, type ScanMatch } from "@/lib/card-scan";
 import { getCardInfo } from "@/lib/cards";
 import { EMBEDDING_MODEL, embeddingRequest, isPocketRef, isPocketSet, parseEmbeddings, pokemonCardId, pokemonCardRef, type CatalogGame, type CatalogLang } from "@/lib/card-catalog";
-import { filterByName as matchByName } from "@/lib/card-name-match";
+import { STRONG_FINE, filterByName as matchByName } from "@/lib/card-name-match";
+import { pickByNumber } from "@/lib/card-number-match";
 import { DESC_H, DESC_W, combinedScore, decodeDescriptor, fineCompare, type GrayImage } from "@/lib/card-match";
 
 /**
@@ -175,6 +176,9 @@ export function agree(reading: ScanMatch, recognized: RecognizeResult | null): S
  */
 export function withReading(result: RecognizeResult, reading: ScanMatch | null): RecognizeResult & { via: "image" | "reading" | "both" } {
   if (!reading) return { ...result, via: "image" };
+  // Gelesene Nummer passt zu einer der vordersten Bild-Karten: beide bestätigen sich (Kürzel egal)
+  const byNumber = pickByNumber(result.candidates, reading.reading);
+  if (byNumber) return { candidates: [byNumber, ...result.candidates.filter((c) => c !== byNumber)], sure: true, via: "both" };
   for (const hit of reading.hits.slice(0, 4)) {
     const idx = result.candidates.findIndex((c) => c.ref === pokemonCardRef(hit.id));
     if (idx >= 0) {
@@ -186,6 +190,8 @@ export function withReading(result: RecognizeResult, reading: ScanMatch | null):
   const named = filterByName(result, reading.reading);
   if (named) return { ...named, via: "both" };
   if (!reading.sure) return { ...result, via: "image" };
+  // Sehr eindeutiges Bild schlägt eine Lesung, deren Karte der Bildvergleich gar nicht kennt
+  if ((result.candidates[0]?.fine ?? 0) >= STRONG_FINE) return { ...result, via: "image" };
   const hit = reading.hits[0];
   const lang = (reading.reading.language === "de" || reading.reading.language === "en" || reading.reading.language === "ja" ? reading.reading.language : "de") as CatalogLang;
   const fromReading: Recognized = { id: `pk:${lang}:${hit.id}`, game: "pokemon", lang, ref: pokemonCardRef(hit.id), set: hit.set, number: hit.number, name: hit.name, emb: 0, fine: 0, score: 0 };

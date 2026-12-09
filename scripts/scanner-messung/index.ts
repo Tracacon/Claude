@@ -16,6 +16,8 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isPocketSet, pokemonCardId, topMatches } from "../../src/lib/card-catalog.ts";
+import { STRONG_FINE } from "../../src/lib/card-name-match.ts";
+import { pickByNumber } from "../../src/lib/card-number-match.ts";
 import { combinedScore, decodeDescriptor, fineCompare } from "../../src/lib/card-match.ts";
 import { DETAIL_PROMPT, PROMPT, mergeDetail, parseDetail, parseReading, responseText, type CardReading } from "../../src/lib/card-reading.ts";
 import { PHOTO_GRAY_HEIGHT, grayOf, toDataUri } from "../katalog/bild.ts";
@@ -161,6 +163,8 @@ export async function read(model: string, photo: Buffer, detail: Buffer | null) 
 // --- Messung --------------------------------------------------------------------------------
 
 type Outcome = { first: string | null; top: string[] };
+/** Bildvergleich mit den Angaben der vordersten Karten (für den Abgleich mit der Lesung wie in der App) */
+type ImageOutcome = Outcome & { cards: { ref: string; number: string; name: string }[]; fine: number };
 const pct = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)} %` : "–");
 
 async function main() {
@@ -181,7 +185,7 @@ async function main() {
 
   // 1. Bildvergleich
   const embed = createEmbedder(env("CLOUDFLARE_ACCOUNT_ID"), env("CLOUDFLARE_API_TOKEN"));
-  const image: Outcome[] = [];
+  const image: ImageOutcome[] = [];
   const recall: boolean[] = [];
   for (let i = 0; i < ready.length; i += EMBED_BATCH) {
     const batch = ready.slice(i, i + EMBED_BATCH);
@@ -192,9 +196,11 @@ async function main() {
       recall.push(pool.some((h) => h.item.ref === x.s.truth));
       const gray = await grayOf(x.photo, PHOTO_GRAY_HEIGHT);
       const fine = fineCompare(gray, pool.map((h) => (h.item.d ? decodeDescriptor(h.item.d) : null)));
-      const ranked = pool.map((h, j) => ({ ref: h.item.ref, score: combinedScore(h.score, fine[j].score) })).sort((a, b) => b.score - a.score);
+      const ranked = pool
+        .map((h, j) => ({ ref: h.item.ref, number: h.item.number, name: h.item.name, fine: fine[j].score, score: combinedScore(h.score, fine[j].score) }))
+        .sort((a, b) => b.score - a.score);
       const refs = [...new Set(ranked.map((r) => r.ref))];
-      image.push({ first: refs[0] ?? null, top: refs.slice(0, 5) });
+      image.push({ first: refs[0] ?? null, top: refs.slice(0, 5), cards: ranked.slice(0, 10), fine: ranked[0]?.fine ?? 0 });
     }
   }
 
@@ -217,9 +223,12 @@ async function main() {
       const refs = r.reading ? lookup(r.reading).filter(ofGame(ready[i].s.game)) : [];
       return { first: refs.length === 1 ? refs[0] : null, top: refs.slice(0, 5) };
     });
+    // Wie in der App (scanCard): 1. Nummer bestätigt eine Bild-Karte, 2. Lesung und Bild einig,
+    // 3. sichere Lesung, außer das Bild ist sehr eindeutig, 4. Bild
     const both: Outcome[] = reading.map((r, i) => {
+      const byNumber = pickByNumber(image[i].cards, results[i].reading)?.ref;
       const agree = r.top.find((ref) => image[i].top.includes(ref));
-      const first = agree ?? r.first ?? image[i].first;
+      const first = byNumber ?? agree ?? (image[i].fine < STRONG_FINE ? r.first : null) ?? image[i].first;
       return { first, top: [...new Set([first, ...image[i].top].filter((x): x is string => !!x))].slice(0, 5) };
     });
     const ok = results.filter((r) => r.ms > 0);
