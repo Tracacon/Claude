@@ -37,6 +37,7 @@ const KNOWN = [
   "search_query_invalid",
   "too_many_searches",
   "scan_limit_reached",
+  "scan_unavailable",
   "scan_busy",
   "condition_required",
 ] as const;

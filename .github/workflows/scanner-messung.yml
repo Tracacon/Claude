@@ -2,13 +2,15 @@ name: Scanner-Messung
 
 # Misst die Kartenerkennung mit den echten Testfotos aus dem Scanner-Test (scripts/scanner-messung).
 # Läuft auf Knopfdruck (auch für Zweige, um Änderungen vor dem Übernehmen zu messen) und nach Änderungen am Scanner auf main.
-# Braucht die Secrets SUPABASE_URL, SUPABASE_SECRET_KEY, CLOUDFLARE_API_TOKEN und CLOUDFLARE_ACCOUNT_ID.
+# Nutzt ausschließlich die getrennten Zugänge der GitHub-Umgebung scanner-test.
 
 on:
   workflow_dispatch:
     inputs:
       auftrag:
-        description: "messen = Trefferquote mit richtigen Karten; fotos = alle Testfotos ansehen (ohne Angabe nötig)"
+        description: "messen = Trefferquote; fotos = Testfotos ansehen; kamera = vorhandene Kamerafotos"
+        type: choice
+        options: [messen, fotos, kamera]
         default: "messen"
       modelle:
         description: "KI-Modelle für die Lesung (durch Komma getrennt, leer = Standard)"
@@ -30,18 +32,25 @@ concurrency:
 jobs:
   messen:
     runs-on: ubuntu-latest
+    environment: scanner-test
     timeout-minutes: 60
-    env:
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - name: Zugänge vorhanden?
         id: zugang
+        env:
+          SUPABASE_URL: ${{ secrets.SCANNER_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SCANNER_SUPABASE_PUBLISHABLE_KEY }}
+          SCANNER_READER_EMAIL: ${{ secrets.SCANNER_READER_EMAIL }}
+          SCANNER_READER_PASSWORD: ${{ secrets.SCANNER_READER_PASSWORD }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.SCANNER_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.SCANNER_CLOUDFLARE_ACCOUNT_ID }}
+          AUFTRAG: ${{ inputs.auftrag }}
         run: |
-          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SECRET_KEY" ] || [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "Es fehlen Secrets (SUPABASE_URL, SUPABASE_SECRET_KEY, CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID). Nichts zu tun." >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Der Cloudflare-Zugang für scanner-test fehlt." >> "$GITHUB_STEP_SUMMARY"
+            echo "bereit=nein" >> "$GITHUB_OUTPUT"
+          elif [ "$AUFTRAG" != "kamera" ] && { [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ] || [ -z "$SCANNER_READER_EMAIL" ] || [ -z "$SCANNER_READER_PASSWORD" ]; }; then
+            echo "Die Umgebung scanner-test ist noch nicht mit den SCANNER-Zugängen eingerichtet. Nichts zu tun." >> "$GITHUB_STEP_SUMMARY"
             echo "bereit=nein" >> "$GITHUB_OUTPUT"
           else
             echo "bereit=ja" >> "$GITHUB_OUTPUT"
@@ -67,11 +76,33 @@ jobs:
           key: katalog-v1-messung-${{ github.run_id }}
           restore-keys: katalog-v1-
 
-      - name: Messen
-        if: steps.zugang.outputs.bereit == 'ja'
+      - name: Gespeicherte Testfotos messen
+        if: steps.zugang.outputs.bereit == 'ja' && inputs.auftrag != 'kamera'
         env:
+          SUPABASE_URL: ${{ secrets.SCANNER_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SCANNER_SUPABASE_PUBLISHABLE_KEY }}
+          SCANNER_READER_EMAIL: ${{ secrets.SCANNER_READER_EMAIL }}
+          SCANNER_READER_PASSWORD: ${{ secrets.SCANNER_READER_PASSWORD }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.SCANNER_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.SCANNER_CLOUDFLARE_ACCOUNT_ID }}
           MODELLE: ${{ inputs.modelle }}
           AUFTRAG: ${{ inputs.auftrag }}
         run: |
           if [ "$AUFTRAG" = "fotos" ]; then node scripts/scanner-messung/fotos.ts; exit 0; fi
           if [ -n "$MODELLE" ]; then node scripts/scanner-messung/index.ts --modelle="$MODELLE"; else node scripts/scanner-messung/index.ts; fi
+
+      - name: Vorhandene Kamerafotos holen
+        if: steps.zugang.outputs.bereit == 'ja' && inputs.auftrag == 'kamera'
+        uses: actions/checkout@v4
+        with:
+          ref: 5940a982b086bbd5d09a3b58b6e359962f015c59
+          path: .kamera-material
+          sparse-checkout: testdaten/kamera
+          persist-credentials: false
+
+      - name: Kamerafotos messen
+        if: steps.zugang.outputs.bereit == 'ja' && inputs.auftrag == 'kamera'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.SCANNER_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.SCANNER_CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/scanner-messung/fotos.ts --ordner=.kamera-material/testdaten/kamera --bilder=nein --max=200

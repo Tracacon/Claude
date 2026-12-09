@@ -97,10 +97,10 @@ export async function register(_prev: RegisterState, formData: FormData): Promis
     options: { data: { locale, nickname: parsed.data.nickname, show_signup: formData.get("showSignup") === "on" } },
   });
 
+  // Für bereits registrierte Adressen dieselbe Antwort wie nach einer neuen Registrierung.
+  const codeStep = { step: "code" as const, email: parsed.data.email, nickname: parsed.data.nickname };
   if (error) {
-    if (error.code === "user_already_exists" || error.code === "email_exists") {
-      return { step: "form", values, errors: { email: "email_taken" } };
-    }
+    if (error.code === "user_already_exists" || error.code === "email_exists") return codeStep;
     if (error.code === "weak_password") return { step: "form", values, errors: { password: "password_weak" } };
     if (isRateLimited(error.status, error.code)) return { step: "form", values, errors: { _form: "rate_limited" } };
     console.error("signUp", error.status, error.code);
@@ -109,7 +109,7 @@ export async function register(_prev: RegisterState, formData: FormData): Promis
 
   // Bei bereits registrierter Adresse liefert Supabase einen Platzhalter ohne Identitäten.
   if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-    return { step: "form", values, errors: { email: "email_taken" } };
+    return codeStep;
   }
 
   // Ist die E-Mail-Bestätigung in Supabase ausgeschaltet, gibt es sofort eine Sitzung.
@@ -117,7 +117,7 @@ export async function register(_prev: RegisterState, formData: FormData): Promis
     return finishRegistration(data.user.id, parsed.data.nickname);
   }
 
-  return { step: "code", email: parsed.data.email, nickname: parsed.data.nickname };
+  return codeStep;
 }
 
 async function finishRegistration(userId: string, nickname: string): Promise<never> {

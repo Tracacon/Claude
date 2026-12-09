@@ -9,6 +9,7 @@ import { getCardPrices } from "@/lib/card-prices";
 import type { CardPrices } from "@/lib/card-prices-shared";
 import { mapDbError } from "@/lib/db-errors";
 import type { CardHit } from "@/lib/marketplace";
+import { claimScanFor } from "@/lib/scan-quota";
 import { createClient } from "@/lib/supabase/server";
 
 export type CardSearchResult = { hits: CardHit[] } | { error: "card_search_failed" | "not_authenticated" };
@@ -115,23 +116,24 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   const testReading = !ai ? process.env.CARD_SCAN_TEST_READING : undefined;
   if (!ai && !testReading) return { error: "scan_unavailable", left: null };
 
-  const supabase = await createClient();
-  // Erst den Scan zählen, dann die KI fragen: so kostet niemand über die Tagesgrenze hinaus etwas
-  const { data: left, error } = await supabase.rpc("claim_card_scan");
+  // Die lokale Browserprobe zählt im nachgebauten Supabase, ohne Cloudflare-Schlüssel.
+  const { data: left, error } = ai
+    ? await claimScanFor(profile.id)
+    : await (await createClient()).rpc("claim_card_scan");
   if (error) {
     const code = mapDbError(error);
-    if (code === "scan_limit_reached" || code === "scan_busy" || code === "not_authenticated") return { error: code, left: code === "scan_limit_reached" ? 0 : null };
+    if (code === "scan_limit_reached" || code === "scan_busy" || code === "not_authenticated" || code === "scan_unavailable") return { error: code, left: code === "scan_limit_reached" ? 0 : null };
     return { error: "scan_failed", left: null };
   }
 
   if (!ai) {
     const reading = parseReading(testReading!);
-    if (!reading) return { error: "scan_unreadable", left: left as number };
+    if (!reading) return { error: "scan_unreadable", left: left as number | null };
     try {
-      return { match: await matchReading(reading), left: left as number };
+      return { match: await matchReading(reading), left: left as number | null };
     } catch (e) {
       console.error("Kartenscanner (Suche)", e instanceof Error ? e.message : e);
-      return { match: { reading, hits: [], sure: false }, left: left as number };
+      return { match: { reading, hits: [], sure: false }, left: left as number | null };
     }
   }
 
@@ -157,7 +159,7 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
       recognized = await recognizeCard({ ai, index }, { base64, mime: photo.type }, gray, { game: "pokemon" });
       if (recognized.sure) {
         const m = await toScanMatch(recognized);
-        if (m?.sure) return { match: m, left: left as number };
+        if (m?.sure) return { match: m, left: left as number | null };
       }
     } catch (e) {
       console.error("Kartenscanner (Bildvergleich)", e instanceof Error ? e.message : e);
@@ -166,22 +168,22 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
 
   // 2. Sonst die Lesung der KI mit dem Bildvergleich abgleichen
   const read = await readingTask;
-  if (!read.ok && !recognized) return { error: "scan_failed", left: left as number };
+  if (!read.ok && !recognized) return { error: "scan_failed", left: left as number | null };
   const match: ScanMatch | null = read.match;
   if (match) {
     const agreed = agree(match, recognized);
-    if (agreed.sure || !recognized) return { match: agreed, left: left as number };
+    if (agreed.sure || !recognized) return { match: agreed, left: left as number | null };
     // Name gelesen, aber Nummer nicht eindeutig: unter den Bild-Kandidaten die Karten mit diesem Namen nehmen
     const named = filterByName(recognized, match.reading);
     const byName = named ? await toScanMatch(named).catch(() => null) : null;
-    return { match: byName ?? agreed, left: left as number };
+    return { match: byName ?? agreed, left: left as number | null };
   }
   // KI liest nichts, der Bildvergleich hat aber einen brauchbaren Treffer: zur Auswahl zeigen (nicht sicher)
   if (recognized && (recognized.candidates[0]?.fine ?? 0) >= SHOW_FINE) {
     const m = await toScanMatch(recognized).catch(() => null);
-    if (m) return { match: { ...m, sure: false }, left: left as number };
+    if (m) return { match: { ...m, sure: false }, left: left as number | null };
   }
-  return { error: "scan_unreadable", left: left as number };
+  return { error: "scan_unreadable", left: left as number | null };
 }
 
 /** Cardmarket-Preise einer Karte für den Scanner (nur für angemeldete Mitglieder) */

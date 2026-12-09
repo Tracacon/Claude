@@ -32,7 +32,7 @@ describe("Kartenscanner: Tagesgrenze", () => {
   });
 
   it("gemeinsame Grenze für alle: 2000 Scans am Tag", async () => {
-    await t.db.query("update public.card_scans set scans = 2000 - 200 where user_id = $1", [ben]);
+    await t.db.query("update public.card_scan_daily_totals set used = 2000");
     await expect(claim(ben)).rejects.toThrow(/scan_busy/);
   });
 

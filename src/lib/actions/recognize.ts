@@ -6,6 +6,7 @@ import { bandaiImage, pokemonCardId, CATALOG_GAMES, type CatalogGame } from "@/l
 import { recognizeCard, validGray, withReading, type AiRunner, type CatalogIndex, type Recognized } from "@/lib/card-recognize";
 import { DEFAULT_SCAN_MODEL, readAndMatch } from "@/lib/card-scan";
 import { getCardImageIn } from "@/lib/cards";
+import { claimScanFor } from "@/lib/scan-quota";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -58,7 +59,8 @@ async function imageOf(c: Recognized): Promise<string | null> {
  * gw/gh (Breite/Höhe des Graustufenbildes), game (optional: nur dieses Kartenspiel).
  */
 export async function recognizePhoto(formData: FormData): Promise<RecognizeActionResult> {
-  if (!(await isTeam())) return { error: "not_allowed" };
+  const profile = await getMyProfile();
+  if (!profile?.nickname || (profile.role !== "team" && profile.role !== "admin")) return { error: "not_allowed" };
   const photo = formData.get("photo");
   const grayBlob = formData.get("gray");
   if (!(photo instanceof Blob) || !PHOTO_TYPES.has(photo.type) || photo.size === 0 || photo.size > MAX_PHOTO_BYTES) return { error: "scan_image_invalid" };
@@ -74,8 +76,7 @@ export async function recognizePhoto(formData: FormData): Promise<RecognizeActio
   if (!env) return { error: "scan_unavailable" };
 
   // Zählt wie ein normaler Scan (Schutz vor Missbrauch und unerwarteten Kosten)
-  const supabase = await createClient();
-  const { error: limitError } = await supabase.rpc("claim_card_scan");
+  const { error: limitError } = await claimScanFor(profile.id);
   if (limitError) return { error: /scan_limit_reached/.test(limitError.message) ? "scan_limit_reached" : "scan_failed", detail: `Tagesgrenze: ${limitError.message}`.slice(0, 300) };
 
   const started = Date.now();

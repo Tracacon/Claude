@@ -3,9 +3,10 @@
  * Für jedes gespeicherte Testfoto (Speicher „scan-tests“): Bildvergleich (beste 3), KI-Lesung,
  * und das Foto selbst als kleines Bild im Protokoll (Zeilen „FOTO-BILD …“), damit Claude die
  * richtige Karte auf dem Foto selbst erkennen und die Fehler nachvollziehen kann.
- * Aufruf: node scripts/scanner-messung/fotos.ts [--max=60] [--modell=…]
+ * Aufruf: node scripts/scanner-messung/fotos.ts [--max=60] [--modell=…] [--ordner=…]
  */
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import sharp from "sharp";
 import { isPocketSet, topMatches } from "../../src/lib/card-catalog.ts";
 import { combinedScore, decodeDescriptor, fineCompare } from "../../src/lib/card-match.ts";
@@ -18,7 +19,8 @@ import { CACHE, buildLookup, download, read, supabaseHeaders, supabaseUrl } from
 
 const option = (name: string, fallback: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback;
 const MAX = Number(option("max", "60")) || 60;
-const SHOW_IMAGES = option("bilder", "ja") !== "nein";
+const FOLDER = option("ordner", "");
+const SHOW_IMAGES = option("bilder", FOLDER ? "nein" : "ja") !== "nein";
 const SHOW_CROP = option("zuschnitt", "nein") === "ja";
 const MODEL = option("modell", "@cf/meta/llama-4-scout-17b-16e-instruct");
 const env = (k: string) => {
@@ -32,7 +34,7 @@ type Entry = { name: string; id: string | null; created_at?: string };
 async function list(prefix: string): Promise<Entry[]> {
   const res = await fetch(`${supabaseUrl()}/storage/v1/object/list/scan-tests`, {
     method: "POST",
-    headers: { ...supabaseHeaders(), "Content-Type": "application/json" },
+    headers: { ...await supabaseHeaders(), "Content-Type": "application/json" },
     body: JSON.stringify({ prefix, limit: 1000, offset: 0, sortBy: { column: "created_at", order: "desc" } }),
   });
   if (!res.ok) throw new Error(`Speicher: Antwort ${res.status} ${(await res.text()).slice(0, 200)}`);
@@ -71,27 +73,38 @@ async function main() {
     return c ? `${c.name} · ${c.setName} ${c.number} · ${c.lang}` : ref;
   };
 
-  // Alle Testfotos: Ordner je Person, darin <kennung>_karte.jpg und <kennung>_rand.jpg
-  const folders = (await list("")).filter((e) => e.id === null).map((e) => e.name);
   const files: { key: string; karte: string; rand: string | null; at: string }[] = [];
-  for (const folder of folders) {
-    const entries = await list(`${folder}/`);
-    const names = new Set(entries.map((e) => e.name));
-    for (const e of entries) {
-      const m = /^([a-z0-9]+)_karte\.jpg$/.exec(e.name);
-      if (!m) continue;
-      files.push({ key: m[1], karte: `${folder}/${e.name}`, rand: names.has(`${m[1]}_rand.jpg`) ? `${folder}/${m[1]}_rand.jpg` : null, at: e.created_at ?? "" });
+  if (FOLDER) {
+    const names = readdirSync(FOLDER, { withFileTypes: true })
+      .filter((entry) => entry.isFile() && /\.jpe?g$/i.test(entry.name))
+      .map((entry) => entry.name).sort();
+    for (const name of names) files.push({ key: name.replace(/\.jpe?g$/i, ""), karte: join(FOLDER, name), rand: null, at: name });
+  } else {
+    // Gespeicherte Testfotos: je Person ein Ordner, je Aufnahme ein Foto und optional der Kartenrand.
+    const folders = (await list("")).filter((entry) => entry.id === null).map((entry) => entry.name);
+    for (const folder of folders) {
+      const entries = await list(`${folder}/`);
+      const names = new Set(entries.map((entry) => entry.name));
+      for (const entry of entries) {
+        const match = /^([a-z0-9]+)_karte\.jpg$/.exec(entry.name);
+        if (!match) continue;
+        const rand = `${match[1]}_rand.jpg`;
+        files.push({ key: match[1], karte: `${folder}/${entry.name}`, rand: names.has(rand) ? `${folder}/${rand}` : null, at: entry.created_at ?? "" });
+      }
     }
+    files.sort((a, b) => b.at.localeCompare(a.at));
   }
-  files.sort((a, b) => b.at.localeCompare(a.at));
   console.log(`TESTFOTOS ${files.length} (ausgewertet: ${Math.min(files.length, MAX)})`);
   const embed = createEmbedder(env("CLOUDFLARE_ACCOUNT_ID"), env("CLOUDFLARE_API_TOKEN"));
 
   for (const f of files.slice(0, MAX)) {
-    const photo = await download(f.karte);
+    const photo = FOLDER ? readFileSync(f.karte) : await download(f.karte);
     if (!photo) continue;
-    const detail = f.rand ? await download(f.rand) : null;
     const meta = await sharp(photo).metadata();
+    const top = Math.floor(meta.height * 0.78);
+    const detail = FOLDER
+      ? await sharp(photo).extract({ left: 0, top, width: meta.width, height: meta.height - top }).jpeg({ quality: 90 }).toBuffer()
+      : f.rand ? await download(f.rand) : null;
     const rank = async (jpeg: Buffer): Promise<Ranked[]> => {
       const [v] = await embed([toDataUri(jpeg)]);
       const pool = topMatches(v, catalog, 50);

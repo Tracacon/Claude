@@ -35,8 +35,12 @@ Stand: 8. Dezember 2026.
 | Instagram-Beiträge | Instagram Graph API | `INSTAGRAM_*` |
 | Kartenerkennung | Cloudflare Workers AI (Binding `AI`), Vectorize-Index `tracacon-karten` (Binding `KARTEN`) | siehe `docs/SCANNER.md` |
 
-**GitHub-Secrets** (für die Abläufe unter `.github/workflows/`): `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`,
-`SUPABASE_URL`, `SUPABASE_SECRET_KEY`.
+**GitHub-Zugänge:** Die Umgebung `app-produktion` ist in GitHub auf den Zweig `main` zu begrenzen. Dort liegen
+`APP_PROD_SUPABASE_SECRET_KEY` für Beiträge und `APP_PROD_CLOUDFLARE_API_TOKEN` für den Kartenkatalog.
+`SUPABASE_URL` und `CLOUDFLARE_ACCOUNT_ID` sind Projektkennungen. Nach der Umstellung die alten Repository-Secrets
+`SUPABASE_SECRET_KEY` und `CLOUDFLARE_API_TOKEN` in GitHub entfernen. Sonst könnten ältere Arbeitszweige sie weiter
+verwenden. Der gleichnamige Worker-Schlüssel in Cloudflare bleibt bestehen. Siehe auch das getrennte Messkonto
+in [SCANNER.md](SCANNER.md).
 
 **Server-Variablen bei Cloudflare** (Dashboard → Workers → tracacon-app → Settings → Variables), je nach Funktion:
 `SUPABASE_SECRET_KEY`, `OPERATOR_*` (Impressum), `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (Mitteilungen), `ODOO_API_KEY`,
@@ -86,7 +90,23 @@ Neuigkeiten (z. B. neue Funktionen) postet das offizielle Konto **tracacon.de**,
 `beitraege/` mit `text.md` und 1 bis 10 Bildern. Erst `auftrag=probe`, dann `auftrag=beitrag`. Das Skript postet nur
 unter diesem einen Konto und nie denselben Text zweimal. Daniel vorher Text und Bild zeigen.
 
-## 7. Bekannte offene Punkte
+## 7. Sicherheitsumstellung
+
+1. Im Supabase SQL Editor die [Vorbereitung](../supabase/migrations/20261209120000_sicherheitsgrenzen.sql)
+   ausführen und die GitHub-Umgebungen einrichten. Für den Scanner muss das Worker-Geheimnis
+   `SUPABASE_SECRET_KEY` vorhanden sein. In Supabase Auth die Bestätigungen für E-Mail und Telefon prüfen.
+   Beide müssen für die verschleierte Antwort der öffentlichen Registrierung aktiv sein, auch wenn Telefon als
+   Anmeldeart deaktiviert bleibt.
+2. Nach Claudes Prüfung den Pull Request übernehmen. Sobald Cloudflare die neue App ausliefert, prüfen, ob
+   Beitrags- und Kartenfotos über `/api/media/` erscheinen und die Scanner-Kontingentbuchung läuft.
+3. [Aktivierung](../supabase/rollout/sicherheitsgrenzen-aktivieren.sql) im SQL Editor ausführen.
+   Erst dieser Schritt schließt die bisherigen direkten Bildadressen und die alte Kontingentbuchung.
+   Danach die alten Bildadressen ohne Anmeldung prüfen. Bereits heruntergeladene Bilder lassen sich damit
+   nicht zurückrufen. Noch zwischengespeicherte Antworten der alten Bildadressen separat prüfen.
+4. Bei Bedarf `APP_PUBLIC_ORIGIN` im Worker auf die öffentliche App-Adresse setzen. Diese Adresse wird für
+   Linkvorschauen von Inseraten verwendet.
+
+## 8. Bekannte offene Punkte
 
 - **Kartenscanner:** siehe `docs/SCANNER.md`, Abschnitt „Nächste Schritte“.
 - E-Mail-Benachrichtigung bei neuen Chat-Nachrichten fehlt (E-Mail-Dienst noch nicht gewählt).

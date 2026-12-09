@@ -73,7 +73,21 @@ zum Prüfen selbst aus.
 ## 4. Messen
 
 Ablauf **„Scanner-Messung“** (`.github/workflows/scanner-messung.yml`, Skripte `scripts/scanner-messung/`).
-Er läuft auch auf Zweigen, also vor dem Übernehmen messen:
+Er läuft auch auf Zweigen. Die GitHub-Umgebung `scanner-test` erhält ausschließlich Zugang zum getrennten
+Supabase-Testprojekt und zu Workers AI für die Messung. Die Verbindung zur produktiven Datenbank hat der
+Messablauf nicht.
+
+Im Testprojekt die [Einrichtung für das Lesekonto](../supabase/rollout/scanner-test-lesezugang.sql) anwenden.
+Ein bestätigtes Testkonto mit der Rolle `member` anlegen und dessen Nutzerkennung in
+`public.scanner_measurement_readers` eintragen. Das Konto darf Testfotos und Rückmeldungen lesen, aber keine
+Testfotos hochladen. Für Messläufe müssen im Testprojekt eigene Testaufnahmen und passende Rückmeldungen
+vorhanden sein. In GitHub unter `scanner-test` hinterlegen:
+
+- `SCANNER_SUPABASE_URL` und `SCANNER_SUPABASE_PUBLISHABLE_KEY` vom Testprojekt
+- `SCANNER_READER_EMAIL` und `SCANNER_READER_PASSWORD` des Testkontos
+- `SCANNER_CLOUDFLARE_ACCOUNT_ID` und `SCANNER_CLOUDFLARE_API_TOKEN` mit Zugriff auf Workers AI
+
+Danach den Testlauf starten:
 
 ```bash
 gh api -X POST repos/Tracacon/claude/actions/workflows/scanner-messung.yml/dispatches \
@@ -84,7 +98,7 @@ gh api -X POST repos/Tracacon/claude/actions/workflows/scanner-messung.yml/dispa
 | --- | --- |
 | `messen` | Trefferquote für Testfotos, zu denen jemand die richtige Karte angegeben hat (Tabelle `scan_feedback`) |
 | `fotos` | **Alle** Testfotos aus dem Scanner-Test (Speicher `scan-tests`): Bildvergleich, KI-Lesung, Ergebnis wie in der App. Die Fotos selbst stehen als Base64 im Protokoll (`FOTO-BILD <kennung> …`, `RAND-BILD …`), um sie anzusehen und die richtige Karte selbst zu bestimmen. Niemand muss dafür Karten bestätigen. |
-| `kamera` | nur auf dem Zweig **`messung-kamera`**: 107 Fotos aus der Kamera-App (Ordner `testdaten/kamera/`, verkleinert). Dieser Zweig wird nie übernommen. |
+| `kamera` | 107 vorhandene Fotos aus der Kamera-App, geladen aus einem fest angegebenen Stand von `messung-kamera`. Benötigt nur Cloudflare und den Katalog-Zwischenspeicher. |
 
 Protokoll lesen: `gh api repos/Tracacon/claude/actions/runs/<id>/jobs` → Job-ID →
 `gh api repos/Tracacon/claude/actions/jobs/<job-id>/logs`.
@@ -121,8 +135,8 @@ welchem Licht. Echte Fotos der Kamera-App reichen.
 - `scan_feedback` (Migration `20261208090000_scan_feedback.sql`, erweitert in `20261208120000_scan_testfotos.sql`):
   gezeigte Kandidaten, gewählte Karte, Fotos, richtige Karte, Notiz. Schreiben nur über `save_scan_feedback`.
 - Speicher `scan-tests` (privat, JPEG bis 3 MB): Team lädt in den eigenen Ordner `<user-id>/<kennung>_karte.jpg`
-  und `_rand.jpg`. Lesen nur mit dem geheimen Schlüssel (Messung).
-- Tagesgrenze: `claim_card_scan` / `my_card_scans_left` (Migrationen `…_kartenscanner.sql`, `…_scanmodus.sql`).
+  und `_rand.jpg`. Lesen für das freigegebene Messkonto des Testprojekts.
+- Tagesgrenze: Der Worker bucht über `claim_card_scan_for`; Mitglieder lesen ihr Restkontingent über `my_card_scans_left`.
 
 ## 7. Tests
 
