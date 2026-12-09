@@ -226,7 +226,8 @@ with sync_playwright() as p:
 
     # --- Sprache -------------------------------------------------------------
     a.goto(f"{BASE}/de/einstellungen")
-    a.get_by_label("Sprache", exact=True).select_option("en")
+    # Auf dem Handy steht die Sprachwahl unten in der Fußzeile (die in der Kopfzeile ist dort ausgeblendet)
+    a.locator('select[aria-label="Sprache"]:visible').select_option("en")
     expect(a).to_have_url(re.compile(r"/en/einstellungen$"))
     expect(a.get_by_role("heading", name="Settings")).to_be_visible()
     shot(a, "06-profil-englisch")
