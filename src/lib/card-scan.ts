@@ -96,9 +96,11 @@ export async function readAndMatch(ai: AiBinding, image: ScanImage, model = DEFA
 const setCodeById = new Map(SET_CODES.map((s) => [s.id, s.code]));
 
 /** Set-Kürzel zu einer Karten-Kennung: "sv03.5-199" → "MEW" */
-export function codeForCardId(id: string) {
+export function codeForCardId(id: string, japanSet?: string | null) {
   const official = officialPokemonJapanCard(id);
   if (official) return official.set;
+  // Japanische Karten von pokemon-card.com: Kürzel steht im Katalog (Pfad des Kartenbilds)
+  if (/^jp-\d+$/.test(id)) return japanSet ?? null;
   const i = id.lastIndexOf("-");
   return i > 0 ? (setCodeById.get(id.slice(0, i)) ?? null) : null;
 }

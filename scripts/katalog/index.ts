@@ -16,15 +16,18 @@
  *   --zeitlimit=100             nach so vielen Minuten keine neuen Karten mehr anfangen
  *   --speicher=.katalog/karten.jsonl
  *   --nur-quellen               nur zählen, nichts berechnen (ohne Cloudflare)
+ *   --japan-minuten=90          höchstens so lange Nummern japanischer Pokémon-Karten nachladen
  */
-import { appendFileSync } from "node:fs";
+import { appendFileSync, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { CATALOG_GAMES, CATALOG_LANGS, isPocketSet, topMatches, type CatalogCard } from "../../src/lib/card-catalog.ts";
 import { DESCRIPTOR_VERSION, cardDescriptor, decodeDescriptor, encodeDescriptor, fineCompare } from "../../src/lib/card-match.ts";
 import { officialPokemonJapanCards } from "../../src/lib/pokemon-japan.ts";
 import { onePieceJapanCards } from "./bandai-japan.ts";
+import { pokemonJapanOfficialCards } from "./pokemon-japan-offiziell.ts";
 import { CARD_GRAY_HEIGHT, PHOTO_GRAY_HEIGHT, distortImage, distortion, grayOf, normalizeImage, seededRandom, toDataUri } from "./bild.ts";
 import { EMBED_BATCH, createEmbedder } from "./fingerabdruck.ts";
-import { fetchWithRetry, mapLimit, onePieceCards, pokemonCards } from "./quellen.ts";
+import { fetchWithRetry, japanNumbersByName, mapLimit, onePieceCards, pokemonCards, tcgdexSets, type TcgdexSet } from "./quellen.ts";
 import { METHODS, evaluate, misses, pickTestCards, report, sureReport, type Candidate, type TestOutcome } from "./selbsttest.ts";
 import { loadStore, planUpdate, saveStore, type StoredCard } from "./speicher.ts";
 import { deleteCards, ensureIndex, upsertCards } from "./vectorize.ts";
@@ -78,34 +81,87 @@ async function loadImage(url: string): Promise<Buffer | null> {
   }
 }
 
+/** Gleiche japanische Karte aus zwei Quellen erkennen: Set-Kürzel und Nummer ("034/175" → "sv8|34") */
+function japanKey(c: CatalogCard) {
+  const n = c.number.match(/^\D{0,4}(\d{1,4})/)?.[1];
+  return n ? `${c.set.toLowerCase()}|${Number(n)}` : null;
+}
+
 /** Karten aus allen Quellen; merkt sich, welche Quellen vollständig geladen wurden */
 async function collect() {
   const cards: CatalogCard[] = [];
   const complete = new Set<string>();
   if (games.includes("pokemon")) {
+    let official: CatalogCard[] = officialPokemonJapanCards;
+    let officialComplete = false;
+    let jaSets: TcgdexSet[] | null = null;
     if (langs.includes("ja")) {
-      cards.push(...officialPokemonJapanCards);
-      log(`- Pokémon (ja, Pokémon Japan): ${officialPokemonJapanCards.length} offiziell belegte Karten mit Bild`);
+      try {
+        jaSets = await tcgdexSets("ja");
+      } catch (e) {
+        log(`- Pokémon (ja, TCGdex): Quelle nicht erreichbar (${e instanceof Error ? e.message : e})`);
+      }
+      // Nummern zuerst aus TCGdex (gleiches Set, eindeutiger Name); nur der Rest kommt von den Detailseiten
+      const byName = jaSets ? japanNumbersByName(jaSets) : new Map<string, string>();
+      try {
+        mkdirSync(dirname(storeFile), { recursive: true });
+        const found = await pokemonJapanOfficialCards({
+          cacheFile: join(dirname(storeFile), "pokemon-japan.json"),
+          detailUntil: Math.min(deadline, Date.now() + count("japan-minuten", 90) * 60_000),
+          numberFor: (c) => byName.get(`${c.set.toLowerCase()}|${c.name.normalize("NFKC")}`),
+          log,
+        });
+        // Fest eingetragene Karten behalten ihre geprüften Angaben
+        const fixed = new Map(officialPokemonJapanCards.map((c) => [c.id, c]));
+        official = [...fixed.values(), ...found.cards.filter((c) => !fixed.has(c.id))];
+        officialComplete = found.complete;
+      } catch (e) {
+        log(`- Pokémon (ja, pokemon-card.com): Quelle nicht erreichbar (${e instanceof Error ? e.message : e})`);
+      }
+      cards.push(...official);
     }
+    const officialKeys = new Set(official.map(japanKey).filter(Boolean));
     for (const lang of langs) {
       try {
-        const found = await pokemonCards(lang);
+        if (lang === "ja" && !jaSets) continue;
+        let found = await pokemonCards(lang, lang === "ja" ? jaSets! : undefined);
+        if (lang === "ja") {
+          // Doppelte Karten (TCGdex und offizielle Liste) nur einmal: die offizielle gewinnt
+          const before = found.length;
+          found = found.filter((c) => !officialKeys.has(japanKey(c)));
+          log(`- Pokémon (ja, TCGdex): ${found.length} zusätzliche Karten (${before - found.length} schon in der offiziellen Liste)`);
+          if (officialComplete) complete.add("pokemon:ja");
+        } else {
+          complete.add(`pokemon:${lang}`);
+          log(`- Pokémon (${lang}): ${found.length} Karten mit Bild`);
+        }
         cards.push(...found);
-        complete.add(`pokemon:${lang}`);
-        log(`- Pokémon (${lang}): ${found.length} Karten mit Bild`);
       } catch (e) {
         log(`- Pokémon (${lang}): Quelle nicht erreichbar (${e instanceof Error ? e.message : e})`);
       }
     }
   }
   if (games.includes("onepiece") && langs.includes("en")) {
+    let optcgComplete = false;
     try {
       const found = await onePieceCards();
       cards.push(...found.cards);
-      if (found.complete && found.cards.length > 0) complete.add("onepiece:en");
-      log(`- One Piece (en): ${found.cards.length} Karten mit Bild${found.complete ? "" : " (nicht alle Listen erreichbar)"}`);
+      optcgComplete = found.complete && found.cards.length > 0;
+      log(`- One Piece (en, OPTCG): ${found.cards.length} Karten mit Bild${found.complete ? "" : " (nicht alle Listen erreichbar)"}`);
     } catch (e) {
-      log(`- One Piece: Quelle nicht erreichbar (${e instanceof Error ? e.message : e})`);
+      log(`- One Piece (en, OPTCG): Quelle nicht erreichbar (${e instanceof Error ? e.message : e})`);
+    }
+    try {
+      // Offizielle englische Liste von Bandai: neue Sets und Parallelkarten, die OPTCG noch fehlen.
+      // Gleiche Kennung wie bei OPTCG ("OP01-001_p1") → kommt nur einmal in den Katalog (die erste Quelle gewinnt).
+      const known = new Set(cards.map((c) => c.id));
+      const found = await onePieceJapanCards("en");
+      const extra = found.cards.filter((c) => !known.has(c.id));
+      cards.push(...extra);
+      if (optcgComplete && found.complete) complete.add("onepiece:en");
+      log(`- One Piece (en, Bandai): ${found.cards.length} Kartenbilder aus ${found.lists}/${found.totalLists} Listen, davon ${extra.length} zusätzlich`);
+    } catch (e) {
+      log(`- One Piece (en, Bandai): Quelle nicht erreichbar (${e instanceof Error ? e.message : e})`);
     }
   }
   if (games.includes("onepiece") && langs.includes("ja")) {

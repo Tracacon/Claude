@@ -16,11 +16,17 @@ export const CATALOG_INDEX = "tracacon-karten";
 
 export const BANDAI_JAPAN_ORIGIN = "https://www.onepiece-cardgame.com";
 
-/** Der japanische Katalog und der Scanner verwenden dasselbe offizielle Kartenbild. */
-export function bandaiJapanImage(ref: string): string | null {
-  const file = ref.match(/^bandai-ja:([A-Za-z0-9_-]+\.png)$/)?.[1];
-  return file ? `${BANDAI_JAPAN_ORIGIN}/images/cardlist/card/${file}` : null;
+export const BANDAI_ENGLISH_ORIGIN = "https://en.onepiece-cardgame.com";
+
+/** Katalog und Scanner verwenden dasselbe offizielle Kartenbild von Bandai (japanisch oder englisch). */
+export function bandaiImage(ref: string): string | null {
+  const m = ref.match(/^bandai-(ja|en):([A-Za-z0-9_-]+\.png)$/);
+  if (!m) return null;
+  return `${m[1] === "en" ? BANDAI_ENGLISH_ORIGIN : BANDAI_JAPAN_ORIGIN}/images/cardlist/card/${m[2]}`;
 }
+
+/** @deprecated Name aus der ersten Fassung, gilt für japanisch und englisch */
+export const bandaiJapanImage = bandaiImage;
 /** Modell für die Fingerabdrücke (Bilder und Fotos müssen dasselbe Modell benutzen) */
 export const EMBEDDING_MODEL = "@cf/google/embeddinggemma-2";
 /** Länge eines Fingerabdrucks */
