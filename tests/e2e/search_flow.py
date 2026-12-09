@@ -71,7 +71,7 @@ with sync_playwright() as p:
     ana.goto(f"{BASE}/de/marktplatz")
     expect(ana.get_by_role("button", name=re.compile("Suchauftrag speichern"))).to_have_count(0)
     ana.locator("#q").fill("Glurak")
-    ana.get_by_role("button", name="Filtern").click()
+    ana.get_by_role("button", name="Suchen", exact=True).click()
     expect(ana).to_have_url(re.compile(r"q=Glurak"))
     shot(ana, "01-marktplatz-suche")
     ana.get_by_role("button", name=re.compile("Suchauftrag speichern")).click()
