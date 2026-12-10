@@ -1,7 +1,7 @@
 name: Kartenkatalog
 
 # Baut den Kartenkatalog für die eigene Kartenerkennung auf und hält ihn aktuell (scripts/katalog).
-# Läuft jeden Montag früh und auf Knopfdruck (Actions → Kartenkatalog → Run workflow).
+# Läuft jeden Tag früh (neue Karten und Bilder kommen so spätestens am nächsten Morgen dazu) und auf Knopfdruck.
 # Braucht die Secrets CLOUDFLARE_API_TOKEN und CLOUDFLARE_ACCOUNT_ID; ohne sie passiert nichts.
 
 on:
@@ -17,7 +17,7 @@ on:
         description: "Selbsttest nur für diese Sets (Muster, z. B. ^swsh; leer = alle)"
         default: ""
   schedule:
-    - cron: "17 3 * * 1"
+    - cron: "17 3 * * *"
 
 permissions:
   contents: read

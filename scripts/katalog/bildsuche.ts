@@ -52,6 +52,10 @@ export async function isImage(url: string): Promise<boolean> {
 
 /** Set bei pokemontcg.io (für Scrydex): gleicher Name, sonst gleicher Erscheinungstag und gleiche Kartenzahl */
 export function ptcgSetFor(set: TcgdexSet, ptcg: readonly PtcgSet[]): string | null {
+  // Gleiche Kennung (TCGdex "sv03.5" = pokemontcg.io "sv3pt5", Promos wie "svp", "swshp" gleich)
+  const asPtcg = set.id.replace(/\.5$/, "pt5").replace(/^([a-z]+)0(\d)/, "$1$2");
+  const sameId = ptcg.find((p) => p.id === set.id || p.id === asPtcg || (set.id === "hgssp" && p.id === "hsp"));
+  if (sameId) return sameId.id;
   const byName = ptcg.filter((p) => simple(p.name) === simple(set.name));
   if (byName.length === 1) return byName[0].id;
   const day = set.releaseDate?.replace(/-/g, "/");

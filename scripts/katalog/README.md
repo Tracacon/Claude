@@ -7,6 +7,8 @@ Später bekommt das Handyfoto ebenfalls einen Fingerabdruck – die ähnlichsten
 | Teil | Was | Wo |
 |---|---|---|
 | Quellen | Pokémon deutsch/englisch über [TCGdex](https://tcgdex.dev) (englische Lücken mit Bildern von pokemontcg.io), japanisch komplett über die [offizielle Kartensuche](https://www.pokemon-card.com/card-search/) plus TCGdex; One Piece englisch über [OPTCG API](https://optcgapi.com) und die [offizielle Bandai-Liste](https://en.onepiece-cardgame.com/cardlist/), japanisch über [Bandai](https://www.onepiece-cardgame.com/cardlist/) | `quellen.ts`, `pokemon-japan-offiziell.ts`, `bandai-japan.ts` |
+| Bildsuche | Karten ohne TCGdex-Bild (neue Promos, Trainer-Kits, McDonald's, Dragon Majesty, Ancient Mew …): Bild bei pokemontcg.io, Limitless TCG, Scrydex, TCGdex in anderer Sprache oder von Hand suchen; was danach fehlt, steht im Bericht jedes Laufs („weiter ohne Bild“) | `bildsuche.ts` |
+| Abgleich | Vollständigkeit prüfen: Katalog gegen TCGdex und pokemontcg.io (Actions → Katalog-Abgleich) | `abgleich.ts` |
 | Bilder | einheitlich vorbereiten; für den Selbsttest wie ein Handyfoto verfälschen | `bild.ts` |
 | Fingerabdruck | Cloudflare Workers AI, Modell `@cf/google/embeddinggemma-2` | `fingerabdruck.ts` |
 | Katalog | Cloudflare Vectorize, Name `tracacon-karten`, Filter nach `game`, `lang`, `ref` | `vectorize.ts` |
@@ -25,7 +27,7 @@ in drei Bildern und sind noch nicht als Einzelbilder enthalten.
 
 ## Ablauf bei GitHub
 
-`.github/workflows/kartenkatalog.yml` läuft jeden Montag früh und auf Knopfdruck
+`.github/workflows/kartenkatalog.yml` läuft jeden Tag früh und auf Knopfdruck
 (GitHub → Actions → Kartenkatalog → Run workflow). Jeder Lauf berechnet nur neue oder geänderte Karten.
 Das Ergebnis samt Selbsttest steht in der Zusammenfassung des Laufs.
 

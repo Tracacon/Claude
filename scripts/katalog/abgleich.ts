@@ -29,26 +29,16 @@ export const simple = (s: string) => s.toLowerCase().normalize("NFKD").replace(/
 
 type PtcgCard = { id: string; name: string; number: string; set: { id: string; name: string; series: string; printedTotal?: number; releaseDate?: string }; images?: { small?: string; large?: string } };
 
-/** Alle Karten von pokemontcg.io (seitenweise, mit Pausen; Schlüssel optional über POKEMONTCG_API_KEY) */
+/** Alle Karten von pokemontcg.io (Daten-Repository bei GitHub: schnell und ohne Anfragegrenze) */
 async function ptcgAll(): Promise<PtcgCard[]> {
+  const base = "https://raw.githubusercontent.com/PokemonTCG/pokemon-tcg-data/master";
+  const sets = (await (await fetchWithRetry(`${base}/sets/en.json`)).json()) as PtcgCard["set"][];
   const out: PtcgCard[] = [];
-  const key = process.env.POKEMONTCG_API_KEY;
-  for (let page = 1; page < 200; page++) {
-    const url = `https://api.pokemontcg.io/v2/cards?page=${page}&pageSize=250&orderBy=set.releaseDate,number&select=id,name,number,set,images`;
-    let data: { data: PtcgCard[]; totalCount: number } | null = null;
-    for (let i = 0; i < 6 && !data; i++) {
-      try {
-        const res = key ? await fetch(url, { headers: { "X-Api-Key": key }, signal: AbortSignal.timeout(60_000) }) : await fetchWithRetry(url);
-        if (res.ok) data = (await res.json()) as { data: PtcgCard[]; totalCount: number };
-        else await sleep(3000 * (i + 1));
-      } catch {
-        await sleep(3000 * (i + 1));
-      }
-    }
-    if (!data) throw new Error(`pokemontcg.io Seite ${page} nicht erreichbar`);
-    out.push(...data.data);
-    if (out.length >= data.totalCount || data.data.length === 0) break;
-    await sleep(300);
+  for (const set of sets) {
+    const res = await fetchWithRetry(`${base}/cards/en/${set.id}.json`);
+    if (!res.ok) continue;
+    for (const c of (await res.json()) as Omit<PtcgCard, "set">[]) out.push({ ...c, set });
+    await sleep(50);
   }
   return out;
 }

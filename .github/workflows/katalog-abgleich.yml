@@ -1,7 +1,8 @@
 name: Katalog-Abgleich
 
 # Prüft, welche Pokémon-Karten (deutsch/englisch) im Kartenkatalog fehlen (scripts/katalog/abgleich.ts).
-# Vergleicht mit TCGdex und pokemontcg.io. Ändert nichts am Katalog.
+# Vergleicht mit TCGdex und pokemontcg.io und zählt, für wie viele Karten ohne TCGdex-Bild die Bildsuche
+# (scripts/katalog/bildsuche.ts) ein Bild findet. Ändert nichts am Katalog. Auf Knopfdruck: Actions → Katalog-Abgleich.
 
 on:
   workflow_dispatch:
@@ -36,10 +37,8 @@ jobs:
           key: katalog-v1-abgleich-${{ github.run_id }}
           restore-keys: katalog-v1-
       - name: Abgleich
-        if: false
         env:
-          SUCHE: ${{ inputs.suche || 'Ancient Mew,Gengar,Mimikyu VMAX,Mew V' }}
-          POKEMONTCG_API_KEY: ${{ secrets.POKEMONTCG_API_KEY }}
+          SUCHE: ${{ inputs.suche || 'Ancient Mew' }}
         run: node scripts/katalog/abgleich.ts --suche="$SUCHE" | tee abgleich.txt
       - uses: actions/upload-artifact@v4
         with:

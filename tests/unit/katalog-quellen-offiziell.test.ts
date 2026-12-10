@@ -95,6 +95,10 @@ describe("Offizielle Quellen für den Kartenkatalog", () => {
     expect(ptcgSetFor({ id: "2021swsh", name: "McDonald's Collection 2021" }, ptcg)).toBe("mcd21");
     expect(ptcgSetFor({ id: "x", name: "Anders", releaseDate: "2021-02-09", cardCount: { total: 25 } }, ptcg)).toBe("mcd21");
     expect(ptcgSetFor({ id: "y", name: "Unbekannt", releaseDate: "2030-01-01" }, ptcg)).toBeNull();
+    const promos = [{ id: "svp", name: "Scarlet & Violet Black Star Promos" }, { id: "sv3pt5", name: "151" }, { id: "hsp", name: "HGSS Black Star Promos" }];
+    expect(ptcgSetFor({ id: "svp", name: "SVP Black Star Promos" }, promos)).toBe("svp");
+    expect(ptcgSetFor({ id: "sv03.5", name: "Pokémon 151" }, promos)).toBe("sv3pt5");
+    expect(ptcgSetFor({ id: "hgssp", name: "HGSS-Promos" }, promos)).toBe("hsp");
   });
 
   it("Japanische Nummern aus TCGdex: nur bei eindeutigem Namen im Set", () => {
