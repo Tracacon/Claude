@@ -30,6 +30,39 @@ const OTHER_LANGS: Partial<Record<CatalogLang, string[]>> = { en: ["de", "fr", "
 const simple = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "");
 
 type PtcgSet = { id: string; name: string; releaseDate?: string; total?: number };
+type PtcgCardBrief = { name: string; number: string; images?: { large?: string } };
+const PTCG_CARDS = "https://raw.githubusercontent.com/PokemonTCG/pokemon-tcg-data/master/cards/en";
+
+/** Sets, die bei TCGdex und pokemontcg.io unterschiedlich aufgeteilt oder benannt sind */
+const PTCG_SET_ALIAS: Record<string, string> = {
+  exu: "ex10", // Icognito-Sammlung steht bei pokemontcg.io im Set Unseen Forces (Nummern A–Z, !, ?)
+  cel25cc: "cel25c",
+  "swsh12.5gg": "swsh12pt5gg",
+  "swsh4.5sv": "swsh45sv",
+  "tk-ex-latia": "tk1a",
+  "tk-ex-latio": "tk1b",
+  "tk-ex-p": "tk2a",
+  "tk-ex-m": "tk2b",
+};
+
+/** Nummer ohne führende Nullen: "H01" → "H1", "CC013" → "CC13", "013" → "13" */
+const noKey = (n: string) => n.split("/")[0].toUpperCase().replace(/^([A-Z]*)0*(\d)/, "$1$2");
+
+/**
+ * Bild aus den Daten von pokemontcg.io: Karte im zugeordneten Set über Nummer und Name finden.
+ * Gleiche Nummer und gleicher Name → sicher; nur die Nummer (deutsche Namen) oder nur der Name, wenn eindeutig.
+ */
+export function ptcgCardImage(cards: readonly PtcgCardBrief[], name: string, localId: string, lang: CatalogLang): string | null {
+  const byNo = cards.filter((c) => noKey(c.number) === noKey(localId));
+  const both = byNo.filter((c) => simple(c.name) === simple(name));
+  if (both.length === 1) return both[0].images?.large ?? null;
+  if (lang !== "en" && byNo.length === 1) return byNo[0].images?.large ?? null;
+  if (byNo.length === 0) {
+    const byName = cards.filter((c) => simple(c.name) === simple(name));
+    if (byName.length === 1) return byName[0].images?.large ?? null;
+  }
+  return null;
+}
 
 /**
  * Größe des Bildes unter der Adresse in Bytes (0 = kein Bild). Lädt nur die ersten Bytes;
@@ -84,7 +117,8 @@ export function isRealImage(url: string, size: number, placeholders: ReadonlyMap
 export function ptcgSetFor(set: TcgdexSet, ptcg: readonly PtcgSet[]): string | null {
   // Gleiche Kennung (TCGdex "sv03.5" = pokemontcg.io "sv3pt5", Promos wie "svp", "swshp" gleich)
   const asPtcg = set.id.replace(/\.5$/, "pt5").replace(/^([a-z]+)0(\d)/, "$1$2");
-  const sameId = ptcg.find((p) => p.id === set.id || p.id === asPtcg || (set.id === "hgssp" && p.id === "hsp"));
+  const alias = PTCG_SET_ALIAS[set.id];
+  const sameId = ptcg.find((p) => p.id === alias || p.id === set.id || p.id === asPtcg || (set.id === "hgssp" && p.id === "hsp"));
   if (sameId) return sameId.id;
   const byName = ptcg.filter((p) => simple(p.name) === simple(set.name));
   if (byName.length === 1) return byName[0].id;
@@ -94,9 +128,10 @@ export function ptcgSetFor(set: TcgdexSet, ptcg: readonly PtcgSet[]): string | n
 }
 
 /** Mögliche Bildadressen einer Karte, die beste zuerst */
-export function imageCandidates(set: TcgdexSet, localId: string, cardId: string, lang: CatalogLang, ptcgSet: string | null): string[] {
+export function imageCandidates(set: TcgdexSet, localId: string, cardId: string, lang: CatalogLang, ptcgSet: string | null, ptcgImage: string | null = null): string[] {
   const out: string[] = [];
   if (EINZELBILDER[cardId]) out.push(EINZELBILDER[cardId]);
+  if (ptcgImage) out.push(ptcgImage);
   const guess = pokemontcgImage(set.id, localId);
   // Wie bisher zuerst (sonst ändert sich das Bild bereits aufgenommener Karten)
   const guessFirst = guess && (lang === "en" || set.id in POKEMONTCG_SETS);
@@ -155,8 +190,19 @@ export async function findImages(sets: readonly TcgdexSet[], lang: CatalogLang):
   const bySource: Record<string, number> = {};
   const missing: ImageSearch["missing"] = [];
   const placeholders = await placeholderSizes();
+  // Kartenlisten von pokemontcg.io nur für die Sets laden, in denen Bilder fehlen
+  const ptcgCards = new Map<string, PtcgCardBrief[]>();
+  for (const id of new Set(todo.map((t) => t.ptcgSet).filter((x): x is string => !!x))) {
+    try {
+      const res = await fetch(`${PTCG_CARDS}/${id}.json`, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(30_000) });
+      if (res.ok) ptcgCards.set(id, (await res.json()) as PtcgCardBrief[]);
+    } catch {
+      // ohne diese Liste weiter
+    }
+  }
   const found = await mapLimit(todo, 8, async ({ set, card, ptcgSet }) => {
-    for (const url of imageCandidates(set, card.localId, card.id, lang, ptcgSet)) {
+    const fromList = ptcgSet && ptcgCards.has(ptcgSet) ? ptcgCardImage(ptcgCards.get(ptcgSet)!, card.name, card.localId, lang) : null;
+    for (const url of imageCandidates(set, card.localId, card.id, lang, ptcgSet, fromList)) {
       if (isRealImage(url, await imageSize(url), placeholders)) return url;
     }
     return null;

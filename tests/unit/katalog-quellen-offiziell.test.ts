@@ -3,7 +3,7 @@ import { bandaiImage } from "@/lib/card-catalog";
 import { parseJapanDetail } from "@/lib/pokemon-japan";
 import { parseBandaiJapanList } from "../../scripts/katalog/bandai-japan";
 import { parseJapanList } from "../../scripts/katalog/pokemon-japan-offiziell";
-import { imageCandidates, isRealImage, ptcgSetFor } from "../../scripts/katalog/bildsuche";
+import { imageCandidates, isRealImage, ptcgCardImage, ptcgSetFor } from "../../scripts/katalog/bildsuche";
 import { japanNumbersByName, pokemontcgImage, tcgdexCards } from "../../scripts/katalog/quellen";
 
 describe("Offizielle Quellen für den Kartenkatalog", () => {
@@ -100,6 +100,19 @@ describe("Offizielle Quellen für den Kartenkatalog", () => {
     expect(isRealImage("https://images.scrydex.com/pokemon/mcd23-1/large", 319797, placeholders)).toBe(true);
     expect(isRealImage("https://images.pokemontcg.io/base1/4_hires.png", 275368, placeholders)).toBe(true);
     expect(isRealImage("https://images.pokemontcg.io/base1/4_hires.png", 0, placeholders)).toBe(false);
+  });
+
+  it("Bild aus den Daten von pokemontcg.io: Nummer und Name, Icognito und Classic Collection", () => {
+    const unown = [{ name: "Unown", number: "A", images: { large: "a.png" } }, { name: "Unown", number: "!", images: { large: "excl.png" } }];
+    expect(ptcgCardImage(unown, "Unown", "!", "en")).toBe("excl.png");
+    const holo = [{ name: "Ampharos", number: "H1", images: { large: "h1.png" } }, { name: "Arcanine", number: "H2", images: { large: "h2.png" } }];
+    expect(ptcgCardImage(holo, "Ampharos", "H01", "en")).toBe("h1.png");
+    expect(ptcgCardImage(holo, "Ampharos", "H02", "en")).toBeNull();
+    // Deutsch: Name anders, Nummer eindeutig
+    expect(ptcgCardImage(holo, "Ampharos-DE", "H02", "de")).toBe("h2.png");
+    // Classic Collection: andere Nummern, Name eindeutig
+    expect(ptcgCardImage([{ name: "Mew ex", number: "88", images: { large: "mew.png" } }], "Mew ex", "CC013", "en")).toBe("mew.png");
+    expect(ptcgSetFor({ id: "exu", name: "Unseen Forces Unown Collection" }, [{ id: "ex10", name: "Unseen Forces" }])).toBe("ex10");
   });
 
   it("Set bei pokemontcg.io zuordnen: gleicher Name, sonst gleicher Tag und gleiche Kartenzahl", () => {
