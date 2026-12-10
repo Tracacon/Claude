@@ -106,6 +106,13 @@ welchem Licht. Echte Fotos der Kamera-App reichen.
 **Dauer:** KI-Lesung im Mittel etwa 2,3 s (langsamste 10 % über 3,5 s). Der Scanner-Test zeigt je Karte
 Übertragung, Bildvergleich, KI-Lesung und Kartenbilder an.
 
+**Tempo im Scan-Modus (seit 10.12.):** Klick, Vibration und Aufblitzen kommen sofort beim Foto, nicht erst nach der
+Erkennung (die läuft im Hintergrund, bis zu 3 Karten gleichzeitig). Auf dem Server laufen „Scan zählen“ und Bildvergleich
+gleichzeitig; die teure KI-Lesung startet erst nach dem Zählen. Jede Karte bringt ihre Zeiten mit (`ScanTiming` in
+`src/lib/actions/cards.ts`); die Übersicht nach „Fertig“ zeigt aufklappbar „Tempo: Ø … vom Foto bis zum Ergebnis“ mit den
+Schritten (`scan-speed.tsx`, `scan-timing.ts`). Schnellere KI-Modelle bringen laut Scanner-Messung vom 10.12. kaum etwas
+(Mistral 2,0 s statt 2,2 s, Gemma fiel aus).
+
 ## 5. Nächste Schritte (Vorschläge)
 
 1. **Tempo messen:** Zeiten aus dem Scanner-Test auswerten. Die KI-Lesung startet erst seit 8. Dezember gleichzeitig

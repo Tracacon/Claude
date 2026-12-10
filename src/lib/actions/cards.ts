@@ -50,7 +50,20 @@ export type ScanError =
   | "scan_unavailable"
   | "scan_unreadable"
   | "scan_failed";
-export type ScanActionResult = ({ match: ScanMatch } | { error: ScanError }) & { left: number | null };
+/** Dauer der Schritte auf dem Server in ms (für die Tempo-Messung im Scan-Modus) */
+export type ScanTiming = {
+  /** Scan zählen (Datenbank) */
+  claim: number;
+  /** Bildvergleich (Fingerabdruck, Katalog, Feinvergleich); null = nicht gelaufen */
+  image: number | null;
+  /** Gewartet auf die KI-Lesung; null = nicht gebraucht */
+  reading: number | null;
+  /** Kartendaten und Bilder nachladen */
+  info: number;
+  /** Gesamt auf dem Server */
+  total: number;
+};
+export type ScanActionResult = ({ match: ScanMatch } | { error: ScanError }) & { left: number | null; timing?: ScanTiming };
 
 const SCAN_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_SCAN_BYTES = 2_200_000;
@@ -119,29 +132,61 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   const testReading = !ai ? process.env.CARD_SCAN_TEST_READING : undefined;
   if (!ai && !testReading) return { error: "scan_unavailable", left: null };
 
+  const started = Date.now();
+  const since = (t: number) => Date.now() - t;
+  const timing: ScanTiming = { claim: 0, image: null, reading: null, info: 0, total: 0 };
   const supabase = await createClient();
-  // Erst den Scan zählen, dann die KI fragen: so kostet niemand über die Tagesgrenze hinaus etwas
-  const { data: left, error } = await supabase.rpc("claim_card_scan");
+  // Scan zählen. Gleichzeitig läuft schon der Bildvergleich (günstig, nur Fingerabdruck und Katalogsuche);
+  // die teure KI-Lesung startet erst, wenn der Scan gezählt ist – so kostet niemand über die Tagesgrenze hinaus viel.
+  const claimTask = supabase.rpc("claim_card_scan").then((r) => {
+    timing.claim = since(started);
+    return r;
+  });
+
+  const base64 = Buffer.from(await photo.arrayBuffer()).toString("base64");
+  // 1. Eigene Erkennung per Bildvergleich (schnell). Ist sie sicher, ist die Karte gefunden.
+  const index = ai ? catalogIndex() : null;
+  const gray = index ? await grayFrom(formData) : null;
+  const recognizeTask: Promise<RecognizeResult | null> =
+    ai && index && gray
+      ? recognizeCard({ ai, index }, { base64, mime: photo.type }, gray, { game: "pokemon" }).then(
+          (r) => {
+            timing.image = since(started);
+            return r;
+          },
+          (e: unknown) => {
+            console.error("Kartenscanner (Bildvergleich)", e instanceof Error ? e.message : e);
+            return null;
+          },
+        )
+      : Promise.resolve(null);
+
+  const { data: left, error } = await claimTask;
   if (error) {
     const code = mapDbError(error);
     if (code === "scan_limit_reached" || code === "scan_busy" || code === "not_authenticated") return { error: code, left: code === "scan_limit_reached" ? 0 : null };
     return { error: "scan_failed", left: null };
   }
+  /** Ergebnis mit Zeitmessung zurückgeben (Kartendaten-Zeit ab infoFrom) */
+  const done = (r: { match: ScanMatch } | { error: ScanError }, infoFrom?: number): ScanActionResult => {
+    if (infoFrom !== undefined) timing.info = since(infoFrom);
+    timing.total = since(started);
+    return { ...r, left: left as number, timing };
+  };
 
   if (!ai) {
     const reading = parseReading(testReading!);
-    if (!reading) return { error: "scan_unreadable", left: left as number };
+    if (!reading) return done({ error: "scan_unreadable" });
+    const t = Date.now();
     try {
-      return { match: await matchReading(reading), left: left as number };
+      return done({ match: await matchReading(reading) }, t);
     } catch (e) {
       console.error("Kartenscanner (Suche)", e instanceof Error ? e.message : e);
-      return { match: { reading, hits: [], sure: false }, left: left as number };
+      return done({ match: { reading, hits: [], sure: false } }, t);
     }
   }
 
-  const base64 = Buffer.from(await photo.arrayBuffer()).toString("base64");
-
-  // KI-Lesung (Name, Kürzel, Nummer) und Bildvergleich laufen gleichzeitig: Ist der Bildvergleich unsicher,
+  // KI-Lesung (Name, Kürzel, Nummer) läuft neben dem Bildvergleich: Ist der Bildvergleich unsicher,
   // ist die Lesung schon (fast) fertig, statt erst jetzt zu beginnen. Ist er sicher, wird auf die Lesung nicht gewartet.
   const detailImage = detail ? { base64: Buffer.from(await detail.arrayBuffer()).toString("base64"), mime: detail.type } : null;
   const readingTask = readAndMatch(ai, { base64, mime: photo.type }, process.env.CARD_SCAN_MODEL || DEFAULT_SCAN_MODEL, detailImage).then(
@@ -152,32 +197,26 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
     },
   );
 
-  // 1. Eigene Erkennung per Bildvergleich (schnell). Ist sie sicher, ist die Karte gefunden.
-  const index = catalogIndex();
-  const gray = index ? await grayFrom(formData) : null;
-  let recognized: RecognizeResult | null = null;
-  if (index && gray) {
-    try {
-      recognized = await recognizeCard({ ai, index }, { base64, mime: photo.type }, gray, { game: "pokemon" });
-      if (recognized.sure) {
-        const m = await toScanMatch(recognized);
-        if (m?.sure) return { match: m, left: left as number };
-      }
-    } catch (e) {
-      console.error("Kartenscanner (Bildvergleich)", e instanceof Error ? e.message : e);
-    }
+  const recognized = await recognizeTask;
+  if (recognized?.sure) {
+    const t = Date.now();
+    const m = await toScanMatch(recognized).catch(() => null);
+    if (m?.sure) return done({ match: m }, t);
   }
 
   // 2. Sonst die Lesung der KI mit dem Bildvergleich abgleichen
+  const waitFrom = Date.now();
   const read = await readingTask;
-  if (!read.ok && !recognized) return { error: "scan_failed", left: left as number };
+  timing.reading = since(waitFrom);
+  const t = Date.now();
+  if (!read.ok && !recognized) return done({ error: "scan_failed" });
   const match: ScanMatch | null = read.match;
   if (match && recognized) {
     // Gelesene Nummer passt zu einer der vordersten Bild-Karten: beide Verfahren bestätigen sich (Kürzel egal)
     const byNumber = pickByNumber(recognized.candidates, match.reading);
     if (byNumber) {
       const m = await toScanMatch({ candidates: [byNumber, ...recognized.candidates.filter((c) => c !== byNumber)], sure: true }).catch(() => null);
-      if (m) return { match: m, left: left as number };
+      if (m) return done({ match: m }, t);
     }
   }
   if (match) {
@@ -187,20 +226,20 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
     // (agree gibt die Lesung unverändert zurück, wenn keine ihrer Karten unter den vordersten Bild-Kandidaten steht)
     if (recognized && agreed === match && (recognized.candidates[0]?.fine ?? 0) >= STRONG_FINE) {
       const m = await toScanMatch(recognized).catch(() => null);
-      if (m) return { match: { ...m, sure: false }, left: left as number };
+      if (m) return done({ match: { ...m, sure: false } }, t);
     }
-    if (agreed.sure || !recognized) return { match: agreed, left: left as number };
+    if (agreed.sure || !recognized) return done({ match: agreed }, t);
     // Name gelesen, aber Nummer nicht eindeutig: unter den Bild-Kandidaten die Karten mit diesem Namen nehmen
     const named = filterByName(recognized, match.reading);
     const byName = named ? await toScanMatch(named).catch(() => null) : null;
-    return { match: byName ?? agreed, left: left as number };
+    return done({ match: byName ?? agreed }, t);
   }
   // KI liest nichts, der Bildvergleich hat aber einen brauchbaren Treffer: zur Auswahl zeigen (nicht sicher)
   if (recognized && (recognized.candidates[0]?.fine ?? 0) >= SHOW_FINE) {
     const m = await toScanMatch(recognized).catch(() => null);
-    if (m) return { match: { ...m, sure: false }, left: left as number };
+    if (m) return done({ match: { ...m, sure: false } }, t);
   }
-  return { error: "scan_unreadable", left: left as number };
+  return done({ error: "scan_unreadable" });
 }
 
 /** Cardmarket-Preise einer Karte für den Scanner (nur für angemeldete Mitglieder) */
