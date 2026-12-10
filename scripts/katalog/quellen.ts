@@ -59,6 +59,8 @@ export type TcgdexSet = {
   /** Offizielles Set-Kürzel, z. B. "MEP" (für Bilder von Limitless TCG) */
   abbreviation?: { official?: string };
   releaseDate?: string;
+  /** Serie, z. B. { id: "sv" } (Teil der Bildadresse bei TCGdex) */
+  serie?: { id?: string };
   cardCount?: { official?: number; total?: number };
   cards?: { id: string; localId: string; name: string; image?: string }[];
 };

@@ -76,6 +76,10 @@ describe("Offizielle Quellen für den Kartenkatalog", () => {
       "https://limitlesstcg.nyc3.digitaloceanspaces.com/tpci/DRM/DRM_001_R_EN_LG.png",
       "https://images.scrydex.com/pokemon/sm75-1/large",
     ]);
+    // Trainer-Kit: TCGdex-Bild derselben Karte in anderen Sprachen
+    expect(imageCandidates({ id: "tk-xy-sy", name: "XY trainer Kit (Sylveon)", serie: { id: "tk" } }, "1", "tk-xy-sy-1", "en", null)).toEqual(
+      ["de", "fr", "es", "it", "pt"].map((l) => `https://assets.tcgdex.net/${l}/tk/tk-xy-sy/1/high.webp`),
+    );
     // Einzelfälle von Hand (Ancient Mew)
     expect(imageCandidates({ id: "miscp", name: "Miscellaneous Promos" }, "001", "miscp-001", "en", null)[0]).toContain("ancient-mew");
     expect(pokemontcgImage("sv03.5", "1")).toBeNull();

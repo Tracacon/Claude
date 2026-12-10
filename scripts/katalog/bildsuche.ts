@@ -6,7 +6,8 @@
  * 1. pokemontcg.io mit gleichem Set-Kürzel (bisheriger Weg, vor allem alte Promos)
  * 2. Limitless TCG (offizielles Set-Kürzel von TCGdex, z. B. MEP_001; deutsche Karten zuerst mit deutschem Bild)
  * 3. Scrydex (Bilder von pokemontcg.io, auch neue Sets; Set über die Liste von pokemontcg.io zugeordnet)
- * 4. Von Hand eingetragene Einzelfälle (EINZELBILDER)
+ * 4. TCGdex-Bild derselben Karte in einer anderen Sprache (gleiches Motiv; z. B. Trainer-Kits, McDonald's)
+ * 5. Von Hand eingetragene Einzelfälle (EINZELBILDER)
  *
  * Was danach noch ohne Bild ist, steht im Bericht des Laufs – so fällt jede Lücke auf.
  */
@@ -22,6 +23,9 @@ export const EINZELBILDER: Record<string, string> = {
   // Ancient Mew (Kinofilm-Promo 2000)
   "miscp-001": "https://pkmncards.com/wp-content/uploads/miscellaneous.ancient-mew-1.jpg",
 };
+
+/** Andere TCGdex-Sprachen, deren Bild derselben Karte genommen wird (Motiv gleich, nur die Schrift anders) */
+const OTHER_LANGS: Partial<Record<CatalogLang, string[]>> = { en: ["de", "fr", "es", "it", "pt"], de: ["en", "fr", "es", "it", "pt"] };
 
 const simple = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "");
 
@@ -47,7 +51,7 @@ export async function isImage(url: string): Promise<boolean> {
 }
 
 /** Set bei pokemontcg.io (für Scrydex): gleicher Name, sonst gleicher Erscheinungstag und gleiche Kartenzahl */
-export function ptcgSetFor(set: TcgdexSet & { releaseDate?: string }, ptcg: readonly PtcgSet[]): string | null {
+export function ptcgSetFor(set: TcgdexSet, ptcg: readonly PtcgSet[]): string | null {
   const byName = ptcg.filter((p) => simple(p.name) === simple(set.name));
   if (byName.length === 1) return byName[0].id;
   const day = set.releaseDate?.replace(/-/g, "/");
@@ -56,7 +60,7 @@ export function ptcgSetFor(set: TcgdexSet & { releaseDate?: string }, ptcg: read
 }
 
 /** Mögliche Bildadressen einer Karte, die beste zuerst */
-export function imageCandidates(set: TcgdexSet & { abbreviation?: { official?: string } }, localId: string, cardId: string, lang: CatalogLang, ptcgSet: string | null): string[] {
+export function imageCandidates(set: TcgdexSet, localId: string, cardId: string, lang: CatalogLang, ptcgSet: string | null): string[] {
   const out: string[] = [];
   if (EINZELBILDER[cardId]) out.push(EINZELBILDER[cardId]);
   const guess = pokemontcgImage(set.id, localId);
@@ -70,6 +74,10 @@ export function imageCandidates(set: TcgdexSet & { abbreviation?: { official?: s
     out.push(`${LIMITLESS}/${abbr}/${abbr}_${no}_R_EN_LG.png`);
   }
   if (ptcgSet) out.push(`${SCRYDEX}/${ptcgSet}-${/^\d+$/.test(localId) ? String(Number(localId)) : localId}/large`);
+  const serie = set.serie?.id;
+  if (serie && /^[\w.-]+$/.test(serie) && /^[\w.-]+$/.test(set.id) && /^[\w.-]+$/.test(localId)) {
+    for (const other of OTHER_LANGS[lang] ?? []) out.push(`https://assets.tcgdex.net/${other}/${serie}/${set.id}/${localId}/high.webp`);
+  }
   if (guess && !guessFirst) out.push(guess);
   return [...new Set(out)];
 }
@@ -85,13 +93,13 @@ export type ImageSearch = {
 };
 
 const sourceOf = (url: string) =>
-  url.includes("pokemontcg.io") ? "pokemontcg.io" : url.includes("limitless") ? "Limitless" : url.includes("scrydex") ? "Scrydex" : "von Hand";
+  url.includes("pokemontcg.io") ? "pokemontcg.io" : url.includes("limitless") ? "Limitless" : url.includes("scrydex") ? "Scrydex" : url.includes("tcgdex") ? "TCGdex andere Sprache" : "von Hand";
 
 /**
  * Für alle Karten ohne TCGdex-Bild eine Bildquelle suchen.
  * skip: Kennungen, die schon mit Bild im Katalog landen (z. B. dieselbe Karte in der anderen Sprache ist egal – jede Sprache zählt einzeln)
  */
-export async function findImages(sets: readonly (TcgdexSet & { abbreviation?: { official?: string }; releaseDate?: string })[], lang: CatalogLang): Promise<ImageSearch> {
+export async function findImages(sets: readonly TcgdexSet[], lang: CatalogLang): Promise<ImageSearch> {
   let ptcg: PtcgSet[] = [];
   try {
     const res = await fetch(PTCG_SETS, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(30_000) });
