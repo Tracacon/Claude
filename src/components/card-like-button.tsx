@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { HeartIcon } from "@/components/icons";
 import { useRouter } from "@/i18n/navigation";
-import { toggleCardLike } from "@/lib/actions/card-likes";
+import { toggleBinderLike, toggleCardLike } from "@/lib/actions/card-likes";
 import { tick } from "@/lib/haptic";
 
 /**
@@ -19,6 +19,7 @@ export function CardLikeButton({
   mine,
   loggedIn,
   small = false,
+  binder = false,
 }: {
   listingId: string;
   ownerId: string;
@@ -27,6 +28,8 @@ export function CardLikeButton({
   mine: boolean;
   loggedIn: boolean;
   small?: boolean;
+  /** Herz für einen ganzen Binder (listingId ist dann die Kennung des Binders) */
+  binder?: boolean;
 }) {
   const t = useTranslations("CardLike");
   const router = useRouter();
@@ -67,7 +70,7 @@ export function CardLikeButton({
     setLiked(next);
     setCount((n) => Math.max(0, n + (next ? 1 : -1)));
     startTransition(async () => {
-      const r = await toggleCardLike(listingId, ownerId);
+      const r = await (binder ? toggleBinderLike : toggleCardLike)(listingId, ownerId);
       if ("error" in r) {
         setLiked(!next);
         setCount((n) => Math.max(0, n + (next ? -1 : 1)));
@@ -84,7 +87,7 @@ export function CardLikeButton({
       onClick={toggle}
       onPointerDown={(e) => e.stopPropagation()}
       aria-pressed={liked}
-      aria-label={liked ? t("unlike") : t("like")}
+      aria-label={binder ? (liked ? t("unlikeBinder") : t("likeBinder")) : liked ? t("unlike") : t("like")}
       className={box}
     >
       <HeartIcon className={`${size} transition-transform duration-300 ${liked ? "text-danger" : ""} ${pop ? "scale-125" : ""}`} filled={liked} />

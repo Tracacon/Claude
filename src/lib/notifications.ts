@@ -2,7 +2,7 @@ import "server-only";
 import { isSupabaseConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
-export type NotificationKind = "follow" | "follow_request" | "follow_accepted" | "like" | "comment" | "trade_interest" | "search_match" | "card_like";
+export type NotificationKind = "follow" | "follow_request" | "follow_accepted" | "like" | "comment" | "trade_interest" | "search_match" | "card_like" | "binder_like";
 
 export type AppNotification = {
   id: string;
@@ -20,6 +20,10 @@ export type AppNotification = {
   listing_cover_id: string | null;
   /** Suchbegriff des Suchauftrags (nur bei search_match) */
   search_query?: string | null;
+  /** Binder (nur bei binder_like) */
+  binder_id?: string | null;
+  binder_name?: string | null;
+  binder_owner_nickname?: string | null;
   my_follow: "pending" | "accepted" | null;
   request_open: boolean;
 };

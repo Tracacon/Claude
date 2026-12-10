@@ -9,6 +9,7 @@ type Db = Awaited<ReturnType<typeof createDb>>;
 
 /** Funktionen mit vollen Rechten (security definer), die auch Besucher ohne Anmeldung aufrufen dürfen */
 const PUBLIC_DEFINER_FUNCTIONS = [
+  "binder_like_state",
   "binder_visible",
   "can_view_post",
   "can_view_profile",
