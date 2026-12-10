@@ -1,6 +1,6 @@
 "use client";
 
-import { findCard, toGray, type CardFinding } from "@/lib/scan-detect";
+import { findCard, frameRect, toGray, type CardFinding } from "@/lib/scan-detect";
 
 /** Höhe des Graustufenbilds für den Feinvergleich (wie im Selbsttest des Kartenkatalogs) */
 export const GRAY_HEIGHT = 240;
@@ -51,6 +51,14 @@ const EDGE_MAX_W = 1600;
 /** Unterer Teil der Karte, in dem Kürzel und Nummer stehen */
 const EDGE_FROM = 0.78;
 
+/** Zeichenflächen leeren (gibt den Speicher sofort frei) */
+function release(...cs: HTMLCanvasElement[]) {
+  for (const c of cs) {
+    c.width = 0;
+    c.height = 0;
+  }
+}
+
 function cut(src: CanvasImageSource, x: number, y: number, w: number, h: number, scale: number) {
   const c = document.createElement("canvas");
   c.width = Math.max(1, Math.round(w * scale));
@@ -79,11 +87,17 @@ export function cardShot(src: CanvasImageSource, x: number, y: number, w: number
   return { card, edge, found: Boolean(box) };
 }
 
+/** Anteil des Fotos, den die Bildmitte als Ersatz einnimmt (Kartenformat, wie der Rahmen im Scanner) */
+export const MIDDLE_SHARE = 0.8;
+
 /**
  * Foto aus der Kamera-App (oder Galerie): Kartenumriss im ganzen Foto suchen und ausschneiden, wie cardShot.
- * Ohne Umriss: das ganze Foto. Nicht lesbar: null.
+ * Ohne Umriss im ganzen Foto: noch einmal nur in der Bildmitte suchen (dort hält man die Karte); wird auch dort
+ * nichts gefunden, die Bildmitte im Kartenformat nehmen statt des ganzen Fotos – so sind Nachbarkarten im Binder
+ * (Name der Karte darunter, Rand der Karte daneben) großteils draußen. Nicht lesbar: null.
+ * whole: zusätzlich das ganze Foto verkleinert (für die Auswertung im Scanner-Test).
  */
-export async function cardFromFile(file: File, card: number, edge: number) {
+export async function cardFromFile(file: File, card: number, edge: number, options: { whole?: number } = {}) {
   let src: ImageBitmap | HTMLImageElement;
   try {
     src = await createImageBitmap(file, { imageOrientation: "from-image" });
@@ -102,7 +116,13 @@ export async function cardFromFile(file: File, card: number, edge: number) {
   const w = "naturalWidth" in src ? src.naturalWidth : src.width;
   const h = "naturalHeight" in src ? src.naturalHeight : src.height;
   if (!w || !h) return null;
-  const shot = cardShot(src, 0, 0, w, h, { card, edge });
+  let shot = cardShot(src, 0, 0, w, h, { card, edge });
+  if (!shot.found) {
+    release(shot.card, shot.edge);
+    const m = frameRect(w, h, MIDDLE_SHARE);
+    shot = cardShot(src, m.x, m.y, m.w, m.h, { card, edge });
+  }
+  const whole = options.whole ? cut(src, 0, 0, w, h, Math.min(1, options.whole / Math.max(w, h))) : null;
   if ("close" in src) src.close();
-  return shot;
+  return { ...shot, whole };
 }

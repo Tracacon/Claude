@@ -54,6 +54,9 @@ describe("Testfotos zur Rückmeldung", () => {
 
   it("nur das Team darf Testfotos hochladen", async () => {
     await t.as(team, "insert into storage.objects (bucket_id, name) values ('scan-tests', $1)", [`${team}/abcd1234_karte.jpg`]);
+    // Ganzes Foto aus der Kamera-App (zur Prüfung des Ausschneidens), andere Namen nicht
+    await t.as(team, "insert into storage.objects (bucket_id, name) values ('scan-tests', $1)", [`${team}/abcd1234_ganz.jpg`]);
+    await expect(t.as(team, "insert into storage.objects (bucket_id, name) values ('scan-tests', $1)", [`${team}/abcd1234_foto.jpg`])).rejects.toThrow();
     await expect(t.as(member, "insert into storage.objects (bucket_id, name) values ('scan-tests', $1)", [`${member}/abcd1234_karte.jpg`])).rejects.toThrow();
     await expect(t.as(team, "insert into storage.objects (bucket_id, name) values ('scan-tests', $1)", [`${member}/abcd1234_karte.jpg`])).rejects.toThrow();
   });
