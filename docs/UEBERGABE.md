@@ -86,6 +86,10 @@ Neuigkeiten (z. B. neue Funktionen) postet das offizielle Konto **tracacon.de**,
 `beitraege/` mit `text.md` und 1 bis 10 Bildern. Erst `auftrag=probe`, dann `auftrag=beitrag`. Das Skript postet nur
 unter diesem einen Konto und nie denselben Text zweimal. Daniel vorher Text und Bild zeigen.
 
+**Fehlt etwas in der Datenbank?** `supabase/pruefen/fehlende-teile.sql` im SQL Editor ausführen (liest nur). Die Tabelle
+zeigt je SQL-Datei, was fehlt. Diese Dateien dann in der Reihenfolge ihrer Nummer ausführen. Nach neuen Migrationen
+die Abfrage neu erzeugen (Skript im Pull Request #113). Am 10.12.2026 fehlte so `…_suchauftrag.sql`.
+
 ## 7. Bekannte offene Punkte
 
 - **Kartenscanner:** siehe `docs/SCANNER.md`, Abschnitt „Nächste Schritte“.
