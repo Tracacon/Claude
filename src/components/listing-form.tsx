@@ -109,6 +109,7 @@ export function ListingForm({
   binders = [],
   returnTo,
   startScan = false,
+  canScan = false,
 }: {
   userId: string;
   listingId?: string;
@@ -121,6 +122,8 @@ export function ListingForm({
   returnTo?: string;
   /** Über „Karte scannen“ gekommen: Scanner hervorheben */
   startScan?: boolean;
+  /** Kartenscanner anzeigen (vorerst nur Team und Admins) */
+  canScan?: boolean;
 }) {
   const locale = useLocale();
   const t = useTranslations("Listing");
@@ -333,7 +336,7 @@ export function ListingForm({
         )}
         {KINDS_WITH_CARD.includes(kind) && (
           <div className="grid gap-4 px-4 py-3 sm:grid-cols-2">
-            <CardCodeFields initialCode={val("card_code")} initialNumber={val("card_no")} lookup={TCGS_WITH_CARD_LOOKUP.includes(tcg)} startScan={startScan} />
+            <CardCodeFields initialCode={val("card_code")} initialNumber={val("card_no")} lookup={TCGS_WITH_CARD_LOOKUP.includes(tcg)} startScan={startScan} canScan={canScan} />
           </div>
         )}
         <Row

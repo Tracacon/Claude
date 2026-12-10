@@ -6,7 +6,7 @@ import { BackTarget } from "@/components/back-target";
 import { BinderView, type PocketCard } from "@/components/binder/binder-view";
 import type { PickCard } from "@/components/binder/add-to-binder-sheet";
 import { Link } from "@/i18n/navigation";
-import { getSessionUser } from "@/lib/auth";
+import { canUseScanner, getMyProfile, getSessionUser } from "@/lib/auth";
 import { NO_BINDER } from "@/lib/binder-shared";
 import { getProfileBinders } from "@/lib/binders";
 import { getBinderLikes, getCardLikes } from "@/lib/card-likes";
@@ -126,6 +126,7 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
         ownerId={profile.id}
         loggedIn={Boolean(user)}
         own={profile.is_me}
+        canScan={profile.is_me && canUseScanner(await getMyProfile())}
       />
     </div>
   );

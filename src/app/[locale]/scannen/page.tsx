@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ScanModeLoader } from "@/components/scan/scan-mode-loader";
-import { requireProfile } from "@/lib/auth";
+import { canUseScanner, requireProfile } from "@/lib/auth";
+import { redirect } from "@/i18n/navigation";
 import { getScansLeft } from "@/lib/actions/cards";
 import { getMyBinders } from "@/lib/binders";
 import { createClient } from "@/lib/supabase/server";
@@ -18,6 +19,13 @@ export default async function ScanPage({ params, searchParams }: PageProps<"/[lo
   setRequestLocale(locale);
   const profile = await requireProfile();
   const sp = await searchParams;
+  // Scanner vorerst nur für Team und Admins: alle anderen tragen Karten von Hand ein
+  if (!canUseScanner(profile)) {
+    const hand = new URLSearchParams({ hand: "1", sammlung: "1" });
+    if (typeof sp.binder === "string") hand.set("binder", sp.binder);
+    if (typeof sp.fach === "string") hand.set("fach", sp.fach);
+    redirect({ href: `/marktplatz/neu?${hand.toString()}`, locale });
+  }
   const supabase = await createClient();
   const [binders, left, pockets] = await Promise.all([
     getMyBinders(),

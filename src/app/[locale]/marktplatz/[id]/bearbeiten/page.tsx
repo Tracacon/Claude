@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ListingForm } from "@/components/listing-form";
 import { redirect } from "@/i18n/navigation";
-import { requireProfile } from "@/lib/auth";
+import { canUseScanner, requireProfile } from "@/lib/auth";
 import { ensureEventsFresh, getEvents, getListingEvents } from "@/lib/events";
 import { getListing } from "@/lib/listings";
 import { getMyBinders } from "@/lib/binders";
@@ -72,6 +72,7 @@ export default async function EditListingPage({ params, searchParams }: PageProp
         }}
         events={events}
         binders={binders}
+        canScan={canUseScanner(profile)}
       />
     </div>
   );

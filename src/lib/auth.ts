@@ -83,3 +83,8 @@ export async function requireRole(...roles: AppRole[]) {
   if (!roles.includes(profile.role)) return go("/");
   return profile;
 }
+
+/** Kartenscanner: vorerst nur für Team und Admins (Entscheidung Daniel, 10.12.2026) */
+export function canUseScanner(profile: Pick<Profile, "role"> | null | undefined) {
+  return profile?.role === "team" || profile?.role === "admin";
+}

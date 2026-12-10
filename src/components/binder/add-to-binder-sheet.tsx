@@ -27,12 +27,14 @@ export function AddToBinderSheet({
   pocket,
   cards,
   onClose,
+  canScan = false,
 }: {
   binderId: string;
   /** Gewähltes leeres Fach (ab 0) oder null = nächste freie Fächer */
   pocket: number | null;
   cards: PickCard[];
   onClose: () => void;
+  canScan?: boolean;
 }) {
   const t = useTranslations("Binder");
   const router = useRouter();
@@ -80,7 +82,7 @@ export function AddToBinderSheet({
             </p>
             <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-cream/70 hover:bg-tint/5" aria-label={t("close")}>✕</button>
           </div>
-          <AddChoices hrefs={addHrefs({ binder: binderId, pocket, handQuery: newHref.split("?")[1] })} />
+          <AddChoices canScan={canScan} hrefs={addHrefs({ binder: binderId, pocket, handQuery: newHref.split("?")[1] })} />
           <p className="pt-1 font-semibold">{t("addExisting")}</p>
           {cards.length > 6 && (
             <input
