@@ -78,7 +78,7 @@ type Row = {
 };
 type ImageCaptureLike = { takePhoto(): Promise<Blob> };
 
-type Job = { key: string; thumb: string; blob: Blob; detail: Blob | null; gray: ReturnType<typeof grayForMatch>; started: number };
+type Job = { key: string; thumb: string; blob: Blob; detail: Blob | null; gray: ReturnType<typeof grayForMatch>; started: number; whole?: Blob | null };
 
 /** Aktuelle Zeit in ms (für die Dauer-Anzeige; nur in Ereignissen aufgerufen) */
 const now = () => Date.now();
@@ -88,6 +88,8 @@ const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 /** Zufällige Kennung aus 12 Zeichen (a–z, 0–9) für Testfotos */
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => (b % 36).toString(36)).join("");
 const TEST_BUCKET = "scan-tests";
+/** Längste Seite des ganzen Fotos aus der Kamera-App, das zur Auswertung mitgespeichert wird */
+const WHOLE_MAX = 1600;
 
 function crop(src: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, scale: number) {
   const c = document.createElement("canvas");
@@ -204,12 +206,14 @@ export function ScanTest({ userId }: { userId: string }) {
     capturing.current = true;
     setShooting(true);
     try {
-      const shot = await cardFromFile(file, MAIN_MAX, 1600);
+      // Ganzes Foto verkleinert mitspeichern: zeigt bei der Auswertung, ob die Karte richtig ausgeschnitten wurde
+      const shot = await cardFromFile(file, MAIN_MAX, 1600, { whole: WHOLE_MAX });
       if (!shot) {
         setError(t("error.scan_image_invalid"));
         return;
       }
-      await queueShot(shot.card, shot.edge, started);
+      const whole = shot.whole ? await new Promise<Blob | null>((res) => shot.whole!.toBlob(res, "image/jpeg", 0.85)) : null;
+      await queueShot(shot.card, shot.edge, started, whole);
     } finally {
       capturing.current = false;
       setShooting(false);
@@ -217,7 +221,7 @@ export function ScanTest({ userId }: { userId: string }) {
     }
   }
 
-  async function queueShot(card: HTMLCanvasElement, edge: HTMLCanvasElement, started: number) {
+  async function queueShot(card: HTMLCanvasElement, edge: HTMLCanvasElement, started: number, whole: Blob | null = null) {
     const [blob, detail] = await Promise.all([
       new Promise<Blob | null>((res) => card.toBlob(res, "image/jpeg", 0.9)),
       new Promise<Blob | null>((res) => edge.toBlob(res, "image/jpeg", 0.9)),
@@ -225,7 +229,7 @@ export function ScanTest({ userId }: { userId: string }) {
     if (!blob) return;
     const key = newKey();
     const thumb = crop(card, 0, 0, card.width, card.height, 120 / card.width).toDataURL("image/jpeg", 0.7);
-    waiting.current.push({ key, thumb, blob, detail, gray: grayForMatch(card), started });
+    waiting.current.push({ key, thumb, blob, detail, gray: grayForMatch(card), started, whole });
     work();
   }
 
@@ -595,6 +599,8 @@ async function saveTestPhotos(userId: string, job: Job): Promise<{ photoPath?: s
     const [a, b] = await Promise.all([
       supabase.storage.from(TEST_BUCKET).upload(photoPath, job.blob, opts),
       job.detail ? supabase.storage.from(TEST_BUCKET).upload(detailPath, job.detail, opts) : Promise.resolve({ error: null }),
+      // Ganzes Foto (nur Kamera-App): Fehler egal, es ist nur eine Hilfe für die Auswertung
+      job.whole ? supabase.storage.from(TEST_BUCKET).upload(`${userId}/${job.key}_ganz.jpg`, job.whole, opts).catch(() => null) : null,
     ]);
     return { photoPath: a.error ? undefined : photoPath, detailPath: job.detail && !b.error ? detailPath : undefined };
   } catch (e) {

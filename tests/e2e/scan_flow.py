@@ -289,5 +289,20 @@ with sync_playwright() as p:
     expect(page.get_by_role("button", name="6 Karten speichern")).to_be_visible()
     step("Karte durch Wischen nach rechts entfernt (mit Nachfrage)")
 
+    # --- Kamera-App aus dem Binder: Foto mit Nachbarkarten, ohne klaren Umriss (Bildmitte wird genommen) ---
+    binder_photo = os.path.join(tmp, "binder.jpg")
+    scene = Image.new("RGB", (1200, 1600), (25, 25, 30))
+    for r in range(3):
+        for c in range(3):
+            scene.paste(card_image(330, 460, seed=r * 3 + c), (30 + c * 390, 270 + r * 360))
+    scene.save(binder_photo, "JPEG")
+    page.evaluate("sessionStorage.clear()")
+    page.goto(f"{BASE}/de/scannen")
+    cam_dialog = page.get_by_role("dialog", name="Karten scannen")
+    cam_dialog.get_by_role("button", name="Pause").click()
+    cam_dialog.locator('input[type=file][capture]').set_input_files([binder_photo])
+    expect(cam_dialog.get_by_text("1 Karte", exact=True)).to_be_visible(timeout=15000)
+    step("Kamera-App: Foto aus dem Binder mit Nachbarkarten wird verarbeitet")
+
     browser.close()
 print("Kartenscanner: alles in Ordnung")

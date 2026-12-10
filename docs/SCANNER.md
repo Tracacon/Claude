@@ -113,6 +113,12 @@ gleichzeitig; die teure KI-Lesung startet erst nach dem Zählen. Jede Karte brin
 Schritten (`scan-speed.tsx`, `scan-timing.ts`). Schnellere KI-Modelle bringen laut Scanner-Messung vom 10.12. kaum etwas
 (Mistral 2,0 s statt 2,2 s, Gemma fiel aus).
 
+**Binder (10.12.):** Fotos aus der Kamera-App: Findet der Scanner im ganzen Foto keinen Umriss, sucht er nur in der
+Bildmitte (Kartenformat, 80 %) und nimmt notfalls diese statt des ganzen Fotos (`cardFromFile` in `gray.ts`). Test mit
+nachgebauten Binder-Seiten: Füllt die Karte weniger als gut ein Drittel der Bildhöhe, hält die Umrisssuche manchmal
+einen Block aus 2 × 2 oder 3 × 3 Karten für eine Karte (hat auch Kartenformat). Darum speichert der Scanner-Test zu
+Kamera-App-Fotos das ganze Foto mit (`…_ganz.jpg`, Migration 20261210120000); mit echten Binder-Fotos danach prüfen.
+
 ## 5. Nächste Schritte (Vorschläge)
 
 1. **Tempo messen:** Zeiten aus dem Scanner-Test auswerten. Die KI-Lesung startet erst seit 8. Dezember gleichzeitig
