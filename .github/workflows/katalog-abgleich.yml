@@ -11,7 +11,7 @@ on:
         default: ""
   push:
     branches: [claude/katalog-abgleich]
-    paths: [".github/workflows/katalog-abgleich.yml", "scripts/katalog/abgleich.ts"]
+    paths: [".github/workflows/katalog-abgleich.yml", "scripts/katalog/abgleich.ts", "scripts/katalog/probe.mjs"]
 
 permissions:
   contents: read
@@ -27,6 +27,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Probe Bildquellen
+        if: hashFiles('scripts/katalog/probe.mjs') != ''
+        run: node scripts/katalog/probe.mjs
       - name: Kartenkatalog (Zwischenspeicher) holen
         uses: actions/cache/restore@v4
         with:
@@ -34,6 +37,7 @@ jobs:
           key: katalog-v1-abgleich-${{ github.run_id }}
           restore-keys: katalog-v1-
       - name: Abgleich
+        if: hashFiles('scripts/katalog/probe.mjs') == ''
         env:
           SUCHE: ${{ inputs.suche || 'Ancient Mew,Gengar,Mimikyu VMAX,Mew V' }}
           POKEMONTCG_API_KEY: ${{ secrets.POKEMONTCG_API_KEY }}
