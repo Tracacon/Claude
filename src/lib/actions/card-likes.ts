@@ -18,3 +18,15 @@ export async function toggleCardLike(listingId: string, ownerId: string): Promis
   if (r.liked && UUID_PATTERN.test(ownerId)) pushNotify(ownerId);
   return { liked: Boolean(r.liked), count: Number(r.count) || 0 };
 }
+
+/** Einem ganzen Binder ein Herz geben oder es wieder wegnehmen. */
+export async function toggleBinderLike(binderId: string, ownerId: string): Promise<{ liked: boolean; count: number } | { error: string }> {
+  await requireProfile();
+  if (!UUID_PATTERN.test(binderId)) return { error: "generic" };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("toggle_binder_like", { p_binder: binderId });
+  if (error) return { error: mapDbError(error) };
+  const r = data as { liked: boolean; count: number };
+  if (r.liked && UUID_PATTERN.test(ownerId)) pushNotify(ownerId);
+  return { liked: Boolean(r.liked), count: Number(r.count) || 0 };
+}

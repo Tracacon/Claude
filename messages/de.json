@@ -929,7 +929,8 @@
     "newMembersJoined": "beigetreten",
     "newMembersCount": "{count, plural, =1 {1 neues Mitglied} other {# neue Mitglieder}} in den letzten 14 Tagen",
     "searchMatch": "Neu zu deinem Suchauftrag „{query}“: „{title}“ von <b>{nickname}</b>",
-    "cardLike": "<b>{nickname}</b> gefällt deine Karte „{title}“."
+    "cardLike": "<b>{nickname}</b> gefällt deine Karte „{title}“.",
+    "binderLike": "<b>{nickname}</b> gefällt dein Binder „{name}“."
   },
   "Push": {
     "title": "Tracacon App",
@@ -956,7 +957,8 @@
     "notReady": "Mitteilungen aufs Handy werden gerade eingerichtet und sind bald verfügbar.",
     "hint": "Nichts mehr verpassen: Lass dich aufs Handy benachrichtigen, wenn dir jemand folgt oder deine Beiträge mag.",
     "searchMatch": "Neu zu deinem Suchauftrag „{query}“: „{title}“ von {nickname}",
-    "cardLike": "{nickname} gefällt deine Karte „{title}“."
+    "cardLike": "{nickname} gefällt deine Karte „{title}“.",
+    "binderLike": "{nickname} gefällt dein Binder „{name}“."
   },
   "Install": {
     "title": "Tracacon App aufs Handy holen",
@@ -1569,6 +1571,8 @@
   "CardLike": {
     "like": "Gefällt mir",
     "unlike": "Gefällt mir nicht mehr",
-    "count": "{count, plural, one {# Herz} other {# Herzen}}"
+    "count": "{count, plural, one {# Herz} other {# Herzen}}",
+    "likeBinder": "Binder gefällt mir",
+    "unlikeBinder": "Binder gefällt mir nicht mehr"
   }
 }

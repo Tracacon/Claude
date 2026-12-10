@@ -41,6 +41,7 @@ export default async function ActivityPage({ params }: PageProps<"/[locale]/akti
       case "comment": return t.rich("comment", { nickname, b, text: n.comment ?? "" });
       case "trade_interest": return t.rich("tradeInterest", { nickname, b, title: n.listing_title ?? "" });
       case "card_like": return t.rich("cardLike", { nickname, b, title: n.listing_title ?? "" });
+      case "binder_like": return t.rich("binderLike", { nickname, b, name: n.binder_name ?? "" });
       case "search_match": return t.rich("searchMatch", { nickname, b, title: n.listing_title ?? "", query: n.search_query ?? "" });
     }
   };
@@ -49,6 +50,7 @@ export default async function ActivityPage({ params }: PageProps<"/[locale]/akti
   const target = (n: AppNotification): string | null => {
     if (n.kind === "trade_interest") return n.listing_id ? `/marktplatz/${n.listing_id}#tauschinteresse` : null;
     if (n.kind === "search_match" || n.kind === "card_like") return n.listing_id ? `/marktplatz/${n.listing_id}` : null;
+    if (n.kind === "binder_like") return n.binder_id && n.binder_owner_nickname ? `/u/${n.binder_owner_nickname}/binder/${n.binder_id}` : null;
     if (n.kind === "like" || n.kind === "comment") return n.post_id ? `/p/${n.post_id}${n.kind === "comment" ? "#kommentare" : ""}` : null;
     return `/u/${n.actor.nickname}`;
   };

@@ -9,7 +9,8 @@ import { Link } from "@/i18n/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { NO_BINDER } from "@/lib/binder-shared";
 import { getProfileBinders } from "@/lib/binders";
-import { getCardLikes } from "@/lib/card-likes";
+import { getBinderLikes, getCardLikes } from "@/lib/card-likes";
+import { CardLikeButton } from "@/components/card-like-button";
 import { collectionImage, UUID_PATTERN, type CollectionItem } from "@/lib/marketplace";
 import { getProfileCollection, getPublicProfile } from "@/lib/profiles";
 
@@ -55,7 +56,12 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
         .map((i, n) => toPocket(i, n))
     : items.filter((i) => i.binder_id === id && i.pocket !== null).map((i) => toPocket(i, i.pocket!));
   // Eigene Karten, die man in diesen Binder legen kann: ohne Binder und aus anderen Bindern
-  const [likes, user] = await Promise.all([getCardLikes(cards.map((c) => c.id)), getSessionUser()]);
+  const [likes, user, binderLikes] = await Promise.all([
+    getCardLikes(cards.map((c) => c.id)),
+    getSessionUser(),
+    binder ? getBinderLikes([binder.id]) : Promise.resolve({} as Awaited<ReturnType<typeof getBinderLikes>>),
+  ]);
+  const binderLike = binder ? binderLikes[binder.id] ?? { count: 0, liked: false } : null;
   const binderName = new Map(binders.map((b) => [b.id, b.name]));
   const pickable: PickCard[] =
     profile.is_me && binder
@@ -86,6 +92,18 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
           </p>
           {loose && profile.is_me && <p className="hint">{t("looseHint")}</p>}
         </div>
+        {/* Herz für den ganzen Binder (einzelne Karten haben ihr eigenes Herz unten rechts) */}
+        {binder && binderLike && (!profile.is_me || binderLike.count > 0) && (
+          <CardLikeButton
+            listingId={binder.id}
+            ownerId={profile.id}
+            count={binderLike.count}
+            liked={binderLike.liked}
+            mine={profile.is_me}
+            loggedIn={Boolean(user)}
+            binder
+          />
+        )}
         {profile.is_me && (
           <div className="flex gap-2">
             {binder ? (
