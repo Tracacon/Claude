@@ -219,7 +219,10 @@ with sync_playwright() as p:
     buyer.get_by_role("button", name="Meldung senden").click()
     expect(buyer.get_by_text("Danke! Das Team prüft deine Meldung.")).to_be_visible()
     buyer.goto(f"{BASE}/de/u/Sammlerin")
-    buyer.get_by_text("Profil melden").click()
+    # Profil melden steckt im „…“-Menü neben dem Namen, nicht mehr als Kasten unten
+    expect(buyer.get_by_text("Profil melden")).to_have_count(0)
+    buyer.get_by_role("button", name="Mehr Optionen").click()
+    buyer.get_by_role("button", name="Profil melden").click()
     buyer.get_by_label("Grund").select_option("spam")
     buyer.get_by_role("button", name="Meldung senden").click()
     expect(buyer.get_by_text("Danke! Das Team prüft deine Meldung.")).to_be_visible()
