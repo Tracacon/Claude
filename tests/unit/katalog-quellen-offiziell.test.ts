@@ -3,7 +3,7 @@ import { bandaiImage } from "@/lib/card-catalog";
 import { parseJapanDetail } from "@/lib/pokemon-japan";
 import { parseBandaiJapanList } from "../../scripts/katalog/bandai-japan";
 import { parseJapanList } from "../../scripts/katalog/pokemon-japan-offiziell";
-import { imageCandidates, ptcgSetFor } from "../../scripts/katalog/bildsuche";
+import { imageCandidates, isRealImage, ptcgSetFor } from "../../scripts/katalog/bildsuche";
 import { japanNumbersByName, pokemontcgImage, tcgdexCards } from "../../scripts/katalog/quellen";
 
 describe("Offizielle Quellen für den Kartenkatalog", () => {
@@ -64,26 +64,42 @@ describe("Offizielle Quellen für den Kartenkatalog", () => {
       "https://images.pokemontcg.io/basep/7_hires.png",
       "https://images.scrydex.com/pokemon/basep-7/large",
     ]);
+    // McDonald's 2023: Scrydex über das offizielle Kürzel
+    expect(imageCandidates({ id: "2023sv", name: "McDonald's Collection 2023", abbreviation: { official: "MCD23" } }, "1", "2023sv-1", "en", null)).toContain(
+      "https://images.scrydex.com/pokemon/mcd23-1/large",
+    );
     // Neue Promos (bei TCGdex ohne Bild): Limitless mit offiziellem Kürzel, deutsch zuerst das deutsche Bild
     const mep = { id: "mep", name: "MEP Black Star Promos", abbreviation: { official: "MEP" } };
     expect(imageCandidates(mep, "001", "mep-001", "de", null)).toEqual([
       "https://limitlesstcg.nyc3.digitaloceanspaces.com/tpci/MEP/MEP_001_R_DE_LG.png",
       "https://limitlesstcg.nyc3.digitaloceanspaces.com/tpci/MEP/MEP_001_R_EN_LG.png",
+      "https://images.scrydex.com/pokemon/mep-1/large",
       "https://images.pokemontcg.io/mep/001_hires.png",
     ]);
     // Dragon Majesty: Nummer dreistellig bei Limitless, ohne führende Nullen bei Scrydex
     expect(imageCandidates({ id: "sm7.5", name: "Dragon Majesty", abbreviation: { official: "DRM" } }, "1", "sm7.5-1", "en", "sm75")).toEqual([
       "https://limitlesstcg.nyc3.digitaloceanspaces.com/tpci/DRM/DRM_001_R_EN_LG.png",
       "https://images.scrydex.com/pokemon/sm75-1/large",
+      "https://images.scrydex.com/pokemon/drm-1/large",
+      "https://images.scrydex.com/pokemon/sm7.5-1/large",
     ]);
     // Trainer-Kit: TCGdex-Bild derselben Karte in anderen Sprachen
-    expect(imageCandidates({ id: "tk-xy-sy", name: "XY trainer Kit (Sylveon)", serie: { id: "tk" } }, "1", "tk-xy-sy-1", "en", null)).toEqual(
-      ["de", "fr", "es", "it", "pt"].map((l) => `https://assets.tcgdex.net/${l}/tk/tk-xy-sy/1/high.webp`),
-    );
+    expect(imageCandidates({ id: "tk-xy-sy", name: "XY trainer Kit (Sylveon)", serie: { id: "tk" } }, "1", "tk-xy-sy-1", "en", null)).toEqual([
+      "https://images.scrydex.com/pokemon/tk-xy-sy-1/large",
+      ...["de", "fr", "es", "it", "pt"].map((l) => `https://assets.tcgdex.net/${l}/tk/tk-xy-sy/1/high.webp`),
+    ]);
     // Einzelfälle von Hand (Ancient Mew)
     expect(imageCandidates({ id: "miscp", name: "Miscellaneous Promos" }, "001", "miscp-001", "en", null)[0]).toContain("ancient-mew");
     expect(pokemontcgImage("sv03.5", "1")).toBeNull();
     expect(pokemontcgImage("base1", "../1")).toBeNull();
+  });
+
+  it("Platzhalterbilder (Scrydex liefert für unbekannte Karten ein Ersatzbild) gelten nicht als Kartenbild", () => {
+    const placeholders = new Map([["https://images.scrydex.com/pokemon", 275368]]);
+    expect(isRealImage("https://images.scrydex.com/pokemon/zz-1/large", 275368, placeholders)).toBe(false);
+    expect(isRealImage("https://images.scrydex.com/pokemon/mcd23-1/large", 319797, placeholders)).toBe(true);
+    expect(isRealImage("https://images.pokemontcg.io/base1/4_hires.png", 275368, placeholders)).toBe(true);
+    expect(isRealImage("https://images.pokemontcg.io/base1/4_hires.png", 0, placeholders)).toBe(false);
   });
 
   it("Set bei pokemontcg.io zuordnen: gleicher Name, sonst gleicher Tag und gleiche Kartenzahl", () => {

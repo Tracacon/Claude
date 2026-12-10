@@ -31,23 +31,53 @@ const simple = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}
 
 type PtcgSet = { id: string; name: string; releaseDate?: string; total?: number };
 
-/** Liegt unter der Adresse wirklich ein Bild? (erst HEAD, sonst die ersten Bytes per GET) */
-export async function isImage(url: string): Promise<boolean> {
-  for (const method of ["HEAD", "GET"] as const) {
+/**
+ * Größe des Bildes unter der Adresse in Bytes (0 = kein Bild). Lädt nur die ersten Bytes;
+ * die Gesamtgröße steht in „Content-Range“ (z. B. „bytes 0-1023/275368“).
+ */
+export async function imageSize(url: string): Promise<number> {
+  for (let i = 0; i < 2; i++) {
     try {
-      const res = await fetch(url, {
-        method,
-        headers: { "User-Agent": USER_AGENT, ...(method === "GET" ? { Range: "bytes=0-1023" } : {}) },
-        signal: AbortSignal.timeout(20_000),
-      });
+      const res = await fetch(url, { headers: { "User-Agent": USER_AGENT, Range: "bytes=0-1023" }, signal: AbortSignal.timeout(20_000) });
       await res.body?.cancel().catch(() => undefined);
-      if (res.ok || res.status === 206) return (res.headers.get("content-type") ?? "image/").startsWith("image/");
-      if (res.status === 404 || res.status === 403) return false;
+      if (res.status === 404 || res.status === 403 || res.status === 400) return 0;
+      if (!res.ok && res.status !== 206) continue;
+      if (!(res.headers.get("content-type") ?? "").startsWith("image/")) return 0;
+      const total = Number(res.headers.get("content-range")?.split("/")[1] ?? res.headers.get("content-length") ?? NaN);
+      return Number.isFinite(total) && total > 0 ? total : 1;
     } catch {
-      // nächster Versuch
+      // noch ein Versuch
     }
   }
-  return false;
+  return 0;
+}
+
+/**
+ * Manche Quellen liefern für unbekannte Karten ein Platzhalterbild statt „nicht gefunden“ (Scrydex).
+ * Darum vorab die Größe des Platzhalters je Quelle messen (Adresse einer Karte, die es sicher nicht gibt);
+ * ein Bild genau dieser Größe gilt als „kein Bild“.
+ */
+export const PLACEHOLDER_PROBES: Record<string, string> = {
+  [SCRYDEX]: `${SCRYDEX}/zz-nicht-vorhanden-999/large`,
+  "https://assets.tcgdex.net": "https://assets.tcgdex.net/en/zz/zz-nicht-vorhanden/999/high.webp",
+  [LIMITLESS]: `${LIMITLESS}/ZZZ/ZZZ_999_R_EN_LG.png`,
+  "https://images.pokemontcg.io": "https://images.pokemontcg.io/zz/999_hires.png",
+};
+
+export async function placeholderSizes(): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  for (const [prefix, url] of Object.entries(PLACEHOLDER_PROBES)) {
+    const size = await imageSize(url);
+    if (size > 0) out.set(prefix, size);
+  }
+  return out;
+}
+
+/** Ist das ein echtes Kartenbild (kein Platzhalter)? */
+export function isRealImage(url: string, size: number, placeholders: ReadonlyMap<string, number>): boolean {
+  if (size <= 0) return false;
+  for (const [prefix, p] of placeholders) if (url.startsWith(prefix) && size === p) return false;
+  return true;
 }
 
 /** Set bei pokemontcg.io (für Scrydex): gleicher Name, sonst gleicher Erscheinungstag und gleiche Kartenzahl */
@@ -77,7 +107,9 @@ export function imageCandidates(set: TcgdexSet, localId: string, cardId: string,
     if (lang === "de") out.push(`${LIMITLESS}/${abbr}/${abbr}_${no}_R_DE_LG.png`);
     out.push(`${LIMITLESS}/${abbr}/${abbr}_${no}_R_EN_LG.png`);
   }
-  if (ptcgSet) out.push(`${SCRYDEX}/${ptcgSet}-${/^\d+$/.test(localId) ? String(Number(localId)) : localId}/large`);
+  // Scrydex: Set-Kennung von pokemontcg.io, sonst das offizielle Kürzel klein (z. B. „mcd23“) oder die TCGdex-Kennung
+  const scry = /^\d+$/.test(localId) ? String(Number(localId)) : localId;
+  for (const id of [ptcgSet, abbr?.toLowerCase(), set.id]) if (id && /^[\w.-]+$/.test(id) && /^[\w.-]+$/.test(scry)) out.push(`${SCRYDEX}/${id}-${scry}/large`);
   const serie = set.serie?.id;
   if (serie && /^[\w.-]+$/.test(serie) && /^[\w.-]+$/.test(set.id) && /^[\w.-]+$/.test(localId)) {
     for (const other of OTHER_LANGS[lang] ?? []) out.push(`https://assets.tcgdex.net/${other}/${serie}/${set.id}/${localId}/high.webp`);
@@ -122,9 +154,10 @@ export async function findImages(sets: readonly TcgdexSet[], lang: CatalogLang):
   }
   const bySource: Record<string, number> = {};
   const missing: ImageSearch["missing"] = [];
+  const placeholders = await placeholderSizes();
   const found = await mapLimit(todo, 8, async ({ set, card, ptcgSet }) => {
     for (const url of imageCandidates(set, card.localId, card.id, lang, ptcgSet)) {
-      if (await isImage(url)) return url;
+      if (isRealImage(url, await imageSize(url), placeholders)) return url;
     }
     return null;
   });
