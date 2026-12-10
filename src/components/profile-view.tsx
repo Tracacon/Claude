@@ -91,6 +91,7 @@ export async function ProfileView({
   tab,
   loggedIn,
   basePath,
+  menu,
   offerFilter = "alle",
   collectionMark = "alle",
   collectionBinder = null,
@@ -109,6 +110,8 @@ export async function ProfileView({
   tab: ProfileTab;
   loggedIn: boolean;
   basePath: string;
+  /** Drei Punkte neben dem Namen (fremdes Profil: melden, Link kopieren) */
+  menu?: React.ReactNode;
   offerFilter?: OfferFilter;
   /** Filter im Reiter Sammlung */
   collectionMark?: CollectionMark;
@@ -160,6 +163,7 @@ export async function ProfileView({
             )}
             {p.visibility === "followers" && <span className="text-xs text-cream/60" title={t("privateLabel")}>🔒</span>}
             {p.follows_me && !p.is_me && <span className="rounded bg-tint/10 px-1.5 py-0.5 text-xs text-cream/70">{t("followsYou")}</span>}
+            {menu && <span className="ml-auto">{menu}</span>}
           </div>
           {p.can_view && p.bio && <p className="whitespace-pre-line text-[15px]">{p.bio}</p>}
           {p.can_view && p.city && <p className="text-sm text-cream/70">📍 {p.city}</p>}
