@@ -4,7 +4,7 @@
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
-import { scanCard, type ScanError } from "@/lib/actions/cards";
+import { scanCard, type ScanActionResult, type ScanError } from "@/lib/actions/cards";
 import { cardPricesMany } from "@/lib/actions/scan-save";
 import { pricesFor, type CardPrices } from "@/lib/card-prices-shared";
 import type { MyBinder } from "@/lib/binders";
@@ -28,7 +28,7 @@ import {
 } from "@/lib/scan-detect";
 import { appendGray, cardFromFile, cardShot, findCardIn, grayForMatch } from "./gray";
 import { ScanReview } from "./scan-review";
-import { QUICK_LANGUAGES, QUICK_VARIANTS, loadStack, saveStack, type ScanItem, type ScanStack } from "./scan-types";
+import { QUICK_LANGUAGES, QUICK_VARIANTS, loadStack, saveStack, type ItemTiming, type ScanItem, type ScanStack } from "./scan-types";
 
 type Phase = "intro" | "live" | "pagePhoto" | "corners" | "pageScan" | "review";
 type Quad = [Point, Point, Point, Point];
@@ -53,6 +53,8 @@ const DETAIL_BYTES = 500_000;
 /** Bildgröße der Karte beim Scannen einer Binder-Seite (Breite in Bildpunkten) */
 const POCKET_W = 720;
 
+/** Aktuelle Zeit in ms für die Tempo-Messung (nur in Ereignissen und Abläufen aufgerufen, nie beim Zeichnen) */
+const now = () => Date.now();
 const newKey = () => Math.random().toString(36).slice(2, 10);
 
 function canvasOf(w: number, h: number) {
@@ -110,12 +112,15 @@ function detailOf(src: HTMLCanvasElement, cardTop: number, cardHeight: number) {
   return cropTo(src, 0, y, src.width, h, Math.min(1, DETAIL_MAX_W / src.width));
 }
 
-/** Eine fotografierte Karte, die auf die Erkennung wartet */
-type Job = { blob: Blob; detail: Blob | null; gray: ReturnType<typeof grayForMatch> | null; thumb: string; sig: Uint8ClampedArray };
+/** Eine fotografierte Karte, die auf die Erkennung wartet (shot/queued: Zeitpunkte für die Tempo-Messung) */
+type Job = { blob: Blob; detail: Blob | null; gray: ReturnType<typeof grayForMatch> | null; thumb: string; sig: Uint8ClampedArray; shot: number; queued: number };
 
 type ImageCaptureLike = { takePhoto(): Promise<Blob> };
 
-/** Kurzer Ton und Vibration als Rückmeldung „Karte erkannt“ */
+/**
+ * Rückmeldung wie bei Profi-Scan-Apps: Klick und kurze Vibration sofort beim Foto (nächste Karte kann kommen),
+ * danach ein leiser Ton, wenn die Karte erkannt ist, oder ein tiefer Doppelton, wenn nicht.
+ */
 function useFeedback() {
   const ctx = useRef<AudioContext | null>(null);
   const unlock = useCallback(() => {
@@ -126,17 +131,20 @@ function useFeedback() {
       // kein Ton möglich
     }
   }, []);
-  const ping = useCallback((ok: boolean) => {
-    if ("vibrate" in navigator) navigator.vibrate(ok ? 60 : [40, 60, 40]);
+  const ping = useCallback((kind: "shot" | "ok" | "fail") => {
+    if ("vibrate" in navigator) {
+      if (kind === "shot") navigator.vibrate(35);
+      else if (kind === "fail") navigator.vibrate([40, 60, 40]);
+    }
     const a = ctx.current;
     if (!a) return;
     const osc = a.createOscillator();
     const gain = a.createGain();
-    osc.frequency.value = ok ? 880 : 300;
-    gain.gain.value = 0.08;
+    osc.frequency.value = kind === "shot" ? 1500 : kind === "ok" ? 880 : 300;
+    gain.gain.value = kind === "ok" ? 0.05 : 0.08;
     osc.connect(gain).connect(a.destination);
     osc.start();
-    osc.stop(a.currentTime + 0.09);
+    osc.stop(a.currentTime + (kind === "shot" ? 0.03 : 0.09));
   }, []);
   return { unlock, ping };
 }
@@ -173,7 +181,9 @@ export function ScanMode(props: ScanModeProps) {
   const [phase, setPhase] = useState<Phase>(props.mode === "cards" && props.left !== 0 ? "live" : "intro");
   const [left, setLeft] = useState<number | null>(props.left);
   const [error, setError] = useState<ScanError | "camera" | null>(null);
-  const [status, setStatus] = useState<{ kind: "wait" | "reading" | "ok" | "none"; text?: string }>({ kind: "wait" });
+  const [status, setStatus] = useState<{ kind: "wait" | "shot" | "reading" | "ok" | "none"; text?: string }>({ kind: "wait" });
+  /** Zählt die Fotos; jede Änderung lässt den Rahmen kurz aufblitzen */
+  const [flash, setFlash] = useState(0);
   const [busy, setBusy] = useState(0);
   const [torch, setTorch] = useState<boolean | null>(null);
   const [page, setPage] = useState(() => firstFreePage(props.occupied[props.binder ?? ""] ?? []));
@@ -291,6 +301,7 @@ export function ScanMode(props: ScanModeProps) {
   async function capture(sig: Uint8ClampedArray) {
     if (capturing.current) return;
     capturing.current = true;
+    const shotStart = now();
     let best: { main: HTMLCanvasElement; detail: HTMLCanvasElement; score: number } | null = null;
     try {
       for (let i = 0; i < SHOTS && !stopped.current; i++) {
@@ -308,13 +319,17 @@ export function ScanMode(props: ScanModeProps) {
         best = { main: shot.card, detail: shot.edge, score };
       }
       if (!best || stopped.current) return;
+      // Foto ist im Kasten: sofort Bescheid geben, die nächste Karte kann kommen (Erkennung läuft im Hintergrund)
+      ping("shot");
+      setFlash((n) => n + 1);
+      setStatus({ kind: "shot" });
       const thumbC = cropTo(best.main, 0, 0, best.main.width, best.main.height, 90 / best.main.width);
       const thumb = thumbC.toDataURL("image/jpeg", 0.6);
       release(thumbC);
       // Graustufenbild für den Bildvergleich (Feinvergleich auf dem Server)
       const gray = grayForMatch(best.main);
       const [blob, detailBlob] = await Promise.all([toBlobUnder(best.main, MAIN_BYTES), toBlobUnder(best.detail, DETAIL_BYTES)]);
-      queue.current.push({ blob, detail: detailBlob, gray, thumb, sig });
+      queue.current.push({ blob, detail: detailBlob, gray, thumb, sig, shot: now() - shotStart, queued: now() });
       setBusy(queue.current.length + running.current);
       void work();
     } catch (e) {
@@ -346,7 +361,7 @@ export function ScanMode(props: ScanModeProps) {
         release(thumbC);
         const gray = grayForMatch(shot.card);
         const [blob, detail] = await Promise.all([toBlobUnder(shot.card, MAIN_BYTES), toBlobUnder(shot.edge, DETAIL_BYTES)]);
-        queue.current.push({ blob, detail, gray, thumb, sig: new Uint8ClampedArray(SIG_W * SIG_H) });
+        queue.current.push({ blob, detail, gray, thumb, sig: new Uint8ClampedArray(SIG_W * SIG_H), shot: 0, queued: now() });
         setBusy(queue.current.length + running.current);
         void work();
       } finally {
@@ -366,7 +381,7 @@ export function ScanMode(props: ScanModeProps) {
       const job = queue.current.shift()!;
       running.current++;
       setBusy(queue.current.length + running.current);
-      setStatus({ kind: "reading" });
+      setStatus((s) => (s.kind === "shot" ? s : { kind: "reading" }));
       void recognize(job).finally(() => {
         running.current--;
         setBusy(queue.current.length + running.current);
@@ -380,7 +395,9 @@ export function ScanMode(props: ScanModeProps) {
     fd.set("photo", job.blob, "karte.jpg");
     if (job.detail && job.detail.size <= DETAIL_BYTES) fd.set("detail", job.detail, "rand.jpg");
     appendGray(fd, job.gray);
-    const r = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
+    const sent = now();
+    const r: ScanActionResult = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
+    const timing: ItemTiming = { shot: job.shot, wait: sent - job.queued, request: now() - sent, server: r.timing ?? null };
     if (stopped.current && "error" in r) return;
     if (r.left !== null) setLeft(r.left);
     if ("error" in r) {
@@ -394,7 +411,7 @@ export function ScanMode(props: ScanModeProps) {
         stopLive();
         return;
       }
-      ping(false);
+      ping("fail");
       setStatus({ kind: "none" });
       return;
     }
@@ -412,10 +429,11 @@ export function ScanMode(props: ScanModeProps) {
       condition: null,
       quantity: 1,
       pocket: firstPocket.current,
+      timing,
     };
     firstPocket.current = null;
     setStack((s) => ({ ...s, items: [...s.items, item] }));
-    ping(Boolean(hit));
+    ping(hit ? "ok" : "fail");
     setStatus({ kind: hit ? "ok" : "none", text: hit ? nameOf(hit) : undefined });
   }
 
@@ -755,6 +773,8 @@ export function ScanMode(props: ScanModeProps) {
           className={`relative overflow-hidden rounded-2xl border-4 shadow-[0_0_0_2000px_rgba(0,0,0,0.35)] ${status.kind === "ok" || cardSeen ? "border-ok" : "border-brand"}`}
           style={pageMode ? { height: "70%", aspectRatio: `${3 * 63} / ${3 * 88}`, maxWidth: "92%" } : { height: "62%", aspectRatio: "63 / 88", maxWidth: "80%" }}
         >
+          {/* Kurzes Aufblitzen beim Foto (wie ein Auslöser) */}
+          {flash > 0 && <div key={flash} className="scan-flash" data-testid="scan-flash" aria-hidden />}
           {/* Roter Scan-Balken: zeigt, dass der Scanner gerade arbeitet */}
           {!pageMode && (
             <div className="scan-line" data-testid="scan-line" aria-hidden>
@@ -797,7 +817,7 @@ export function ScanMode(props: ScanModeProps) {
           <>
             <div className="flex items-baseline justify-between gap-3">
               <p className="min-w-0 truncate font-semibold" aria-live="polite">
-                {paused ? t("paused") : status.kind === "ok" ? t("recognized", { name: status.text ?? "" }) : status.kind === "reading" || busy > 0 ? t("reading") : status.kind === "none" ? t("notRecognized") : cardSeen ? t("cardSeen") : t("holdCard")}
+                {paused ? t("paused") : status.kind === "shot" ? t("shot") : status.kind === "ok" ? t("recognized", { name: status.text ?? "" }) : status.kind === "reading" || busy > 0 ? t("reading") : status.kind === "none" ? t("notRecognized") : cardSeen ? t("cardSeen") : t("holdCard")}
               </p>
               <p className="shrink-0 text-sm" data-testid="scan-total">
                 <span className="font-bold">{t("counter", { count })}</span>

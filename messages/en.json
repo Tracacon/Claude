@@ -1571,7 +1571,8 @@
     "variantNext": "Variant for the next cards",
     "pause": "Pause",
     "resume": "Resume",
-    "paused": "Paused – no photos are taken"
+    "paused": "Paused – no photos are taken",
+    "shot": "Photo taken – next card"
   },
   "CardLike": {
     "like": "Like",
@@ -1579,5 +1580,17 @@
     "count": "{count, plural, one {# like} other {# likes}}",
     "likeBinder": "Like binder",
     "unlikeBinder": "Unlike binder"
+  },
+  "ScanSpeed": {
+    "summary": "Speed: avg {avg} from photo to result (slowest {max}, {count, plural, one {# card} other {# cards}})",
+    "hint": "Team measurement: average time per step.",
+    "shot": "Taking and packing the photo",
+    "wait": "Waiting for previous cards",
+    "upload": "Upload and response",
+    "claim": "Server: counting the scan",
+    "image": "Server: image comparison done (from start)",
+    "reading": "Server: extra wait for AI reading",
+    "info": "Server: loading card data",
+    "aiShare": "{count} of {total} cards needed the AI reading."
   }
 }

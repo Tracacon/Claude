@@ -177,6 +177,8 @@ with sync_playwright() as p:
     assert pos() != first, "Scan-Balken bewegt sich nicht"
     expect(cam_dialog.get_by_text("Erkannt: Zobiris")).to_be_visible(timeout=15000)
     expect(cam_dialog.get_by_text("1 Karte", exact=True)).to_be_visible()
+    # Beim Foto blitzt der Rahmen kurz auf (sofortige Rückmeldung, Erkennung läuft im Hintergrund)
+    expect(cam_dialog.get_by_test_id("scan-flash")).to_have_count(1)
     # Ergebniskarte oben: Bild, Name, Set und Nummer, Preis – wie bei den großen Scan-Apps
     latest = cam_dialog.get_by_role("region", name="Zuletzt gescannt")
     expect(latest.get_by_text("Zobiris", exact=True)).to_be_visible()
@@ -213,6 +215,11 @@ with sync_playwright() as p:
     cam_dialog.get_by_role("button", name=re.compile("^Fertig")).click()
     expect(page.get_by_role("heading", name="Karten prüfen")).to_be_visible()
     save_btn = page.get_by_role("button", name="2 Karten speichern")
+    # Tempo-Messung fürs Team: Zeit vom Foto bis zum Ergebnis, aufgeteilt nach Schritten
+    speed = page.get_by_test_id("scan-speed")
+    expect(speed).to_contain_text(re.compile(r"Tempo: Ø \d+,\d s vom Foto bis zum Ergebnis"))
+    speed.locator("summary").click()
+    expect(speed.get_by_text("Server: Scan zählen")).to_be_visible()
     expect(save_btn).to_be_disabled()
     expect(page.get_by_text("Bei 2 Karten fehlt der Zustand")).to_be_visible()
     page.get_by_label("Zustand für alle").select_option("excellent")

@@ -1,4 +1,17 @@
+import type { ScanTiming } from "@/lib/actions/cards";
 import type { CardReading, ScanHit } from "@/lib/card-scan";
+
+/** Tempo-Messung je Karte in ms (Scan-Modus) */
+export type ItemTiming = {
+  /** Fotos machen, schärfstes wählen, verpacken */
+  shot: number;
+  /** In der Warteschlange gewartet (andere Karten wurden noch erkannt) */
+  wait: number;
+  /** Anfrage an den Server samt Hochladen */
+  request: number;
+  /** Schritte auf dem Server */
+  server: ScanTiming | null;
+};
 
 /** Eine gescannte Karte im Stapel (bis sie gespeichert wird) */
 export type ScanItem = {
@@ -18,6 +31,8 @@ export type ScanItem = {
   quantity: number;
   /** Fach im Binder (Binder-Seite) */
   pocket: number | null;
+  /** Tempo-Messung (nur Scan-Modus mit Kamera) */
+  timing?: ItemTiming;
 };
 
 export type ScanStack = {

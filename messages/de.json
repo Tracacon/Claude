@@ -1571,7 +1571,8 @@
     "variantNext": "Variante für die nächsten Karten",
     "pause": "Pause",
     "resume": "Weiter",
-    "paused": "Pausiert – es wird nichts fotografiert"
+    "paused": "Pausiert – es wird nichts fotografiert",
+    "shot": "Foto gemacht – nächste Karte"
   },
   "CardLike": {
     "like": "Gefällt mir",
@@ -1579,5 +1580,17 @@
     "count": "{count, plural, one {# Herz} other {# Herzen}}",
     "likeBinder": "Binder gefällt mir",
     "unlikeBinder": "Binder gefällt mir nicht mehr"
+  },
+  "ScanSpeed": {
+    "summary": "Tempo: Ø {avg} vom Foto bis zum Ergebnis (langsamste {max}, {count, plural, one {# Karte} other {# Karten}})",
+    "hint": "Messung für das Team: So verteilt sich die Zeit im Durchschnitt.",
+    "shot": "Foto machen und verpacken",
+    "wait": "Warten auf vorherige Karten",
+    "upload": "Hochladen und Antwort",
+    "claim": "Server: Scan zählen",
+    "image": "Server: Bildvergleich fertig (ab Start)",
+    "reading": "Server: zusätzlich auf KI-Lesung gewartet",
+    "info": "Server: Kartendaten laden",
+    "aiShare": "{count} von {total} Karten brauchten die KI-Lesung."
   }
 }

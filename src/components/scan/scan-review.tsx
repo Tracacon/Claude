@@ -10,6 +10,7 @@ import { pricesFor, type CardPrices } from "@/lib/card-prices-shared";
 import type { ScanHit } from "@/lib/card-scan";
 import { CARD_LANGUAGES, CONDITIONS, VARIANTS } from "@/lib/marketplace";
 import type { MyBinder } from "@/lib/binders";
+import { ScanSpeed } from "./scan-speed";
 import { QUICK_LANGUAGES, QUICK_VARIANTS, type ScanItem, type ScanStack } from "./scan-types";
 
 /**
@@ -272,6 +273,8 @@ export function ScanReview({
           })}
         </ul>
       )}
+
+      <ScanSpeed items={items} locale={locale} />
 
       {/* Feste Leiste unten: Hinweise, Gesamtwert, Speichern */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-ink bg-night-2 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3">
