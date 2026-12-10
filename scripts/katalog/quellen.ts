@@ -56,6 +56,9 @@ export type TcgdexSetBrief = { id: string; name: string };
 export type TcgdexSet = {
   id: string;
   name: string;
+  /** Offizielles Set-Kürzel, z. B. "MEP" (für Bilder von Limitless TCG) */
+  abbreviation?: { official?: string };
+  releaseDate?: string;
   cardCount?: { official?: number; total?: number };
   cards?: { id: string; localId: string; name: string; image?: string }[];
 };
@@ -91,16 +94,14 @@ export const POKEMONTCG_SETS: Record<string, string> = {
   cel25cc: "cel25c",
 };
 
-/** Karten eines TCGdex-Sets in Katalogkarten umwandeln (Karten ohne Bild werden übersprungen) */
+/**
+ * Karten eines TCGdex-Sets mit TCGdex-Bild in Katalogkarten umwandeln.
+ * Karten ohne Bild sucht bildsuche.ts in anderen Quellen (pokemontcg.io, Limitless, Scrydex).
+ */
 export function tcgdexCards(set: TcgdexSet, lang: CatalogLang): CatalogCard[] {
   const out: CatalogCard[] = [];
   for (const c of set.cards ?? []) {
     if (!c.id || !c.localId) continue;
-    const fallback = !c.image && (lang === "en" || (lang === "de" && set.id in POKEMONTCG_SETS)) ? pokemontcgImage(set.id, c.localId) : null;
-    if (fallback) {
-      out.push({ id: catalogId("pokemon", lang, c.id), game: "pokemon", lang, ref: `tcgdex:${c.id}`, set: set.id, setName: set.name, number: printedNumber(c.localId, set.cardCount?.official), name: c.name, image: fallback });
-      continue;
-    }
     if (!c.image || !c.image.startsWith("https://assets.tcgdex.net/")) continue;
     out.push({
       id: catalogId("pokemon", lang, c.id),

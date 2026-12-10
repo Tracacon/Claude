@@ -3,6 +3,7 @@ import { bandaiImage } from "@/lib/card-catalog";
 import { parseJapanDetail } from "@/lib/pokemon-japan";
 import { parseBandaiJapanList } from "../../scripts/katalog/bandai-japan";
 import { parseJapanList } from "../../scripts/katalog/pokemon-japan-offiziell";
+import { imageCandidates, ptcgSetFor } from "../../scripts/katalog/bildsuche";
 import { japanNumbersByName, pokemontcgImage, tcgdexCards } from "../../scripts/katalog/quellen";
 
 describe("Offizielle Quellen für den Kartenkatalog", () => {
@@ -57,12 +58,39 @@ describe("Offizielle Quellen für den Kartenkatalog", () => {
     expect(bandaiImage("bandai-en:../x.png")).toBeNull();
   });
 
-  it("Pokémon englisch ohne TCGdex-Bild: Ersatzbild von pokemontcg.io, nur bei passenden Kürzeln", () => {
-    const cards = tcgdexCards({ id: "basep", name: "Wizards Black Star Promos", cards: [{ id: "basep-7", localId: "7", name: "Mewtwo" }] }, "en");
-    expect(cards.map((c) => [c.id, c.image])).toEqual([["pk:en:basep-7", "https://images.pokemontcg.io/basep/7_hires.png"]]);
-    expect(tcgdexCards({ id: "basep", name: "x", cards: [{ id: "basep-7", localId: "7", name: "Mewtu" }] }, "de")).toEqual([]);
+  it("Pokémon ohne TCGdex-Bild: tcgdexCards lässt sie aus, die Bildsuche probiert pokemontcg.io, Limitless und Scrydex", () => {
+    expect(tcgdexCards({ id: "basep", name: "Wizards Black Star Promos", cards: [{ id: "basep-7", localId: "7", name: "Mewtwo" }] }, "en")).toEqual([]);
+    expect(imageCandidates({ id: "basep", name: "Wizards Black Star Promos" }, "7", "basep-7", "en", "basep")).toEqual([
+      "https://images.pokemontcg.io/basep/7_hires.png",
+      "https://images.scrydex.com/pokemon/basep-7/large",
+    ]);
+    // Neue Promos (bei TCGdex ohne Bild): Limitless mit offiziellem Kürzel, deutsch zuerst das deutsche Bild
+    const mep = { id: "mep", name: "MEP Black Star Promos", abbreviation: { official: "MEP" } };
+    expect(imageCandidates(mep, "001", "mep-001", "de", null)).toEqual([
+      "https://limitlesstcg.nyc3.digitaloceanspaces.com/tpci/MEP/MEP_001_R_DE_LG.png",
+      "https://limitlesstcg.nyc3.digitaloceanspaces.com/tpci/MEP/MEP_001_R_EN_LG.png",
+      "https://images.pokemontcg.io/mep/001_hires.png",
+    ]);
+    // Dragon Majesty: Nummer dreistellig bei Limitless, ohne führende Nullen bei Scrydex
+    expect(imageCandidates({ id: "sm7.5", name: "Dragon Majesty", abbreviation: { official: "DRM" } }, "1", "sm7.5-1", "en", "sm75")).toEqual([
+      "https://limitlesstcg.nyc3.digitaloceanspaces.com/tpci/DRM/DRM_001_R_EN_LG.png",
+      "https://images.scrydex.com/pokemon/sm75-1/large",
+    ]);
+    // Einzelfälle von Hand (Ancient Mew)
+    expect(imageCandidates({ id: "miscp", name: "Miscellaneous Promos" }, "001", "miscp-001", "en", null)[0]).toContain("ancient-mew");
     expect(pokemontcgImage("sv03.5", "1")).toBeNull();
     expect(pokemontcgImage("base1", "../1")).toBeNull();
+  });
+
+  it("Set bei pokemontcg.io zuordnen: gleicher Name, sonst gleicher Tag und gleiche Kartenzahl", () => {
+    const ptcg = [
+      { id: "sm75", name: "Dragon Majesty", releaseDate: "2018/09/07", total: 80 },
+      { id: "mcd21", name: "McDonald's Collection 2021", releaseDate: "2021/02/09", total: 25 },
+    ];
+    expect(ptcgSetFor({ id: "sm7.5", name: "Dragon Majesty" }, ptcg)).toBe("sm75");
+    expect(ptcgSetFor({ id: "2021swsh", name: "McDonald's Collection 2021" }, ptcg)).toBe("mcd21");
+    expect(ptcgSetFor({ id: "x", name: "Anders", releaseDate: "2021-02-09", cardCount: { total: 25 } }, ptcg)).toBe("mcd21");
+    expect(ptcgSetFor({ id: "y", name: "Unbekannt", releaseDate: "2030-01-01" }, ptcg)).toBeNull();
   });
 
   it("Japanische Nummern aus TCGdex: nur bei eindeutigem Namen im Set", () => {
@@ -81,7 +109,7 @@ describe("Offizielle Quellen für den Kartenkatalog", () => {
     expect(pokemontcgImage("swsh9tg", "TG01")).toBe("https://images.pokemontcg.io/swsh9tg/TG01_hires.png");
     expect(pokemontcgImage("swsh12.5gg", "GG01")).toBe("https://images.pokemontcg.io/swsh12pt5gg/GG01_hires.png");
     expect(pokemontcgImage("swsh4.5sv", "SV001")).toBe("https://images.pokemontcg.io/swsh45sv/SV001_hires.png");
-    const de = tcgdexCards({ id: "swsh9tg", name: "Strahlende Sterne Trainer-Galerie", cards: [{ id: "swsh9tg-TG01", localId: "TG01", name: "Flamara" }] }, "de");
-    expect(de.map((c) => [c.id, c.image])).toEqual([["pk:de:swsh9tg-TG01", "https://images.pokemontcg.io/swsh9tg/TG01_hires.png"]]);
+    // Deutsch: bei diesen Teil-Sets bleibt pokemontcg.io die erste Wahl (gleiches Bild wie bisher)
+    expect(imageCandidates({ id: "swsh9tg", name: "Strahlende Sterne Trainer-Galerie" }, "TG01", "swsh9tg-TG01", "de", null)[0]).toBe("https://images.pokemontcg.io/swsh9tg/TG01_hires.png");
   });
 });

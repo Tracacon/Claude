@@ -27,6 +27,7 @@ import { onePieceJapanCards } from "./bandai-japan.ts";
 import { pokemonJapanOfficialCards } from "./pokemon-japan-offiziell.ts";
 import { CARD_GRAY_HEIGHT, PHOTO_GRAY_HEIGHT, distortImage, distortion, grayOf, normalizeImage, seededRandom, toDataUri } from "./bild.ts";
 import { EMBED_BATCH, createEmbedder } from "./fingerabdruck.ts";
+import { findImages } from "./bildsuche.ts";
 import { fetchWithRetry, japanNumbersByName, mapLimit, onePieceCards, pokemonCards, tcgdexSets, type TcgdexSet } from "./quellen.ts";
 import { METHODS, evaluate, misses, pickTestCards, report, sureReport, type Candidate, type TestOutcome } from "./selbsttest.ts";
 import { loadStore, planUpdate, saveStore, type StoredCard } from "./speicher.ts";
@@ -125,7 +126,8 @@ async function collect() {
     for (const lang of langs) {
       try {
         if (lang === "ja" && !jaSets) continue;
-        let found = await pokemonCards(lang, lang === "ja" ? jaSets! : undefined);
+        const sets = lang === "ja" ? jaSets! : await tcgdexSets(lang);
+        let found = await pokemonCards(lang, sets);
         if (lang === "ja") {
           // Doppelte Karten (TCGdex und offizielle Liste) nur einmal: die offizielle gewinnt
           const before = found.length;
@@ -134,7 +136,18 @@ async function collect() {
           if (officialComplete) complete.add("pokemon:ja");
         } else {
           complete.add(`pokemon:${lang}`);
-          log(`- Pokémon (${lang}): ${found.length} Karten mit Bild`);
+          log(`- Pokémon (${lang}): ${found.length} Karten mit Bild bei TCGdex`);
+          // Karten ohne TCGdex-Bild: Bild in anderen Quellen suchen (sonst fehlen sie im Katalog)
+          const extra = await findImages(sets, lang);
+          found = [...found, ...extra.cards];
+          const sources = Object.entries(extra.bySource).map(([k, v]) => `${k} ${v}`).join(", ") || "keine";
+          log(`- Pokémon (${lang}): ${extra.without} Karten ohne TCGdex-Bild · Bild gefunden: ${extra.cards.length} (${sources}) · **weiter ohne Bild: ${extra.missing.length}**`);
+          if (extra.missing.length) {
+            log(`  <details><summary>Noch ohne Bild (${lang})</summary>`);
+            log("");
+            for (const m of extra.missing) log(`  - ${m.id} · ${m.name} · ${m.set}`);
+            log(`  </details>`);
+          }
         }
         cards.push(...found);
       } catch (e) {
