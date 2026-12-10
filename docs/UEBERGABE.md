@@ -52,7 +52,7 @@ Stand: 8. Dezember 2026.
   geprüfte Funktionen.
 - **next-intl:** Alle Texte stehen in `messages/de.json` und `messages/en.json`. **Beide Dateien müssen dieselben
   Schlüssel haben** (ein Test prüft das). Adressen immer mit Sprachkürzel: `/de/…`, `/en/…`.
-- **Tailwind CSS 4**, Kritzel-Design wie tracacon.de. Tag- und Nachtmodus. Handy zuerst: untere Leiste wie Instagram.
+- **Tailwind CSS 4**, Kritzel-Design wie tracacon.de. Tag- und Nachtmodus. Handy zuerst, Bedienung wie Instagram: unten Feed, Suchen, „+“, Marktplatz, Profil; oben Herz (Aktivität) und Nachrichten.
 - **Node 22** mit TypeScript direkt ausführbar (Skripte unter `scripts/` importieren `.ts`-Dateien).
 
 Ordner: siehe `README.md`, Abschnitt „Ordner“. Datenbankschema: `supabase/migrations/` (35 Dateien, der Reihe nach).

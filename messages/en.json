@@ -48,7 +48,8 @@
     "feedback": "Feedback box",
     "teamFeedback": "Feedback box (team)",
     "refreshing": "Refreshing …",
-    "savedSearches": "My saved searches"
+    "savedSearches": "My saved searches",
+    "messagesCount": "{count, plural, one {Messages, # unread} other {Messages, # unread}}"
   },
   "Home": {
     "claim": "Trading · Dealing · Connecting",

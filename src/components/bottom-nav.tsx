@@ -1,29 +1,32 @@
 "use client";
 
 import { Link, usePathname } from "@/i18n/navigation";
-import { HomeIcon, MarketIcon, MessageIcon } from "./icons";
+import { CreateMenu } from "./create-menu";
+import { HomeIcon, MarketIcon, SearchIcon } from "./icons";
 import { MainSwipe } from "./swipe/main-swipe";
 import { UserMenu, type UserMenuData } from "./user-menu";
 
-type Labels = { home: string; market: string; messages: string; profile: string; login: string };
+type Labels = { home: string; market: string; search: string; profile: string; login: string };
+type CreateLabels = Parameters<typeof CreateMenu>[0]["labels"];
 
 /**
  * Leiste am unteren Rand wie bei Instagram, nur Symbole:
- * Feed · Marktplatz · Nachrichten · Profil (Suchen ist oben im Kopfbereich).
- * Zwischen diesen Bereichen kann man auch nach links und rechts wischen.
+ * Feed · Suchen · Erstellen (+) · Marktplatz · Profil.
+ * Aktivität (Herz) und Nachrichten stehen wie bei Instagram oben rechts.
+ * Zwischen Feed, Marktplatz, Nachrichten und Profil kann man nach links und rechts wischen.
  */
 export function BottomNav({
   loggedIn,
   onboarded,
-  unread,
   menu,
   labels,
+  createLabels,
 }: {
   loggedIn: boolean;
   onboarded: boolean;
-  unread: number;
   menu: UserMenuData | null;
   labels: Labels;
+  createLabels: CreateLabels;
 }) {
   const pathname = usePathname();
   const is = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
@@ -55,8 +58,13 @@ export function BottomNav({
       className="theme-dark fixed inset-x-0 bottom-0 z-20 flex border-t-[3px] border-brand bg-bar/95 px-[env(safe-area-inset-left)] pb-[max(env(safe-area-inset-bottom),0.25rem)] backdrop-blur sm:hidden"
     >
       {item("/", HomeIcon, labels.home, is("/"))}
+      {item("/suche", SearchIcon, labels.search, is("/suche"))}
+      {onboarded && (
+        <div className="flex flex-1 items-center justify-center">
+          <CreateMenu labels={createLabels} buttonClassName="flex w-full items-center justify-center py-3 text-cream/75 hover:text-cream" />
+        </div>
+      )}
       {item("/marktplatz", MarketIcon, labels.market, is("/marktplatz"))}
-      {item(onboarded ? "/nachrichten" : loggedIn ? "/willkommen" : "/anmelden", MessageIcon, labels.messages, is("/nachrichten"), unread)}
       {menu ? (
         <UserMenu data={menu} variant="bottom" />
       ) : (
