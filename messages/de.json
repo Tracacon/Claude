@@ -48,7 +48,8 @@
     "feedback": "Kummerkasten",
     "teamFeedback": "Kummerkasten (Team)",
     "refreshing": "Wird neu geladen …",
-    "savedSearches": "Meine Suchaufträge"
+    "savedSearches": "Meine Suchaufträge",
+    "messagesCount": "{count, plural, one {Nachrichten, # ungelesen} other {Nachrichten, # ungelesen}}"
   },
   "Home": {
     "claim": "Trading · Dealing · Connecting",

@@ -7,7 +7,7 @@ import { BottomNav } from "./bottom-nav";
 import { NavGestures } from "./nav-gestures";
 import { NavTracker } from "./nav-tracker";
 import { CreateMenu } from "./create-menu";
-import { HeartIcon, SearchIcon } from "./icons";
+import { HeartIcon, MessageIcon } from "./icons";
 import { LanguageSwitch } from "./language-switch";
 import { ThemeToggle } from "./theme-toggle";
 import { PresencePing } from "./presence-ping";
@@ -20,6 +20,16 @@ export async function SiteHeader() {
   const t = await getTranslations("Nav");
   const { profile, onboarded, isTeam, reports, unread, activity, menu } = await getUserMenu();
   const [newMembers] = await Promise.all([getNewMembers(50), onboarded ? touchPresence() : undefined]);
+  const createLabels = {
+    create: t("create"),
+    post: t("createPost"),
+    postHint: t("createPostHint"),
+    listing: t("createListing"),
+    listingHint: t("createListingHint"),
+    collection: t("createCollection"),
+    collectionHint: t("createCollectionHint"),
+    close: t("close"),
+  };
 
   return (
     <>
@@ -52,23 +62,11 @@ export async function SiteHeader() {
                 )}
               </Link>
             )}
-            {/* Suchen: auf dem Handy als Lupe oben (unten ist dafür kein Platz mehr) */}
-            <Link href="/suche" aria-label={t("search")} className="rounded-lg p-1.5 text-cream hover:text-brand-ink sm:hidden">
-              <SearchIcon className="size-[26px]" />
-            </Link>
+            {/* Handy wie Instagram: Suchen und „+“ stehen unten in der Leiste, oben Herz und Nachrichten */}
             {onboarded && (
-              <CreateMenu
-                labels={{
-                  create: t("create"),
-                  post: t("createPost"),
-                  postHint: t("createPostHint"),
-                  listing: t("createListing"),
-                  listingHint: t("createListingHint"),
-                  collection: t("createCollection"),
-                  collectionHint: t("createCollectionHint"),
-                  close: t("close"),
-                }}
-              />
+              <span className="hidden sm:inline-flex">
+                <CreateMenu labels={createLabels} />
+              </span>
             )}
             {onboarded && (
               <Link
@@ -80,6 +78,20 @@ export async function SiteHeader() {
                 {activity > 0 && (
                   <span className="absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-danger px-1 text-center text-xs font-bold leading-5 text-white">
                     {activity > 99 ? "99+" : activity}
+                  </span>
+                )}
+              </Link>
+            )}
+            {onboarded && (
+              <Link
+                href="/nachrichten"
+                aria-label={unread > 0 ? t("messagesCount", { count: unread }) : t("messages")}
+                className="relative rounded-lg p-1.5 text-cream hover:text-brand-ink sm:hidden"
+              >
+                <MessageIcon className="size-[26px]" />
+                {unread > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-danger px-1 text-center text-xs font-bold leading-5 text-white">
+                    {unread > 99 ? "99+" : unread}
                   </span>
                 )}
               </Link>
@@ -122,12 +134,12 @@ export async function SiteHeader() {
       <BottomNav
         loggedIn={Boolean(profile)}
         onboarded={onboarded}
-        unread={unread}
         menu={menu}
+        createLabels={createLabels}
         labels={{
           home: t("home"),
           market: t("market"),
-          messages: t("messages"),
+          search: t("search"),
           profile: t("profile"),
           login: t("login"),
         }}

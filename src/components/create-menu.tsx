@@ -6,7 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { MarketIcon, PlusIcon } from "./icons";
 
 /** "+" oben rechts wie bei Instagram: Beitrag oder Inserat erstellen */
-export function CreateMenu({ labels }: { labels: { create: string; post: string; postHint: string; listing: string; listingHint: string; collection: string; collectionHint: string; close: string } }) {
+export function CreateMenu({ labels, buttonClassName = "rounded-lg p-1.5 text-cream hover:text-brand-ink" }: { buttonClassName?: string; labels: { create: string; post: string; postHint: string; listing: string; listingHint: string; collection: string; collectionHint: string; close: string } }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -16,7 +16,7 @@ export function CreateMenu({ labels }: { labels: { create: string; post: string;
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={labels.create}
-        className="rounded-lg p-1.5 text-cream hover:text-brand-ink"
+        className={buttonClassName}
       >
         <PlusIcon className="size-[26px]" />
       </button>
