@@ -1,10 +1,12 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Fotos aus der Kamera (nur im Browser) */
 
-import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { scanCard, type ScanError } from "@/lib/actions/cards";
+import { cardPricesMany } from "@/lib/actions/scan-save";
+import { pricesFor, type CardPrices } from "@/lib/card-prices-shared";
 import type { MyBinder } from "@/lib/binders";
 import type { ScanHit } from "@/lib/card-scan";
 import { decode } from "@/lib/image";
@@ -26,7 +28,7 @@ import {
 } from "@/lib/scan-detect";
 import { appendGray, cardFromFile, cardShot, findCardIn, grayForMatch } from "./gray";
 import { ScanReview } from "./scan-review";
-import { QUICK_LANGUAGES, loadStack, saveStack, type ScanItem, type ScanStack } from "./scan-types";
+import { QUICK_LANGUAGES, QUICK_VARIANTS, loadStack, saveStack, type ScanItem, type ScanStack } from "./scan-types";
 
 type Phase = "intro" | "live" | "pagePhoto" | "corners" | "pageScan" | "review";
 type Quad = [Point, Point, Point, Point];
@@ -159,6 +161,8 @@ export type ScanModeProps = {
 export function ScanMode(props: ScanModeProps) {
   const t = useTranslations("ScanMode");
   const tErr = useTranslations("Scan.error");
+  const tVariant = useTranslations("Variant");
+  const format = useFormatter();
   const locale = useLocale();
   const [stack, setStackState] = useState<ScanStack>(() => {
     const saved = loadStack();
@@ -187,6 +191,23 @@ export function ScanMode(props: ScanModeProps) {
   const { unlock, ping } = useFeedback();
   /** Liegt gerade eine Karte im Rahmen? (Rahmen wird grün) */
   const [cardSeen, setCardSeen] = useState(false);
+  /** Variante für die nächsten Karten (wie der Foil-Schalter großer Scan-Apps); Ref, weil die Erkennung im Hintergrund läuft */
+  const [nextVariant, setNextVariantState] = useState<string | null>(null);
+  const nextVariantRef = useRef<string | null>(null);
+  const setNextVariant = (v: string | null) => {
+    nextVariantRef.current = v;
+    setNextVariantState(v);
+  };
+  /** Pause: Kamera bleibt an, es wird aber nichts fotografiert (z. B. beim Sortieren) */
+  const [paused, setPausedState] = useState(false);
+  const pausedRef = useRef(false);
+  const setPaused = (p: boolean) => {
+    pausedRef.current = p;
+    setPausedState(p);
+    if (p) setCardSeen(false);
+  };
+  /** Cardmarket-Preise der erkannten Karten (für Preis der letzten Karte und Gesamtwert) */
+  const [prices, setPrices] = useState<Record<string, CardPrices | null>>({});
 
   const setStack = useCallback((s: ScanStack | ((old: ScanStack) => ScanStack)) => {
     setStackState((old) => {
@@ -387,7 +408,7 @@ export function ScanMode(props: ScanModeProps) {
       picked: hit ? 0 : -1,
       sure: m.sure,
       language: defaultLanguage(m.reading.language),
-      variant: null,
+      variant: nextVariantRef.current,
       condition: null,
       quantity: 1,
       pocket: firstPocket.current,
@@ -399,12 +420,41 @@ export function ScanMode(props: ScanModeProps) {
   }
 
   const nameOf = (h: ScanHit) => (locale === "de" ? h.name : (h.name_en ?? h.name));
+  const hitOf = (it: ScanItem): ScanHit | null => (it.picked >= 0 ? (it.hits[it.picked] ?? null) : null);
+
+  // Preise der erkannten Karten nachladen (eine Abfrage je neuer Karte)
+  const priceIds = useMemo(() => [...new Set(stack.items.map((it) => hitOf(it)?.id).filter((x): x is string => !!x))], [stack.items]);
+  const missingKey = priceIds.filter((id) => !(id in prices)).join(",");
+  useEffect(() => {
+    if (!missingKey) return;
+    let live = true;
+    const ids = missingKey.split(",");
+    cardPricesMany(ids)
+      .catch(() => ({}) as Record<string, CardPrices | null>)
+      .then((p) => live && setPrices((all) => ({ ...all, ...Object.fromEntries(ids.map((id) => [id, p[id] ?? null])) })));
+    return () => {
+      live = false;
+    };
+  }, [missingKey]);
+  const trendOf = (it: ScanItem) => {
+    const h = hitOf(it);
+    const p = h ? prices[h.id] : null;
+    return (p && pricesFor(p, it.variant)?.set.trend) ?? null;
+  };
+  const total = stack.items.reduce((sum, it) => sum + (trendOf(it) ?? 0) * it.quantity, 0);
+  const eur = (v: number) => format.number(v, { style: "currency", currency: "EUR" });
+
+  /** Letzte Karte wieder entfernen (falsch erkannt oder doppelt) */
+  function undoLast() {
+    setStack((s) => ({ ...s, items: s.items.slice(0, -1) }));
+    setStatus({ kind: "wait" });
+  }
 
   // --- Laufender Scan -------------------------------------------------------------------
   useEffect(() => {
     if (phase !== "live") return;
     const id = window.setInterval(() => {
-      if (stopped.current) return;
+      if (stopped.current || pausedRef.current) return;
       const sig = signature();
       const f = grabFrame();
       if (!sig || !f) return;
@@ -694,6 +744,8 @@ export function ScanMode(props: ScanModeProps) {
 
   // Kamera (laufender Scan oder Foto der Binder-Seite)
   const pageMode = phase === "pagePhoto";
+  const latest = !pageMode ? stack.items.at(-1) : undefined;
+  const count = stack.items.reduce((n, it) => n + it.quantity, 0);
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label={pageMode ? t("pageTitle") : t("title")}>
       <video ref={video} playsInline muted className="absolute inset-0 h-full w-full object-cover" />
@@ -714,7 +766,11 @@ export function ScanMode(props: ScanModeProps) {
 
       <div className="relative flex items-center justify-between p-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
         <button type="button" onClick={pageMode ? () => { stopCamera(); setPhase("intro"); } : stopLive} className="flex size-11 items-center justify-center rounded-xl bg-black/60" aria-label={t("close")}>✕</button>
-        <span className="rounded-xl bg-black/60 px-3 py-2 font-display text-lg font-bold uppercase">{pageMode ? t("pageTitle") : t("liveTitle")}</span>
+        {latest ? (
+          <LatestCard item={latest} hit={hitOf(latest)} name={(h) => nameOf(h)} price={trendOf(latest)} eur={eur} variantLabel={latest.variant ? tVariant(latest.variant) : null} onUndo={undoLast} />
+        ) : (
+          <span className="rounded-xl bg-black/60 px-3 py-2 font-display text-lg font-bold uppercase">{pageMode ? t("pageTitle") : t("liveTitle")}</span>
+        )}
         {torch !== null ? (
           <button type="button" onClick={toggleTorch} aria-pressed={torch} className={`flex size-11 items-center justify-center rounded-xl ${torch ? "bg-sun text-ink" : "bg-black/60"}`} aria-label={t("torch")}>
             <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" /></svg>
@@ -739,22 +795,46 @@ export function ScanMode(props: ScanModeProps) {
           </>
         ) : (
           <>
-            <p className="text-center font-semibold" aria-live="polite">
-              {status.kind === "ok" ? t("recognized", { name: status.text ?? "" }) : status.kind === "reading" ? t("reading") : status.kind === "none" ? t("notRecognized") : cardSeen ? t("cardSeen") : t("holdCard")}
-            </p>
-            <div className="flex items-center justify-between text-sm">
-              <span className="font-bold">{t("counter", { count: stack.items.length })}</span>
-              <span className="text-cream/70">{busy > 0 ? t("queue", { count: busy }) : left !== null ? t("left", { count: left }) : ""}</span>
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="min-w-0 truncate font-semibold" aria-live="polite">
+                {paused ? t("paused") : status.kind === "ok" ? t("recognized", { name: status.text ?? "" }) : status.kind === "reading" || busy > 0 ? t("reading") : status.kind === "none" ? t("notRecognized") : cardSeen ? t("cardSeen") : t("holdCard")}
+              </p>
+              <p className="shrink-0 text-sm" data-testid="scan-total">
+                <span className="font-bold">{t("counter", { count })}</span>
+                {total > 0 && (
+                  <>
+                    {" · "}
+                    <span>{eur(total)}</span>
+                  </>
+                )}
+              </p>
             </div>
-            {stack.items.length > 0 && (
-              <ul className="flex gap-1.5 overflow-x-auto" aria-label={t("lastCards")}>
-                {stack.items.slice(-8).reverse().map((it) => (
-                  <li key={it.key} className={`h-14 w-10 shrink-0 overflow-hidden rounded border-2 ${it.picked < 0 ? "border-danger" : it.sure ? "border-ink" : "border-sun"}`}>
-                    <img src={it.hits[it.picked]?.image ?? it.thumb ?? ""} alt="" className="h-full w-full object-cover" />
-                  </li>
+            <div className="flex items-center gap-1.5">
+              <div role="group" aria-label={t("variantNext")} className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
+                {QUICK_VARIANTS.map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={nextVariant === v}
+                    onClick={() => setNextVariant(nextVariant === v ? null : v)}
+                    className={`min-h-9 shrink-0 rounded-full border-2 px-3 text-sm font-semibold ${nextVariant === v ? "border-ink bg-brand text-ink" : "border-line text-cream/80"}`}
+                  >
+                    {tVariant(v)}
+                  </button>
                 ))}
-              </ul>
-            )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setPaused(!paused)}
+                aria-pressed={paused}
+                className={`flex min-h-9 shrink-0 items-center gap-1 rounded-full border-2 px-3 text-sm font-semibold ${paused ? "border-ink bg-sun text-ink" : "border-line text-cream/80"}`}
+              >
+                <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden>
+                  {paused ? <path d="M8 5v14l11-7z" /> : <path d="M7 5h4v14H7zM13 5h4v14h-4z" />}
+                </svg>
+                {paused ? t("resume") : t("pause")}
+              </button>
+            </div>
             {errorText && <p role="alert" className="error">{errorText}</p>}
             <div className="flex gap-2">
               {/* Kamera-App des Handys: schärfere Fotos, die kleine Nummer unten ist lesbar */}
@@ -762,12 +842,64 @@ export function ScanMode(props: ScanModeProps) {
                 {t("cameraApp")}
                 <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { void fromCameraApp(e.target.files?.[0]); e.target.value = ""; }} />
               </label>
-              <button type="button" onClick={stopLive} className="btn btn-primary flex-1">{t("done", { count: stack.items.length })}</button>
+              <button type="button" onClick={stopLive} className="btn btn-primary flex-1">{t("done", { count })}</button>
             </div>
           </>
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Ergebniskarte oben im Scan-Modus (wie bei TCGplayer, Collectr oder Foilcase): Bild, Name, Set und Nummer,
+ * Preis laut Cardmarket und ein Knopf zum Rückgängigmachen – ohne den Scan zu unterbrechen.
+ */
+function LatestCard({
+  item,
+  hit,
+  name,
+  price,
+  eur,
+  variantLabel,
+  onUndo,
+}: {
+  item: ScanItem;
+  hit: ScanHit | null;
+  name: (h: ScanHit) => string;
+  price: number | null;
+  eur: (v: number) => string;
+  variantLabel: string | null;
+  onUndo: () => void;
+}) {
+  const t = useTranslations("ScanMode");
+  const img = hit?.image ?? item.thumb;
+  return (
+    <section
+      aria-label={t("lastCards")}
+      className={`mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-xl border-2 bg-night-2/90 p-1.5 text-cream ${!hit ? "border-danger" : item.sure ? "border-ok" : "border-sun"}`}
+    >
+      <div className="h-12 w-[34px] shrink-0 overflow-hidden rounded bg-black/40">
+        {img && <img src={img} alt="" className="h-full w-full object-cover" />}
+      </div>
+      <div className="min-w-0 flex-1 leading-tight">
+        <p className="truncate text-sm font-bold">{hit ? name(hit) : t("unknown")}</p>
+        {hit && <p className="truncate text-xs text-cream/70">{`${hit.set} · ${hit.number}`}</p>}
+        <p className="truncate text-xs">
+          {price !== null && <span className="font-bold text-ok">{eur(price)}</span>}
+          {price !== null && (variantLabel || (hit && !item.sure)) && " · "}
+          {variantLabel && <span>{variantLabel}</span>}
+          {variantLabel && hit && !item.sure && " · "}
+          {hit && !item.sure && <span className="font-semibold text-sun">{t("check")}</span>}
+        </p>
+      </div>
+      <button type="button" onClick={onUndo} aria-label={t("undo")} className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-black/40">
+        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M9 14 4 9l5-5" />
+          <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+        </svg>
+      </button>
+    </section>
   );
 }
 

@@ -1517,7 +1517,6 @@
     "recognized": "Erkannt: {name}",
     "notRecognized": "Nicht erkannt – bitte später prüfen oder neu hinlegen",
     "counter": "{count, plural, =0 {Noch keine Karte} one {# Karte} other {# Karten}}",
-    "queue": "{count} in Arbeit",
     "lastCards": "Zuletzt gescannt",
     "done": "Fertig · {count} prüfen",
     "pageHint": "Halte die ganze Seite in den Rahmen, möglichst gerade und ohne Spiegelung.",
@@ -1567,7 +1566,12 @@
     "cameraApp": "Kamera-App",
     "removeCard": "{name} entfernen",
     "removeAsk": "„{name}“ aus der Liste entfernen?",
-    "removeCancel": "Abbrechen"
+    "removeCancel": "Abbrechen",
+    "undo": "Letzte Karte entfernen",
+    "variantNext": "Variante für die nächsten Karten",
+    "pause": "Pause",
+    "resume": "Weiter",
+    "paused": "Pausiert – es wird nichts fotografiert"
   },
   "CardLike": {
     "like": "Gefällt mir",

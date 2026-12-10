@@ -1517,7 +1517,6 @@
     "recognized": "Recognised: {name}",
     "notRecognized": "Not recognised – check later or place it again",
     "counter": "{count, plural, =0 {No cards yet} one {# card} other {# cards}}",
-    "queue": "{count} in progress",
     "lastCards": "Last scanned",
     "done": "Done · check {count}",
     "pageHint": "Fit the whole page into the frame, as straight as possible and without glare.",
@@ -1567,7 +1566,12 @@
     "cameraApp": "Camera app",
     "removeCard": "Remove {name}",
     "removeAsk": "Remove “{name}” from the list?",
-    "removeCancel": "Cancel"
+    "removeCancel": "Cancel",
+    "undo": "Remove last card",
+    "variantNext": "Variant for the next cards",
+    "pause": "Pause",
+    "resume": "Resume",
+    "paused": "Paused – no photos are taken"
   },
   "CardLike": {
     "like": "Like",
