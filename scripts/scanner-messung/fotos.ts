@@ -73,14 +73,21 @@ async function main() {
 
   // Alle Testfotos: Ordner je Person, darin <kennung>_karte.jpg und <kennung>_rand.jpg
   const folders = (await list("")).filter((e) => e.id === null).map((e) => e.name);
-  const files: { key: string; karte: string; rand: string | null; at: string }[] = [];
+  const files: { key: string; karte: string; rand: string | null; ganz: string | null; at: string }[] = [];
   for (const folder of folders) {
     const entries = await list(`${folder}/`);
     const names = new Set(entries.map((e) => e.name));
     for (const e of entries) {
       const m = /^([a-z0-9]+)_karte\.jpg$/.exec(e.name);
       if (!m) continue;
-      files.push({ key: m[1], karte: `${folder}/${e.name}`, rand: names.has(`${m[1]}_rand.jpg`) ? `${folder}/${m[1]}_rand.jpg` : null, at: e.created_at ?? "" });
+      files.push({
+        key: m[1],
+        karte: `${folder}/${e.name}`,
+        rand: names.has(`${m[1]}_rand.jpg`) ? `${folder}/${m[1]}_rand.jpg` : null,
+        // Ganzes Foto aus der Kamera-App (seit 10.12.): zeigt, ob die Karte richtig ausgeschnitten wurde
+        ganz: names.has(`${m[1]}_ganz.jpg`) ? `${folder}/${m[1]}_ganz.jpg` : null,
+        at: e.created_at ?? "",
+      });
     }
   }
   files.sort((a, b) => b.at.localeCompare(a.at));
@@ -111,7 +118,7 @@ async function main() {
     // KI-Lesung
     const r = await read(MODEL, photo, detail).catch((e) => ({ reading: null, ms: 0, error: String(e) }));
     const found = r.reading ? lookup(r.reading) : [];
-    console.log(`\n=== ${f.key} (${f.at}) Foto ${meta.width}×${meta.height}${detail ? " + Rand" : ""} · Umriss ${crop.found ? "gefunden" : "nicht gefunden"}`);
+    console.log(`\n=== ${f.key} (${f.at}) Foto ${meta.width}×${meta.height}${detail ? " + Rand" : ""}${f.ganz ? " + ganzes Foto (Kamera-App)" : ""} · Umriss ${crop.found ? "gefunden" : "nicht gefunden"}`);
     firstThree(raw).forEach((t, i) => console.log(`BILD ${i + 1}: ${describe(t.ref)} (Bild ${t.emb.toFixed(3)}, Fein ${t.fine.toFixed(3)})`));
     if (crop.found && SHOW_CROP) firstThree(cropped).forEach((t, i) => console.log(`ZUGESCHNITTEN ${i + 1}: ${describe(t.ref)} (Bild ${t.emb.toFixed(3)}, Fein ${t.fine.toFixed(3)})`));
     console.log(`LESUNG: ${r.reading ? JSON.stringify(r.reading) : "nichts"} → ${found.length ? found.slice(0, 3).map(describe).join(" | ") : "keine Karte"} (${r.ms} ms)`);
@@ -127,6 +134,11 @@ async function main() {
     if (detail) {
       const strip = await sharp(detail).resize({ width: 900, withoutEnlargement: true }).jpeg({ quality: 75 }).toBuffer();
       console.log(`RAND-BILD ${f.key} ${strip.toString("base64")}`);
+    }
+    const whole = f.ganz ? await download(f.ganz) : null;
+    if (whole) {
+      const w = await sharp(whole).resize({ height: 700, withoutEnlargement: true }).jpeg({ quality: 70 }).toBuffer();
+      console.log(`GANZ-BILD ${f.key} ${w.toString("base64")}`);
     }
   }
 }
