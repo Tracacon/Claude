@@ -58,7 +58,8 @@ for i in range(9):
 sheet_img.save(page_photo, "JPEG")
 
 # Simulierte Kamera (Format y4m, wie Chrome es braucht), 2 Bilder pro Sekunde:
-# 8 s eine Karte, 2 s leerer Rahmen (Karte raus), dann lange dieselbe Karte noch einmal (zweites Exemplar)
+# 8 s eine Karte, 2 s leerer Rahmen (Karte raus), dieselbe Karte noch einmal (zweites Exemplar),
+# wieder 2 s leer, dann lange ein drittes Exemplar (wird per „Rückgängig“ wieder entfernt)
 video = os.path.join(tmp, "kamera.y4m")
 
 
@@ -72,7 +73,7 @@ cam = empty.copy()
 cam.paste(card_image(300, 420), (170, 30))
 with open(video, "wb") as f:
     f.write(b"YUV4MPEG2 W640 H480 F2:1 Ip A1:1 C420jpeg\n")
-    for frame in [cam] * 16 + [empty] * 4 + [cam] * 120:
+    for frame in [cam] * 16 + [empty] * 4 + [cam] * 16 + [empty] * 4 + [cam] * 120:
         f.write(b"FRAME\n" + yuv(frame))
 
 MOCK = os.environ.get("MOCK_URL", "http://127.0.0.1:54321")
@@ -176,6 +177,16 @@ with sync_playwright() as p:
     assert pos() != first, "Scan-Balken bewegt sich nicht"
     expect(cam_dialog.get_by_text("Erkannt: Zobiris")).to_be_visible(timeout=15000)
     expect(cam_dialog.get_by_text("1 Karte", exact=True)).to_be_visible()
+    # Ergebniskarte oben: Bild, Name, Set und Nummer, Preis – wie bei den großen Scan-Apps
+    latest = cam_dialog.get_by_role("region", name="Zuletzt gescannt")
+    expect(latest.get_by_text("Zobiris", exact=True)).to_be_visible()
+    expect(latest.get_by_text("Delta-Herrschaft · 060/103")).to_be_visible()
+    expect(latest.get_by_text("0,18 €")).to_be_visible()
+    expect(cam_dialog.get_by_test_id("scan-total")).to_have_text("1 Karte · 0,18 €")
+    # Variante für die nächsten Karten vorwählen (Foil-Schalter)
+    variants = cam_dialog.get_by_role("group", name="Variante für die nächsten Karten")
+    variants.get_by_role("button", name="Reverse Holo").click()
+    expect(variants.get_by_role("button", name="Reverse Holo")).to_have_attribute("aria-pressed", "true")
     shot(page, "scan-06-live")
     page.wait_for_timeout(2500)
     expect(cam_dialog.get_by_text("1 Karte", exact=True)).to_be_visible()
@@ -183,6 +194,22 @@ with sync_playwright() as p:
     # Karte raus (leerer Rahmen), dieselbe Karte wieder rein: wird als zweites Exemplar erkannt
     expect(cam_dialog.get_by_text("2 Karten", exact=True)).to_be_visible(timeout=20000)
     step("Kamera startet sofort; gleiche Karte nach dem Herausnehmen als zweites Exemplar erkannt")
+    # Zweite Karte kam als Reverse Holo rein: eigener Preis, Gesamtwert läuft mit
+    expect(latest.get_by_text("Reverse Holo")).to_be_visible()
+    expect(latest.get_by_text("0,45 €")).to_be_visible()
+    expect(cam_dialog.get_by_test_id("scan-total")).to_have_text("2 Karten · 0,63 €")
+    step("Ergebniskarte mit Preis, Variante vorgewählt, Gesamtwert läuft mit")
+    expect(cam_dialog.get_by_text("3 Karten", exact=True)).to_be_visible(timeout=20000)
+    cam_dialog.get_by_role("button", name="Pause").click()
+    expect(cam_dialog.get_by_text("Pausiert – es wird nichts fotografiert")).to_be_visible()
+    cam_dialog.get_by_role("button", name="Letzte Karte entfernen").click()
+    expect(cam_dialog.get_by_test_id("scan-total")).to_have_text("2 Karten · 0,63 €")
+    cam_dialog.get_by_role("button", name="Weiter").click()
+    expect(cam_dialog.get_by_text("Pausiert – es wird nichts fotografiert")).to_have_count(0)
+    shot(page, "scan-06b-rueckgaengig")
+    page.wait_for_timeout(2000)
+    expect(cam_dialog.get_by_test_id("scan-total")).to_have_text("2 Karten · 0,63 €")
+    step("Pause und Rückgängig: dritte Karte entfernt, liegende Karte wird nicht erneut gescannt")
     cam_dialog.get_by_role("button", name=re.compile("^Fertig")).click()
     expect(page.get_by_role("heading", name="Karten prüfen")).to_be_visible()
     save_btn = page.get_by_role("button", name="2 Karten speichern")
