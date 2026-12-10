@@ -1,0 +1,48 @@
+name: Katalog-Abgleich
+
+# Prüft, welche Pokémon-Karten (deutsch/englisch) im Kartenkatalog fehlen (scripts/katalog/abgleich.ts).
+# Vergleicht mit TCGdex und pokemontcg.io und zählt, für wie viele Karten ohne TCGdex-Bild die Bildsuche
+# (scripts/katalog/bildsuche.ts) ein Bild findet. Ändert nichts am Katalog. Auf Knopfdruck: Actions → Katalog-Abgleich.
+
+on:
+  workflow_dispatch:
+    inputs:
+      suche:
+        description: "Kartennamen, die gezielt gesucht werden (durch Komma getrennt)"
+        default: ""
+  push:
+    branches: [claude/katalog-abgleich]
+    paths: [".github/workflows/katalog-abgleich.yml", "scripts/katalog/abgleich.ts", "scripts/katalog/bildsuche.ts"]
+
+permissions:
+  contents: read
+
+jobs:
+  abgleich:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Bildsuche (nur zählen, ändert nichts)
+        run: node scripts/katalog/index.ts --spiele=pokemon --sprachen=de,en --nur-quellen
+      - name: Kartenkatalog (Zwischenspeicher) holen
+        uses: actions/cache/restore@v4
+        with:
+          path: .katalog
+          key: katalog-v1-abgleich-${{ github.run_id }}
+          restore-keys: katalog-v1-
+      - name: Abgleich
+        env:
+          SUCHE: ${{ inputs.suche || 'Ancient Mew' }}
+        run: node scripts/katalog/abgleich.ts --suche="$SUCHE" | tee abgleich.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: abgleich
+          path: |
+            abgleich.txt
+            .katalog/fehlend.json
