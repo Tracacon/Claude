@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ListingForm } from "@/components/listing-form";
 import { BackTarget } from "@/components/back-target";
 import { AddChoices, addHrefs } from "@/components/add-choices";
-import { requireProfile } from "@/lib/auth";
+import { canUseScanner, requireProfile } from "@/lib/auth";
 import { ensureEventsFresh, getEvents } from "@/lib/events";
 import { getMyBinders } from "@/lib/binders";
 
@@ -38,8 +38,9 @@ export default async function NewListingPage({ params, searchParams }: PageProps
   const preset = events.filter((e) => e.id === wanted).map((e) => e.id);
   const t = await getTranslations("Listing");
 
-  // Zuerst die Wahl: scannen, Binder-Seite scannen oder von Hand (?hand=1)
-  if (sp.hand !== "1") {
+  const scanner = canUseScanner(profile);
+  // Zuerst die Wahl: scannen, Binder-Seite scannen oder von Hand (?hand=1). Ohne Scanner direkt von Hand.
+  if (sp.hand !== "1" && scanner) {
     const tA = await getTranslations("AddCards");
     const keep = new URLSearchParams();
     for (const [k, v] of Object.entries(sp)) if (typeof v === "string" && k !== "hand" && k !== "scan") keep.set(k, v);
@@ -86,7 +87,8 @@ export default async function NewListingPage({ params, searchParams }: PageProps
         }}
         events={events}
         binders={binders}
-        startScan={sp.scan === "1"}
+        startScan={scanner && sp.scan === "1"}
+        canScan={scanner}
       />
     </div>
   );

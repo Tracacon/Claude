@@ -115,8 +115,6 @@ with sync_playwright() as p:
     tns_url = ana.url
     ana.get_by_role("link", name="+ Karte mitbringen").click()
     expect(ana).to_have_url(re.compile(r"/de/marktplatz/neu\?termin="))
-    ana.get_by_role("link", name=re.compile("^Von Hand eintragen")).click()
-    expect(ana).to_have_url(re.compile(r"/de/marktplatz/neu\?termin=.*&hand=1"))
     tns_box = ana.get_by_role("checkbox", name=re.compile("TNS Stuttgart Testabend"))
     expect(tns_box).to_be_checked()
     messe_box = ana.get_by_role("checkbox", name=re.compile("Messe Kornwestheim"))

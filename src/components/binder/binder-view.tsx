@@ -56,6 +56,7 @@ export function BinderView({
   ownerId,
   loggedIn = false,
   own = false,
+  canScan = false,
 }: {
   cards: PocketCard[];
   color: BinderColor;
@@ -75,6 +76,8 @@ export function BinderView({
   loggedIn?: boolean;
   /** Eigener Binder: Herzen nur anzeigen, nicht geben */
   own?: boolean;
+  /** Kartenscanner im „Karte hinzufügen“-Fenster (vorerst nur Team und Admins) */
+  canScan?: boolean;
 }) {
   const t = useTranslations("Binder");
   const tOffer = useTranslations("Offer");
@@ -506,7 +509,7 @@ export function BinderView({
       )}
 
       {sheet && binderId && (
-        <AddToBinderSheet binderId={binderId} pocket={sheet.pocket} cards={pickable} onClose={() => setSheet(null)} />
+        <AddToBinderSheet binderId={binderId} pocket={sheet.pocket} cards={pickable} onClose={() => setSheet(null)} canScan={canScan} />
       )}
 
       <div className="flex items-center justify-between gap-3">

@@ -1,7 +1,7 @@
 "use server";
 
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { getMyProfile } from "@/lib/auth";
+import { getMyProfile, canUseScanner } from "@/lib/auth";
 import { matchReading, parseReading, readAndMatch, DEFAULT_SCAN_MODEL, type AiBinding, type ScanMatch } from "@/lib/card-scan";
 import { agree, filterByName, recognizeCard, toScanMatch, validGray, type CatalogIndex, type RecognizeResult } from "@/lib/card-recognize";
 import { STRONG_FINE } from "@/lib/card-name-match";
@@ -105,6 +105,8 @@ export async function getScansLeft(): Promise<number | null> {
 export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   const profile = await getMyProfile();
   if (!profile?.nickname) return { error: "not_authenticated", left: null };
+  // Vorerst nur für Team und Admins; die Oberfläche zeigt den Scanner anderen gar nicht
+  if (!canUseScanner(profile)) return { error: "scan_unavailable", left: null };
 
   const photo = formData.get("photo");
   if (!validScanBlob(photo, MAX_SCAN_BYTES)) return { error: "scan_image_invalid", left: null };

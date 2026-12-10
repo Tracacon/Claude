@@ -37,10 +37,13 @@ export function addHrefs(opts: { binder?: string | null; pocket?: number | strin
  * Wie kommen Karten in die App? Scannen (laufend, z. B. mit Kartenrutsche), ganze Binder-Seite scannen
  * oder von Hand eintragen (wenn der Scanner eine Karte nicht erkennt, und für Slabs, Sealed, Konvolute).
  */
-export function AddChoices({ hrefs, onPick }: { hrefs: { scan: Href; page: Href; hand: Href }; onPick?: () => void }) {
+export function AddChoices({ hrefs, onPick, canScan = true }: { hrefs: { scan: Href; page: Href; hand: Href }; onPick?: () => void; canScan?: boolean }) {
   const t = useTranslations("AddCards");
   return (
     <div className="space-y-3">
+      {/* Scannen vorerst nur für Team und Admins */}
+      {canScan && (
+      <>
       <Link
         href={hrefs.scan}
         onClick={onPick}
@@ -59,6 +62,8 @@ export function AddChoices({ hrefs, onPick }: { hrefs: { scan: Href; page: Href;
           <span className="block text-sm text-cream/70">{t("pageHint")}</span>
         </span>
       </Link>
+      </>
+      )}
       <Link href={hrefs.hand} onClick={onPick} className="flex items-center gap-4 rounded-2xl border-2 border-line p-3 hover:bg-tint/5">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border-2 border-line text-cream/80"><PenIcon /></span>
         <span className="min-w-0">

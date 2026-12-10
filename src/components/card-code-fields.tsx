@@ -19,6 +19,7 @@ export function CardCodeFields({
   initialNumber,
   lookup,
   startScan = false,
+  canScan = false,
 }: {
   initialCode: string;
   initialNumber: string;
@@ -26,6 +27,7 @@ export function CardCodeFields({
   lookup: boolean;
   /** Aus dem Binder über „Karte scannen“ gekommen: Scanner hervorheben */
   startScan?: boolean;
+  canScan?: boolean;
 }) {
   const t = useTranslations("Listing");
   const locale = useLocale();
@@ -79,7 +81,7 @@ export function CardCodeFields({
 
   return (
     <div className="space-y-2 sm:col-span-2">
-      {lookup && <CardScanner onApply={applyScan} highlight={startScan} />}
+      {lookup && canScan && <CardScanner onApply={applyScan} highlight={startScan} />}
       <div className="grid grid-cols-2 gap-4">
         <div className="relative">
           <label htmlFor="card_code" className="label">{t("cardCode")}</label>
