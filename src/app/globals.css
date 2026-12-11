@@ -342,7 +342,7 @@ body::before {
 .scan-line {
   position: absolute;
   inset: 0;
-  animation: scan-line 2.2s ease-in-out infinite alternate;
+  animation: scan-line 0.9s ease-in-out infinite alternate;
   will-change: transform;
 }
 .scan-line > span {

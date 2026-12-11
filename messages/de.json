@@ -1523,8 +1523,8 @@
     "pageTitle": "Binder-Seite scannen",
     "liveTitle": "Scan-Modus",
     "priceTitle": "Preis-Check",
-    "priceIntro": "Halte eine Karte in den Rahmen: Die App erkennt sie und zeigt sofort den aktuellen Preis laut Cardmarket. Gespeichert wird nichts, außer du willst die Karten danach in deine Sammlung übernehmen.",
-    "priceDone": "Preisliste · {count}",
+    "priceIntro": "Halte eine Karte in den Rahmen. Danach wählst du Variante und Zustand (die Sprache erkennt die App selbst), und erst dann zeigt sie den Preis laut Cardmarket – mit einem passend gefilterten Link. Gespeichert wird nichts.",
+    "priceOneCard": "Eine Karte in den Rahmen halten – danach wählst du Variante und Zustand.",
     "intro": "Die Kamera bleibt an. Halte eine Karte nach der anderen in den Rahmen (einfach in der Hand) – sobald eine neue Karte kurz ruhig ist, macht die App automatisch ein Foto und erkennt sie. Mit dem runden Knopf löst du auch selbst aus.",
     "introChute": "Tipp: Mit einer Kartenrutsche oder einem Ständer geht es noch schneller. Gute, gleichmäßige Beleuchtung hilft.",
     "pageIntro": "Fotografiere eine ganze Binder-Seite mit 9 Fächern. Danach ziehst du die Ecken zurecht und die App erkennt jede Karte einzeln. Leere Fächer werden übersprungen.",
@@ -1630,14 +1630,15 @@
     "aiShare": "{count} von {total} Karten brauchten die KI-Lesung."
   },
   "PriceCheck": {
-    "subtitle": "Aktuelle Preise laut Cardmarket. Nichts wird gespeichert.",
+    "detailsTitle": "Angaben zur Karte",
+    "languageHint": "Die Sprache hat die App erkannt. Stimmt sie nicht, hier ändern.",
+    "show": "Preis anzeigen",
+    "needDetails": "Erst Variante und Zustand wählen",
     "loading": "Preis wird geladen …",
-    "noPrice": "Kein Preis bekannt",
-    "total": "{count, plural, =0 {Gesamtwert} one {Wert von # Karte} other {Gesamtwert von # Karten}}",
-    "withoutPrice": "{count, plural, one {Für # Karte} other {Für # Karten}} kennen wir noch keinen Preis (zum Beispiel japanische Karten und One Piece).",
-    "collect": "In die Sammlung",
-    "clear": "Liste leeren",
-    "note": "Preistrend von Cardmarket, einmal am Tag aktualisiert. Nur zur Orientierung: Der echte Wert hängt auch vom Zustand der Karte ab."
+    "noPrice": "Für diese Karte kennen wir noch keinen Preis (zum Beispiel japanische Karten und One Piece). Über den Link findest du sie bei Cardmarket.",
+    "priceScope": "Preistrend und Durchschnitt gelten bei Cardmarket für die Karte insgesamt (Reverse Holo getrennt). Zustand und Sprache filtern die Angebote hinter dem Link.",
+    "next": "Nächste Karte",
+    "collect": "In die Sammlung"
   },
   "EventPassFlyer": {
     "event": "TRACACON · New Year Card Show",

@@ -1523,8 +1523,8 @@
     "pageTitle": "Scan binder page",
     "liveTitle": "Scan mode",
     "priceTitle": "Price check",
-    "priceIntro": "Hold a card in the frame: the app recognises it and shows the current Cardmarket price right away. Nothing is saved unless you choose to add the cards to your collection afterwards.",
-    "priceDone": "Price list · {count}",
+    "priceIntro": "Hold a card in the frame. Then choose variant and condition (the app detects the language itself), and only then does it show the Cardmarket price, with a matching filtered link. Nothing is saved.",
+    "priceOneCard": "Hold one card in the frame – then choose variant and condition.",
     "intro": "The camera stays on. Hold one card after another in the frame (simply in your hand) – as soon as a new card is still for a moment, the app takes a photo and recognises it automatically. You can also use the round button to take the photo yourself.",
     "introChute": "Tip: a card chute or stand makes it even faster. Good, even lighting helps.",
     "pageIntro": "Take a photo of a whole binder page with 9 pockets. Then drag the corners into place and the app recognises each card. Empty pockets are skipped.",
@@ -1630,14 +1630,15 @@
     "aiShare": "{count} of {total} cards needed the AI reading."
   },
   "PriceCheck": {
-    "subtitle": "Current prices on Cardmarket. Nothing is saved.",
+    "detailsTitle": "Card details",
+    "languageHint": "The app detected the language. Change it here if it is wrong.",
+    "show": "Show price",
+    "needDetails": "Choose variant and condition first",
     "loading": "Loading price …",
-    "noPrice": "No price known",
-    "total": "{count, plural, =0 {Total value} one {Value of # card} other {Total value of # cards}}",
-    "withoutPrice": "No price known yet for {count, plural, one {# card} other {# cards}} (for example Japanese cards and One Piece).",
-    "collect": "Add to collection",
-    "clear": "Clear list",
-    "note": "Cardmarket price trend, updated once a day. A guide only: the real value also depends on the condition of the card."
+    "noPrice": "No price known for this card yet (for example Japanese cards and One Piece). Use the link to find it on Cardmarket.",
+    "priceScope": "On Cardmarket, price trend and averages apply to the card as a whole (Reverse Holo separately). Condition and language filter the offers behind the link.",
+    "next": "Next card",
+    "collect": "Add to collection"
   },
   "EventPassFlyer": {
     "event": "TRACACON · New Year Card Show",
