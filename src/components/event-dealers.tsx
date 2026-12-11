@@ -10,8 +10,10 @@ const TCG_LABEL = new Map<string, string>(DEALER_TCGS.map((t) => [t.key, t.label
 export function EventDealers({
   dealers,
   labels,
+  omitLogoPlaceholder = false,
 }: {
   dealers: Dealer[];
+  omitLogoPlaceholder?: boolean;
   labels: { all: string; filter: string; products: Record<string, string> };
 }) {
   const [tcg, setTcg] = useState<DealerTcg | null>(null);
@@ -37,7 +39,7 @@ export function EventDealers({
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((d) => (
           <li key={d.name} className="card flex items-start gap-3 p-3">
-            <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-white">
+            {(d.logo_url || !omitLogoPlaceholder) && <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-white">
               {d.logo_url ? (
                 <img src={d.logo_url} alt={`Logo ${d.name}`} className="size-full object-contain" loading="lazy" />
               ) : (
@@ -45,7 +47,7 @@ export function EventDealers({
                   {d.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}
                 </span>
               )}
-            </span>
+            </span>}
             <span className="min-w-0 flex-1 space-y-1">
               <span className="block font-semibold leading-snug">{d.name}</span>
               {(d.tcgs.length > 0 || d.other) && (

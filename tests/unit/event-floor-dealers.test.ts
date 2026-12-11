@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { floorDealerDisplayName, floorLogos } from "@/lib/event-floor-dealers";
+
+const odoo = (id: number) => `https://www.tracacon.de/web/image/${id}/160x160`;
+const local = (nr: number) => `/hallenplan/das-k-2027/stand-${nr}.webp`;
+
+describe("Händlerlogos für die New Year Card Show", () => {
+  it("verwendet freigegebene Shop-Uploads zuerst und das Medienpaket als Ersatz", () => {
+    const logos = floorLogos([
+      { name: "hooked.cards", logo_url: odoo(100) },
+      { name: "About Mew", logo_url: odoo(101) },
+      { name: "Verleihnix - Games & More", logo_url: odoo(102) },
+      { name: "Patricks Trödelmarkt", logo_url: odoo(103) },
+    ]);
+    expect(logos[3]).toEqual([odoo(100), local(3)]);
+    expect(logos[34]).toEqual([odoo(101)]);
+    expect(logos[24]).toEqual([odoo(102), local(24)]);
+    expect(logos[41]).toEqual([odoo(103)]);
+    expect(logos[32]).toEqual([local(32)]);
+  });
+  it("rät weder bei ähnlichen Namen noch bei mehreren widersprüchlichen Uploads", () => {
+    const logos = floorLogos([
+      { name: "ZenbabyTCG", logo_url: odoo(200) },
+      { name: "Tobis-Pokemon-Shop", logo_url: odoo(201) },
+      { name: "RoCollector", logo_url: odoo(202) },
+      { name: "Ro Collector", logo_url: odoo(203) },
+      { name: "Emre Er.", logo_url: odoo(204) },
+    ]);
+    for (const stand of [10, 12, 13, 15]) expect(logos[stand]).toBeUndefined();
+  });
+  it("zeigt keine fremden oder ungültigen Bildadressen", () => {
+    const logos = floorLogos([
+      { name: "hooked.cards", logo_url: "https://fremdes.example/web/image/201/160x160" },
+      { name: "About Mew", logo_url: "https://www.tracacon.de/irgendwo" },
+      { name: "Dream Cards", logo_url: null },
+    ]);
+    expect(logos[3]).toEqual([local(3)]);
+    expect(logos[34]).toBeUndefined();
+    expect(logos[37]).toBeUndefined();
+  });
+  it("erhält die vorhandenen Kurzformen, ohne Shop-Namen zu kürzen", () => {
+    expect(floorDealerDisplayName("Pascal Berg")).toBe("Pascal Be.");
+    expect(floorDealerDisplayName("René Ak.")).toBe("René Ak.");
+    expect(floorDealerDisplayName("Patricks Trödelmarkt")).toBe("Patricks Trödelmarkt");
+    expect(floorDealerDisplayName("Tayfun TCG")).toBe("Tayfun TCG");
+    expect(floorDealerDisplayName("Dejan")).toBe("Dejan");
+  });
+});

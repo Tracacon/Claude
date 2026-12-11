@@ -1,7 +1,9 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- Lokale und bereits veröffentlichte Odoo-Logos, nur bei vorhandenem Bild. */
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import type { FloorLogos } from "@/lib/event-floor-dealers";
 import {
   FLOOR_AREAS,
   FLOOR_BADGES,
@@ -22,11 +24,17 @@ const TABLE_COUNT = FLOOR_TABLES.reduce((m, t) => (t.nr ? m.set(t.nr, (m.get(t.n
  * Ausstellerplan mit allen Händlertischen. Händler in der Liste antippen: seine Tische leuchten im Plan auf.
  * Stand im Plan antippen: der Händler wird in der Liste markiert.
  */
-export function EventFloorPlan() {
+export function EventFloorPlan({ logos, id = "hallenplan" }: { logos: FloorLogos; id?: string }) {
   const t = useTranslations("FloorPlan");
   const [active, setActive] = useState<number | null>(null);
   const toggle = (nr: number) => setActive((cur) => (cur === nr ? null : nr));
   const activeDealer = FLOOR_DEALERS.find((d) => d.nr === active);
+  const [unavailable, setUnavailable] = useState<ReadonlySet<string>>(() => new Set());
+  const sourceFor = (nr: number) => logos[nr]?.find(src => !unavailable.has(src));
+  const hideBroken = (src: string) => setUnavailable(prev => prev.has(src) ? prev : new Set(prev).add(src));
+  const bgFor = (nr: number) => nr === 31 ? "#19121f" : "#fbf8f3";
+  const activeBadge = active === null ? undefined : FLOOR_BADGES.find(([nr]) => nr === active);
+  const activeLogo = active === null ? undefined : sourceFor(active);
   const scroller = useRef<HTMLDivElement>(null);
 
   // Am Handy ist der Plan breiter als der Bildschirm: zu den Tischen des gewählten Händlers schieben
@@ -41,9 +49,9 @@ export function EventFloorPlan() {
   }, [active]);
 
   return (
-    <section id="hallenplan" aria-labelledby="hallenplan-titel" className="card scroll-mt-24 space-y-4 p-4 sm:p-6">
+    <section id={id} aria-labelledby={`${id}-titel`} className="card scroll-mt-24 space-y-4 p-4 sm:p-6">
       <div>
-        <h2 id="hallenplan-titel" className="text-3xl">{t("title")}</h2>
+        <h2 id={`${id}-titel`} className="text-3xl">{t("title")}</h2>
         <p className="text-sm text-cream/80">{t("hint")}</p>
         <p className="text-xs text-cream/70 sm:hidden">{t("swipe")}</p>
       </div>
@@ -102,9 +110,20 @@ export function EventFloorPlan() {
               <g key={`${nr}-${x}`} transform={`translate(${x} ${y})`} className="cursor-pointer" onClick={() => toggle(nr)}>
                 <rect x="-11" y="-8" width="22" height="16" rx="5" fill={on ? "#ffd23f" : "#fff"} stroke="#120d17" strokeWidth={on ? 2 : 1.2} />
                 <text textAnchor="middle" dominantBaseline="central" fill="#120d17" fontSize="10.5" fontWeight="900" fontFamily="system-ui, sans-serif">{nr}</text>
+                {sourceFor(nr) && !on && <circle cx="10" cy="-7" r="3" fill="#298a79" stroke="#fff" strokeWidth="1" />}
               </g>
             );
           })}
+          {activeBadge && activeLogo && (() => {
+            const [nr, x, y] = activeBadge;
+            return (
+              <g transform={`translate(${Math.min(FLOOR_WIDTH - 58, Math.max(4, x - 27))} ${y - 66})`}
+                data-stand-logo={nr} pointerEvents="none" aria-hidden="true">
+                <rect width="54" height="52" rx="8" fill={bgFor(nr)} stroke="#120d17" strokeWidth="1.5" />
+                <image href={activeLogo} x="4" y="4" width="46" height="44" onError={() => hideBroken(activeLogo)} />
+              </g>
+            );
+          })()}
         </svg>
       </div>
 
@@ -115,16 +134,24 @@ export function EventFloorPlan() {
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {FLOOR_DEALERS.map((d) => {
           const on = d.nr === active;
+          const logo = sourceFor(d.nr);
           return (
             <li key={d.nr}>
               <button
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggle(d.nr)}
-                className={`flex w-full items-center gap-2 rounded-lg border-2 px-2 py-1.5 text-left text-sm font-bold transition ${on ? "border-ink bg-sun text-[#120d17]" : "border-line bg-night-2 hover:border-brand/60"}`}
+                className={`flex min-h-12 w-full items-center gap-2 rounded-lg border-2 px-2 py-1.5 text-left text-sm font-bold transition ${on ? "border-ink bg-sun text-[#120d17]" : "border-line bg-night-2 hover:border-brand/60"}`}
               >
                 <span className="grid h-6 min-w-8 place-items-center rounded-md bg-brand px-1 text-xs font-black text-on-brand">{d.nr}</span>
-                <span className="min-w-0 flex-1 truncate">{d.name}</span>
+                {logo && (
+                  <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-md"
+                    style={{ backgroundColor: bgFor(d.nr) }}>
+                    <img src={logo} className="size-full object-contain p-0.5" loading="lazy"
+                      onError={() => hideBroken(logo)} alt="" />
+                  </span>
+                )}
+                <span className="min-w-0 flex-1 break-words">{d.name}</span>
                 <span className="shrink-0 text-xs font-semibold opacity-70">{t("tables", { count: TABLE_COUNT.get(d.nr) ?? 0 })}</span>
               </button>
             </li>
