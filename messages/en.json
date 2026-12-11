@@ -1846,5 +1846,22 @@
       "error_golden": "Please enter the prize for the Golden Ticket.",
       "error_generic": "Saving didn't work."
     }
+  },
+  "FloorPlan": {
+    "title": "Floor plan & dealers",
+    "hint": "All dealer tables of the New Year Cardshow at DAS K. Start at the entrance, bottom left.",
+    "alt": "Floor plan of DAS K with all dealer tables and booth numbers. The dealer list is below the plan.",
+    "tapHint": "Tap a dealer or a booth number to highlight their tables on the plan.",
+    "selected": "Booth {nr} · {name} · {count, plural, one {# table} other {# tables}}",
+    "tables": "{count, plural, one {# table} other {# tables}}",
+    "area_wc": "WC",
+    "area_coat": "Cloakroom",
+    "area_trade": "Trade Area",
+    "area_food": "Drinks & Food",
+    "area_chill": "Chill Area",
+    "marker_entrance": "Entrance",
+    "marker_exit": "Exit",
+    "marker_cashDesk": "Box office",
+    "swipe": "Swipe the plan sideways to see everything."
   }
 }
