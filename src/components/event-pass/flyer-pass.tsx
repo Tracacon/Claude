@@ -8,7 +8,7 @@ import { getMyProfile } from "@/lib/auth";
 import { myTicket, rounds, serverToken } from "@/lib/event-pass/data";
 import { flyerPrizeNames } from "@/lib/event-pass/flyer-data";
 import { pickFlyerRound } from "@/lib/event-pass/flyer-model";
-import { ticketNumber, WALKTHROUGH_URL } from "@/lib/event-pass/model";
+import { ticketNumber } from "@/lib/event-pass/model";
 import { FLYER_PRICE_ROUTE } from "@/lib/event-pass/price-entry";
 import { showEventPriceCheck } from "@/lib/event-pass/scanner";
 import { Link } from "@/i18n/navigation";
@@ -105,12 +105,11 @@ export async function FlyerPass({ probe, scan }: { probe?: string; scan?: string
         {!rehearsal && <a className={pill} href="#messestationen">{v("stations")}</a>}
         {event?.published && <Link className={pill} href={`/termine/${event.id}`}>{v("eventDetails")}</Link>}
         <Link className={pill} href="/">{t("app")}</Link>
-        <a className={pill} href={WALKTHROUGH_URL} target="_blank" rel="noopener noreferrer">{labels("tour")}</a>
         {(!profile?.nickname || showEventPriceCheck(profile)) &&
           <a className={pill} href={`/${locale}${FLYER_PRICE_ROUTE}`}>{t(profile?.nickname ? "price" : "priceLogin")}</a>}
       </div>
     </section>
-    <HallPlan />
+    <HallPlan showTour={!showDealerPlan} />
     {showDealerPlan && <EventFloorPlan id="haendlerplan" logos={floorLogos(event.details?.dealers ?? [])} />}
     {!rehearsal && <VisitStations knownGuest={Boolean(visit && !profile?.nickname)} />}
   </div>;

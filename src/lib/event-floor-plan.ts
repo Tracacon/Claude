@@ -21,6 +21,12 @@ export const FLOOR_AREAS: FloorArea[] = [
   { key: "chill", rect: [790.1, 458.9, 91.9, 123.8], fill: "#ffdcae", label: { x: 836, y: 522 } },
 ];
 
+/** Direkter Besucher-Durchgang zwischen Restaurant und Chill Area. Keine angenommene Türposition. */
+export const FLOOR_FOOD_CHILL = {
+  bridge: [703, 524, 88, 58],
+  arrows: "M692 553H802 M692 553l7-6 M692 553l7 6 M802 553l-7-6 M802 553l-7 6",
+} as const;
+
 /** Feste Punkte: Eingang, Ausgang, Tageskasse */
 export const FLOOR_MARKERS = [
   { key: "entrance", x: 62.5, y: 498, fill: "#147653" },
@@ -36,13 +42,13 @@ export const FLOOR_DEALERS: { nr: number; name: string }[] = [
   { nr: 6, name: "Nick3Corners" },
   { nr: 7, name: "Tayfun" },
   { nr: 8, name: "Pascal Be." },
-  { nr: 9, name: "René Ak." },
+  { nr: 9, name: "Schwaben TCG" },
   { nr: 10, name: "Tobias Ru." },
   { nr: 11, name: "Theo Ge." },
   { nr: 12, name: "RoCollector" },
   { nr: 13, name: "Emre Er." },
   { nr: 14, name: "Pierre Kü." },
-  { nr: 15, name: "ZensMansion" },
+  { nr: 15, name: "ZenbabyTCG" },
   { nr: 16, name: "Daniel Sw." },
   { nr: 17, name: "Theodoros Pa." },
   { nr: 18, name: "Reiskanzler" },
@@ -57,7 +63,7 @@ export const FLOOR_DEALERS: { nr: number; name: string }[] = [
   { nr: 27, name: "Nick Kö." },
   { nr: 28, name: "CardStorage" },
   { nr: 29, name: "BeNguyen" },
-  { nr: 30, name: "PokeMago" },
+  { nr: 30, name: "Pokémago & DOCA CARDS" },
   { nr: 31, name: "CardToon" },
   { nr: 32, name: "Luke" },
   { nr: 33, name: "Game-Shop" },
