@@ -35,6 +35,8 @@ export default async function DealerChallengeApplyPage({ params }: PageProps<"/[
   // Nur Händler dieses Termins (Tischbuchung mit gleicher E-Mail oder Einladung) und das Team
   const booking = ((dealerData ?? []) as DealerEvent[]).find((d) => d.event_id === id);
   const isTeam = profile.role === "team" || profile.role === "admin";
+  // Stand aus der Tischbuchung: Odoo-Kontakt der Buchung → Stand im Hallenplan
+  const bookedStand = booking?.odoo_partner_id ? FLOOR_DEALERS.find((d) => d.odoo === booking.odoo_partner_id)?.nr ?? null : null;
   const over = new Date(e.ends_at) <= new Date();
 
   return (
@@ -71,7 +73,8 @@ export default async function DealerChallengeApplyPage({ params }: PageProps<"/[
             eventId={id}
             userId={profile.id}
             stands={FLOOR_DEALERS}
-            initial={{ stand: mine?.stand_nr ?? null, name: mine?.display_name ?? booking?.name.slice(0, 40) ?? "", avatarUrl: mine ? dealerAvatarUrl(mine.avatar) : null }}
+            lockedStand={bookedStand}
+            initial={{ stand: bookedStand ?? mine?.stand_nr ?? null, name: mine?.display_name ?? booking?.name.slice(0, 40) ?? "", avatarUrl: mine ? dealerAvatarUrl(mine.avatar) : null }}
           />
         </>
       )}

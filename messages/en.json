@@ -1953,7 +1953,8 @@
     "reject": "Reject",
     "template": "Download template",
     "notDealerTitle": "Only for dealers at this show",
-    "notDealerText": "Dealers who booked a table for this show on tracacon.de can join. Sign in to the app with the same email address you used for the booking. If you use a different email address, the Tracacon team will send you an invitation link."
+    "notDealerText": "Dealers who booked a table for this show on tracacon.de can join. Sign in to the app with the same email address you used for the booking. If you use a different email address, the Tracacon team will send you an invitation link.",
+    "standFromBooking": "Your stand from your table booking on tracacon.de. Something wrong? Contact the Tracacon team."
   },
   "DealerAccounts": {
     "badge": "Dealer",
@@ -1982,6 +1983,7 @@
     "inviteLink": "Invitation link",
     "copy": "Copy",
     "inviteError_name": "Please enter a name.",
-    "inviteError_generic": "That didn't work."
+    "inviteError_generic": "That didn't work.",
+    "standShort": "Stand {nr}"
   }
 }

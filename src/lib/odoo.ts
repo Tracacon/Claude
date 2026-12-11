@@ -277,15 +277,16 @@ const m2oId = (v: Many2oneId | undefined) => (Array.isArray(v) ? v[0] : typeof v
 async function fetchDealerExtras(call: Caller, eventIds: number[], publicUrl: string) {
   const regsRaw = (await call("event.registration", "search_read", {
     domain: [["event_id", "in", eventIds], ["state", "in", ["open", "done"]], ["email", "!=", false]],
-    fields: ["event_id", "email", "company_name"],
+    fields: ["event_id", "email", "company_name", "partner_id"],
     order: "id asc",
     limit: 5000,
-  })) as (Record<string, unknown> & { id: number; event_id: Many2oneId })[];
+  })) as (Record<string, unknown> & { id: number; event_id: Many2oneId; partner_id?: Many2oneId })[];
   const regs: OdooRegistration[] = regsRaw.map((r) => ({
     id: r.id,
     event_id: m2oId(r.event_id) ?? 0,
     email: typeof r.email === "string" ? r.email : null,
     company_name: typeof r.company_name === "string" ? r.company_name : null,
+    partner_id: m2oId(r.partner_id),
   }));
 
   let answers: OdooAnswer[] = [];

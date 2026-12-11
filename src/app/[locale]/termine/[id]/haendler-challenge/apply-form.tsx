@@ -17,10 +17,12 @@ type Stand = { nr: number; name: string };
  * Anmeldung zur Händler-Challenge: Stand wählen, Bild aufnehmen oder auswählen, rund zuschneiden, zustimmen.
  * Hochgeladen werden zwei Dateien: das runde Charakterbild und das ganze Bild als Legetrick-Vorlage.
  */
-export function ApplyForm({ eventId, userId, stands, initial }: {
+export function ApplyForm({ eventId, userId, stands, lockedStand = null, initial }: {
   eventId: string;
   userId: string;
   stands: Stand[];
+  /** Stand aus der Tischbuchung in Odoo: fest eingetragen, nicht änderbar */
+  lockedStand?: number | null;
   initial: { stand: number | null; name: string; avatarUrl: string | null };
 }) {
   const t = useTranslations("DealerChallenge");
@@ -90,6 +92,14 @@ export function ApplyForm({ eventId, userId, stands, initial }: {
       <input type="hidden" name="avatar" value={ids?.avatar ?? ""} />
       <input type="hidden" name="template" value={ids?.template ?? ""} />
 
+      {lockedStand !== null ? (
+        <div className="space-y-1">
+          <span className="font-semibold">{t("stand")}</span>
+          <input type="hidden" name="stand" value={lockedStand} />
+          <p>{t("standOption", { nr: lockedStand, name: stands.find((s) => s.nr === lockedStand)?.name ?? "" })}</p>
+          <p className="hint mt-0">{t("standFromBooking")}</p>
+        </div>
+      ) : (
       <label className="block space-y-1">
         <span className="font-semibold">{t("stand")}</span>
         <select
@@ -110,6 +120,7 @@ export function ApplyForm({ eventId, userId, stands, initial }: {
           ))}
         </select>
       </label>
+      )}
 
       <label className="block space-y-1">
         <span className="font-semibold">{t("name")}</span>

@@ -4,11 +4,12 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { requireRole } from "@/lib/auth";
 import { getEvents } from "@/lib/events";
+import { FLOOR_DEALERS } from "@/lib/event-floor-plan";
 import { createClient } from "@/lib/supabase/server";
 import { InviteForm } from "./invite-form";
 
 type Accounts = {
-  bookings: { name: string; nickname: string | null }[];
+  bookings: { name: string; nickname: string | null; odoo_partner_id?: number | null }[];
   invites: { code: string; name: string; nickname: string | null; created_at: string }[];
 };
 
@@ -17,6 +18,9 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/team/hae
   const t = await getTranslations({ locale, namespace: "DealerAccounts" });
   return { title: t("teamTitle"), robots: { index: false } };
 }
+
+/** Stand im DAS-K-Hallenplan zum Odoo-Kontakt der Buchung */
+const standOf = (partner?: number | null) => (partner ? FLOOR_DEALERS.find((d) => d.odoo === partner)?.nr ?? null : null);
 
 async function appOrigin() {
   const h = await headers();
@@ -59,7 +63,10 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
                 {a.bookings.map((b) => (
                   <li key={b.name} className="flex items-center gap-2">
                     <span aria-hidden>{b.nickname ? "✅" : "⬜"}</span>
-                    <span className="min-w-0 flex-1 break-words">{b.name}</span>
+                    <span className="min-w-0 flex-1 break-words">
+                      {b.name}
+                      {standOf(b.odoo_partner_id) && <span className="text-xs text-cream/60"> · {t("standShort", { nr: standOf(b.odoo_partner_id)! })}</span>}
+                    </span>
                     {b.nickname && <Link href={`/u/${b.nickname}`} className="link text-xs">@{b.nickname}</Link>}
                   </li>
                 ))}
