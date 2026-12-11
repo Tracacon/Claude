@@ -2,13 +2,16 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { registerFlyer } from "@/lib/event-pass/flyer-actions";
+import { WinnerSignal } from "./winner-signal";
+import type { WinnerCopy } from "@/lib/event-pass/winner-signal";
+import type { Bucket } from "@/lib/event-pass/model";
 import type { FlyerResult } from "@/lib/event-pass/flyer-model";
 
 type Copy = { join: string; pending: string; closed: string; unavailable: string;
   saved: string; number: string; draw: string; pickup: string; explore: string; early: string; late: string };
 
-export function FlyerTicket({ locale, probe, initialized, copy }: {
-  locale: string; probe?: string; initialized: boolean; copy: Copy;
+export function FlyerTicket({ locale, probe, initialized, copy, winnerCopy, endsAtByRound }: {
+  locale: string; probe?: string; initialized: boolean; copy: Copy; winnerCopy: WinnerCopy; endsAtByRound: Partial<Record<Bucket, string>>;
 }) {
   const [result, setResult] = useState<FlyerResult>({ status: "idle" });
   const [pending, setPending] = useState(false);
@@ -57,6 +60,7 @@ export function FlyerTicket({ locale, probe, initialized, copy }: {
   }
 
   if (result.status === "saved") {
+    const endsAt = endsAtByRound[result.bucket];
     const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin", hourCycle: "h23" });
     return <div role="status" className="motion-safe:animate-[pulse_.42s_ease-out_1] rounded-xl border-2 border-ink bg-brand p-4 text-on-brand">
       <p className="text-xl font-black"><span aria-hidden>✓ </span>{copy.saved}</p>
@@ -64,6 +68,8 @@ export function FlyerTicket({ locale, probe, initialized, copy }: {
       <p className="font-display text-5xl font-extrabold tracking-wider">{result.number}</p>
       <p className="font-bold">{copy[result.bucket]}{!probe && ` · ${copy.draw} ${time.format(new Date(result.startsAt))}`}</p>
       <p className="mt-2">{copy.pickup}</p>
+      {endsAt && <WinnerSignal locale={locale} probe={probe} number={result.number}
+        window={{ startsAt: result.startsAt, endsAt }} copy={winnerCopy} />}
       <a href="#entdecken" className="inline-flex min-h-11 items-center font-black underline">{copy.explore}</a>
     </div>;
   }

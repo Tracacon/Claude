@@ -1643,6 +1643,9 @@
   "EventPassFlyer": {
     "event": "TRACACON · New Year Card Show",
     "giveaway": "Gewinnspiel vor Ort",
+    "winnerHeadline": "Dein Los wurde gezogen!",
+    "winnerDismiss": "Verstanden",
+    "winnerNext": "Komm bitte persönlich zum Team an der Bühne und zeig diese Losnummer in der geöffneten App.",
     "guestHint": "Ohne Konto mitmachen. Gewinne gibt es nur vor Ort.",
     "join": "Los holen",
     "pending": "Speichert …",

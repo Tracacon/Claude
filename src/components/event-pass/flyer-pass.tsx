@@ -11,6 +11,7 @@ import { Link } from "@/i18n/navigation";
 import { HallPlan } from "./hall-plan";
 import { RefreshTicket } from "./forms";
 import { FlyerTicket } from "./flyer-ticket";
+import { WinnerSignal } from "./winner-signal";
 
 const pill = "inline-flex min-h-12 items-center justify-center rounded-lg border-2 border-ink bg-night-2 px-4 font-black";
 
@@ -25,6 +26,7 @@ export async function FlyerPass({ probe }: { probe?: string } = {}) {
   const previewsFor = ownRound ?? featured;
   const prizes = probe ? [] : await flyerPrizeNames(previewsFor).catch(() => []);
   const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin", hourCycle: "h23" });
+  const winnerCopy = { headline: t("winnerHeadline"), next: t("winnerNext"), number: t("number"), dismiss: t("winnerDismiss") };
   const drawAt = (when: string) => t("drawAt", { time: time.format(new Date(when)) });
   return <div className="mx-auto grid max-w-3xl gap-5">
     <header id="los" className="relative grid gap-3 rounded-2xl border-2 border-ink bg-[#172335] p-5 text-[#fff5dd] shadow-pop sm:p-8">
@@ -40,9 +42,13 @@ export async function FlyerPass({ probe }: { probe?: string } = {}) {
           <p className="font-display text-5xl font-extrabold tracking-wider">{ticketNumber(ownRound.bucket, ticket.number)}</p>
           <p className="font-bold">{labels(ownRound.bucket)}{!probe && ` · ${drawAt(ownRound.starts_at)}`}</p>
           <p className="mt-2">{ticket.status ? labels(ticket.status) : t("pickup")}</p>
+          {ticket.status !== "claimed" && ticket.status !== "absent" && <WinnerSignal locale={locale} probe={probe}
+            number={ticketNumber(ownRound.bucket, ticket.number)}
+            window={{ startsAt: ownRound.starts_at, endsAt: ownRound.ends_at }} copy={winnerCopy} />}
           {ticket.status !== "claimed" && ticket.status !== "absent" && <RefreshTicket label={labels("refresh")} />}
         </div>
-      ) : open ? <FlyerTicket locale={locale} probe={probe} initialized={Boolean(token)} copy={{
+      ) : open ? <FlyerTicket locale={locale} probe={probe} initialized={Boolean(token)} winnerCopy={winnerCopy}
+        endsAtByRound={Object.fromEntries(pool.map(r => [r.bucket, r.ends_at]))} copy={{
         join: t("join"), pending: t("pending"), closed: t("closed"), unavailable: t("unavailable"),
         saved: t("saved"), number: t("number"), draw: t("draw"), pickup: t("pickup"), explore: t("discover"), early: labels("early"), late: labels("late"),
       }} /> : <div><p role="status" className="text-lg font-bold">{!pool.length ? t("notReady") : t("closed")}</p><RefreshTicket label={t("reload")} /></div>}

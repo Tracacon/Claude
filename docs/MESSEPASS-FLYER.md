@@ -33,3 +33,12 @@ Hallenplan, Trade Area und App-Einstieg bleiben für Gäste verfügbar. Der Prei
 sich sein festes Ziel bis zur Anmeldung bzw. Registrierung; er bleibt von den normalen
 App-Rollen und Scanner-Einstellungen abhängig. Auf echten iPhones und Android-Geräten
 mit und ohne Ton sowie schwachem WLAN vor dem Druck prüfen.
+
+## Meldung auf dem Handy
+
+Während der eigenen Ziehung aktualisiert sich der geöffnete Messepass automatisch.
+Nur das vollständig passende Los zeigt die goldene Gewinnmeldung, auch wenn der
+Gast gerade weiter unten auf der Seite liest. Die kurze Vibration ist optional und
+hängt vom Gerät, Browser und der vorherigen Interaktion ab. Ohne Vibration oder bei
+reduzierter Bewegung bleibt die Meldung lesbar. Das ist keine Hintergrund- oder
+Push-Mitteilung. Zur Abholung die Losnummer in der geöffneten App zeigen.
