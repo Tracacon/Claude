@@ -13,6 +13,7 @@ import { BrandText } from "@/components/brand-text";
 import { EventDealers } from "@/components/event-dealers";
 import { EventFloorPlan } from "@/components/event-floor-plan";
 import { hasDasKHallPlan } from "@/lib/event-hall-plan";
+import { floorDealerDisplayName, floorLogos } from "@/lib/event-floor-dealers";
 import { ShareButton } from "@/components/share-button";
 import { googleCalendarUrl, type DescBlock, type TextPart } from "@/lib/event-details";
 
@@ -141,7 +142,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
         </p>
       </section>
 
-      {planLabel && <EventFloorPlan />}
+      {planLabel && <EventFloorPlan logos={floorLogos(dealers)} />}
 
       {description.length > 0 && (
         <section className="card space-y-3" aria-label={t("about")}>
@@ -179,7 +180,8 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
           )}
           {dealers.length > 0 ? (
             <EventDealers
-              dealers={dealers}
+              dealers={planLabel ? dealers.map(d => ({ ...d, name: floorDealerDisplayName(d.name) })) : dealers}
+              omitLogoPlaceholder={Boolean(planLabel)}
               labels={{
                 all: t("filterAll"),
                 filter: t("filterLabel"),

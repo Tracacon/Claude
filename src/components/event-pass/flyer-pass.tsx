@@ -13,6 +13,9 @@ import { FLYER_PRICE_ROUTE } from "@/lib/event-pass/price-entry";
 import { showEventPriceCheck } from "@/lib/event-pass/scanner";
 import { Link } from "@/i18n/navigation";
 import { HallPlan } from "./hall-plan";
+import { EventFloorPlan } from "@/components/event-floor-plan";
+import { hasDasKHallPlan } from "@/lib/event-hall-plan";
+import { floorLogos } from "@/lib/event-floor-dealers";
 import { RefreshTicket } from "./forms";
 import { FlyerTicket } from "./flyer-ticket";
 import { WinnerSignal } from "./winner-signal";
@@ -28,6 +31,8 @@ export async function FlyerPass({ probe, scan }: { probe?: string; scan?: string
   ]);
   if (probe && !pool.length) notFound();
   const event = eventId ? await getEvent(eventId) : null;
+  const showDealerPlan = !rehearsal && event && hasDasKHallPlan(event);
+  const dealerPlanLabel = showDealerPlan ? (await getTranslations("FloorPlan"))("title") : null;
   const visitRound = visit?.number == null ? null : pool.find(r => r.bucket === visit.bucket) ?? null;
   const ticket = visit && visitRound && visit.number != null ? {
     number: Number(visit.number), round_id: visitRound.id,
@@ -95,6 +100,7 @@ export async function FlyerPass({ probe, scan }: { probe?: string; scan?: string
       <h2 className="text-3xl">{t("discover")}</h2>
       <div className="flex flex-wrap gap-2">
         <a className={pill} href="#hallenplan">{labels("plan")}</a>
+        {dealerPlanLabel && <a className={pill} href="#haendlerplan">{dealerPlanLabel}</a>}
         <a className={pill} href="#trade-area">{labels("spot_trade")}</a>
         {!rehearsal && <a className={pill} href="#messestationen">{v("stations")}</a>}
         {event?.published && <Link className={pill} href={`/termine/${event.id}`}>{v("eventDetails")}</Link>}
@@ -105,6 +111,7 @@ export async function FlyerPass({ probe, scan }: { probe?: string; scan?: string
       </div>
     </section>
     <HallPlan />
+    {showDealerPlan && <EventFloorPlan id="haendlerplan" logos={floorLogos(event.details?.dealers ?? [])} />}
     {!rehearsal && <VisitStations knownGuest={Boolean(visit && !profile?.nickname)} />}
   </div>;
 }
