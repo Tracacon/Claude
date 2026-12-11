@@ -1608,7 +1608,8 @@
     "learnAskTitle": "Help us improve the scanner",
     "learnAskText": "May the app keep photos of cards the scanner isn't sure about? It learns from them. Only the part showing the card is kept, deleted within 14 days. Optional, you can withdraw at any time in the settings. <privacy>Learn more</privacy>",
     "learnYes": "Yes, sure",
-    "learnNo": "No thanks"
+    "learnNo": "No thanks",
+    "stationFound": "Event station found …"
   },
   "CardLike": {
     "like": "Like",

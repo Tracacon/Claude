@@ -31,6 +31,7 @@ import {
 import { appendGray, cardFromFile, cardShot, findCardIn, grayForMatch } from "./gray";
 import { ScanPriceCheck } from "./scan-prices";
 import { ScanReview } from "./scan-review";
+import { useStationQr } from "./station-qr";
 import { QUICK_LANGUAGES, QUICK_VARIANTS, loadStack, saveStack, type ItemTiming, type ScanItem, type ScanStack } from "./scan-types";
 
 type Phase = "intro" | "live" | "pagePhoto" | "corners" | "pageScan" | "review";
@@ -574,6 +575,23 @@ export function ScanMode(props: ScanModeProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- läuft nur, solange der Scan-Modus offen ist
   }, [phase]);
 
+  // Messe-Stationen: Ein QR-Code einer Station im Kamerabild löst sie direkt aus (nur Links dieser App).
+  // Die gescannten Karten bleiben gespeichert; von der Station geht es per Knopf zurück zum Preis-Check.
+  const [station, setStation] = useState(false);
+  useStationQr({
+    video,
+    active: phase === "live",
+    busy: () => capturing.current || queue.current.length > 0,
+    onStation: (code) => {
+      stopped.current = true;
+      setStation(true);
+      stopCamera();
+      // /qr/<code> ist eine Weiterleitung auf dem Server (keine Seite), daher volle Navigation statt router.push
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign(`/${locale}/qr/${code}`);
+    },
+  });
+
   async function startLive() {
     unlock();
     stopped.current = false;
@@ -872,6 +890,11 @@ export function ScanMode(props: ScanModeProps) {
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label={pageMode ? t("pageTitle") : priceMode ? t("priceTitle") : t("title")}>
       <video ref={video} playsInline muted className="absolute inset-0 h-full w-full object-cover" />
+      {station && (
+        <p role="status" className="absolute inset-x-4 top-1/3 z-10 rounded-2xl bg-black/80 p-4 text-center font-display text-xl font-bold">
+          📍 {t("stationFound")}
+        </p>
+      )}
       {/* Rahmen */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
         <div

@@ -1608,7 +1608,8 @@
     "learnAskTitle": "Hilf mit, den Scanner zu verbessern",
     "learnAskText": "Darf die App Fotos von Karten speichern, die der Scanner nicht sicher erkennt? Daraus lernt er dazu. Gespeichert wird nur der Ausschnitt mit der Karte, gelöscht nach spätestens 14 Tagen. Freiwillig, jederzeit in den Einstellungen widerrufbar. <privacy>Mehr dazu</privacy>",
     "learnYes": "Ja, gern",
-    "learnNo": "Nein danke"
+    "learnNo": "Nein danke",
+    "stationFound": "Messe-Station erkannt …"
   },
   "CardLike": {
     "like": "Gefällt mir",

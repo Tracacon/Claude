@@ -46,3 +46,23 @@ export function berlinLocalToIso(local: string): string | null | undefined {
   const guess = asUtc - offset(asUtc);
   return new Date(asUtc - offset(guess)).toISOString();
 }
+
+const STATION_PATH = /^\/(?:(?:de|en)\/)?qr\/([a-z0-9]{8,24})\/?$/i;
+const bareHost = (h: string) => h.toLowerCase().replace(/^www\./, "");
+
+/**
+ * Inhalt eines QR-Codes aus dem Kartenscanner: Code einer Messe-Station, aber nur, wenn der Link
+ * zu dieser App gehört (gleiche Adresse wie die geöffnete App). Fremde Links → null, sie werden nie geöffnet.
+ */
+export function stationCodeFromQr(text: string, appHost: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(text.trim());
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  if (url.username || url.password || bareHost(url.host) !== bareHost(appHost)) return null;
+  const m = STATION_PATH.exec(url.pathname);
+  return m ? m[1].toLowerCase() : null;
+}

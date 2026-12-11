@@ -10,6 +10,7 @@
   - **Stempel:** zählt für die Stempel-Rallye. Die Ergebnisseite zeigt die Stempelkarte („3 von 5“). Wer alle hat, zeigt die Seite am Tracacon-Stand. Ein Bonuslos in der Messepass-Ziehung kommt später im Messepass.
   - **Abzeichen:** erscheint im Profil unter „Abzeichen“.
   - **Goldenes Ticket:** nur der Erste bekommt es; nur er sieht den eingetragenen Preis.
+- Der Kartenscanner der App (Preis-Check und Karten einscannen) erkennt Stations-QR-Codes im Kamerabild und löst die Station direkt aus. Nur Links dieser App (gleiche Adresse) zählen, fremde QR-Codes werden ignoriert. Erkennung: eingebaut im Browser (Android/Chrome), sonst `jsqr` (iPhone).
 - Optional „Gültig ab/bis“ (deutsche Zeit). „Ausschalten“ macht den QR-Code sofort wirkungslos.
 - SQL: [20261212090000_messe_stationen.sql](../supabase/migrations/20261212090000_messe_stationen.sql) einmal im Supabase SQL Editor ausführen (darf mehrfach laufen).
 
