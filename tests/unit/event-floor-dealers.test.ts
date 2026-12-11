@@ -17,6 +17,7 @@ describe("Händlerlogos für die New Year Card Show", () => {
     expect(logos[34]).toEqual([[odoo(101)]]);
     expect(logos[24]).toEqual([[odoo(102), local(24)]]);
     expect(logos[41]).toEqual([[odoo(103)]]);
+    expect(logos[18]).toEqual([[local(18)]]);
     expect(logos[32]).toEqual([[local(32)]]);
   });
   it("rät weder bei ähnlichen Namen noch bei mehreren widersprüchlichen Uploads", () => {
