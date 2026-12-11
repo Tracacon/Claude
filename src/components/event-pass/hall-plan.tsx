@@ -15,8 +15,8 @@ const spots = [
 export async function HallPlan() {
   const t = await getTranslations("EventPass");
   return (
-    <section id="hallenplan" className="scroll-mt-24 rounded-2xl border-2 border-ink bg-night-2 p-4 shadow-pop sm:p-6">
-      <h2 className="text-3xl">{t("plan")}</h2>
+    <section id="hallenplan" aria-labelledby="hallenplan-titel" className="scroll-mt-24 rounded-2xl border-2 border-ink bg-night-2 p-4 shadow-pop sm:p-6">
+      <h2 id="hallenplan-titel" className="text-3xl">{t("plan")}</h2>
       <p className="mb-4 text-sm">{t("planHint")}</p>
       <div className="rounded-xl border-2 border-ink bg-[#182334] p-2 sm:p-4">
         <svg viewBox="-1 -1 37 25" className="block h-auto w-full" role="img" aria-label={t("planAlt")}>
