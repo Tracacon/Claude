@@ -52,7 +52,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
         </div>
       )}
 
-      {/* Preis-Check: Karte scannen, Wert sehen (Scanner vorerst nur für Team und Admins) */}
+      {/* Preis-Check: Karte scannen, Wert sehen (für alle Mitglieder, siehe canUseScanner) */}
       {!q && canUseScanner(me) && (
         <Link href={PRICE_CHECK_HREF} className="btn btn-primary w-full">{t("priceCheck")}</Link>
       )}

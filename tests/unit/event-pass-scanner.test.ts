@@ -13,13 +13,14 @@ describe("Preis-Check im Messepass", () => {
 
   it("uses the current central permission, not a local role or balance rule", () => {
     const member = { role: "member", nickname: "collector" } as const;
+    // Standard: Scanner für alle Mitglieder
     vi.stubEnv("SCANNER_FUER_ALLE", "");
-    expect(showEventPriceCheck(null)).toBe(false);
-    expect(showEventPriceCheck(member)).toBe(false);
-    expect(showEventPriceCheck({ role: "team", nickname: "staff" })).toBe(true);
-    vi.stubEnv("SCANNER_FUER_ALLE", "1");
     expect(showEventPriceCheck(null)).toBe(false);
     expect(showEventPriceCheck({ role: "member", nickname: null })).toBe(false);
     expect(showEventPriceCheck(member)).toBe(true);
+    // Notschalter: nur noch Team und Admins
+    vi.stubEnv("SCANNER_FUER_ALLE", "0");
+    expect(showEventPriceCheck(member)).toBe(false);
+    expect(showEventPriceCheck({ role: "team", nickname: "staff" })).toBe(true);
   });
 });

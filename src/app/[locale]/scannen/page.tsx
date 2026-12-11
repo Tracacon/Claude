@@ -21,7 +21,7 @@ export default async function ScanPage({ params, searchParams }: PageProps<"/[lo
   setRequestLocale(locale);
   const profile = await requireProfile();
   const sp = await searchParams;
-  // Scanner vorerst nur für Team und Admins: alle anderen tragen Karten von Hand ein
+  // Scanner für alle Mitglieder; ist der Notschalter an (SCANNER_FUER_ALLE=0), tragen Mitglieder Karten von Hand ein
   if (!canUseScanner(profile)) {
     if (sp.modus === "preis") redirect({ href: "/suche", locale });
     const hand = new URLSearchParams({ hand: "1", sammlung: "1" });

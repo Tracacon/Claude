@@ -3,10 +3,23 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@/i18n/navigation";
-import { MarketIcon, PlusIcon } from "./icons";
+import { MarketIcon, PlusIcon, ScanIcon } from "./icons";
 
-/** "+" oben rechts wie bei Instagram: Beitrag oder Inserat erstellen */
-export function CreateMenu({ labels, buttonClassName = "rounded-lg p-1.5 text-cream hover:text-brand-ink" }: { buttonClassName?: string; labels: { create: string; post: string; postHint: string; listing: string; listingHint: string; collection: string; collectionHint: string; close: string } }) {
+type ScanLabels = { scan: string; scanHint: string; page: string; pageHint: string };
+
+/**
+ * "+" wie bei Instagram: Beitrag oder Inserat erstellen, Karten zur Sammlung.
+ * Mit Scanner (scan gesetzt) zusätzlich „Karten einscannen“ und „Binderseite scannen“.
+ */
+export function CreateMenu({
+  labels,
+  scan,
+  buttonClassName = "rounded-lg p-1.5 text-cream hover:text-brand-ink",
+}: {
+  buttonClassName?: string;
+  labels: { create: string; post: string; postHint: string; listing: string; listingHint: string; collection: string; collectionHint: string; close: string };
+  scan?: ScanLabels | null;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -48,6 +61,29 @@ export function CreateMenu({ labels, buttonClassName = "rounded-lg p-1.5 text-cr
                 <span className="block text-sm text-cream/60">{labels.collectionHint}</span>
               </span>
             </Link>
+            {scan && (
+              <>
+                <Link href="/scannen" onClick={() => setOpen(false)} className="flex items-center gap-4 rounded-xl px-3 py-3 hover:bg-tint/5">
+                  <span className="flex size-11 items-center justify-center rounded-xl bg-brand/15 text-brand-ink"><ScanIcon /></span>
+                  <span>
+                    <span className="block font-semibold">{scan.scan}</span>
+                    <span className="block text-sm text-cream/60">{scan.scanHint}</span>
+                  </span>
+                </Link>
+                <Link href="/scannen?modus=seite" onClick={() => setOpen(false)} className="flex items-center gap-4 rounded-xl px-3 py-3 hover:bg-tint/5">
+                  <span className="flex size-11 items-center justify-center rounded-xl bg-brand/15 text-brand-ink">
+                    <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <rect x="3" y="3" width="18" height="18" rx="2" />
+                      <path d="M9 3v18M15 3v18M3 9h18M3 15h18" />
+                    </svg>
+                  </span>
+                  <span>
+                    <span className="block font-semibold">{scan.page}</span>
+                    <span className="block text-sm text-cream/60">{scan.pageHint}</span>
+                  </span>
+                </Link>
+              </>
+            )}
           </div>
         </div>,
           document.body,

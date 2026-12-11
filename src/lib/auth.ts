@@ -85,13 +85,14 @@ export async function requireRole(...roles: AppRole[]) {
 }
 
 /**
- * Kartenscanner: vorerst nur für Team und Admins (Entscheidung Daniel, 10.12.2026).
- * Mit der Server-Variable SCANNER_FUER_ALLE=1 (Cloudflare) dürfen alle Mitglieder scannen,
- * dann mit Scan-Guthaben (Migration 20261211120000_scan_guthaben.sql). Team und Admins scannen ohne Guthaben.
+ * Kartenscanner: für alle angemeldeten Mitglieder (Entscheidung Daniel, 11.12.2026), Mitglieder mit Scan-Guthaben
+ * (Migration 20261211120000_scan_guthaben.sql). Team und Admins scannen ohne Guthaben.
+ * Notschalter: Server-Variable SCANNER_FUER_ALLE=0 bei Cloudflare schließt den Scanner wieder für Mitglieder
+ * (Team und Admins scannen weiter).
  */
 export function canUseScanner(profile: Pick<Profile, "role"> | null | undefined) {
   if (!profile) return false;
-  return profile.role === "team" || profile.role === "admin" || process.env.SCANNER_FUER_ALLE === "1";
+  return profile.role === "team" || profile.role === "admin" || process.env.SCANNER_FUER_ALLE !== "0";
 }
 
 /** Scannt dieses Profil mit Guthaben (Mitglied) statt ohne (Team/Admin)? */

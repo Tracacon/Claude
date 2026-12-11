@@ -122,7 +122,7 @@ export function ListingForm({
   returnTo?: string;
   /** Über „Karte scannen“ gekommen: Scanner hervorheben */
   startScan?: boolean;
-  /** Kartenscanner anzeigen (vorerst nur Team und Admins) */
+  /** Kartenscanner anzeigen (alle Mitglieder, außer der Notschalter ist an) */
   canScan?: boolean;
 }) {
   const locale = useLocale();

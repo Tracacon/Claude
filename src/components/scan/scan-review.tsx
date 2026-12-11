@@ -23,12 +23,15 @@ export function ScanReview({
   onChange,
   onMore,
   onSaved,
+  showSpeed = true,
 }: {
   stack: ScanStack;
   binders: MyBinder[];
   onChange: (s: ScanStack) => void;
   onMore: () => void;
   onSaved: () => void;
+  /** Tempo-Messung zeigen (nur Team und Admins; Mitglieder brauchen sie nicht) */
+  showSpeed?: boolean;
 }) {
   const t = useTranslations("ScanMode");
   const tCond = useTranslations("Condition");
@@ -275,7 +278,7 @@ export function ScanReview({
         </ul>
       )}
 
-      <ScanSpeed items={items} locale={locale} />
+      {showSpeed && <ScanSpeed items={items} locale={locale} />}
 
       {/* Feste Leiste unten: Hinweise, Gesamtwert, Speichern */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-ink bg-night-2 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3">

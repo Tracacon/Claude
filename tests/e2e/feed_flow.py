@@ -89,15 +89,20 @@ with sync_playwright() as p:
     # --- Leiste unten wie Instagram ---------------------------------------------
     nav = ana.get_by_role("navigation", name="Navigation")
     names = [nav.get_by_role("link").nth(i).get_attribute("aria-label") for i in range(3)]
-    assert names == ["Startseite", "Suchen", "Marktplatz"], names
+    assert names == ["Startseite", "Preis-Check", "Marktplatz"], names
     expect(nav.get_by_role("button", name="Erstellen")).to_be_visible()
     expect(nav.get_by_role("link", name="Mein Profil ansehen")).to_be_visible()
     expect(nav.get_by_text("Startseite")).to_have_count(0)  # nur Symbole, keine Beschriftung
     banner = ana.get_by_role("banner")
     expect(banner.get_by_role("link", name="Nachrichten")).to_be_visible()
     expect(banner.get_by_role("link", name="Aktivität")).to_be_visible()
-    expect(banner.get_by_role("link", name="Suchen")).to_have_count(0)
-    step("Wie Instagram: unten Feed, Suchen, +, Marktplatz, Profil – oben Herz und Nachrichten")
+    expect(banner.get_by_role("link", name="Suchen")).to_be_visible()
+    ana.get_by_role("button", name="Erstellen").click()
+    create = ana.get_by_role("dialog", name="Erstellen")
+    expect(create.get_by_role("link", name=re.compile("^Karten einscannen"))).to_have_attribute("href", re.compile(r"/de/scannen$"))
+    expect(create.get_by_role("link", name=re.compile("^Binderseite scannen"))).to_have_attribute("href", re.compile(r"/de/scannen\?modus=seite$"))
+    create.get_by_role("button", name="Schließen").click(position={"x": 10, "y": 10})
+    step("Unten Feed, Preis-Check, +, Marktplatz, Profil – oben Suchen, Herz und Nachrichten; im + scannen")
 
     # --- Wischen zwischen den Bereichen -------------------------------------------
     cdp = ana.context.new_cdp_session(ana)
@@ -195,7 +200,7 @@ with sync_playwright() as p:
     step("Beitragsinhaberin löscht einen Kommentar")
 
     # --- Suchen und Entdecken ---------------------------------------------------
-    ben.get_by_role("navigation", name="Navigation").get_by_role("link", name="Suchen").click()
+    ben.get_by_role("banner").get_by_role("link", name="Suchen").click()
     expect(ben).to_have_url(re.compile(r"/de/suche$"))
     expect(ben.get_by_role("link", name=re.compile(r"^Beitrag: 1 Gefällt mir"))).to_be_visible()
     shot(ben, "63-entdecken")

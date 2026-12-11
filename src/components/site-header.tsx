@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { canUseScanner } from "@/lib/auth";
 import { getNewMembers, touchPresence } from "@/lib/notifications";
 import { getUserMenu } from "@/lib/user-menu-data";
 import { BackButton } from "./back-button";
@@ -7,7 +8,7 @@ import { BottomNav } from "./bottom-nav";
 import { NavGestures } from "./nav-gestures";
 import { NavTracker } from "./nav-tracker";
 import { CreateMenu } from "./create-menu";
-import { HeartIcon, MessageIcon } from "./icons";
+import { HeartIcon, MessageIcon, SearchIcon } from "./icons";
 import { LanguageSwitch } from "./language-switch";
 import { ThemeToggle } from "./theme-toggle";
 import { PresencePing } from "./presence-ping";
@@ -30,6 +31,11 @@ export async function SiteHeader() {
     collectionHint: t("createCollectionHint"),
     close: t("close"),
   };
+  // Scanner: unten in der Leiste der Preis-Check, im „+“ Karten einscannen und Binderseite scannen
+  const scanner = onboarded && canUseScanner(profile);
+  const scanLabels = scanner
+    ? { scan: t("createScan"), scanHint: t("createScanHint"), page: t("createScanPage"), pageHint: t("createScanPageHint") }
+    : null;
 
   return (
     <>
@@ -62,11 +68,16 @@ export async function SiteHeader() {
                 )}
               </Link>
             )}
-            {/* Handy wie Instagram: Suchen und „+“ stehen unten in der Leiste, oben Herz und Nachrichten */}
+            {/* Handy: „+“ und Preis-Check stehen unten in der Leiste, oben Suchen (Lupe), Herz und Nachrichten */}
             {onboarded && (
               <span className="hidden sm:inline-flex">
-                <CreateMenu labels={createLabels} />
+                <CreateMenu labels={createLabels} scan={scanLabels} />
               </span>
+            )}
+            {scanner && (
+              <Link href="/suche" aria-label={t("search")} className="rounded-lg p-1.5 text-cream hover:text-brand-ink sm:hidden">
+                <SearchIcon className="size-[26px]" />
+              </Link>
             )}
             {onboarded && (
               <Link
@@ -136,10 +147,13 @@ export async function SiteHeader() {
         onboarded={onboarded}
         menu={menu}
         createLabels={createLabels}
+        scanLabels={scanLabels}
+        scanner={scanner}
         labels={{
           home: t("home"),
           market: t("market"),
           search: t("search"),
+          priceCheck: t("priceCheck"),
           profile: t("profile"),
           login: t("login"),
         }}

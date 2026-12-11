@@ -748,6 +748,7 @@ export function ScanMode(props: ScanModeProps) {
           }
         }}
         onSaved={() => saveStack(null, props.mode)}
+        showSpeed={!props.credit}
       />
     );
   }
