@@ -11,6 +11,7 @@ export type UserMenuData = {
   nickname: string;
   avatarId: string | null;
   role: "member" | "team" | "admin";
+  realMessepass?: boolean;
   unread: number;
   requests: number;
   reports: number;
@@ -19,7 +20,7 @@ export type UserMenuData = {
   pass?: boolean;
   labels: Record<
     | "menu" | "myProfile" | "myListings" | "savedSearches" | "messages" | "followers" | "following" | "requests"
-    | "badges" | "settings" | "moderation" | "feedback" | "teamFeedback" | "teamStats" | "teamScanTest" | "teamEvents" | "teamPassTest" | "teamStations" | "pass" | "admin" | "logout" | "profile" | "close",
+    | "badges" | "settings" | "moderation" | "feedback" | "teamFeedback" | "teamStats" | "teamScanTest" | "teamEvents" | "teamPassTest" | "teamStations" | "pass" | "teamPassLive" | "admin" | "logout" | "profile" | "close",
     string
   >;
 };
@@ -104,6 +105,7 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
       {(data.role === "team" || data.role === "admin") && item("/team/scan-test", "📷", L.teamScanTest)}
       {(data.role === "team" || data.role === "admin") && item("/team/termine", "📅", L.teamEvents)}
       {(data.role === "team" || data.role === "admin") && item("/team/messepass-test", "🎟", L.teamPassTest)}
+      {data.realMessepass && (data.role === "team" || data.role === "admin") && item("/team/messepass", "🎟", L.teamPassLive)}
       {(data.role === "team" || data.role === "admin") && item("/team/stationen", "📍", L.teamStations)}
       {data.role === "admin" && item("/admin", "🛡", L.admin)}
       <form action={signOut}>

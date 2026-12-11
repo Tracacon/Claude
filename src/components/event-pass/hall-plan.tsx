@@ -41,7 +41,7 @@ export async function HallPlan() {
         </svg>
       </div>
       <ol className="mt-4 grid grid-cols-2 gap-x-2 gap-y-2 sm:grid-cols-3">
-        {spots.map((s, i) => <li key={s.key} className="flex items-start gap-2 text-sm font-bold">
+        {spots.map((s, i) => <li key={s.key} id={s.key === "trade" ? "trade-area" : undefined} className="flex scroll-mt-24 items-start gap-2 rounded text-sm font-bold target:outline-2 target:outline-brand">
           <span className="grid size-5 shrink-0 place-items-center rounded-full bg-btn text-xs text-on-btn">{i + 1}</span>
           {t(`spot_${s.key}`)}
         </li>)}

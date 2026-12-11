@@ -47,3 +47,18 @@ Probe frei wählbar und ersetzt nicht die Festlegung für die Veranstaltung.
 - Sobald alle Testlose da sind, im Team „Anmeldung schließen & Ziehung freigeben“ drücken. Einen Testpreis anlegen, ziehen, Nicht-da und Übergabe wie oben durchspielen. Die Probe endet spätestens nach zwei Stunden.
 - Alte Proben werden nicht wiederverwendet. Bei Bedarf können abgelaufene Testrunden separat über den Präfix `das-k-test-` bereinigt werden. Runde, Preise, Auslosungen und Lose der Probe sind aneinander gebunden. Keine Live-Runde dabei löschen.
 - Der 3D-Rundgang bleibt auf dem freigegebenen Sites-Link und öffnet in einem neuen Tab ohne Referrer. Vor öffentlichem Start Hosting und Datenschutz für externe Links und das technisch notwendige Gäste-Cookie prüfen.
+
+### Schnellprobe und Beamerfenster
+
+Unter **Profil → Messepass testen → Schnellprobe mit 4 Testgästen starten** werden vier
+anonyme Testlose und zwei Testpreise angelegt. Die Runde ist sofort bereit zum Ziehen.
+Bei einem aufgerufenen Testgast erscheint dessen Test-Abholcode nur in der Teamsteuerung.
+Für echte Testpersonen dagegen weiterhin die Gästeansicht einer normalen Testrunde öffnen.
+
+**Beamerfenster öffnen** startet ein separates Fenster. Wenn macOS den Beamer als
+erweitertes Display erkennt und der Browser die Bildschirmauswahl anbietet (zum Beispiel
+in aktuellem Chrome), kann man unter **Bildschirme auswählen** das Display direkt in
+Vollbild verwenden. Andernfalls das Fenster auf den Beamer ziehen und **Vollbild hier**
+antippen. Per Esc endet das Vollbild. Wenn macOS den Beamer nicht erkennt oder das Bild
+spiegelt, zuerst HDMI-Auswahl und Display-Einstellung am Mac prüfen. Die Teamansicht bleibt
+im ursprünglichen Fenster. Für diese Änderungen ist keine neue SQL-Migration nötig.

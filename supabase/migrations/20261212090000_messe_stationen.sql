@@ -1,5 +1,5 @@
 -- Tracacon App: Messe-Stationen (besondere QR-Codes auf der Messe).
--- Im SQL Editor von Supabase ausführen (nach 20261211190000_scan_lernfotos.sql). Darf auch mehrmals laufen.
+-- Im SQL Editor von Supabase ausführen (nach 20261211200000_event_pass_flyer.sql). Darf auch mehrmals laufen.
 --
 -- Jede Station hat einen eigenen QR-Code (/qr/<code>). Wer ihn angemeldet scannt, bekommt einmalig
 -- die Belohnung der Station. Eine Station kann mehreres zugleich sein:
