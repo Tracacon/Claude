@@ -38,3 +38,12 @@ Probe frei wählbar und ersetzt nicht die Festlegung für die Veranstaltung.
    den aktuellen Stand zeigt. Bei anhaltender Störung nicht auf Basis einer alten Anzeige weiterziehen.
 5. Die Probe im WLAN am Einlass wiederholen, einschließlich mehrerer fast gleichzeitiger Anmeldungen.
    Erst nach bestätigter Probe den gemeinsamen QR-Code zum Druck freigeben.
+
+## Interner Test in der normalen App
+
+- Im Profilmenü **Messepass testen** wählen. Nur angemeldetes Team und Admins können das Menü, Probe-Seiten, Beamer-Status und Server-Aktionen öffnen. Die Gästeansicht simuliert den Besuchermodus, setzt aber ein Team- oder Admin-Konto voraus.
+- Die SQL-Migration zuerst auf einem Testsystem ausführen. Für die spätere interne Probe in der normalen App dieselbe geprüfte Datei in deren Datenbank ausführen. Die Datei darf erneut ausgeführt werden. Den öffentlichen Schalter `EVENT_PASS_ENABLED` für die interne Probe ausgeschaltet lassen; es werden keine öffentlichen Runden und keine Einlasscodes angelegt.
+- Im Menü die erste Runde oder Late Access auswählen. Für jede Probe wird ein neuer, vom echten Gewinnspiel getrennter Lostopf erstellt. Den Link „Gästeansicht öffnen“ im Team an mindestens zwei getrennte Browser weitergeben und je ein Testlos mit dem in der Ansicht genannten Testcode anfordern. Den Beamer in einem weiteren angemeldeten Browser öffnen.
+- Sobald alle Testlose da sind, im Team „Anmeldung schließen & Ziehung freigeben“ drücken. Einen Testpreis anlegen, ziehen, Nicht-da und Übergabe wie oben durchspielen. Die Probe endet spätestens nach zwei Stunden.
+- Alte Proben werden nicht wiederverwendet. Bei Bedarf können abgelaufene Testrunden separat über den Präfix `das-k-test-` bereinigt werden. Runde, Preise, Auslosungen und Lose der Probe sind aneinander gebunden. Keine Live-Runde dabei löschen.
+- Der 3D-Rundgang bleibt auf dem freigegebenen Sites-Link und öffnet in einem neuen Tab ohne Referrer. Vor öffentlichem Start Hosting und Datenschutz für externe Links und das technisch notwendige Gäste-Cookie prüfen.

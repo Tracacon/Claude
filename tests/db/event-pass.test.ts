@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createDb, uid } from "./helpers";
 
@@ -54,6 +55,31 @@ describe("Eventpass", () => {
       expect(await manage(morning,5,"draw",first)).toBe("no_prize");
       expect(await manage(morning,5,"draw",second)).toBe("empty");
       expect((await db.query("select * from public.event_pass_draws where round_id=$1", [late])).rows).toEqual([]);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("can reapply the migration without losing data and numbers real and rehearsal pools independently", async () => {
+    const { db } = await createDb();
+    try {
+      const probe = uid(601), real = uid(602), hash = "a".repeat(64);
+      await db.query(
+        `insert into public.event_pass_rounds (id,event_slug,bucket,opens_at,cutoff_at,starts_at,ends_at)
+        values ($1,$3,'early',now()-interval '2 hours',now()+interval '20 minutes',now()+interval '21 minutes',now()+interval '25 minutes'),
+               ($2,'das-k','early',now()-interval '2 hours',now()+interval '20 minutes',now()+interval '21 minutes',now()+interval '25 minutes')`,
+        [probe, real, `das-k-test-${probe}`],
+      );
+      const register = (round: string, browser: string) => db.query("select public.event_pass_register($1,$2)", [round, browser]);
+      await register(probe, hash);
+      await register(probe, "b".repeat(64));
+      await db.exec(readFileSync("supabase/migrations/20261211180000_event_pass.sql", "utf8"));
+      await register(real, hash);
+      await register(real, hash);
+      const { rows } = await db.query<{ round_id: string; number: number }>(
+        "select round_id, number from public.event_pass_tickets order by round_id, number"
+      );
+      expect(rows.map(r => [r.round_id, Number(r.number)])).toEqual([[probe, 1], [probe, 2], [real, 1]]);
     } finally {
       await db.close();
     }

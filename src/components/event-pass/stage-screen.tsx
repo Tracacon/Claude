@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import type { PublicDraw } from "@/lib/event-pass/model";
 import styles from "./stage.module.css";
 
-export function StageScreen({ initial, initialOffline, copy }: {
+export function StageScreen({ initial, initialOffline, statusUrl, copy }: {
   initial: PublicDraw | null;
   initialOffline: boolean;
+  statusUrl: string;
   copy: { idle: string; brand: string; offline: string; ticket: string };
 }) {
   const [draw, setDraw] = useState(initial);
@@ -19,7 +20,7 @@ export function StageScreen({ initial, initialOffline, copy }: {
       controller = new AbortController();
       const deadline = setTimeout(() => controller?.abort(), 4000);
       try {
-        const response = await fetch("./buehne/status", { cache: "no-store", signal: controller.signal });
+        const response = await fetch(statusUrl, { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error("stage unavailable");
         const data = (await response.json()) as { draw: PublicDraw | null };
         if (!stop) {
@@ -35,7 +36,7 @@ export function StageScreen({ initial, initialOffline, copy }: {
     }
     void poll();
     return () => { stop = true; clearTimeout(timer); controller?.abort(); };
-  }, []);
+  }, [statusUrl]);
   return (
     <section className={styles.screen}>
       <p className={styles.brand}>{copy.brand}</p>

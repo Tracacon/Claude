@@ -55,6 +55,7 @@ export const getUserMenu = cache(async () => {
             teamStats: t("teamStats"),
             teamScanTest: t("teamScanTest"),
             teamEvents: t("teamEvents"),
+            teamPassTest: t("teamPassTest"),
             admin: t("admin"),
             logout: t("logout"),
             profile: t("profile"),

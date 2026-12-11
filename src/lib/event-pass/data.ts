@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { hasServiceKey, serviceClient } from "@/lib/service";
-import { EVENT_SLUG, drawOpen, isGuestToken, normalizeCode, PASS_COOKIE, ticketNumber } from "./model";
+import { EVENT_SLUG, drawOpen, isGuestToken, normalizeCode, PASS_COOKIE, TEST_PASS_COOKIE, testEventSlug, ticketNumber } from "./model";
 import type { Bucket, Draw, Prize, PublicDraw, Round, Ticket } from "./model";
 
 function hash(value: string) {
@@ -21,13 +21,14 @@ export function validOnSiteCode(bucket: Bucket, raw: string) {
     Buffer.from(hash(normalizeCode(actual ?? "")), "hex"),
   );
 }
-export async function serverToken(create = false) {
+export async function serverToken(create = false, rehearsal = false) {
   const jar = await cookies();
-  const old = jar.get(PASS_COOKIE)?.value;
+  const cookie = rehearsal ? TEST_PASS_COOKIE : PASS_COOKIE;
+  const old = jar.get(cookie)?.value;
   if (isGuestToken(old)) return old;
   if (!create) return null;
   const token = randomBytes(32).toString("base64url");
-  jar.set(PASS_COOKIE, token, {
+  jar.set(cookie, token, {
     httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 2 * 24 * 3600,
   });
   return token;
@@ -35,12 +36,14 @@ export async function serverToken(create = false) {
 export const browserHash = (token: string) => hash(`event-pass:${token}`);
 export const claimCode = (hashValue: string, drawId: string) => hash(`event-pass-claim:${drawId}:${hashValue}`).slice(0, 8).toUpperCase();
 
-export async function rounds({ reportFailure = false } = {}) {
-  if (!passConfigured()) return [];
+export async function rounds({ reportFailure = false, probe }: { reportFailure?: boolean; probe?: string } = {}) {
+  const slug = probe === undefined ? EVENT_SLUG : testEventSlug(probe);
+  if (!slug || (probe === undefined ? !passConfigured() : !hasServiceKey())) return [];
   const { data, error } = await serviceClient().from("event_pass_rounds")
     .select("id,bucket,opens_at,cutoff_at,starts_at,ends_at,revision")
-    .eq("event_slug", EVENT_SLUG).order("starts_at").returns<Round[]>();
+    .eq("event_slug", slug).order("starts_at").returns<Round[]>();
   if (reportFailure && error) throw new Error("event-pass rounds unavailable");
+  if (probe !== undefined) return data ?? [];
   if (!data || data.length !== 2) return [];
   const [early, late] = data;
   if (early.bucket !== "early" || late.bucket !== "late" ||
@@ -48,12 +51,13 @@ export async function rounds({ reportFailure = false } = {}) {
     Date.parse(early.ends_at) > Date.parse(late.starts_at)) return [];
   return data;
 }
-export async function myTicket() {
-  if (!passConfigured()) return null;
-  const token = await serverToken();
+export async function myTicket(probe?: string) {
+  const slug = probe === undefined ? EVENT_SLUG : testEventSlug(probe);
+  if (!slug || (probe === undefined ? !passConfigured() : !hasServiceKey())) return null;
+  const token = await serverToken(false, probe !== undefined);
   if (!token) return null;
   const { data } = await serviceClient().from("event_pass_tickets")
-    .select("id,round_id,number").eq("event_slug", EVENT_SLUG).eq("browser_hash", browserHash(token)).maybeSingle<Ticket>();
+    .select("id,round_id,number").eq("event_slug", slug).eq("browser_hash", browserHash(token)).maybeSingle<Ticket>();
   if (!data) return null;
   const { data: draw } = await serviceClient().from("event_pass_draws")
     .select("id,status").eq("round_id", data.round_id).eq("ticket_id", data.id)
@@ -88,8 +92,8 @@ export async function verifyClaim(drawId: string, roundId: string, code: string)
   const ticket = await drawTicket(data);
   return Boolean(ticket && claimCode(ticket.browser_hash, data.id) === normalizeCode(code));
 }
-export async function publicDraw(): Promise<PublicDraw | null> {
-  const round = (await rounds({ reportFailure: true })).find(r => drawOpen(r));
+export async function publicDraw(probe?: string): Promise<PublicDraw | null> {
+  const round = (await rounds({ reportFailure: true, probe })).find(r => drawOpen(r));
   if (!round) return null;
   const db = serviceClient();
   const { data: draw, error } = await db.from("event_pass_draws")

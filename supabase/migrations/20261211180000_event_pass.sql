@@ -1,5 +1,5 @@
--- Generic event pass. Applying this migration does not enable any real draw.
-create table public.event_pass_rounds (
+-- Messepass und interne Testproben. Diese Migration aktiviert keine öffentliche Ziehung.
+create table if not exists public.event_pass_rounds (
   id uuid primary key default gen_random_uuid(),
   event_slug text not null check (event_slug ~ '^[a-z0-9-]{1,60}$'),
   bucket text not null check (bucket in ('early', 'late')),
@@ -12,19 +12,23 @@ create table public.event_pass_rounds (
   unique (event_slug, bucket)
 );
 
-create table public.event_pass_tickets (
+create table if not exists public.event_pass_tickets (
   id uuid primary key default gen_random_uuid(),
   round_id uuid not null references public.event_pass_rounds on delete cascade,
   event_slug text not null,
   browser_hash text not null check (browser_hash ~ '^[0-9a-f]{64}$'),
-  number bigint generated always as identity unique,
+  number bigint not null,
   created_at timestamptz not null default now(),
   unique (event_slug, browser_hash),
   unique (round_id, id)
 );
-create index event_pass_tickets_round on public.event_pass_tickets (round_id);
+-- Kompatibel mit Datenbanken, auf denen bereits der frühere Entwurf ausgeführt wurde.
+alter table public.event_pass_tickets alter column number drop identity if exists;
+alter table public.event_pass_tickets drop constraint if exists event_pass_tickets_number_key;
+create unique index if not exists event_pass_ticket_number_in_round
+  on public.event_pass_tickets (round_id, number);
 
-create table public.event_pass_prizes (
+create table if not exists public.event_pass_prizes (
   id uuid primary key,
   round_id uuid not null references public.event_pass_rounds on delete cascade,
   name text not null check (char_length(btrim(name)) between 1 and 90),
@@ -32,7 +36,7 @@ create table public.event_pass_prizes (
   unique (round_id, id)
 );
 
-create table public.event_pass_draws (
+create table if not exists public.event_pass_draws (
   id uuid primary key default gen_random_uuid(),
   round_id uuid not null,
   prize_id uuid not null,
@@ -44,8 +48,8 @@ create table public.event_pass_draws (
   foreign key (round_id, ticket_id) references public.event_pass_tickets (round_id, id) on delete cascade,
   unique (round_id, ticket_id)
 );
-create unique index event_pass_one_active on public.event_pass_draws (round_id) where status = 'called';
-create unique index event_pass_prize_once on public.event_pass_draws (prize_id) where status = 'claimed';
+create unique index if not exists event_pass_one_active on public.event_pass_draws (round_id) where status = 'called';
+create unique index if not exists event_pass_prize_once on public.event_pass_draws (prize_id) where status = 'claimed';
 
 alter table public.event_pass_rounds enable row level security;
 alter table public.event_pass_tickets enable row level security;
@@ -53,13 +57,11 @@ alter table public.event_pass_prizes enable row level security;
 alter table public.event_pass_draws enable row level security;
 revoke all on public.event_pass_rounds, public.event_pass_tickets, public.event_pass_prizes, public.event_pass_draws
   from public, anon, authenticated;
-revoke all on sequence public.event_pass_tickets_number_seq from public, anon, authenticated;
 grant select, insert, update, delete on public.event_pass_rounds, public.event_pass_tickets,
   public.event_pass_prizes, public.event_pass_draws to service_role;
-grant usage, select on sequence public.event_pass_tickets_number_seq to service_role;
 
--- Called only from the server, after the on-site code has been validated.
-create function public.event_pass_register(p_round uuid, p_hash text)
+-- Nur vom App-Server nach Prüfung des Einlasscodes bzw. Testcodes aufgerufen.
+create or replace function public.event_pass_register(p_round uuid, p_hash text)
 returns text language plpgsql set search_path = '' as $$
 declare r public.event_pass_rounds%rowtype;
 begin
@@ -67,14 +69,17 @@ begin
   if not found or clock_timestamp() < r.opens_at or clock_timestamp() >= r.cutoff_at then
     return 'closed';
   end if;
-  insert into public.event_pass_tickets (round_id, event_slug, browser_hash)
-    values (r.id, r.event_slug, p_hash) on conflict (event_slug, browser_hash) do nothing;
+  -- Die gesperrte Runde schützt auch die Nummernvergabe. Testlose zählen nicht für andere Runden.
+  insert into public.event_pass_tickets (round_id, event_slug, browser_hash, number)
+    select r.id, r.event_slug, p_hash, coalesce(max(t.number), 0) + 1
+    from public.event_pass_tickets t where t.round_id = r.id
+    on conflict (event_slug, browser_hash) do nothing;
   return 'registered';
 end;
 $$;
 
--- The round row serializes all operator mutations, including multiple open tabs.
-create function public.event_pass_manage(p_round uuid, p_revision integer, p_action text,
+-- Die Rundensperre serialisiert Änderungen auch bei mehreren geöffneten Team-Tabs.
+create or replace function public.event_pass_manage(p_round uuid, p_revision integer, p_action text,
   p_id uuid, p_name text default null)
 returns text language plpgsql set search_path = '' as $$
 declare r public.event_pass_rounds%rowtype;
@@ -98,6 +103,7 @@ begin
     end if;
     select case when d.status = 'absent' then d.prize_id end into redraw_prize
       from public.event_pass_draws d where d.round_id = r.id order by d.created_at desc, d.id desc limit 1;
+    -- Wenn beim Nachziehen kein Los mehr übrig ist, kann auch kein anderer Preis gezogen werden.
     if redraw_prize is not null and redraw_prize <> p_id then return 'no_prize'; end if;
     select p.id into selected_prize from public.event_pass_prizes p where p.round_id = r.id and p.id = p_id
       and not exists (select 1 from public.event_pass_draws d where d.prize_id = p.id and d.status = 'claimed');

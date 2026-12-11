@@ -38,3 +38,15 @@ export function registerOpen(round: Round, now = Date.now()) {
 export function drawOpen(round: Round, now = Date.now()) {
   return now >= Date.parse(round.starts_at) && now < Date.parse(round.ends_at);
 }
+
+export const TEST_PASS_PATH = "/team/messepass-test";
+export const TEST_PASS_COOKIE = "tc_event_pass_probe";
+export const TEST_PASS_CODE = "PROBE01";
+
+export function testEventSlug(id: string) {
+  return typeof id === "string" && isUuid(id) ? `das-k-test-${id.toLowerCase()}` : null;
+}
+
+export function canTestPass(profile?: { role: string; nickname: string | null } | null) {
+  return Boolean(profile?.nickname && (profile.role === "team" || profile.role === "admin"));
+}
