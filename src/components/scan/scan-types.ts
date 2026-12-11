@@ -36,21 +36,26 @@ export type ScanItem = {
 };
 
 export type ScanStack = {
-  mode: "cards" | "page";
+  /** cards: Karten laufend scannen, page: Binder-Seite, price: nur Preise nachschauen (Preis-Check) */
+  mode: "cards" | "page" | "price";
   binder: string | null;
   items: ScanItem[];
 };
 
 export const STACK_KEY = "tracacon-scan-stack-v1";
+/** Der Preis-Check hat einen eigenen Stapel: Ein schneller Preis-Check soll keine ungespeicherten Scans verdrängen */
+export const PRICE_STACK_KEY = "tracacon-price-stack-v1";
 
 /** Sprachen zur schnellen Auswahl */
 export const QUICK_LANGUAGES = ["de", "en", "ja", "ko", "zh"] as const;
 /** Varianten zur schnellen Auswahl */
 export const QUICK_VARIANTS = ["normal", "reverse_holo", "holo"] as const;
 
-export function loadStack(): ScanStack | null {
+const keyOf = (mode: ScanStack["mode"]) => (mode === "price" ? PRICE_STACK_KEY : STACK_KEY);
+
+export function loadStack(mode: ScanStack["mode"] = "cards"): ScanStack | null {
   try {
-    const raw = sessionStorage.getItem(STACK_KEY);
+    const raw = sessionStorage.getItem(keyOf(mode));
     const s = raw ? (JSON.parse(raw) as ScanStack) : null;
     return s && Array.isArray(s.items) ? s : null;
   } catch {
@@ -58,10 +63,11 @@ export function loadStack(): ScanStack | null {
   }
 }
 
-export function saveStack(s: ScanStack | null) {
+/** Stapel merken (übersteht ein Neuladen der Seite); leer oder null löscht ihn */
+export function saveStack(s: ScanStack | null, mode: ScanStack["mode"] = s?.mode ?? "cards") {
   try {
-    if (!s || s.items.length === 0) sessionStorage.removeItem(STACK_KEY);
-    else sessionStorage.setItem(STACK_KEY, JSON.stringify(s));
+    if (!s || s.items.length === 0) sessionStorage.removeItem(keyOf(mode));
+    else sessionStorage.setItem(keyOf(mode), JSON.stringify(s));
   } catch {
     // Speicher voll: Stapel bleibt nur bis zum Neuladen erhalten
   }

@@ -27,6 +27,7 @@ import {
   type Point,
 } from "@/lib/scan-detect";
 import { appendGray, cardFromFile, cardShot, findCardIn, grayForMatch } from "./gray";
+import { ScanPrices } from "./scan-prices";
 import { ScanReview } from "./scan-review";
 import { QUICK_LANGUAGES, QUICK_VARIANTS, loadStack, saveStack, type ItemTiming, type ScanItem, type ScanStack } from "./scan-types";
 
@@ -156,7 +157,8 @@ function useFeedback() {
 }
 
 export type ScanModeProps = {
-  mode: "cards" | "page";
+  /** price: Preis-Check – Karten scannen und Preise ansehen, ohne sie zu speichern */
+  mode: "cards" | "page" | "price";
   binders: MyBinder[];
   binder: string | null;
   /** Gewünschtes Fach (aus einem leeren Fach im Binder) */
@@ -179,12 +181,15 @@ export function ScanMode(props: ScanModeProps) {
   const format = useFormatter();
   const locale = useLocale();
   const [stack, setStackState] = useState<ScanStack>(() => {
-    const saved = loadStack();
+    const saved = loadStack(props.mode);
     if (saved && saved.mode === props.mode && saved.items.length > 0) return saved;
     return { mode: props.mode, binder: props.binder, items: [] };
   });
   // Karten scannen: Kamera startet sofort (Startseite nur, wenn die Kamera nicht geht). Binder-Seite: erst Seite wählen.
-  const [phase, setPhase] = useState<Phase>(props.mode === "cards" && props.left !== 0 ? "live" : "intro");
+  const [phase, setPhase] = useState<Phase>(props.mode !== "page" && props.left !== 0 ? "live" : "intro");
+  /** Preis-Check: Karten doch in die Sammlung übernehmen (dann die normale Übersicht zum Speichern) */
+  const [collect, setCollect] = useState(false);
+  const priceMode = props.mode === "price";
   const [left, setLeft] = useState<number | null>(props.left);
   const [error, setError] = useState<ScanError | "camera" | null>(null);
   const [status, setStatus] = useState<{ kind: "wait" | "shot" | "reading" | "ok" | "none"; text?: string }>({ kind: "wait" });
@@ -689,6 +694,21 @@ export function ScanMode(props: ScanModeProps) {
   // --- Ansicht --------------------------------------------------------------------------
   const errorText = error === "camera" ? t("cameraError") : error ? tErr(error) : null;
 
+  if (phase === "review" && priceMode && !collect) {
+    return (
+      <ScanPrices
+        stack={stack}
+        prices={prices}
+        onChange={setStack}
+        onMore={() => {
+          setError(null);
+          void startLive();
+        }}
+        onCollect={() => setCollect(true)}
+      />
+    );
+  }
+
   if (phase === "review") {
     return (
       <ScanReview
@@ -697,6 +717,7 @@ export function ScanMode(props: ScanModeProps) {
         onChange={setStack}
         onMore={() => {
           setError(null);
+          setCollect(false);
           if (props.mode === "page") {
             setPage((p) => p + 1);
             setPhase("intro");
@@ -705,7 +726,7 @@ export function ScanMode(props: ScanModeProps) {
             void startLive();
           }
         }}
-        onSaved={() => saveStack(null)}
+        onSaved={() => saveStack(null, props.mode)}
       />
     );
   }
@@ -714,10 +735,11 @@ export function ScanMode(props: ScanModeProps) {
     const pages = Math.max(10, page + 2);
     return (
       <div className="mx-auto max-w-lg space-y-4">
-        <h1 className="text-2xl font-bold">{props.mode === "page" ? t("pageTitle") : t("title")}</h1>
+        <h1 className="text-2xl font-bold">{props.mode === "page" ? t("pageTitle") : priceMode ? t("priceTitle") : t("title")}</h1>
         <div className="card space-y-3">
-          <p>{props.mode === "page" ? t("pageIntro") : t("intro")}</p>
+          <p>{props.mode === "page" ? t("pageIntro") : priceMode ? t("priceIntro") : t("intro")}</p>
           {props.mode === "cards" && <p className="text-sm text-cream/70">{t("introChute")}</p>}
+          {!priceMode && (
           <div>
             <label htmlFor="scan-binder-start" className="label">{t("binder")}</label>
             <select
@@ -734,6 +756,7 @@ export function ScanMode(props: ScanModeProps) {
               {props.binders.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
           </div>
+          )}
           {props.mode === "page" && stack.binder && (
             <div>
               <label htmlFor="scan-page" className="label">{t("whichPage")}</label>
@@ -757,7 +780,7 @@ export function ScanMode(props: ScanModeProps) {
               {t("toReview", { count: stack.items.length })}
             </button>
           )}
-          <Link href={props.handHref} className="link min-h-11 self-center text-sm">{t("byHand")}</Link>
+          {!priceMode && <Link href={props.handHref} className="link min-h-11 self-center text-sm">{t("byHand")}</Link>}
         </div>
       </div>
     );
@@ -796,7 +819,7 @@ export function ScanMode(props: ScanModeProps) {
   const latest = !pageMode ? stack.items.at(-1) : undefined;
   const count = stack.items.reduce((n, it) => n + it.quantity, 0);
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label={pageMode ? t("pageTitle") : t("title")}>
+    <div className="fixed inset-0 z-50 flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label={pageMode ? t("pageTitle") : priceMode ? t("priceTitle") : t("title")}>
       <video ref={video} playsInline muted className="absolute inset-0 h-full w-full object-cover" />
       {/* Rahmen */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -818,9 +841,9 @@ export function ScanMode(props: ScanModeProps) {
       <div className="relative flex items-center justify-between p-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
         <button type="button" onClick={pageMode ? () => { stopCamera(); setPhase("intro"); } : stopLive} className="flex size-11 items-center justify-center rounded-xl bg-black/60" aria-label={t("close")}>✕</button>
         {latest ? (
-          <LatestCard item={latest} hit={hitOf(latest)} name={(h) => nameOf(h)} price={trendOf(latest)} eur={eur} variantLabel={latest.variant ? tVariant(latest.variant) : null} onUndo={undoLast} />
+          <LatestCard item={latest} hit={hitOf(latest)} name={(h) => nameOf(h)} price={trendOf(latest)} eur={eur} variantLabel={latest.variant ? tVariant(latest.variant) : null} onUndo={undoLast} big={priceMode} />
         ) : (
-          <span className="rounded-xl bg-black/60 px-3 py-2 font-display text-lg font-bold uppercase">{pageMode ? t("pageTitle") : t("liveTitle")}</span>
+          <span className="rounded-xl bg-black/60 px-3 py-2 font-display text-lg font-bold uppercase">{pageMode ? t("pageTitle") : priceMode ? t("priceTitle") : t("liveTitle")}</span>
         )}
         {torch !== null ? (
           <button type="button" onClick={toggleTorch} aria-pressed={torch} className={`flex size-11 items-center justify-center rounded-xl ${torch ? "bg-sun text-ink" : "bg-black/60"}`} aria-label={t("torch")}>
@@ -903,7 +926,7 @@ export function ScanMode(props: ScanModeProps) {
               >
                 <span className="size-9 rounded-full bg-cream" aria-hidden />
               </button>
-              <button type="button" onClick={stopLive} className="btn btn-primary flex-1">{t("done", { count })}</button>
+              <button type="button" onClick={stopLive} className="btn btn-primary flex-1">{priceMode ? t("priceDone", { count }) : t("done", { count })}</button>
             </div>
           </>
         )}
@@ -924,6 +947,7 @@ function LatestCard({
   eur,
   variantLabel,
   onUndo,
+  big = false,
 }: {
   item: ScanItem;
   hit: ScanHit | null;
@@ -932,6 +956,8 @@ function LatestCard({
   eur: (v: number) => string;
   variantLabel: string | null;
   onUndo: () => void;
+  /** Preis-Check: Preis groß anzeigen */
+  big?: boolean;
 }) {
   const t = useTranslations("ScanMode");
   const img = hit?.image ?? item.thumb;
@@ -946,8 +972,8 @@ function LatestCard({
       <div className="min-w-0 flex-1 leading-tight">
         <p className="truncate text-sm font-bold">{hit ? name(hit) : t("unknown")}</p>
         {hit && <p className="truncate text-xs text-cream/70">{`${hit.set} · ${hit.number}`}</p>}
-        <p className="truncate text-xs">
-          {price !== null && <span className="font-bold text-ok">{eur(price)}</span>}
+        <p className={`truncate ${big ? "text-sm" : "text-xs"}`}>
+          {price !== null && <span className={`font-bold text-ok ${big ? "text-lg" : ""}`} data-testid="scan-latest-price">{eur(price)}</span>}
           {price !== null && (variantLabel || (hit && !item.sure)) && " · "}
           {variantLabel && <span>{variantLabel}</span>}
           {variantLabel && hit && !item.sure && " · "}

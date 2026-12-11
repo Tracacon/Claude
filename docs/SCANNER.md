@@ -11,6 +11,7 @@ Stand: 11. Dezember 2026.
 | Seite | Datei | Zweck |
 | --- | --- | --- |
 | Scan-Modus `/scannen` | `src/components/scan/scan-mode.tsx` | Für alle: Karten nacheinander scannen (Kamera-Vorschau, löst automatisch aus, sobald ein Kartenumriss im Rahmen liegt) oder eine Binder-Seite (3 × 3) fotografieren. Danach Liste zum Prüfen (`scan-review.tsx`): Karte, Variante (Normal, Reverse Holo, Holo …), Zustand, Sprache, Anzahl, dann in die Sammlung. |
+| Preis-Check `/scannen?modus=preis` | `src/components/scan/scan-mode.tsx`, Liste `scan-prices.tsx` | Wie der Scan-Modus, aber nur Preise ansehen: oben großer Preis der letzten Karte, danach Preisliste mit Variante (Reverse Holo hat eigene Preise), Gesamtwert und Link zu Cardmarket. Speichert nichts, eigener Stapel (`PRICE_STACK_KEY`), auf Wunsch „In die Sammlung“ (dann die normale Liste zum Prüfen). Erreichbar über „Karten hinzufügen“ und die Suche. Preise: TCGdex (Cardmarket, Euro, gratis); japanische Karten aus der offiziellen Liste und One Piece haben noch keine Preise. |
 | Scanner-Test `/team/scan-test` | `src/components/scan/scan-test.tsx` | Nur Team: Foto per Knopf. Zeigt Treffer, Sicherheit und Dauer je Schritt. **Speichert jedes Foto** (Speicher `scan-tests`) für Messungen. Rückmeldung „stimmt / andere Karte“ ist freiwillig. |
 
 Beide Seiten haben zusätzlich den Knopf **„Kamera-App“**: Er öffnet die normale Kamera des Handys

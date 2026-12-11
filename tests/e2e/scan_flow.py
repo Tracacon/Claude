@@ -328,5 +328,38 @@ with sync_playwright() as p:
     expect(cam_dialog.get_by_text("1 Karte", exact=True)).to_be_visible(timeout=15000)
     step("Kamera-App: Foto aus dem Binder mit Nachbarkarten wird verarbeitet")
 
+    # --- Preis-Check: Karte scannen, Preis sehen, nichts speichern ---
+    page.goto(f"{BASE}/de/marktplatz/neu")
+    expect(page.get_by_role("link", name=re.compile("^Preis checken"))).to_have_attribute("href", re.compile(r"/de/scannen\?modus=preis$"))
+    page.goto(f"{BASE}/de/suche")
+    expect(page.get_by_role("link", name="Preis checken")).to_have_attribute("href", re.compile(r"/de/scannen\?modus=preis$"))
+    step("Preis-Check erreichbar über „Karten hinzufügen“ und die Suche")
+    page.goto(f"{BASE}/de/scannen?modus=preis")
+    price_dialog = page.get_by_role("dialog", name="Preis-Check")
+    expect(price_dialog).to_be_visible()
+    # Eigener Stapel: die ungespeicherte Karte aus dem Scan-Modus zählt hier nicht mit
+    expect(price_dialog.get_by_text("Noch keine Karte", exact=True)).to_be_visible()
+    price_dialog.get_by_role("button", name="Pause").click()
+    price_dialog.locator('input[type=file][capture]').set_input_files([photo])
+    expect(price_dialog.get_by_test_id("scan-latest-price")).to_have_text("0,18 €", timeout=15000)
+    shot(page, "scan-11-preis-live")
+    price_dialog.get_by_role("button", name="Preisliste · 1").click()
+    expect(page.get_by_role("heading", name="Preis-Check")).to_be_visible()
+    expect(page.get_by_test_id("price-trend")).to_have_text("0,18 €")
+    expect(page.get_by_test_id("price-total")).to_contain_text("0,18 €")
+    page.get_by_role("group", name="Variante: Zobiris").get_by_role("button", name="Reverse Holo").click()
+    expect(page.get_by_test_id("price-trend")).to_have_text("0,45 €")
+    expect(page.get_by_test_id("price-total")).to_contain_text("0,45 €")
+    expect(page.get_by_role("link", name=re.compile("Zur Karte bei Cardmarket"))).to_have_attribute(
+        "href", "https://www.cardmarket.com/de/Pokemon/Products?idProduct=901234&language=3&isReverseHolo=Y")
+    shot(page, "scan-12-preisliste")
+    step("Preis-Check: Preis groß, Reverse Holo mit eigenem Preis, direkter Cardmarket-Link")
+    before = len(saved())
+    page.get_by_role("button", name="In die Sammlung").click()
+    expect(page.get_by_role("heading", name="Karten prüfen")).to_be_visible()
+    expect(page.get_by_role("button", name="1 Karte speichern")).to_be_visible()
+    assert len(saved()) == before
+    step("Preis-Check speichert nichts; auf Wunsch weiter in die Sammlung")
+
     browser.close()
 print("Kartenscanner: alles in Ordnung")
