@@ -1899,7 +1899,8 @@
     "marker_entrance": "Entrance",
     "marker_exit": "Exit",
     "marker_cashDesk": "Box office",
-    "swipe": "Swipe the plan sideways to see everything."
+    "swipe": "Swipe the plan sideways to see everything.",
+    "freeTable": "Free table"
   },
   "DealerChallenge": {
     "kicker": "Special event",

@@ -113,14 +113,15 @@ export function EventFloorPlan({ logos, characters = {}, id = "hallenplan" }: {
                 width={tb.w}
                 height={tb.h}
                 rx="1.5"
-                fill={on ? "#ffd23f" : TABLE_FILL[tb.color]}
-                stroke={on ? "#120d17" : "#fff"}
-                strokeWidth={on ? 2 : 0.8}
+                fill={on ? "#ffd23f" : tb.nr ? TABLE_FILL[tb.color] : "#fff"}
+                stroke={on ? "#120d17" : tb.nr ? "#fff" : "#8a8f98"}
+                strokeWidth={on ? 2 : tb.nr ? 0.8 : 1.2}
+                strokeDasharray={tb.nr ? undefined : "3 2"}
                 opacity={dim ? 0.35 : 1}
                 className={tb.nr ? "cursor-pointer" : undefined}
                 onClick={tb.nr ? () => toggle(tb.nr!) : undefined}
               >
-                {dealer && <title>{`${dealer.nr} · ${dealer.name}`}</title>}
+                <title>{dealer ? `${dealer.nr} · ${dealer.name}` : t("freeTable")}</title>
               </rect>
             );
           })}
