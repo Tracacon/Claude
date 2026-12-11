@@ -35,11 +35,12 @@ export async function serverToken(create = false) {
 export const browserHash = (token: string) => hash(`event-pass:${token}`);
 export const claimCode = (hashValue: string, drawId: string) => hash(`event-pass-claim:${drawId}:${hashValue}`).slice(0, 8).toUpperCase();
 
-export async function rounds() {
+export async function rounds({ reportFailure = false } = {}) {
   if (!passConfigured()) return [];
-  const { data } = await serviceClient().from("event_pass_rounds")
+  const { data, error } = await serviceClient().from("event_pass_rounds")
     .select("id,bucket,opens_at,cutoff_at,starts_at,ends_at,revision")
     .eq("event_slug", EVENT_SLUG).order("starts_at").returns<Round[]>();
+  if (reportFailure && error) throw new Error("event-pass rounds unavailable");
   if (!data || data.length !== 2) return [];
   const [early, late] = data;
   if (early.bucket !== "early" || late.bucket !== "late" ||
@@ -72,10 +73,11 @@ export async function roundBoard(roundId: string) {
   const info = active ? await drawTicket(active) : null;
   return { prizes: inventory.data ?? [], draws, active, info };
 }
-async function drawTicket(draw: Draw) {
-  const { data } = await serviceClient().from("event_pass_tickets")
+async function drawTicket(draw: Draw, reportFailure = false) {
+  const { data, error } = await serviceClient().from("event_pass_tickets")
     .select("number,browser_hash").eq("round_id", draw.round_id).eq("id", draw.ticket_id)
     .maybeSingle<{ number: number; browser_hash: string }>();
+  if (reportFailure && error) throw new Error("event-pass stage ticket unavailable");
   return data;
 }
 export async function verifyClaim(drawId: string, roundId: string, code: string) {
@@ -87,15 +89,17 @@ export async function verifyClaim(drawId: string, roundId: string, code: string)
   return Boolean(ticket && claimCode(ticket.browser_hash, data.id) === normalizeCode(code));
 }
 export async function publicDraw(): Promise<PublicDraw | null> {
-  const round = (await rounds()).find(r => drawOpen(r));
+  const round = (await rounds({ reportFailure: true })).find(r => drawOpen(r));
   if (!round) return null;
   const db = serviceClient();
-  const { data: draw } = await db.from("event_pass_draws")
+  const { data: draw, error } = await db.from("event_pass_draws")
     .select("id,round_id,prize_id,ticket_id,status").eq("round_id", round.id).eq("status", "called").maybeSingle<Draw>();
+  if (error) throw new Error("event-pass draw unavailable");
   if (!draw) return null;
   const [ticket, prize] = await Promise.all([
-    drawTicket(draw),
+    drawTicket(draw, true),
     db.from("event_pass_prizes").select("name").eq("round_id", round.id).eq("id", draw.prize_id).maybeSingle<{ name: string }>(),
   ]);
-  return ticket && prize.data ? { id: draw.id, number: ticketNumber(round.bucket, ticket.number), prize: prize.data.name } : null;
+  if (!ticket || !prize.data || prize.error) throw new Error("event-pass stage result unavailable");
+  return { id: draw.id, number: ticketNumber(round.bucket, ticket.number), prize: prize.data.name };
 }

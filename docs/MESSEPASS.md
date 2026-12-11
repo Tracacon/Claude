@@ -19,3 +19,22 @@ Status: neuer, separater App-Bereich. Änderungen an Scanner, Scan-Guthaben, Kat
 Ein Code pro Runde und ein Los pro Browser sind keine eindeutige Prüfung je Eintrittsticket. Der Code kann weitergegeben und Browser-Speicher gelöscht werden. Die App speichert bei dieser Variante weder Name noch E-Mail noch Ticketnummer. Das Team prüft das Eintrittsticket und den Abholcode am Übergabeplatz. Das ersetzt keine automatische Teilnahmeprüfung; dafür wäre ein nachweisbarer Ticket-Check-in mit einer eindeutigen Ticketkennung nötig. Wenn verbindlich genau ein Los je Person/Ticket verlangt ist, die gemeinsame Code-Variante nicht dafür bewerben.
 
 Das App-Los lebt im aktuellen Browser. Wer das Los auf einem anderen Gerät öffnet oder die Website-Daten löscht, sieht es dort nicht. Zeitgrenzen sind serverseitig verbindlich, und die Anmelde-/Ziehaktionen sind vom öffentlichen Beamer getrennt. Falls die Anzeige die Verbindung verliert, zeigt sie einen Offline-Hinweis statt eines neuen Ergebnisses.
+
+## Kurze Bühnenprobe vor der Freigabe
+
+Mit einem Teamgerät, einem Beamer und zwei unabhängigen Gastbrowsern arbeiten. Ausschließlich
+Testlose und Testpreise in einer getrennten Datenbank verwenden. Die Late-Access-Anmeldefrist ist in der
+Probe frei wählbar und ersetzt nicht die Festlegung für die Veranstaltung.
+
+1. Je Gastbrowser über den gemeinsamen Link ein Los anfordern. Den Anmeldeversuch in einem Browser
+   wiederholen: Es muss dieselbe Nummer bleiben. Den Test nacheinander in beiden Runden durchführen.
+2. Auf dem Teamgerät einen Testpreis ziehen. Nur Preis und Losnummer dürfen auf dem Beamer stehen.
+   Beim aufgerufenen Gast die Losseite aktualisieren: Nur dort erscheint der Abholcode.
+3. „Nicht da · neu ziehen“ drücken. Derselbe Preis muss mit einer anderen Losnummer erscheinen.
+   Vor Übergabe zuerst einen falschen Code probieren. Dann korrektes Testticket prüfen und den
+   richtigen Abholcode eingeben. Danach darf der Preis nicht erneut zur Auswahl stehen.
+4. Am Beamer kurz die Verbindung trennen: Die Anzeige muss eine Störung melden, nicht auf den
+   Wartebildschirm zurückfallen. Verbindung wiederherstellen und prüfen, ob der Beamer ohne Neuaufruf
+   den aktuellen Stand zeigt. Bei anhaltender Störung nicht auf Basis einer alten Anzeige weiterziehen.
+5. Die Probe im WLAN am Einlass wiederholen, einschließlich mehrerer fast gleichzeitiger Anmeldungen.
+   Erst nach bestätigter Probe den gemeinsamen QR-Code zum Druck freigeben.

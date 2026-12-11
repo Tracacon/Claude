@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import type { PublicDraw } from "@/lib/event-pass/model";
 import styles from "./stage.module.css";
 
-export function StageScreen({ initial, copy }: {
+export function StageScreen({ initial, initialOffline, copy }: {
   initial: PublicDraw | null;
+  initialOffline: boolean;
   copy: { idle: string; brand: string; offline: string; ticket: string };
 }) {
   const [draw, setDraw] = useState(initial);
-  const [offline, setOffline] = useState(false);
+  const [offline, setOffline] = useState(initialOffline);
   useEffect(() => {
     let stop = false;
     let controller: AbortController | undefined;
