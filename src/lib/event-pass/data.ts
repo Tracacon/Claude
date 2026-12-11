@@ -9,14 +9,11 @@ function hash(value: string) {
   return createHash("sha256").update(value).digest("hex");
 }
 export function passConfigured() {
-  const valid = (code: string) => /^[A-Z0-9]{6,20}$/.test(code);
-  const a = normalizeCode(process.env.EVENT_PASS_EARLY_CODE ?? "");
-  const b = normalizeCode(process.env.EVENT_PASS_LATE_CODE ?? "");
-  return process.env.EVENT_PASS_ENABLED === "true" && hasServiceKey() && valid(a) && valid(b) && a !== b;
+  return process.env.EVENT_PASS_ENABLED === "true" && hasServiceKey();
 }
 export function validOnSiteCode(bucket: Bucket, raw: string) {
   const actual = bucket === "early" ? process.env.EVENT_PASS_EARLY_CODE : process.env.EVENT_PASS_LATE_CODE;
-  return passConfigured() && Boolean(actual) && timingSafeEqual(
+  return passConfigured() && /^[A-Z0-9]{6,20}$/.test(normalizeCode(actual ?? "")) && timingSafeEqual(
     Buffer.from(hash(normalizeCode(raw)), "hex"),
     Buffer.from(hash(normalizeCode(actual ?? "")), "hex"),
   );

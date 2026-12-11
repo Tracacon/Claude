@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { takePendingCheckin } from "@/lib/checkin";
+import { takeFlyerPriceCheck } from "@/lib/event-pass/price-entry";
 import { requireProfile, requireUser } from "@/lib/auth";
 import { mapDbError } from "@/lib/db-errors";
 import { POST_BUCKET } from "@/lib/feed-shared";
@@ -55,7 +56,7 @@ export async function completeOnboarding(_prev: FormState, formData: FormData): 
 
   revalidatePath("/", "layout");
   const locale = await getLocale();
-  return redirect({ href: (await takePendingCheckin()) ?? "/profil", locale }, RedirectType.replace);
+  return redirect({ href: (await takePendingCheckin()) ?? (await takeFlyerPriceCheck()) ?? "/profil", locale }, RedirectType.replace);
 }
 
 function passwordErrorCode(code?: string) {
