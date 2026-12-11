@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { FLOOR_DEALERS } from "@/lib/event-floor-plan";
 import { floorDealerDisplayName, floorLogos } from "@/lib/event-floor-dealers";
 
 const odoo = (id: number) => `https://www.tracacon.de/web/image/${id}/160x160`;
@@ -16,6 +17,7 @@ describe("Händlerlogos für die New Year Card Show", () => {
     expect(logos[34]).toEqual([[odoo(101)]]);
     expect(logos[24]).toEqual([[odoo(102), local(24)]]);
     expect(logos[41]).toEqual([[odoo(103)]]);
+    expect(logos[18]).toEqual([[local(18)]]);
     expect(logos[32]).toEqual([[local(32)]]);
   });
   it("rät weder bei ähnlichen Namen noch bei mehreren widersprüchlichen Uploads", () => {
@@ -28,10 +30,16 @@ describe("Händlerlogos für die New Year Card Show", () => {
     ]);
     for (const stand of [10, 12, 13, 15]) expect(logos[stand]).toBeUndefined();
   });
-  it("verwendet Schwaben TCG für Stand 9 und den ZenbabyTCG-Upload für Stand 15", () => {
+  it("belässt Stand 15 bei ZensMansion und ordnet ihm kein ZenbabyTCG-Logo zu", () => {
     const logos = floorLogos([{ name: "Zen Baby TCG", logo_url: odoo(205) }]);
+    expect(FLOOR_DEALERS.find(d => d.nr === 15)?.name).toBe("ZensMansion");
     expect(logos[9]).toEqual([[local(9)]]);
-    expect(logos[15]).toEqual([[odoo(205)]]);
+    expect(logos[15]).toBeUndefined();
+  });
+  it("zeigt Stand 19 als 7-Eleven Games und übernimmt das Logo auch unter dem bisherigen Namen", () => {
+    expect(FLOOR_DEALERS.find(d => d.nr === 19)?.name).toBe("7-Eleven Games");
+    expect(floorDealerDisplayName("711")).toBe("7-Eleven Games");
+    expect(floorLogos([{ name: "711 Games", logo_url: odoo(208) }])[19]).toEqual([[odoo(208), local(19)]]);
   });
   it("führt Pokémago und DOCA CARDS als zwei Händler mit eigenem Logo am selben Stand", () => {
     expect(floorLogos([{ name: "DOCA CARDS", logo_url: odoo(206) }])[30]).toEqual([[local(30)], [odoo(206)]]);
