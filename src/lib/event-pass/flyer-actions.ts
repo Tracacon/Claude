@@ -24,7 +24,7 @@ async function savedReceipt(pool: Round[], probe?: string): Promise<FlyerResult 
 }
 
 export async function registerFlyer(probe?: string): Promise<FlyerResult> {
-  if (!(await allowed(probe))) return { status: "unavailable" };
+  if (probe === undefined || !(await allowed(probe))) return { status: "unavailable" };
   const token = await serverToken(false, probe !== undefined);
   if (!token) return { status: "unavailable" };
   try {
@@ -33,7 +33,7 @@ export async function registerFlyer(probe?: string): Promise<FlyerResult> {
     if (saved) return saved;
     const { open } = pickFlyerRound(pool);
     if (!open) return { status: "closed" };
-    const { data } = await serviceClient().rpc(probe === undefined ? "event_pass_register_live" : "event_pass_register", { p_round: open.id, p_hash: browserHash(token) });
+    const { data } = await serviceClient().rpc("event_pass_register", { p_round: open.id, p_hash: browserHash(token) });
     // Bei verloren gegangener Antwort kann die Anmeldung bereits gespeichert sein.
     return (await savedReceipt(pool, probe)) ?? { status: data === "closed" ? "closed" : "unavailable" };
   } catch {

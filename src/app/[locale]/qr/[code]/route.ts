@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "@/i18n/routing";
 import { getMyProfile } from "@/lib/auth";
+import { physicalScan } from "@/lib/event-pass/physical-visit";
 import { PENDING_STATION_COOKIE, pendingCookie, runStation } from "@/lib/stations";
 import { STATION_CODE_PATTERN } from "@/lib/stations-shared";
 
@@ -17,6 +18,9 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ locale:
   const to = (path: string) => new NextResponse(null, { status: 303, headers: { Location: `/${locale}${path}` } });
 
   if (!STATION_CODE_PATTERN.test(code)) return to("/stationen?fehler=station_invalid");
+
+  const arrival = await physicalScan(request, locale, "station", code);
+  if (arrival) return arrival;
 
   const profile = await getMyProfile();
   if (!profile || !profile.nickname) {

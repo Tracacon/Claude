@@ -4,6 +4,7 @@ import { RedirectType } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
+import { attachPhysicalVisit } from "@/lib/event-pass/physical-visit";
 import { takePendingCheckin } from "@/lib/checkin";
 import { takePendingStationOrReturn } from "@/lib/stations";
 import { takeFlyerPriceCheck } from "@/lib/event-pass/price-entry";
@@ -21,7 +22,7 @@ export type SimpleState = { error?: string };
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "");
 
 export async function completeOnboarding(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireUser();
+  const user = await requireUser();
   const values = { nickname: str(formData, "nickname") };
   const parsed = onboardingSchema.safeParse({
     nickname: values.nickname,
@@ -57,6 +58,7 @@ export async function completeOnboarding(_prev: FormState, formData: FormData): 
 
   revalidatePath("/", "layout");
   const locale = await getLocale();
+  await attachPhysicalVisit(user.id).catch(() => undefined);
   return redirect({ href: (await takePendingCheckin()) ?? (await takePendingStationOrReturn()) ?? (await takeFlyerPriceCheck()) ?? "/profil", locale }, RedirectType.replace);
 }
 

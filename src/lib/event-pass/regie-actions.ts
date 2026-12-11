@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getMyProfile } from "@/lib/auth";
 import { hasServiceKey, serviceClient } from "@/lib/service";
+import { configuredVisitEvent } from "./physical-visit";
 import { passConfigured } from "./data";
 import { parseRegieSchedule, regieFields, type RegieForm, type RegieStatus } from "./regie-model";
 
@@ -31,7 +32,7 @@ export async function setRegieLive(_: RegieStatus, form: FormData): Promise<Regi
   if (!(await admin())) return "unavailable";
   const action = form.get("switch");
   if (action !== "on" && action !== "off") return "unavailable";
-  if (action === "on" && (!passConfigured() || form.get("confirm") !== "yes")) return "unavailable";
+  if (action === "on" && (!passConfigured() || form.get("confirm") !== "yes" || !(await configuredVisitEvent()))) return "unavailable";
   const { data, error } = await serviceClient().rpc("event_pass_set_live", { p_enabled: action === "on" });
   if (error || (data !== "ok" && data !== "not_ready")) return "unavailable";
   if (data === "ok") updatePages();

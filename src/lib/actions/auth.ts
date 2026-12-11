@@ -3,6 +3,7 @@
 import { RedirectType } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
+import { attachPhysicalVisit } from "@/lib/event-pass/physical-visit";
 import { takePendingCheckin } from "@/lib/checkin";
 import { takePendingStationOrReturn } from "@/lib/stations";
 import { takeFlyerPriceCheck } from "@/lib/event-pass/price-entry";
@@ -35,6 +36,7 @@ async function afterLogin(userId: string, href?: string): Promise<never> {
     .eq("id", userId)
     .maybeSingle<{ nickname: string | null; locale: "de" | "en" }>();
   const locale = profile?.locale ?? (await getLocale());
+  if (profile?.nickname) await attachPhysicalVisit(userId).catch(() => undefined);
   const pending = profile?.nickname ? ((await takePendingCheckin()) ?? (await takePendingStationOrReturn()) ?? (await takeFlyerPriceCheck())) : null;
   return redirect({ href: pending ?? href ?? (profile?.nickname ? "/profil" : "/willkommen"), locale }, RedirectType.replace);
 }

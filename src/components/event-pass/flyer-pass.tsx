@@ -1,5 +1,9 @@
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { getEvent } from "@/lib/events";
+import { linkedVisitEvent, physicalTicketStatus, readPhysicalVisit } from "@/lib/event-pass/physical-visit";
+import { VisitCamera } from "./visit-camera";
+import { VisitStations } from "./visit-stations";
 import { getMyProfile } from "@/lib/auth";
 import { myTicket, rounds, serverToken } from "@/lib/event-pass/data";
 import { flyerPrizeNames } from "@/lib/event-pass/flyer-data";
@@ -15,13 +19,22 @@ import { WinnerSignal } from "./winner-signal";
 
 const pill = "inline-flex min-h-12 items-center justify-center rounded-lg border-2 border-ink bg-night-2 px-4 font-black";
 
-export async function FlyerPass({ probe }: { probe?: string } = {}) {
-  const [t, labels, locale, pool, ticket, token, profile] = await Promise.all([
+export async function FlyerPass({ probe, scan }: { probe?: string; scan?: string } = {}) {
+  const rehearsal = probe !== undefined;
+  const [t, labels, locale, pool, browserTicket, token, profile, v, visit, eventId] = await Promise.all([
     getTranslations("EventPassFlyer"), getTranslations("EventPass"), getLocale(),
     rounds({ probe }).catch(() => []), myTicket(probe).catch(() => null), serverToken(false, probe !== undefined), getMyProfile(),
+    getTranslations("EventPassVisit"), probe ? null : readPhysicalVisit().catch(() => null), probe ? null : linkedVisitEvent(),
   ]);
   if (probe && !pool.length) notFound();
+  const event = eventId ? await getEvent(eventId) : null;
+  const visitRound = visit?.number == null ? null : pool.find(r => r.bucket === visit.bucket) ?? null;
+  const ticket = visit && visitRound && visit.number != null ? {
+    number: Number(visit.number), round_id: visitRound.id,
+    status: visit.ticket_id === browserTicket?.id ? browserTicket?.status : await physicalTicketStatus(visit.ticket_id).catch(() => null),
+  } : browserTicket;
   const ownRound = pool.find(r => r.id === ticket?.round_id);
+  const eventDay = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "Europe/Berlin" });
   const { open, featured } = pickFlyerRound(pool);
   const previewsFor = ownRound ?? featured;
   const prizes = probe ? [] : await flyerPrizeNames(previewsFor).catch(() => []);
@@ -31,10 +44,14 @@ export async function FlyerPass({ probe }: { probe?: string } = {}) {
   return <div className="mx-auto grid max-w-3xl gap-5">
     <header id="los" className="relative grid gap-3 rounded-2xl border-2 border-ink bg-[#172335] p-5 text-[#fff5dd] shadow-pop sm:p-8">
       <p className="text-sm font-black uppercase tracking-widest text-[#5ce5e9]">{probe ? labels("probeTag") : t("event")}</p>
-      <h1 className="text-4xl leading-none sm:text-6xl">{labels("title")}</h1>
+      <h1 className="text-4xl leading-none sm:text-6xl">{event?.published ? event.name : labels("title")}</h1>
+      {event?.published && <p className="font-bold">{eventDay.format(new Date(event.starts_at))}{event.venue && ` · ${event.venue}`}</p>}
       <p className="text-xl font-bold">{t("giveaway")}</p>
       {previewsFor && !probe && <p className="font-bold">{labels(previewsFor.bucket)} · {drawAt(previewsFor.starts_at)}</p>}
       <p>{t("guestHint")}</p>
+      {!rehearsal && visit && <p role="status" className="text-xl font-black">{v("checkedIn")}</p>}
+      {!rehearsal && (scan === "invalid" || scan === "closed" || scan === "unavailable" || scan === "locked") &&
+        <p role="status">{v(`scan_${scan}`)}</p>}
       {ticket && ownRound ? (
         <div className="rounded-xl border-2 border-ink bg-brand p-4 text-on-brand">
           <p className="text-xl font-black"><span aria-hidden>✓ </span>{t("saved")}</p>
@@ -47,11 +64,21 @@ export async function FlyerPass({ probe }: { probe?: string } = {}) {
             window={{ startsAt: ownRound.starts_at, endsAt: ownRound.ends_at }} copy={winnerCopy} />}
           {ticket.status !== "claimed" && ticket.status !== "absent" && <RefreshTicket label={labels("refresh")} />}
         </div>
-      ) : open ? <FlyerTicket locale={locale} probe={probe} initialized={Boolean(token)} winnerCopy={winnerCopy}
+      ) : rehearsal && open ? <FlyerTicket locale={locale} probe={probe} initialized={Boolean(token)} winnerCopy={winnerCopy}
         endsAtByRound={Object.fromEntries(pool.map(r => [r.bucket, r.ends_at]))} copy={{
         join: t("join"), pending: t("pending"), closed: t("closed"), unavailable: t("unavailable"),
         saved: t("saved"), number: t("number"), draw: t("draw"), pickup: t("pickup"), explore: t("discover"), early: labels("early"), late: labels("late"),
-      }} /> : <div><p role="status" className="text-lg font-bold">{!pool.length ? t("notReady") : t("closed")}</p><RefreshTicket label={t("reload")} /></div>}
+      }} /> : rehearsal ? <div><p role="status" className="text-lg font-bold">{!pool.length ? t("notReady") : t("closed")}</p><RefreshTicket label={t("reload")} /></div> :
+        visit && <p>{v("noTicket")}</p>}
+      {!rehearsal && event?.published && <VisitCamera locale={locale} copy={{
+        start: v(visit ? "scanAnother" : "scanStart"), instruction: v("scanHint"), cancel: v("scanCancel"),
+        unavailable: v("cameraUnavailable"), pending: t("pending"),
+      }} />}
+      {!rehearsal && !event?.published && <p>{v("notLinked")}</p>}
+      {!rehearsal && visit && !profile?.nickname && <div>
+        <p>{v("accountBenefit")}</p>
+        <Link href="/weiter/messepass" prefetch={false} className="inline-flex min-h-12 items-center font-black underline">{v("account")}</Link>
+      </div>}
       {!probe && pool.length > 0 && <ul className="grid gap-1 text-sm">
         {pool.map(r => <li key={r.id}><strong>{labels(r.bucket)}:</strong> {labels("schedule", {
           cutoff: time.format(new Date(r.cutoff_at)), draw: time.format(new Date(r.starts_at)),
@@ -69,6 +96,8 @@ export async function FlyerPass({ probe }: { probe?: string } = {}) {
       <div className="flex flex-wrap gap-2">
         <a className={pill} href="#hallenplan">{labels("plan")}</a>
         <a className={pill} href="#trade-area">{labels("spot_trade")}</a>
+        {!rehearsal && <a className={pill} href="#messestationen">{v("stations")}</a>}
+        {event?.published && <Link className={pill} href={`/termine/${event.id}`}>{v("eventDetails")}</Link>}
         <Link className={pill} href="/">{t("app")}</Link>
         <a className={pill} href={WALKTHROUGH_URL} target="_blank" rel="noopener noreferrer">{labels("tour")}</a>
         {(!profile?.nickname || showEventPriceCheck(profile)) &&
@@ -76,5 +105,6 @@ export async function FlyerPass({ probe }: { probe?: string } = {}) {
       </div>
     </section>
     <HallPlan />
+    {!rehearsal && <VisitStations knownGuest={Boolean(visit && !profile?.nickname)} />}
   </div>;
 }
