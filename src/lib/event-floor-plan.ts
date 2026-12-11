@@ -1,6 +1,7 @@
 /**
  * Ausstellerplan der New Year Cardshow am 3. Januar 2027 im DAS K Kornwestheim.
  * Ausgelesen aus „03.01.27-DAS-K-Ausstellerplan.pdf“ (Tracacon): Tische, Standnummern und Händler.
+ * Privatpersonen nur mit Vorname und zwei Buchstaben des Nachnamens (Wunsch von Tracacon), sonst Shop-Name.
  * Koordinaten in PDF-Punkten, auf den Planausschnitt verschoben. Gilt nur für diesen einen Termin.
  */
 
@@ -28,31 +29,31 @@ export const FLOOR_MARKERS = [
 ] as const;
 
 export const FLOOR_DEALERS: { nr: number; name: string }[] = [
-  { nr: 2, name: "Alexander Rose" },
+  { nr: 2, name: "Alexander Ro." },
   { nr: 3, name: "Hooked Cards" },
-  { nr: 4, name: "Robin Gimbel" },
+  { nr: 4, name: "Robin Gi." },
   { nr: 5, name: "Dejan" },
   { nr: 6, name: "Nick3Corners" },
   { nr: 7, name: "Tayfun" },
-  { nr: 8, name: "Pascal Becker" },
-  { nr: 9, name: "René Akin" },
-  { nr: 10, name: "Tobias Rutschek" },
-  { nr: 11, name: "Theo Georgulus" },
+  { nr: 8, name: "Pascal Be." },
+  { nr: 9, name: "René Ak." },
+  { nr: 10, name: "Tobias Ru." },
+  { nr: 11, name: "Theo Ge." },
   { nr: 12, name: "RoCollector" },
   { nr: 13, name: "Emre Er." },
   { nr: 14, name: "Pierre Kü." },
   { nr: 15, name: "ZensMansion" },
-  { nr: 16, name: "Daniel Swientek" },
-  { nr: 17, name: "Theodoros Patsidis" },
+  { nr: 16, name: "Daniel Sw." },
+  { nr: 17, name: "Theodoros Pa." },
   { nr: 18, name: "Reiskanzler" },
   { nr: 19, name: "711" },
-  { nr: 20, name: "Michael Beilfuss" },
+  { nr: 20, name: "Michael Be." },
   { nr: 21, name: "Slabline" },
   { nr: 22, name: "Tims Pokéladen" },
-  { nr: 23, name: "Devid De" },
+  { nr: 23, name: "Devid De." },
   { nr: 24, name: "Verleihnix" },
   { nr: 25, name: "Poke J J J" },
-  { nr: 26, name: "Ignazio Bacc." },
+  { nr: 26, name: "Ignazio Ba." },
   { nr: 27, name: "Nick Kö." },
   { nr: 28, name: "CardStorage" },
   { nr: 29, name: "BeNguyen" },
@@ -64,16 +65,16 @@ export const FLOOR_DEALERS: { nr: number; name: string }[] = [
   { nr: 35, name: "Strongvision" },
   { nr: 36, name: "Hey, Tze!" },
   { nr: 37, name: "Dream Cards" },
-  { nr: 38, name: "Mirco Landolt" },
-  { nr: 39, name: "Manuel Halbisch" },
+  { nr: 38, name: "Mirco La." },
+  { nr: 39, name: "Manuel Ha." },
   { nr: 40, name: "Atelier Love Murrat" },
   { nr: 41, name: "Patriks Trödelladen" },
 ];
 
 /** Standnummer-Schilder: [Nummer, x, y] */
-export const FLOOR_BADGES: [number, number, number][] = [[2, 291.8, 227.8], [3, 931.3, 91.7], [4, 833.7, 107.9], [5, 874.8, 91.7], [6, 576.0, 113.9], [7, 311.5, 107.9], [8, 999.0, 187.6], [9, 385.1, 226.9], [9, 485.3, 227.8], [10, 911.6, 143.9], [11, 930.5, 279.1], [12, 933.9, 167.9], [13, 874.0, 281.7], [14, 878.2, 255.2], [15, 792.6, 316.0], [16, 792.6, 344.2], [17, 746.4, 91.7], [18, 381.7, 114.8], [19, 159.1, 197.9], [20, 933.0, 387.0], [21, 766.1, 168.7], [22, 933.9, 429.0], [23, 793.5, 373.3], [24, 991.2, 115.6], [25, 853.4, 255.2], [26, 794.3, 404.2], [27, 868.8, 168.7], [28, 793.5, 433.2], [29, 850.8, 281.7], [30, 749.0, 268.1], [31, 433.1, 172.1], [32, 854.2, 367.4], [33, 77.8, 138.8], [34, 302.9, 173.0], [35, 246.4, 282.6], [36, 701.0, 288.6], [37, 743.8, 145.6], [38, 884.2, 367.4], [39, 850.8, 387.9], [40, 554.6, 194.4], [41, 878.2, 397.3]];
+export const FLOOR_BADGES: [number, number, number][] = [[2, 291.8, 227.8], [3, 931.3, 91.7], [4, 833.7, 107.9], [5, 874.8, 91.7], [6, 576.0, 113.9], [7, 311.5, 107.9], [8, 999.0, 187.6], [9, 385.1, 226.9], [9, 485.3, 227.8], [10, 911.6, 143.9], [11, 930.5, 279.1], [12, 933.9, 167.9], [13, 874.0, 281.7], [14, 878.2, 255.2], [15, 792.6, 316.0], [16, 792.6, 344.2], [17, 746.4, 91.7], [18, 381.7, 114.8], [19, 159.1, 197.9], [20, 933.0, 387.0], [21, 766.1, 168.7], [22, 933.9, 429.0], [23, 793.5, 373.3], [24, 991.2, 115.6], [25, 853.4, 255.2], [26, 794.3, 404.2], [27, 868.8, 168.7], [28, 793.5, 433.2], [29, 850.8, 281.7], [30, 749.0, 268.1], [31, 433.1, 172.1], [32, 854.2, 367.4], [33, 77.8, 138.8], [34, 302.9, 173.0], [35, 246.4, 282.6], [36, 701.0, 288.6], [37, 743.8, 145.6], [38, 884.2, 367.4], [39, 850.8, 387.9], [40, 554.6, 194.4], [41, 878.2, 397.3], [6, 567.7, 291]];
 
-/** Einzelne Tische; nr = Standnummer, null = hellgrüner Tisch ohne Standnummer */
+/** Einzelne Tische; nr = Standnummer, null = hellgrüner Tisch ohne Standnummer. Die Fünferreihe vor der Trade Area gehört laut Tracacon zu Stand 6. */
 export const FLOOR_TABLES: FloorTable[] = [
   { x: 273.8, y: 206.4, w: 27.4, h: 10.3, nr: 2, color: "red" },
   { x: 302.1, y: 206.4, w: 27.4, h: 10.3, nr: 2, color: "red" },
@@ -103,8 +104,8 @@ export const FLOOR_TABLES: FloorTable[] = [
   { x: 859.4, y: 292.0, w: 27.4, h: 10.3, nr: 13, color: "red" },
   { x: 870.5, y: 235.5, w: 27.4, h: 10.3, nr: 14, color: "purple" },
   { x: 887.6, y: 246.6, w: 10.3, h: 28.3, nr: 14, color: "purple" },
-  { x: 772.1, y: 248.3, w: 11.1, h: 27.4, nr: 15, color: "purple" },
-  { x: 772.1, y: 276.6, w: 11.1, h: 27.4, nr: 15, color: "purple" },
+  { x: 772.1, y: 248.3, w: 11.1, h: 27.4, nr: 30, color: "purple" },
+  { x: 772.1, y: 276.6, w: 11.1, h: 27.4, nr: 30, color: "purple" },
   { x: 772.9, y: 304.8, w: 10.3, h: 27.4, nr: 15, color: "red" },
   { x: 772.9, y: 333.1, w: 10.3, h: 28.2, nr: 16, color: "purple" },
   { x: 679.6, y: 66.8, w: 27.4, h: 11.2, nr: 17, color: "purple" },
@@ -183,10 +184,10 @@ export const FLOOR_TABLES: FloorTable[] = [
   { x: 548.6, y: 206.4, w: 27.4, h: 10.3, nr: 40, color: "red" },
   { x: 887.6, y: 387.0, w: 10.3, h: 28.3, nr: 41, color: "purple" },
   { x: 858.5, y: 404.2, w: 28.3, h: 11.1, nr: 41, color: "purple" },
-  { x: 498.1, y: 268.9, w: 27.4, h: 10.3, nr: null, color: "lime" },
-  { x: 525.5, y: 268.9, w: 27.4, h: 10.3, nr: null, color: "lime" },
-  { x: 554.6, y: 268.9, w: 26.6, h: 9.4, nr: null, color: "lime" },
-  { x: 582.9, y: 268.9, w: 26.5, h: 9.4, nr: null, color: "lime" },
-  { x: 611.1, y: 268.9, w: 26.6, h: 9.4, nr: null, color: "lime" },
+  { x: 498.1, y: 268.9, w: 27.4, h: 10.3, nr: 6, color: "red" },
+  { x: 525.5, y: 268.9, w: 27.4, h: 10.3, nr: 6, color: "red" },
+  { x: 554.6, y: 268.9, w: 26.6, h: 9.4, nr: 6, color: "red" },
+  { x: 582.9, y: 268.9, w: 26.5, h: 9.4, nr: 6, color: "red" },
+  { x: 611.1, y: 268.9, w: 26.6, h: 9.4, nr: 6, color: "red" },
   { x: 945.0, y: 301.4, w: 10.3, h: 27.4, nr: null, color: "lime" },
 ];
