@@ -895,7 +895,8 @@
     "searchMarket": "Search the marketplace for “{q}”",
     "explore": "Explore",
     "exploreEmpty": "Community posts will show up here soon.",
-    "hint": "Type a name – matching members show up right away."
+    "hint": "Type a name – matching members show up right away.",
+    "priceCheck": "Check prices"
   },
   "Instagram": {
     "title": "Instagram",
@@ -1491,6 +1492,8 @@
     "scanHint": "Camera on, hold cards in front of it one by one or slide them through a card chute. The app recognises each card by itself.",
     "page": "Scan a binder page",
     "pageHint": "One photo of a whole binder page: the app recognises all 9 cards at once.",
+    "price": "Check prices",
+    "priceHint": "Scan a card and see its current value without saving it.",
     "hand": "Add by hand",
     "handHint": "When the scanner can't recognise a card – and for slabs, sealed products, lots and bulk."
   },
@@ -1498,6 +1501,9 @@
     "title": "Scan cards",
     "pageTitle": "Scan binder page",
     "liveTitle": "Scan mode",
+    "priceTitle": "Price check",
+    "priceIntro": "Hold a card in the frame: the app recognises it and shows the current Cardmarket price right away. Nothing is saved unless you choose to add the cards to your collection afterwards.",
+    "priceDone": "Price list · {count}",
     "intro": "The camera stays on. Hold one card after another in the frame (simply in your hand) – as soon as a new card is still for a moment, the app takes a photo and recognises it automatically. You can also use the round button to take the photo yourself.",
     "introChute": "Tip: a card chute or stand makes it even faster. Good, even lighting helps.",
     "pageIntro": "Take a photo of a whole binder page with 9 pockets. Then drag the corners into place and the app recognises each card. Empty pockets are skipped.",
@@ -1597,5 +1603,15 @@
     "reading": "Server: extra wait for AI reading",
     "info": "Server: loading card data",
     "aiShare": "{count} of {total} cards needed the AI reading."
+  },
+  "PriceCheck": {
+    "subtitle": "Current prices on Cardmarket. Nothing is saved.",
+    "loading": "Loading price …",
+    "noPrice": "No price known",
+    "total": "{count, plural, =0 {Total value} one {Value of # card} other {Total value of # cards}}",
+    "withoutPrice": "No price known yet for {count, plural, one {# card} other {# cards}} (for example Japanese cards and One Piece).",
+    "collect": "Add to collection",
+    "clear": "Clear list",
+    "note": "Cardmarket price trend, updated once a day. A guide only: the real value also depends on the condition of the card."
   }
 }

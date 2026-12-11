@@ -4,7 +4,7 @@
  * und der Selbsttest kann ohne Umweg über Cloudflare vergleichen.
  * Geht er verloren, baut der nächste Lauf ihn einfach neu auf.
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, writeSync } from "node:fs";
 import { dirname } from "node:path";
 import type { CatalogCard } from "../../src/lib/card-catalog.ts";
 import { DESCRIPTOR_VERSION } from "../../src/lib/card-match.ts";
@@ -26,7 +26,14 @@ export function decodeVector(s: string): Float32Array {
 export function loadStore(file: string): Map<string, StoredCard> {
   const store = new Map<string, StoredCard>();
   if (!existsSync(file)) return store;
-  for (const line of readFileSync(file, "utf8").split("\n")) {
+  // Zeile für Zeile aus den Bytes lesen: Die ganze Datei als ein Text wäre für Node zu lang (über 500 MB)
+  const buf = readFileSync(file);
+  let start = 0;
+  while (start < buf.length) {
+    let end = buf.indexOf(10, start);
+    if (end < 0) end = buf.length;
+    const line = buf.toString("utf8", start, end);
+    start = end + 1;
     if (!line.trim()) continue;
     try {
       const raw = JSON.parse(line) as CatalogCard & { v: string };
@@ -40,10 +47,22 @@ export function loadStore(file: string): Map<string, StoredCard> {
 
 export function saveStore(file: string, store: Map<string, StoredCard>) {
   mkdirSync(dirname(file), { recursive: true });
-  const lines: string[] = [];
-  for (const c of store.values()) lines.push(JSON.stringify({ ...c, v: encodeVector(c.v) }));
+  // Zeile für Zeile schreiben (alles auf einmal wäre ein zu langer Text, siehe loadStore).
   // Erst in eine neue Datei schreiben, dann umbenennen: Bei einem Abbruch bleibt der alte Stand erhalten
-  writeFileSync(`${file}.neu`, lines.join("\n") + "\n");
+  const fd = openSync(`${file}.neu`, "w");
+  try {
+    let chunk: string[] = [];
+    for (const c of store.values()) {
+      chunk.push(JSON.stringify({ ...c, v: encodeVector(c.v) }));
+      if (chunk.length === 2000) {
+        writeSync(fd, chunk.join("\n") + "\n");
+        chunk = [];
+      }
+    }
+    if (chunk.length) writeSync(fd, chunk.join("\n") + "\n");
+  } finally {
+    closeSync(fd);
+  }
   renameSync(`${file}.neu`, file);
 }
 

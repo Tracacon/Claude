@@ -15,12 +15,21 @@ const PageIcon = () => (
     <path d="M9 3v18M15 3v18M3 9h18M3 15h18" />
   </svg>
 );
+const PriceIcon = () => (
+  <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" />
+    <circle cx="7.5" cy="7.5" r="1.5" />
+  </svg>
+);
 const PenIcon = () => (
   <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M12 20h9" />
     <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
   </svg>
 );
+
+/** Preis-Check: Karten scannen und Preise ansehen, ohne zu speichern */
+export const PRICE_CHECK_HREF = "/scannen?modus=preis";
 
 /** Adressen der drei Wege, Karten hinzuzufügen (Binder und Fach werden mitgegeben) */
 export function addHrefs(opts: { binder?: string | null; pocket?: number | string | null; handQuery?: string }) {
@@ -60,6 +69,13 @@ export function AddChoices({ hrefs, onPick, canScan = true }: { hrefs: { scan: H
         <span className="min-w-0">
           <span className="block font-display text-lg font-bold uppercase">{t("page")}</span>
           <span className="block text-sm text-cream/70">{t("pageHint")}</span>
+        </span>
+      </Link>
+      <Link href={PRICE_CHECK_HREF} onClick={onPick} className="flex items-center gap-4 rounded-2xl border-2 border-line p-3 hover:bg-tint/5">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border-2 border-line text-cream/80"><PriceIcon /></span>
+        <span className="min-w-0">
+          <span className="block font-semibold">{t("price")}</span>
+          <span className="block text-sm text-cream/60">{t("priceHint")}</span>
         </span>
       </Link>
       </>

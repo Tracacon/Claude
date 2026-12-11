@@ -895,7 +895,8 @@
     "searchMarket": "Im Marktplatz nach „{q}“ suchen",
     "explore": "Entdecken",
     "exploreEmpty": "Hier erscheinen bald Beiträge der Community.",
-    "hint": "Tippe einen Namen ein – passende Mitglieder erscheinen sofort."
+    "hint": "Tippe einen Namen ein – passende Mitglieder erscheinen sofort.",
+    "priceCheck": "Preis checken"
   },
   "Instagram": {
     "title": "Instagram",
@@ -1491,6 +1492,8 @@
     "scanHint": "Kamera an, Karten nacheinander davorhalten oder durch die Kartenrutsche schieben. Die App erkennt jede Karte von selbst.",
     "page": "Binder-Seite scannen",
     "pageHint": "Ein Foto einer ganzen Binder-Seite: Die App erkennt alle 9 Karten auf einmal.",
+    "price": "Preis checken",
+    "priceHint": "Karte scannen und den aktuellen Wert sehen, ohne sie zu speichern.",
     "hand": "Von Hand eintragen",
     "handHint": "Wenn der Scanner eine Karte nicht erkennt – und für Slabs, Sealed, Konvolute und Bulk."
   },
@@ -1498,6 +1501,9 @@
     "title": "Karten scannen",
     "pageTitle": "Binder-Seite scannen",
     "liveTitle": "Scan-Modus",
+    "priceTitle": "Preis-Check",
+    "priceIntro": "Halte eine Karte in den Rahmen: Die App erkennt sie und zeigt sofort den aktuellen Preis laut Cardmarket. Gespeichert wird nichts, außer du willst die Karten danach in deine Sammlung übernehmen.",
+    "priceDone": "Preisliste · {count}",
     "intro": "Die Kamera bleibt an. Halte eine Karte nach der anderen in den Rahmen (einfach in der Hand) – sobald eine neue Karte kurz ruhig ist, macht die App automatisch ein Foto und erkennt sie. Mit dem runden Knopf löst du auch selbst aus.",
     "introChute": "Tipp: Mit einer Kartenrutsche oder einem Ständer geht es noch schneller. Gute, gleichmäßige Beleuchtung hilft.",
     "pageIntro": "Fotografiere eine ganze Binder-Seite mit 9 Fächern. Danach ziehst du die Ecken zurecht und die App erkennt jede Karte einzeln. Leere Fächer werden übersprungen.",
@@ -1597,5 +1603,15 @@
     "reading": "Server: zusätzlich auf KI-Lesung gewartet",
     "info": "Server: Kartendaten laden",
     "aiShare": "{count} von {total} Karten brauchten die KI-Lesung."
+  },
+  "PriceCheck": {
+    "subtitle": "Aktuelle Preise laut Cardmarket. Nichts wird gespeichert.",
+    "loading": "Preis wird geladen …",
+    "noPrice": "Kein Preis bekannt",
+    "total": "{count, plural, =0 {Gesamtwert} one {Wert von # Karte} other {Gesamtwert von # Karten}}",
+    "withoutPrice": "{count, plural, one {Für # Karte} other {Für # Karten}} kennen wir noch keinen Preis (zum Beispiel japanische Karten und One Piece).",
+    "collect": "In die Sammlung",
+    "clear": "Liste leeren",
+    "note": "Preistrend von Cardmarket, einmal am Tag aktualisiert. Nur zur Orientierung: Der echte Wert hängt auch vom Zustand der Karte ab."
   }
 }
