@@ -31,6 +31,8 @@ export type ScanItem = {
   quantity: number;
   /** Fach im Binder (Binder-Seite) */
   pocket: number | null;
+  /** Kennung des gespeicherten Fotos (nur wenn das Mitglied dem Lernen aus Fotos zugestimmt hat) */
+  learn?: string;
   /** Tempo-Messung (nur Scan-Modus mit Kamera) */
   timing?: ItemTiming;
 };

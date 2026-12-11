@@ -4,6 +4,7 @@ import { ScanModeLoader } from "@/components/scan/scan-mode-loader";
 import { canUseScanner, requireProfile, usesScanCredit } from "@/lib/auth";
 import { redirect } from "@/i18n/navigation";
 import { getScansLeft } from "@/lib/actions/cards";
+import { getScanLearning } from "@/lib/actions/scan-learning";
 import { getMyBinders } from "@/lib/binders";
 import { createClient } from "@/lib/supabase/server";
 
@@ -29,9 +30,10 @@ export default async function ScanPage({ params, searchParams }: PageProps<"/[lo
     redirect({ href: `/marktplatz/neu?${hand.toString()}`, locale });
   }
   const supabase = await createClient();
-  const [binders, left, pockets] = await Promise.all([
+  const [binders, left, learning, pockets] = await Promise.all([
     getMyBinders(),
     getScansLeft(),
+    getScanLearning(),
     supabase.from("listings").select("binder_id, pocket").eq("owner_id", profile.id).not("binder_id", "is", null).not("pocket", "is", null).limit(20000),
   ]);
   const occupied: Record<string, number[]> = {};
@@ -54,6 +56,7 @@ export default async function ScanPage({ params, searchParams }: PageProps<"/[lo
       occupied={occupied}
       left={left}
       credit={usesScanCredit(profile)}
+      learning={learning}
       handHref={`/marktplatz/neu?${hand.toString()}`}
     />
   );

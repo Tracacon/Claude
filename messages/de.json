@@ -701,7 +701,10 @@
     "sectionAccountHint": "Sprache, Passwort, Konto löschen",
     "backToSettings": "Zurück zu den Einstellungen",
     "autoSaveNote": "Änderungen werden sofort gespeichert.",
-    "savingNow": "Wird gespeichert …"
+    "savingNow": "Wird gespeichert …",
+    "scanLearning": "Scanner verbessern",
+    "scanLearningLabel": "Fotos meiner Scans zum Lernen verwenden",
+    "scanLearningText": "Fotos von Karten, die der Scanner nicht sicher erkennt, werden gespeichert, damit er sie künftig erkennt. Ausschalten löscht deine gespeicherten Fotos und alles, was der Scanner daraus gelernt hat (spätestens in der nächsten Nacht)."
   },
   "Photos": {
     "camera": "Foto aufnehmen",
@@ -987,7 +990,7 @@
   },
   "Privacy": {
     "title": "Datenschutzerklärung",
-    "updated": "Stand: 30. November 2026",
+    "updated": "Stand: 11. Dezember 2026",
     "draft": "Entwurf: Diese Datenschutzerklärung beschreibt die App so, wie sie heute funktioniert. Vor dem offiziellen Start sollte sie juristisch geprüft werden.",
     "responsible": "Verantwortlich",
     "responsibleMissing": "Die Angaben zum Betreiber werden vor dem Start ergänzt (siehe Impressum).",
@@ -1090,6 +1093,15 @@
         "p": [
           "Gibst du beim Inserieren Set-Kürzel und Kartennummer ein, fragt unser Server bei der freien Pokémon-Kartendatenbank TCGdex nach, welche Karte das ist. Dabei werden nur Kürzel und Nummer übermittelt, keine Angaben zu dir. Kartenbilder lädt dein Browser direkt von TCGdex (assets.tcgdex.net); dabei erhält TCGdex technisch bedingt deine IP-Adresse.",
           "Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (einfaches, genaues Inserieren)."
+        ]
+      },
+      {
+        "h": "Kartenscanner",
+        "p": [
+          "Wenn du den Kartenscanner benutzt, schickt die App ein Foto der Karte (nur den Ausschnitt mit der Karte) an unseren Server bei Cloudflare. Dort vergleichen wir es mit unserem Kartenkatalog. Ist das Ergebnis nicht eindeutig, liest eine KI von Cloudflare (Workers AI) Name, Set-Kürzel und Nummer der Karte. Ohne deine Zustimmung speichern wir das Foto nicht. Wir zählen, wie viele Scans du machst (Tagesgrenze und Scan-Guthaben).",
+          "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.",
+          "Scanner verbessern (freiwillig): Wenn du zustimmst, speichern wir Fotos von Karten, die der Scanner nicht sicher erkannt hat, bei Supabase (Frankfurt), zusammen mit der Karte, die du danach in deine Sammlung legst. Ein automatischer Ablauf bei GitHub (GitHub, Inc., Microsoft, USA, nach dem EU-US Data Privacy Framework zertifiziert) berechnet daraus nachts mit Cloudflare Workers AI einen Fingerabdruck (eine Zahlenreihe) und ein winziges Graustufenbild der Karte (40 × 56 Punkte) und nimmt beides in unseren Kartenkatalog bei Cloudflare auf. Danach löschen wir das Foto. Fotos, die dafür nicht gebraucht werden, löschen wir nach 3 Tagen (Karte nicht gespeichert) bzw. spätestens nach 14 Tagen.",
+          "Rechtsgrundlage: deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie jederzeit unter Einstellungen → Privatsphäre widerrufen. Dann löschen wir spätestens in der folgenden Nacht deine gespeicherten Fotos und alles, was der Scanner daraus gelernt hat."
         ]
       },
       {
@@ -1584,7 +1596,11 @@
     "pause": "Pause",
     "resume": "Weiter",
     "paused": "Pausiert – es wird nichts fotografiert",
-    "shot": "Foto gemacht – nächste Karte"
+    "shot": "Foto gemacht – nächste Karte",
+    "learnAskTitle": "Hilf mit, den Scanner zu verbessern",
+    "learnAskText": "Darf die App Fotos von Karten speichern, die der Scanner nicht sicher erkennt? Daraus lernt er dazu. Gespeichert wird nur der Ausschnitt mit der Karte, gelöscht nach spätestens 14 Tagen. Freiwillig, jederzeit in den Einstellungen widerrufbar. <privacy>Mehr dazu</privacy>",
+    "learnYes": "Ja, gern",
+    "learnNo": "Nein danke"
   },
   "CardLike": {
     "like": "Gefällt mir",

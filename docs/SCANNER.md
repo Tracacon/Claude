@@ -164,8 +164,32 @@ Kamera-App-Fotos das ganze Foto mit (`…_ganz.jpg`, Migration 20261210120000); 
   jedem Scan (`_scan_credit_refresh`), es braucht keinen Zeitplan.
 - Freischalten für alle Mitglieder: Server-Variable `SCANNER_FUER_ALLE=1` bei Cloudflare. Ohne sie bleibt der Scanner
   nur für Team und Admins.
-- Noch nicht gebaut: Scans kaufen (Stufe 2), Freunde einladen, Fotos der bestätigten Scans fürs Training speichern
-  (braucht Hinweis in der Datenschutzerklärung).
+- Noch nicht gebaut: Scans kaufen (Stufe 2), Freunde einladen.
+
+### Lernen aus Nutzerfotos (11.12.2026)
+
+Ziel: Der Bildvergleich soll immer öfter allein sicher sein, damit die teure KI-Lesung seltener läuft.
+
+- **Zustimmung:** Der Scan-Modus fragt einmal („Hilf mit, den Scanner zu verbessern“), änderbar unter Einstellungen →
+  Privatsphäre (`scan-learning-form.tsx`). Tabelle `scan_learning_consent`, Funktionen `my_scan_learning`,
+  `set_scan_learning`. Ohne Zustimmung wird nichts gespeichert. Abschnitt „Kartenscanner“ in der Datenschutzerklärung.
+- **Speichern** (`src/lib/scan-learning-store.ts`, aufgerufen in `scanCard`): nur bei Zustimmung (Feld `learn=1`) und nur,
+  wenn der Bildvergleich **unsicher** war (sichere Scans bringen nichts Neues). Das Foto (Kartenausschnitt) geht
+  gleichzeitig mit der KI-Lesung in den Speicher `scan-lernfotos/<user-id>/…jpg`, dazu ein Eintrag in
+  `scan_learning_photos` mit den vordersten Karten des Bildvergleichs und der Karte der KI-Lesung. Kein Preis-Check.
+- **Bestätigen:** Beim Speichern in die Sammlung schickt `saveScannedCards` die gewählte Karte je Foto
+  (`confirm_scan_learning_photos`). Scan-Guthaben und Zählung bleiben unverändert.
+- **Regeln** (`src/lib/scan-learning.ts`, Test `tests/unit/scan-lernen.test.ts`): gelernt wird nur, wenn KI-Lesung oder
+  Bildvergleich (Platz 1) dieselbe Karte sagen wie das Mitglied, oder die Karte unter den Bild-Kandidaten war und
+  2 verschiedene Mitglieder sie bestätigt haben. Höchstens 3 Fotos je Karte. Nicht bestätigt: nach 3 Tagen gelöscht,
+  nicht verlässlich: nach 13 Tagen.
+- **Nächtlicher Ablauf** „Scanner lernt aus Fotos“ (`.github/workflows/scan-lernen.yml`, `scripts/scan-lernen`, 4:41 UTC,
+  Probelauf auf Knopfdruck): Fingerabdruck und Feinbild aus dem Foto, Eintrag `lern:<kennung>` in Vectorize mit den
+  Angaben der Katalogkarte und `card` = Katalogkennung. Danach wird das Foto gelöscht. Widerruf oder gelöschtes Konto:
+  Einträge und Fotos weg. Fotos ohne Eintrag werden nach 1 Tag gelöscht.
+- **Erkennung:** `rankCandidates` zählt einen gelernten Eintrag als seine Karte (Feld `card`) und zeigt jede Karte nur
+  einmal mit der besten Wertung. Der Kartenkatalog-Ablauf löscht `lern:`-Einträge nicht (sie stehen nicht in seinem
+  Zwischenspeicher). Die Scanner-Messung nutzt den Zwischenspeicher und sieht gelernte Fotos nicht.
 
 ## 7. Tests
 
