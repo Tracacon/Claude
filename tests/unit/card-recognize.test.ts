@@ -129,15 +129,15 @@ describe("Preis-Check mit One Piece", () => {
     expect(index.query.mock.calls.map((c) => (c as unknown as [number[], { filter: unknown }])[1].filter)).toEqual([{ game: "pokemon" }, { game: "onepiece" }]);
   });
 
-  it("One Piece gewinnt nur, wenn es besser passt als Pokémon und selbst gut genug ist", () => {
-    const pk = { sure: false, candidates: [rec("a", { score: 0.6, fine: 0.5 })] };
-    expect(onePieceWins(pk, { sure: false, candidates: [op("OP01-023", { score: 0.7, fine: 0.5 })] })).toBe(true);
-    expect(onePieceWins(pk, { sure: false, candidates: [op("OP01-023", { score: 0.55, fine: 0.9 })] })).toBe(false);
-    // Besser als Pokémon, aber schwacher Feinvergleich: nur wenn sicher
-    expect(onePieceWins(pk, { sure: false, candidates: [op("OP01-023", { score: 0.7, fine: 0.2 })] })).toBe(false);
-    expect(onePieceWins(pk, { sure: true, candidates: [op("OP01-023", { score: 0.7, fine: 0.2 })] })).toBe(true);
+  it("One Piece gewinnt nur mit deutlichem Vorsprung vor Pokémon und gutem Feinvergleich", () => {
+    const pk = { sure: false, candidates: [rec("a", { score: 0.4, fine: 0.4 })] };
+    expect(onePieceWins(pk, { sure: false, candidates: [op("OP01-023", { score: 0.7, fine: 0.7 })] })).toBe(true);
+    // Fälle aus der Messung mit echten Pokémon-Fotos: knapp vorn oder schwacher Feinvergleich, auch wenn „sicher“
+    expect(onePieceWins({ sure: false, candidates: [rec("a", { score: 0.402 })] }, { sure: false, candidates: [op("OP13-002", { score: 0.49, fine: 0.48 })] })).toBe(false);
+    expect(onePieceWins({ sure: true, candidates: [rec("a", { score: 0.462 })] }, { sure: true, candidates: [op("OP06-064", { score: 0.474, fine: 0.47 })] })).toBe(false);
+    expect(onePieceWins({ sure: false, candidates: [rec("a", { score: 0.42 })] }, { sure: false, candidates: [op("OP01-023", { score: 0.53, fine: 0.6 })] })).toBe(false);
     expect(onePieceWins(pk, null)).toBe(false);
-    expect(onePieceWins(null, { sure: false, candidates: [op("OP01-023", { fine: 0.5 })] })).toBe(true);
+    expect(onePieceWins(null, { sure: false, candidates: [op("OP01-023", { fine: 0.6 })] })).toBe(true);
   });
 
   it("macht aus One-Piece-Kandidaten Treffer mit Katalogangaben und Bild, Parallel-Karten einzeln", async () => {

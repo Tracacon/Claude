@@ -190,6 +190,7 @@ async function main() {
   const recall: boolean[] = [];
   /** Preis-Check: Spiel nach getrennter Suche (Pokémon / One Piece) wie in der App */
   const gameGuess: ("pokemon" | "onepiece")[] = [];
+  const gameScores: string[] = [];
   const rankIn = (vector: Float32Array, gray: Awaited<ReturnType<typeof grayOf>>, game: string) => {
     const pool = topMatches(vector, catalog.filter((c) => c.game === game), CANDIDATES);
     const fine = fineCompare(gray, pool.map((h) => (h.item.d ? decodeDescriptor(h.item.d) : null)));
@@ -216,7 +217,11 @@ async function main() {
       const rival = ranked.find((r) => r.ref !== ranked[0]?.ref);
       const gap = ranked[0] ? ranked[0].score - (rival?.score ?? 0) : 0;
       image.push({ first: refs[0] ?? null, top: refs.slice(0, 5), cards: ranked.slice(0, 10), fine: ranked[0]?.fine ?? 0, gap });
-      gameGuess.push(onePieceWins(rankIn(vectors[k], gray, "pokemon"), rankIn(vectors[k], gray, "onepiece")) ? "onepiece" : "pokemon");
+      const pk = rankIn(vectors[k], gray, "pokemon");
+      const op = rankIn(vectors[k], gray, "onepiece");
+      gameGuess.push(onePieceWins(pk, op) ? "onepiece" : "pokemon");
+      const fmt = (r: typeof pk) => (r.candidates[0] ? `${r.candidates[0].score.toFixed(3)}/${r.candidates[0].fine.toFixed(2)}${r.sure ? "/sicher" : ""}` : "–");
+      gameScores.push(`#${x.s.id} ${x.s.truth}: Pokémon ${fmt(pk)} · One Piece ${fmt(op)} (${op.candidates[0]?.ref ?? "–"})`);
     }
   }
 
@@ -229,6 +234,8 @@ async function main() {
     const right = idx.filter((i) => gameGuess[i] === g).length;
     log(`- ${g === "pokemon" ? "Pokémon" : "One Piece"}: ${right} von ${idx.length} richtig erkannt${idx.length > right ? ` (falsch: ${idx.filter((i) => gameGuess[i] !== g).map((i) => `#${ready[i].s.id}`).join(", ")})` : ""}`);
   }
+  log();
+  log("Je Foto (Wertung/Feinvergleich der besten Karte): " + gameScores.join(" · "));
   log();
 
   // Schwellen für „sicher“: Wie viele Fotos wären ohne KI-Lesung fertig, und wie viele davon falsch?
