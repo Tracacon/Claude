@@ -7,13 +7,14 @@ import { getScansLeft } from "@/lib/actions/cards";
 import { getMyBinders } from "@/lib/binders";
 import { createClient } from "@/lib/supabase/server";
 
-export async function generateMetadata({ params }: PageProps<"/[locale]/scannen">): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: PageProps<"/[locale]/scannen">): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "ScanMode" });
-  return { title: t("title"), robots: { index: false } };
+  const price = (await searchParams).modus === "preis";
+  return { title: price ? t("priceTitle") : t("title"), robots: { index: false } };
 }
 
-/** Scan-Modus: Karten laufend scannen oder eine ganze Binder-Seite */
+/** Scan-Modus: Karten laufend scannen, eine ganze Binder-Seite oder nur Preise nachschauen (Preis-Check) */
 export default async function ScanPage({ params, searchParams }: PageProps<"/[locale]/scannen">) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -21,6 +22,7 @@ export default async function ScanPage({ params, searchParams }: PageProps<"/[lo
   const sp = await searchParams;
   // Scanner vorerst nur für Team und Admins: alle anderen tragen Karten von Hand ein
   if (!canUseScanner(profile)) {
+    if (sp.modus === "preis") redirect({ href: "/suche", locale });
     const hand = new URLSearchParams({ hand: "1", sammlung: "1" });
     if (typeof sp.binder === "string") hand.set("binder", sp.binder);
     if (typeof sp.fach === "string") hand.set("fach", sp.fach);
@@ -37,7 +39,7 @@ export default async function ScanPage({ params, searchParams }: PageProps<"/[lo
 
   const binder = binders.find((b) => b.id === sp.binder)?.id ?? null;
   const fach = binder && typeof sp.fach === "string" && /^\d{1,4}$/.test(sp.fach) ? Number(sp.fach) : null;
-  const mode = sp.modus === "seite" ? "page" : "cards";
+  const mode = sp.modus === "seite" ? "page" : sp.modus === "preis" ? "price" : "cards";
   const hand = new URLSearchParams({ hand: "1", sammlung: "1" });
   if (binder) hand.set("binder", binder);
   if (fach !== null) hand.set("fach", String(fach));

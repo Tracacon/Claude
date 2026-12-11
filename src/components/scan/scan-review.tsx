@@ -307,7 +307,7 @@ const REMOVE_SWIPE = 70;
  * Eine gescannte Karte in der Liste, die man entfernen kann: über das X oben rechts oder durch seitliches Wischen
  * (nach rechts oder links). Beides fragt erst nach („Karte entfernen?“), entfernt wird erst nach Bestätigung.
  */
-function RemovableRow({ id, className, name, onRemove, children }: { id: string; className: string; name: string; onRemove: () => void; children: ReactNode }) {
+export function RemovableRow({ id, className, name, onRemove, children }: { id: string; className: string; name: string; onRemove: () => void; children: ReactNode }) {
   const t = useTranslations("ScanMode");
   const [asking, setAsking] = useState(false);
   const [dx, setDx] = useState(0);
@@ -431,7 +431,7 @@ function PageGrid({
 }
 
 /** Mögliche Karten mit Bild zum Antippen (statt einer Textliste): Ausgaben unterscheiden sich oft nur im Bild */
-function HitPicker({ label, hits, picked, nameOf, onPick }: {
+export function HitPicker({ label, hits, picked, nameOf, onPick }: {
   label: string;
   hits: ScanHit[];
   picked: number;

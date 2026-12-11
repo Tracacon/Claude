@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { connection } from "next/server";
+import { PRICE_CHECK_HREF } from "@/components/add-choices";
 import { Avatar } from "@/components/avatar";
 import { PostGrid } from "@/components/feed/post-grid";
 import { CalendarIcon, MarketIcon } from "@/components/icons";
 import { SearchBox } from "@/components/search/search-box";
 import { Link } from "@/i18n/navigation";
+import { canUseScanner, getMyProfile } from "@/lib/auth";
 import { eventDay } from "@/lib/event-format";
 import { getEvents } from "@/lib/events";
 import { getExplore, searchProfiles } from "@/lib/feed";
@@ -28,10 +30,11 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   // "@name" findet die Person genauso wie "name"
   const who = q.replace(/^@+/, "");
 
-  const [people, events, explore] = await Promise.all([
+  const [people, events, explore, me] = await Promise.all([
     who ? searchProfiles(who) : Promise.resolve([]),
     getEvents(false, 30),
     q ? Promise.resolve([]) : getExplore(),
+    getMyProfile(),
   ]);
   const matchingEvents = q ? events.filter((e) => `${e.name} ${e.city ?? ""}`.toLowerCase().includes(q.toLowerCase())) : [];
 
@@ -47,6 +50,11 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
           <Link href="/termine" className="btn-ghost flex-1"><CalendarIcon className="size-5" /> {t("events")}</Link>
           <Link href="/marktplatz" className="btn-ghost flex-1"><MarketIcon className="size-5" /> {t("market")}</Link>
         </div>
+      )}
+
+      {/* Preis-Check: Karte scannen, Wert sehen (Scanner vorerst nur für Team und Admins) */}
+      {!q && canUseScanner(me) && (
+        <Link href={PRICE_CHECK_HREF} className="btn btn-primary w-full">{t("priceCheck")}</Link>
       )}
 
       {q ? (

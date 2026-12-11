@@ -11,6 +11,7 @@ Stand: 11. Dezember 2026.
 | Seite | Datei | Zweck |
 | --- | --- | --- |
 | Scan-Modus `/scannen` | `src/components/scan/scan-mode.tsx` | Für alle: Karten nacheinander scannen (Kamera-Vorschau, löst automatisch aus, sobald ein Kartenumriss im Rahmen liegt) oder eine Binder-Seite (3 × 3) fotografieren. Danach Liste zum Prüfen (`scan-review.tsx`): Karte, Variante (Normal, Reverse Holo, Holo …), Zustand, Sprache, Anzahl, dann in die Sammlung. |
+| Preis-Check `/scannen?modus=preis` | `src/components/scan/scan-mode.tsx`, Liste `scan-prices.tsx` | Wie der Scan-Modus, aber nur Preise ansehen: oben großer Preis der letzten Karte, danach Preisliste mit Variante (Reverse Holo hat eigene Preise), Gesamtwert und Link zu Cardmarket. Speichert nichts, eigener Stapel (`PRICE_STACK_KEY`), auf Wunsch „In die Sammlung“ (dann die normale Liste zum Prüfen). Erreichbar über „Karten hinzufügen“ und die Suche. Preise: TCGdex (Cardmarket, Euro, gratis); japanische Karten aus der offiziellen Liste und One Piece haben noch keine Preise. |
 | Scanner-Test `/team/scan-test` | `src/components/scan/scan-test.tsx` | Nur Team: Foto per Knopf. Zeigt Treffer, Sicherheit und Dauer je Schritt. **Speichert jedes Foto** (Speicher `scan-tests`) für Messungen. Rückmeldung „stimmt / andere Karte“ ist freiwillig. |
 
 Beide Seiten haben zusätzlich den Knopf **„Kamera-App“**: Er öffnet die normale Kamera des Handys
@@ -39,13 +40,16 @@ erst damit ist die kleine Nummer unten links lesbar (siehe Messungen).
 **Auf dem Server** (`scanCard` in `src/lib/actions/cards.ts`, Scanner-Test: `recognizePhoto` in
 `src/lib/actions/recognize.ts`). Jeder Scan zählt für die Tagesgrenze (`claim_card_scan`).
 
-Bildvergleich und KI-Lesung **starten gleichzeitig**:
+Erst der **Bildvergleich**, die **KI-Lesung nur, wenn er unsicher ist** (seit 11.12.2026, Scan-Modus; vorher liefen beide
+gleichzeitig). Die KI-Lesung ist fast der ganze Preis eines Scans (Workers AI: 10.000 Neurons am Tag frei, eine Lesung
+grob 50–100), der Bildvergleich kostet so gut wie nichts. Unsichere Karten dauern dafür etwa 1–2 s länger.
+Der Scanner-Test (`recognizePhoto`) startet weiterhin beides, um beide Verfahren zu messen.
 
 - **Bildvergleich** (`src/lib/card-recognize.ts`): Fingerabdruck des Fotos über Workers AI
   (`@cf/google/embeddinggemma-2`, 768 Zahlen) → die 40 ähnlichsten Karten aus Vectorize `tracacon-karten` →
   **Feinvergleich** (`src/lib/card-match.ts`): Graustufenbild gegen die 40 × 56-Feinbilder der Kandidaten.
   Wertung = Fein + 0,01 × Fingerabdruck. **Sicher**, wenn Fein ≥ 0,5 und Vorsprung vor Platz 2 ≥ 0,08.
-  Ist der Bildvergleich sicher, wird auf die KI nicht gewartet.
+  Ist der Bildvergleich sicher, läuft keine KI-Lesung.
 - **KI-Lesung** (`readAndMatch` in `src/lib/card-scan.ts`, Texte der Anfragen in `src/lib/card-reading.ts`):
   Modell `@cf/meta/llama-4-scout-17b-16e-instruct` (änderbar über `CARD_SCAN_MODEL`). Zwei Anfragen gleichzeitig:
   ganzes Foto (Name, Sprache) und unterer Rand (Kürzel, Nummer). Dann Suche in TCGdex (`matchReading`): über Kürzel +
