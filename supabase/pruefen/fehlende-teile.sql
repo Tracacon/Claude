@@ -221,7 +221,13 @@ from (values
 ('20261210090000','t','binder_likes',''),
 ('20261210090000','f','toggle_binder_like',''),
 ('20261210090000','f','binder_like_state',''),
-('20261210090000','c','notifications','binder_id')
+('20261210090000','c','notifications','binder_id'),
+('20261211180000','t','event_pass_rounds',''),
+('20261211180000','t','event_pass_tickets',''),
+('20261211180000','t','event_pass_prizes',''),
+('20261211180000','t','event_pass_draws',''),
+('20261211180000','f','event_pass_register',''),
+('20261211180000','f','event_pass_manage','')
 ) as x(m, k, o, c)
 where case k
   when 't' then to_regclass('public.' || o) is null
