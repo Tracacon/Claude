@@ -72,11 +72,12 @@ export function rankCandidates(matches: readonly VectorMatch[], gray: GrayImage)
     gray,
     valid.map((m) => (typeof m.metadata?.d === "string" ? decodeDescriptor(m.metadata.d) : null)),
   );
-  const candidates: Recognized[] = valid
+  const scored: Recognized[] = valid
     .map((m, i) => {
       const md = m.metadata!;
       return {
-        id: m.id,
+        // Gelernte Fotos (scan-learning.ts) zählen als die Karte, zu der sie gehören (Feld „card“ = Katalogkennung)
+        id: str(md.card) || m.id,
         game: (str(md.game) || "pokemon") as CatalogGame,
         lang: (str(md.lang) || "en") as CatalogLang,
         ref: str(md.ref),
@@ -89,6 +90,9 @@ export function rankCandidates(matches: readonly VectorMatch[], gray: GrayImage)
       };
     })
     .sort((a, b) => b.score - a.score);
+  // Jede Karte nur einmal, mit ihrer besten Wertung (Katalogbild oder eines der gelernten Fotos)
+  const seen = new Set<string>();
+  const candidates = scored.filter((c) => !seen.has(c.id) && Boolean(seen.add(c.id)));
   const first = candidates[0];
   // Gleiche Karte in anderer Sprache auf Platz 2 macht die Karte nicht unsicher
   const rival = candidates.find((c) => c.ref !== first?.ref);

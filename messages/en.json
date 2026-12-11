@@ -700,7 +700,10 @@
     "sectionAccountHint": "Language, password, delete account",
     "backToSettings": "Back to settings",
     "autoSaveNote": "Changes are saved right away.",
-    "savingNow": "Saving …"
+    "savingNow": "Saving …",
+    "scanLearning": "Improve the scanner",
+    "scanLearningLabel": "Use photos from my scans for learning",
+    "scanLearningText": "Photos of cards the scanner isn't sure about are kept so it can recognise them in future. Turning this off deletes your stored photos and everything the scanner learned from them (by the next night at the latest)."
   },
   "Photos": {
     "camera": "Take photo",
@@ -986,7 +989,7 @@
   },
   "Privacy": {
     "title": "Privacy policy",
-    "updated": "Last updated: 30 November 2026",
+    "updated": "Last updated: 11 December 2026",
     "draft": "Draft: This privacy policy describes the app as it works today. It should be reviewed by a lawyer before the official launch. The German version is authoritative.",
     "responsible": "Controller",
     "responsibleMissing": "Operator details will be added before launch (see imprint).",
@@ -1089,6 +1092,15 @@
         "p": [
           "When you enter a set code and card number while listing, our server asks the free Pokémon card database TCGdex which card it is. Only the code and number are sent, no data about you. Card images are loaded by your browser directly from TCGdex (assets.tcgdex.net), which technically receives your IP address.",
           "Legal basis: Art. 6(1)(f) GDPR (easy, accurate listings)."
+        ]
+      },
+      {
+        "h": "Card scanner",
+        "p": [
+          "When you use the card scanner, the app sends a photo of the card (only the part showing the card) to our server at Cloudflare. There we compare it with our card catalogue. If the result is not clear, an AI from Cloudflare (Workers AI) reads the card's name, set code and number. Without your consent we do not store the photo. We count how many scans you make (daily limit and scan credit).",
+          "Legal basis: Art. 6(1)(b) GDPR.",
+          "Improving the scanner (optional): If you agree, we store photos of cards the scanner was not sure about at Supabase (Frankfurt), together with the card you then add to your collection. An automated job at GitHub (GitHub, Inc., Microsoft, USA, certified under the EU-US Data Privacy Framework) uses Cloudflare Workers AI at night to compute a fingerprint (a series of numbers) and a tiny greyscale image of the card (40 × 56 pixels) and adds both to our card catalogue at Cloudflare. We then delete the photo. Photos that are not needed for this are deleted after 3 days (card not saved) or after 14 days at the latest.",
+          "Legal basis: your consent (Art. 6(1)(a) GDPR). You can withdraw it at any time under Settings → Privacy. We then delete your stored photos and everything the scanner learned from them by the following night at the latest."
         ]
       },
       {
@@ -1583,7 +1595,11 @@
     "pause": "Pause",
     "resume": "Resume",
     "paused": "Paused – no photos are taken",
-    "shot": "Photo taken – next card"
+    "shot": "Photo taken – next card",
+    "learnAskTitle": "Help us improve the scanner",
+    "learnAskText": "May the app keep photos of cards the scanner isn't sure about? It learns from them. Only the part showing the card is kept, deleted within 14 days. Optional, you can withdraw at any time in the settings. <privacy>Learn more</privacy>",
+    "learnYes": "Yes, sure",
+    "learnNo": "No thanks"
   },
   "CardLike": {
     "like": "Like",

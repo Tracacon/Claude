@@ -44,11 +44,16 @@ export function vectorLine(c: StoredCard) {
 
 /** Karten bei Cloudflare speichern (vorhandene werden überschrieben) */
 export function upsertCards(cards: readonly StoredCard[]) {
-  if (cards.length === 0) return;
+  upsertLines(cards.map(vectorLine));
+}
+
+/** Fertige Zeilen (siehe vectorLine) bei Cloudflare speichern, z. B. gelernte Fotos (scripts/scan-lernen) */
+export function upsertLines(lines: readonly string[]) {
+  if (lines.length === 0) return;
   const dir = mkdtempSync(join(tmpdir(), "katalog-"));
   try {
     const file = join(dir, "karten.ndjson");
-    writeFileSync(file, cards.map(vectorLine).join("\n") + "\n");
+    writeFileSync(file, lines.join("\n") + "\n");
     if (!wrangler(["vectorize", "upsert", CATALOG_INDEX, `--file=${file}`, "--batch-size=1000"]).ok) {
       throw new Error("Speichern bei Cloudflare fehlgeschlagen");
     }

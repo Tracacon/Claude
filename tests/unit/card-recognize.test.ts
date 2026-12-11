@@ -71,6 +71,25 @@ describe("Bilderkennung", () => {
     expect(r.candidates[0].score).toBeCloseTo(r.candidates[0].fine + 0.01 * r.candidates[0].emb);
   });
 
+  it("gelernte Fotos zählen als ihre Karte: jede Karte nur einmal, mit der besten Wertung", async () => {
+    const imgs = await Promise.all([1, 2].map(card));
+    const ds = await Promise.all(imgs.map(async (i) => encodeDescriptor(cardDescriptor(await grayOf(i, CARD_GRAY_HEIGHT)))));
+    const photo = await distortImage(imgs[1], distortion(seededRandom(4)));
+    const gray = await grayOf(photo, PHOTO_GRAY_HEIGHT);
+    // Gelerntes Foto von Karte 2 (Feinbild aus dem Foto selbst) neben dem Katalogbild derselben Karte
+    const learnedD = encodeDescriptor(cardDescriptor(await grayOf(photo, CARD_GRAY_HEIGHT)));
+    const r = rankCandidates(
+      [
+        { id: "pk:de:set-1", score: 0.85, metadata: meta(1, ds[0]) },
+        { id: "pk:de:set-2", score: 0.8, metadata: meta(2, ds[1]) },
+        { id: "lern:00000000-0000-0000-0000-000000000001", score: 0.9, metadata: meta(2, learnedD, { card: "pk:de:set-2" }) },
+      ],
+      gray,
+    );
+    expect(r.candidates.map((c) => c.id)).toEqual(["pk:de:set-2", "pk:de:set-1"]);
+    expect(r.candidates[0].emb).toBe(0.9);
+  });
+
   it("sicher nur bei gutem Feinvergleich und klarem Abstand; gleiche Karte in anderer Sprache zählt nicht als Konkurrenz", () => {
     const gray = { data: new Uint8Array(172 * 240).fill(128), width: 172, height: 240 };
     // Ohne Feinbilder ist der Feinvergleich 0 → nie sicher

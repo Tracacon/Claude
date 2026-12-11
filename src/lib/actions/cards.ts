@@ -11,6 +11,7 @@ import { getCardPrices } from "@/lib/card-prices";
 import type { CardPrices } from "@/lib/card-prices-shared";
 import { mapDbError } from "@/lib/db-errors";
 import type { CardHit } from "@/lib/marketplace";
+import { registerLearningPhoto, uploadLearningPhoto } from "@/lib/scan-learning-store";
 import { createClient } from "@/lib/supabase/server";
 
 export type CardSearchResult = { hits: CardHit[] } | { error: "card_search_failed" | "not_authenticated" };
@@ -65,7 +66,8 @@ export type ScanTiming = {
   total: number;
 };
 /** left: freie Scans (Mitglieder: Scan-Guthaben, Team/Admin: heute noch frei bis zur Tagesgrenze) */
-export type ScanActionResult = ({ match: ScanMatch } | { error: ScanError }) & { left: number | null; timing?: ScanTiming };
+/** learn: Kennung des gespeicherten Fotos (nur mit Zustimmung, siehe scan-learning-store.ts), beim Speichern mitschicken */
+export type ScanActionResult = ({ match: ScanMatch } | { error: ScanError }) & { left: number | null; timing?: ScanTiming; learn?: string };
 
 const SCAN_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_SCAN_BYTES = 2_200_000;
@@ -122,7 +124,8 @@ export async function getScansLeft(): Promise<number | null> {
 
 /**
  * KI-Kartenscanner: Foto einer Karte lesen und in der Kartendatenbank suchen.
- * Das Foto wird nicht gespeichert. Jeder Scan zählt für die Tagesgrenze (siehe Migration 20261206140000).
+ * Das Foto wird nur gespeichert, wenn das Mitglied zugestimmt hat (Feld learn=1) und der Bildvergleich unsicher war
+ * (Lernen aus Nutzerfotos, Migration 20261211190000). Jeder Scan zählt für die Tagesgrenze (Migration 20261206140000).
  */
 export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   const profile = await getMyProfile();
@@ -183,11 +186,14 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
       return { error: code, left: code === "scan_limit_reached" || code === "scan_credit_empty" ? 0 : null };
     return { error: "scan_failed", left: null };
   }
+  /** Lernfoto (nur bei unsicherem Bildvergleich und mit Zustimmung): Kennung zum Bestätigen beim Speichern */
+  let learning: Promise<string | null> | null = null;
   /** Ergebnis mit Zeitmessung zurückgeben (Kartendaten-Zeit ab infoFrom) */
-  const done = (r: { match: ScanMatch } | { error: ScanError }, infoFrom?: number): ScanActionResult => {
+  const done = async (r: { match: ScanMatch } | { error: ScanError }, infoFrom?: number): Promise<ScanActionResult> => {
     if (infoFrom !== undefined) timing.info = since(infoFrom);
     timing.total = since(started);
-    return { ...r, left: left as number, timing };
+    const learn = learning ? await learning : null;
+    return { ...r, left: left as number, timing, ...(learn && "match" in r ? { learn } : {}) };
   };
 
   if (!ai) {
@@ -214,6 +220,8 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   // sie erst hier und nicht schon neben dem Bildvergleich (das sparte bei unsicheren Karten etwa 1 s, kostete aber bei
   // jedem Scan die KI, auch wenn der Bildvergleich schon sicher war; Entscheidung Daniel, 11.12.2026).
   const waitFrom = Date.now();
+  // Mitglied hat zugestimmt, dass der Scanner aus seinen Fotos lernt: Foto gleichzeitig mit der KI-Lesung speichern
+  const upload = formData.get("learn") === "1" ? uploadLearningPhoto(supabase, profile.id, photo) : null;
   const detailImage = detail ? { base64: Buffer.from(await detail.arrayBuffer()).toString("base64"), mime: detail.type } : null;
   const read = await readAndMatch(ai, { base64, mime: photo.type }, process.env.CARD_SCAN_MODEL || DEFAULT_SCAN_MODEL, detailImage).then(
     (m) => ({ ok: true as const, match: m }),
@@ -223,6 +231,7 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
     },
   );
   timing.reading = since(waitFrom);
+  if (upload) learning = upload.then((path) => (path ? registerLearningPhoto(supabase, path, recognized, read.match) : null));
   const t = Date.now();
   if (!read.ok && !recognized) return done({ error: "scan_failed" });
   const match: ScanMatch | null = read.match;

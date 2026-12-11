@@ -21,6 +21,8 @@ const cardSchema = z.object({
   condition: z.enum(CONDITIONS, { message: "condition_required" }),
   quantity: z.number().int().min(1).max(999),
   pocket: z.number().int().min(0).max(8999).nullable(),
+  /** Kennung des gespeicherten Scan-Fotos (Lernen aus Nutzerfotos), falls vorhanden */
+  learn: z.string().regex(UUID_PATTERN).nullish(),
 });
 
 const saveSchema = z.object({
@@ -88,6 +90,13 @@ export async function saveScannedCards(input: { binder: string | null; cards: Sc
   for (let i = 0; i < rows.length; i += CHUNK) {
     const { error } = await supabase.rpc("add_scanned_cards", { p_binder: binder, p_cards: rows.slice(i, i + CHUNK) });
     if (error) return { error: mapDbError(error) };
+  }
+
+  // Lernen aus Nutzerfotos: Zu welchem gespeicherten Foto gehört welche Karte? (Fehler stören das Speichern nicht)
+  const learned = cards.filter((c) => c.learn).map((c) => ({ id: c.learn, card: c.id, lang: c.language ?? "" }));
+  if (learned.length > 0) {
+    const { error } = await supabase.rpc("confirm_scan_learning_photos", { p_items: learned });
+    if (error) console.error("Lernfotos (bestätigt)", error.message);
   }
 
   // Bestätigte Scans belohnen: je 5 Karten 1 Scan zurück (zählt nie mehr Karten als gescannt)

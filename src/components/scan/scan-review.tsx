@@ -99,6 +99,7 @@ export function ScanReview({
           condition: it.condition as never,
           quantity: it.quantity,
           pocket: it.pocket,
+          learn: it.learn ?? null,
         })),
       }).catch(() => ({ error: "generic" }) as const);
       if ("error" in r) {

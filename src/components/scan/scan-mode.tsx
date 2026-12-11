@@ -5,6 +5,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { scanCard, type ScanActionResult, type ScanError } from "@/lib/actions/cards";
+import { setScanLearning } from "@/lib/actions/scan-learning";
 import { cardPricesMany } from "@/lib/actions/scan-save";
 import { pricesFor, type CardPrices } from "@/lib/card-prices-shared";
 import type { MyBinder } from "@/lib/binders";
@@ -169,6 +170,8 @@ export type ScanModeProps = {
   /** left ist das Scan-Guthaben (Mitglied) statt der Tagesgrenze (Team/Admin) */
   credit?: boolean;
   handHref: string;
+  /** Darf der Scanner aus meinen Fotos lernen? null = noch nicht gefragt (Migration 20261211190000) */
+  learning?: boolean | null;
 };
 
 /**
@@ -228,6 +231,18 @@ export function ScanMode(props: ScanModeProps) {
     pausedRef.current = p;
     setPausedState(p);
     if (p) setCardSeen(false);
+  };
+  /** Lernen aus Fotos: einmal fragen, Antwort gilt sofort für die nächsten Scans (Ref, weil die Erkennung im Hintergrund läuft) */
+  const [learning, setLearning] = useState<boolean | null>(props.learning ?? null);
+  const learningRef = useRef(props.learning === true);
+  const answerLearning = (allowed: boolean) => {
+    learningRef.current = allowed;
+    setLearning(allowed);
+    void setScanLearning(allowed).catch(() => undefined);
+  };
+  /** Foto zum Lernen mitschicken? Nicht im Preis-Check: Dort wird fast nie etwas bestätigt */
+  const appendLearn = (fd: FormData) => {
+    if (learningRef.current && !priceMode) fd.set("learn", "1");
   };
   /** Cardmarket-Preise der erkannten Karten (für Preis der letzten Karte und Gesamtwert) */
   const [prices, setPrices] = useState<Record<string, CardPrices | null>>({});
@@ -432,6 +447,7 @@ export function ScanMode(props: ScanModeProps) {
     fd.set("photo", job.blob, "karte.jpg");
     if (job.detail && job.detail.size <= DETAIL_BYTES) fd.set("detail", job.detail, "rand.jpg");
     appendGray(fd, job.gray);
+    appendLearn(fd);
     const sent = now();
     const r: ScanActionResult = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
     const timing: ItemTiming = { shot: job.shot, wait: sent - job.queued, request: now() - sent, server: r.timing ?? null };
@@ -466,6 +482,7 @@ export function ScanMode(props: ScanModeProps) {
       condition: null,
       quantity: 1,
       pocket: firstPocket.current,
+      learn: r.learn,
       timing,
     };
     firstPocket.current = null;
@@ -652,6 +669,7 @@ export function ScanMode(props: ScanModeProps) {
       const edge = detailOf(c, 0, c.height);
       fd.set("detail", await toBlobUnder(edge, DETAIL_BYTES), "rand.jpg");
       appendGray(fd, grayForMatch(c));
+      appendLearn(fd);
       release(edge, small);
       const r = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
       if (r.left !== null) setLeft(r.left);
@@ -685,6 +703,7 @@ export function ScanMode(props: ScanModeProps) {
         condition: null,
         quantity: 1,
         pocket: stack.binder ? (page - 1) * 9 + i : null,
+        learn: r.learn,
       });
     }
     setStack((s) => ({ ...s, items: [...s.items.filter((it) => it.pocket === null || Math.floor(it.pocket / 9) !== page - 1), ...items] }));
@@ -913,6 +932,19 @@ export function ScanMode(props: ScanModeProps) {
               </button>
             </div>
             {errorText && <p role="alert" className="error">{errorText}</p>}
+            {/* Einmal fragen: Darf der Scanner aus den Fotos lernen? (freiwillig, jederzeit in den Einstellungen änderbar) */}
+            {learning === null && !priceMode && (
+              <div className="space-y-2 rounded-xl border-2 border-line p-3 text-sm" data-testid="scan-learning-ask">
+                <p className="font-semibold">{t("learnAskTitle")}</p>
+                <p className="text-cream/80">
+                  {t.rich("learnAskText", { privacy: (c) => <Link href="/datenschutz" target="_blank" className="link">{c}</Link> })}
+                </p>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => answerLearning(true)} className="btn btn-primary flex-1 py-2">{t("learnYes")}</button>
+                  <button type="button" onClick={() => answerLearning(false)} className="btn btn-ghost flex-1 py-2">{t("learnNo")}</button>
+                </div>
+              </div>
+            )}
             <div className="flex gap-2">
               {/* Kamera-App des Handys: schärfere Fotos, die kleine Nummer unten ist lesbar */}
               <label className="btn btn-ghost cursor-pointer">
