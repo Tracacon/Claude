@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { EventWalkthroughLink } from "./event-walkthrough-link";
 import type { FloorLogos } from "@/lib/event-floor-dealers";
+import type { FloorCharacters } from "@/lib/dealer-challenge";
 import {
   FLOOR_AREAS,
   FLOOR_BADGES,
@@ -19,6 +20,9 @@ import {
 const FLOOR_WIDTH = Number(FLOOR_VIEWBOX.split(" ")[2]);
 const TABLE_FILL = { purple: "#653aa5", red: "#d84b60", lime: "#b9ed74" } as const;
 
+/** Erste Position jeder Standnummer (manche Stände haben zwei Schilder): dort steht der Charakter der Händler-Challenge */
+const FIRST_BADGE = FLOOR_BADGES.filter(([nr], i) => FLOOR_BADGES.findIndex(([n]) => n === nr) === i);
+
 /** Wie viele Tische hat jeder Stand? */
 const TABLE_COUNT = FLOOR_TABLES.reduce((m, t) => (t.nr ? m.set(t.nr, (m.get(t.nr) ?? 0) + 1) : m), new Map<number, number>());
 
@@ -26,7 +30,12 @@ const TABLE_COUNT = FLOOR_TABLES.reduce((m, t) => (t.nr ? m.set(t.nr, (m.get(t.n
  * Ausstellerplan mit allen Händlertischen. Händler in der Liste antippen: seine Tische leuchten im Plan auf.
  * Stand im Plan antippen: der Händler wird in der Liste markiert.
  */
-export function EventFloorPlan({ logos, id = "hallenplan" }: { logos: FloorLogos; id?: string }) {
+export function EventFloorPlan({ logos, characters = {}, id = "hallenplan" }: {
+  logos: FloorLogos;
+  /** Händler-Challenge: runde Charakterbilder über den Ständen, gesammelte mit Haken */
+  characters?: FloorCharacters;
+  id?: string;
+}) {
   const t = useTranslations("FloorPlan");
   const [active, setActive] = useState<number | null>(null);
   const toggle = (nr: number) => setActive((cur) => (cur === nr ? null : nr));
@@ -125,6 +134,24 @@ export function EventFloorPlan({ logos, id = "hallenplan" }: { logos: FloorLogos
               </g>
             );
           })}
+          {FIRST_BADGE.filter(([nr]) => characters[nr]).map(([nr, x, y]) => {
+            const c = characters[nr];
+            const clip = `${id}-figur-${nr}`;
+            return (
+              <g key={`figur-${nr}`} transform={`translate(${x} ${y - 26})`} className="cursor-pointer" onClick={() => toggle(nr)}
+                data-stand-figur={nr}>
+                <clipPath id={clip}><circle r="14" /></clipPath>
+                <circle r="16" fill="#fff" stroke={c.done ? "#298a79" : "#120d17"} strokeWidth={c.done ? 3 : 1.5} />
+                <image href={c.src} x="-14" y="-14" width="28" height="28" clipPath={`url(#${clip})`} preserveAspectRatio="xMidYMid slice" />
+                {c.done && (
+                  <g transform="translate(12 -12)">
+                    <circle r="6" fill="#298a79" stroke="#fff" strokeWidth="1" />
+                    <path d="M-3 0 -1 2.5 3 -2.5" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </g>
+                )}
+              </g>
+            );
+          })}
           {activeLogos.length > 0 && FLOOR_BADGES.filter(([nr]) => nr === active).map(([nr, x, y]) => {
             const width = activeLogos.length * 52 + 2;
             return (
@@ -179,6 +206,10 @@ export function EventFloorPlan({ logos, id = "hallenplan" }: { logos: FloorLogos
                       onError={() => hideBroken(src)} alt="" />
                   </span>
                 ))}
+                {characters[d.nr] && (
+                  <img src={characters[d.nr].src} alt="" loading="lazy"
+                    className={`size-8 shrink-0 rounded-full border-2 object-cover ${characters[d.nr].done ? "border-brand" : "border-line"}`} />
+                )}
                 <span className="min-w-0 flex-1 break-words">{d.name}</span>
                 <span className="shrink-0 text-xs font-semibold opacity-70">{t("tables", { count: TABLE_COUNT.get(d.nr) ?? 0 })}</span>
               </button>

@@ -6,6 +6,8 @@ import { requireProfile } from "@/lib/auth";
 import { passPublic } from "@/lib/event-pass/data";
 import { STATION_CODE_PATTERN, type StationView } from "@/lib/stations-shared";
 import { createClient } from "@/lib/supabase/server";
+import { DealerChallengeCard } from "@/components/dealer-challenge-card";
+import type { ChallengeProgress } from "@/lib/dealer-challenge";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/stationen/[code]">): Promise<Metadata> {
   const { locale } = await params;
@@ -21,8 +23,12 @@ export default async function StationPage({ params, searchParams }: PageProps<"/
   if (!STATION_CODE_PATTERN.test(code)) redirect({ href: "/stationen?fehler=station_invalid", locale });
   const fresh = (await searchParams).neu === "1";
   const supabase = await createClient();
-  const { data } = await supabase.rpc("event_station_status", { p_code: code });
+  const [{ data }, { data: challengeData }] = await Promise.all([
+    supabase.rpc("event_station_status", { p_code: code }),
+    supabase.rpc("dealer_challenge_progress", { p_code: code }),
+  ]);
   const s = data as StationView | null;
+  const challenge = challengeData as ChallengeProgress | null;
   if (!s) return redirect({ href: "/stationen?fehler=station_invalid", locale });
   const t = await getTranslations("Stations");
   const done = s.stamps.filter((x) => x.done).length;
@@ -43,6 +49,10 @@ export default async function StationPage({ params, searchParams }: PageProps<"/
           </p>
         )}
       </div>
+
+      {challenge && (
+        <DealerChallengeCard board={challenge} eventId={challenge.event_id} signedIn canApply={false} highlight={challenge.stand_nr} />
+      )}
 
       {s.stamps.length > 0 && (
         <section className="card space-y-3">

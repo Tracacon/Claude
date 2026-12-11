@@ -246,7 +246,13 @@
     "card_search_failed": "Die Kartendaten konnten gerade nicht geladen werden. Bitte versuch es gleich noch einmal.",
     "invalid_action": "Das hat nicht geklappt. Bitte prüfe deine Angaben.",
     "bulk_count_required": "Bitte gib ungefähr an, wie viele Karten im Bulk sind.",
-    "invalid_bulk_count": "Die Anzahl muss eine ganze Zahl zwischen 1 und 100.000 sein."
+    "invalid_bulk_count": "Die Anzahl muss eine ganze Zahl zwischen 1 und 100.000 sein.",
+    "dealer_consent": "Bitte stimme der Nutzung deines Bildes zu.",
+    "dealer_stand": "Bitte wähle deinen Stand aus.",
+    "dealer_name": "Bitte gib einen Namen mit bis zu 40 Zeichen ein.",
+    "dealer_event": "Für diese Messe ist keine Anmeldung mehr möglich.",
+    "dealer_photo": "Bitte wähle ein Bild aus.",
+    "dealer_stand_taken": "Für diesen Stand ist schon ein anderer Händler freigegeben. Bitte melde dich beim Tracacon-Team."
   },
   "Tcg": {
     "pokemon": "Pokémon",
@@ -651,6 +657,10 @@
     "regular_25": {
       "title": "Stammgast Gold",
       "text": "25 Events besucht"
+    },
+    "dealer_challenge": {
+      "title": "Händler-Challenge",
+      "text": "Bei allen teilnehmenden Händlern einer Messe ein Abzeichen geholt"
     }
   },
   "Settings": {
@@ -1073,6 +1083,14 @@
           "Unsere Termine pflegen wir in unserer Veranstaltungsverwaltung (Odoo) und übernehmen sie in die App; dabei werden keine Daten von dir an Odoo übermittelt. Ticket-Links führen zu EVENTIM; dort gilt die Datenschutzerklärung von EVENTIM.",
           "Wenn du beim Event den QR-Code am Eingang scannst, speichern wir deinen Besuch. Daraus entstehen Abzeichen wie „Stammgast“. Zu welchen Events du Karten mitbringst, siehst du und sehen andere bei deinen Inseraten.",
           "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO."
+        ]
+      },
+      {
+        "h": "Händler-Challenge",
+        "p": [
+          "Händler können sich freiwillig für die Händler-Challenge einer Messe anmelden. Dafür speichern wir Standnummer, den angegebenen Namen, ein rund zugeschnittenes Bild und das ganze Originalbild, dazu den Zeitpunkt der Zustimmung (Rechtsgrundlage: Einwilligung, Art. 6 Abs. 1 lit. a DSGVO).",
+          "Nach der Freigabe durch unser Team sind rundes Bild und Name öffentlich im Hallenplan und in der Challenge zu sehen. Das Originalbild ist nicht öffentlich; nur unser Team sieht es und nutzt es als Vorlage, um einen gezeichneten Legetrick-Charakter für die App zu gestalten.",
+          "Die Einwilligung kann jederzeit auf der Anmeldeseite widerrufen werden. Dann löschen wir die Anmeldung und beide Bilder. Bei Besuchern speichern wir, bei welchen Händlern sie ein Abzeichen gesammelt haben."
         ]
       },
       {
@@ -1846,7 +1864,9 @@
       "error_times": "Bitte die Zeiten prüfen: „Gültig bis“ muss nach „Gültig ab“ liegen.",
       "error_golden": "Für das Goldene Ticket bitte den Preis eintragen.",
       "error_generic": "Speichern hat nicht geklappt."
-    }
+    },
+    "error_not_checked_in": "Für die Händler-Challenge musst du zuerst auf der Messe eingecheckt sein. Scanne den Check-in-Code am Eingang und dann diesen QR-Code noch einmal.",
+    "toDealerChallenge": "Händler-Challenge: Anmeldungen prüfen"
   },
   "FloorPlan": {
     "title": "Hallenplan & Händler",
@@ -1867,5 +1887,56 @@
     "marker_exit": "Ausgang",
     "marker_cashDesk": "Tageskasse",
     "swipe": "Plan seitlich wischen, um alles zu sehen."
+  },
+  "DealerChallenge": {
+    "kicker": "Sonderaktion",
+    "title": "Händler-Challenge",
+    "progress": "Händler-Challenge: {done} von {total}",
+    "intro": "Hol dir bei jedem teilnehmenden Händler ein Abzeichen. Wer alle hat, bekommt das Abzeichen „Händler-Challenge“ im Profil.",
+    "complete": "Geschafft! Du hast bei allen Händlern ein Abzeichen geholt. Dein Abzeichen „Händler-Challenge“ steht jetzt im Profil.",
+    "howTo": "So geht’s: Am Messetag einchecken, dann am Stand den QR-Code der Händler-Challenge mit der App scannen.",
+    "noneYet": "Die teilnehmenden Händler stehen bald hier.",
+    "dealerLabel": "Stand {nr} · {name}",
+    "collected": "eingesammelt",
+    "open": "noch offen",
+    "dealerAsk": "Du hast einen Stand auf dieser Messe?",
+    "dealerApply": "Als Händler mitmachen",
+    "applyTitle": "Bei der Händler-Challenge mitmachen",
+    "applyIntro": "Besucher holen sich an deinem Stand ein Abzeichen und kommen so garantiert bei dir vorbei. Du erscheinst mit deinem Bild als Charakter an deinem Stand im Hallenplan. Das Tracacon-Team prüft deine Anmeldung und legt dir den QR-Code für deinen Stand bereit.",
+    "stand": "Dein Stand",
+    "standPick": "Stand auswählen",
+    "standOption": "Stand {nr} · {name}",
+    "name": "Name am Stand (sehen die Besucher)",
+    "nameHint": "Am besten dein Shop-Name.",
+    "photo": "Dein Charakterbild",
+    "photoHint": "Ein Foto von dir oder ein Bild, wie du als Charakter aussehen möchtest. Es wird rund ausgeschnitten.",
+    "photoAdd": "Bild wählen",
+    "photoChange": "Bild ändern",
+    "photoNeeded": "Bitte zuerst ein Bild wählen.",
+    "cropTitle": "Ausschnitt wählen",
+    "uploading": "Lädt hoch …",
+    "consent": "Ich bin damit einverstanden, dass Tracacon mein Bild und meinen Namen in der App (Hallenplan und Händler-Challenge) öffentlich zeigt und das Bild als Vorlage für meinen gezeichneten Legetrick-Charakter in der App verwendet. Ich habe die Rechte an dem Bild. Ich kann das jederzeit auf dieser Seite widerrufen, dann werden die Bilder gelöscht.",
+    "send": "Anmeldung senden",
+    "sending": "Sendet …",
+    "sent": "Danke! Deine Anmeldung ist da. Sobald das Team sie freigegeben hat, erscheinst du im Hallenplan.",
+    "mineTitle": "Deine Anmeldung",
+    "status_pending": "Wartet auf Freigabe durch das Tracacon-Team.",
+    "status_approved": "Freigegeben: Du bist im Hallenplan zu sehen. Den QR-Code für deinen Stand bekommst du vom Team.",
+    "status_rejected": "Nicht freigegeben. Bei Fragen melde dich beim Tracacon-Team.",
+    "changeTitle": "Angaben ändern",
+    "withdraw": "Teilnahme zurückziehen",
+    "withdrawHint": "Deine Anmeldung und beide Bilder werden gelöscht. Wer bei dir schon ein Abzeichen geholt hat, behält es.",
+    "over": "Diese Messe ist vorbei.",
+    "teamTitle": "Händler-Challenge",
+    "teamIntro": "Anmeldungen der Händler. Mit der Freigabe erscheint der Händler im Hallenplan, und es entsteht automatisch eine Messe-Station. Den QR-Code dafür findest du unter Messe-Stationen. Mit „Vorlage“ lädst du das ganze Originalbild für den Legetrick-Charakter herunter.",
+    "teamToStations": "Zu den Messe-Stationen (QR-Codes)",
+    "teamEmpty": "Noch keine Anmeldungen.",
+    "teamStatus_pending": "Wartet auf Freigabe",
+    "teamStatus_approved": "Freigegeben",
+    "teamStatus_rejected": "Abgelehnt",
+    "teamConsent": "Zustimmung erteilt am {when}",
+    "approve": "Freigeben",
+    "reject": "Ablehnen",
+    "template": "Vorlage herunterladen"
   }
 }

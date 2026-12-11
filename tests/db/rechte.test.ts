@@ -13,6 +13,7 @@ const PUBLIC_DEFINER_FUNCTIONS = [
   "binder_visible",
   "can_view_post",
   "can_view_profile",
+  "dealer_challenge_board", // Händler-Challenge: freigegebene Händler im Hallenplan (öffentlich)
   "event_listings",
   "event_sync_state",
   "explore_posts",
