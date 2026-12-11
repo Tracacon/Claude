@@ -24,9 +24,9 @@ import { CardPriceBox } from "@/components/card-price-box";
 import { getCardPrices } from "@/lib/card-prices";
 
 /** Cardmarket-Preise laden, ohne den Rest der Seite aufzuhalten */
-async function ListingPrices({ cardRef, name, variant, language }: { cardRef: string; name: string | null; variant: string | null; language: string | null }) {
+async function ListingPrices({ cardRef, name, variant, language, condition }: { cardRef: string; name: string | null; variant: string | null; language: string | null; condition: string | null }) {
   const prices = await getCardPrices(cardRef);
-  return <CardPriceBox prices={prices} name={name} variant={variant} language={language} />;
+  return <CardPriceBox prices={prices} name={name} variant={variant} language={language} condition={condition} />;
 }
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/marktplatz/[id]">): Promise<Metadata> {
@@ -238,7 +238,7 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
 
       {l.tcg === "pokemon" && l.card_ref && (
         <Suspense fallback={null}>
-          <ListingPrices cardRef={l.card_ref} name={l.card_name_en ?? l.card_name} variant={l.variant} language={l.card_language} />
+          <ListingPrices cardRef={l.card_ref} name={l.card_name_en ?? l.card_name} variant={l.variant} language={l.card_language} condition={l.condition} />
         </Suspense>
       )}
 

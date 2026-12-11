@@ -5,8 +5,12 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { CardPriceBox } from "@/components/card-price-box";
 import { pricesFor, type CardPrices } from "@/lib/card-prices-shared";
 import type { ScanHit } from "@/lib/card-scan";
+import { CARD_LANGUAGES, CONDITIONS } from "@/lib/marketplace";
 import { HitPicker, RemovableRow } from "./scan-review";
 import { QUICK_VARIANTS, type ScanItem, type ScanStack } from "./scan-types";
+
+/** Zustand für den Cardmarket-Filter, solange niemand einen gewählt hat (häufigster Zustand gesammelter Karten) */
+const DEFAULT_CONDITION = "near_mint";
 
 /**
  * Preis-Check: gescannte Karten mit ihren Cardmarket-Preisen, ohne sie zu speichern.
@@ -30,6 +34,8 @@ export function ScanPrices({
   const t = useTranslations("PriceCheck");
   const tScan = useTranslations("ScanMode");
   const tVariant = useTranslations("Variant");
+  const tCond = useTranslations("Condition");
+  const tLang = useTranslations("CardLanguage");
   const locale = useLocale();
   const format = useFormatter();
   const { items } = stack;
@@ -118,7 +124,23 @@ export function ScanPrices({
                         );
                       })}
                     </div>
-                    {!loading && <CardPriceBox prices={p} name={nameOf(h)} variant={it.variant} language={it.language} compact />}
+                    {/* Vorauswahl für den Cardmarket-Link: Sprache der Karte und Zustand (ohne Angabe: Near Mint) */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label htmlFor={`price-lang-${it.key}`} className="label">{tScan("language")}</label>
+                        <select id={`price-lang-${it.key}`} value={it.language ?? ""} onChange={(e) => update(it.key, { language: e.target.value || null })} className="input py-2 text-sm">
+                          <option value="">–</option>
+                          {CARD_LANGUAGES.map((l) => <option key={l} value={l}>{tLang(l)}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor={`price-cond-${it.key}`} className="label">{tScan("condition")}</label>
+                        <select id={`price-cond-${it.key}`} value={it.condition ?? DEFAULT_CONDITION} onChange={(e) => update(it.key, { condition: e.target.value })} className="input py-2 text-sm">
+                          {CONDITIONS.map((c) => <option key={c} value={c}>{tCond(c)}</option>)}
+                        </select>
+                      </div>
+                    </div>
+                    {!loading && <CardPriceBox prices={p} name={nameOf(h)} variant={it.variant} language={it.language} condition={it.condition ?? DEFAULT_CONDITION} compact />}
                   </div>
                 )}
                 {/* Nicht sicher: mögliche Ausgaben mit Bild, ein Tippen bestätigt (der Preis passt sich an) */}

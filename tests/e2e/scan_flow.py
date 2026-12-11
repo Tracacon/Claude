@@ -169,7 +169,7 @@ with sync_playwright() as p:
     expect(box.get_by_text("ab 0,10 €")).to_be_visible()
     expect(box.get_by_text("10 % unter 30 Tagen")).to_be_visible()
     expect(box.get_by_role("link", name=re.compile("Zur Karte bei Cardmarket"))).to_have_attribute(
-        "href", "https://www.cardmarket.com/de/Pokemon/Products?idProduct=901234&language=3&isReverseHolo=Y")
+        "href", "https://www.cardmarket.com/de/Pokemon/Products?idProduct=901234&language=3&minCondition=2&isReverseHolo=Y")
     box.scroll_into_view_if_needed()
     shot(page, "scan-04-preise-inserat")
     step("Inseratseite zeigt Cardmarket-Preise mit direktem Link")
@@ -351,7 +351,11 @@ with sync_playwright() as p:
     expect(page.get_by_test_id("price-trend")).to_have_text("0,45 €")
     expect(page.get_by_test_id("price-total")).to_contain_text("0,45 €")
     expect(page.get_by_role("link", name=re.compile("Zur Karte bei Cardmarket"))).to_have_attribute(
-        "href", "https://www.cardmarket.com/de/Pokemon/Products?idProduct=901234&language=3&isReverseHolo=Y")
+        "href", "https://www.cardmarket.com/de/Pokemon/Products?idProduct=901234&language=3&minCondition=2&isReverseHolo=Y")
+    page.get_by_role("main").get_by_label("Zustand").select_option("excellent")
+    page.get_by_role("main").get_by_label("Sprache").select_option("en")
+    expect(page.get_by_role("link", name=re.compile("Zur Karte bei Cardmarket"))).to_have_attribute(
+        "href", "https://www.cardmarket.com/de/Pokemon/Products?idProduct=901234&language=1&minCondition=3&isReverseHolo=Y")
     shot(page, "scan-12-preisliste")
     step("Preis-Check: Preis groß, Reverse Holo mit eigenem Preis, direkter Cardmarket-Link")
     before = len(saved())

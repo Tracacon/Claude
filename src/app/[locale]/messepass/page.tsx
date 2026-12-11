@@ -5,7 +5,8 @@ import { GuestForm, RefreshTicket } from "@/components/event-pass/forms";
 import { preparePass } from "@/lib/event-pass/actions";
 import { myTicket, rounds, serverToken } from "@/lib/event-pass/data";
 import { registerOpen, ticketNumber, WALKTHROUGH_URL } from "@/lib/event-pass/model";
-import { canUseScanner, getMyProfile } from "@/lib/auth";
+import { getMyProfile } from "@/lib/auth";
+import { showEventPriceCheck } from "@/lib/event-pass/scanner";
 import { Link } from "@/i18n/navigation";
 import { PRICE_CHECK_HREF } from "@/components/add-choices";
 
@@ -57,7 +58,7 @@ export default async function EventPassPage() {
         <h2 className="text-3xl">{t("whatNext")}</h2>
         <div className="flex flex-wrap gap-3">
           <a className={secondary} href={WALKTHROUGH_URL}>{t("tour")}</a>
-          {canUseScanner(profile) && <Link className={secondary} href={PRICE_CHECK_HREF}>{t("price")}</Link>}
+          {showEventPriceCheck(profile) && <Link className={secondary} href={PRICE_CHECK_HREF}>{t("price")}</Link>}
         </div>
       </section>
     </div>
