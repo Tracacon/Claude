@@ -93,6 +93,16 @@ describe("Cardmarket-Link vorgefiltert", async () => {
     expect(cardmarketFilter(base, { language: "ja", variant: "normal" })).toBe(`${base}&language=7`);
     expect(cardmarketFilter(base, { language: "en", variant: "first_edition" })).toBe(`${base}&language=1&isFirstEd=Y`);
   });
+  it("Mindest-Zustand in der Reihenfolge von Cardmarket", () => {
+    expect(cardmarketFilter(base, { condition: "mint" })).toBe(`${base}&minCondition=1`);
+    expect(cardmarketFilter(base, { language: "de", variant: "reverse_holo", condition: "near_mint" })).toBe(`${base}&language=3&minCondition=2&isReverseHolo=Y`);
+    expect(cardmarketFilter(base, { condition: "poor" })).toBe(`${base}&minCondition=7`);
+    expect(cardmarketFilter(base, { condition: "unbekannt" })).toBe(base);
+  });
+  it("Zustände passen zu CONDITIONS", async () => {
+    const { CONDITIONS } = await import("@/lib/marketplace");
+    CONDITIONS.forEach((c, i) => expect(cardmarketFilter(base, { condition: c })).toBe(`${base}&minCondition=${i + 1}`));
+  });
   it("ohne bekannte Angaben bleibt der Link gleich", () => {
     expect(cardmarketFilter(base, {})).toBe(base);
     expect(cardmarketFilter(base, { language: "other", variant: "holo" })).toBe(base);
