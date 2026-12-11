@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Link } from "@/i18n/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { requireRole } from "@/lib/auth";
 import { DrawControl } from "@/components/event-pass/draw-control";
@@ -6,22 +7,63 @@ import { FlyerQr } from "@/components/event-pass/flyer-qr";
 import { FlyerTally } from "@/components/event-pass/flyer-tally";
 import { FlyerPrizeToggle } from "@/components/event-pass/flyer-prize-toggle";
 import { passConfigured, rounds } from "@/lib/event-pass/data";
-import { flyerPrizeBoard } from "@/lib/event-pass/flyer-data";
+import { hasServiceKey } from "@/lib/service";
+import { currentRegieForm, readRegie } from "@/lib/event-pass/regie-data";
+import { RegieLive, RegieSchedule } from "@/components/event-pass/regie-forms";
+import { flyerTallies, flyerPrizeBoard } from "@/lib/event-pass/flyer-data";
 
 export default async function DrawControlPage() {
-  await requireRole("team", "admin");
-  if (!passConfigured()) notFound();
-  const [locale, t, labels, pool] = await Promise.all([
-    getLocale(), getTranslations("EventPassFlyer"), getTranslations("EventPass"), rounds(),
+  const profile = await requireRole("team", "admin");
+  if (!hasServiceKey()) notFound();
+  const [locale, t, labels, regie, state, pool] = await Promise.all([
+    getLocale(), getTranslations("EventPassFlyer"), getTranslations("EventPass"), getTranslations("EventPassRegie"),
+    readRegie(), rounds({ staff: true }),
   ]);
-  const boards = await Promise.all(pool.map(async round => ({ round, prizes: await flyerPrizeBoard(round) })));
+  const [boards, counts] = await Promise.all([
+    Promise.all(pool.map(async round => ({ round, prizes: await flyerPrizeBoard(round) }))),
+    flyerTallies(pool).catch(() => null),
+  ]);
+  const publicServer = passConfigured();
+  const live = Boolean(state?.live && publicServer);
+  const admin = profile.role === "admin";
+  const initial = currentRegieForm(pool);
   const copy = { publish: t("publish"), hide: t("hide"), pending: t("pending"), error: t("unavailable") };
+  const feedback = {
+    idle: "", ok: regie("saved"), times: regie("timesInvalid"), locked: regie("timesLocked"),
+    not_ready: regie("notReady"), unavailable: t("unavailable"),
+  };
   return <div className="mx-auto max-w-3xl">
+    <header className="mb-5">
+      <p className="font-bold uppercase tracking-widest">{regie("eyebrow")}</p>
+      <h1 className="text-5xl">{regie("title")}</h1>
+      <p className="my-3">{regie("intro")}</p>
+      <Link href="/team/messepass-test" className="inline-flex min-h-11 items-center font-black underline">{regie("testLink")}</Link>
+    </header>
+    <section className="mb-5 grid gap-2 rounded-xl border-2 border-ink bg-night-2 p-4">
+      <h2 className="text-2xl">{regie("visibility")}</h2>
+      <p className="font-black" role="status">{regie(live ? "live" : "closed")}</p>
+      {!state && <p>{regie("migration")}</p>}
+      {state && !publicServer && <p>{regie("serverOff")}</p>}
+      {state && admin && <RegieLive active={state.live} canEnable={publicServer && pool.length === 2}
+        copy={{ turnOn: regie("activate"), turnOff: regie("pause"), confirm: regie("confirm"),
+          pending: t("pending"), feedback }} />}
+      {state && !admin && <p>{regie("adminOnly")}</p>}
+    </section>
+    {state && admin && <section className="mb-5 grid gap-3 rounded-xl border-2 border-ink bg-night-2 p-4">
+      <h2 className="text-2xl">{regie("schedule")}</h2>
+      <p>{regie("scheduleHint")}</p>
+      {initial ? <RegieSchedule key={JSON.stringify(initial)} initial={initial}
+        locked={state.live || counts === null || counts.some(r => r.count > 0)} copy={{
+          date: regie("date"), buckets: { early: labels("early"), late: labels("late") },
+          fields: [regie("opens"), regie("cutoff"), regie("draw"), regie("ends")], save: regie("save"),
+          pending: t("pending"), feedback, hint: regie("timesLocked"),
+        }} /> : <p>{regie("timesInvalid")}</p>}
+    </section>}
     <FlyerTally href={`/${locale}/team/messepass/lose`} copy={{
-      title: t("tally"), early: labels("early"), late: labels("late"), disconnected: t("tallyDisconnected"),
+      title: t("tally"), total: regie("total"), early: labels("early"), late: labels("late"), disconnected: t("tallyDisconnected"),
     }} />
-    <FlyerQr href={`/${locale}/messepass`} copy={{ export: t("qrExport"), hint: t("qrHint"), failure: t("qrFailure") }} />
-    <DrawControl />
+    {live && <FlyerQr href={`/${locale}/messepass`} copy={{ export: t("qrExport"), hint: t("qrHint"), failure: t("qrFailure") }} />}
+    {state && pool.length > 0 && <DrawControl realLive={live} />}
     {boards.length > 0 && <section className="mt-6 grid gap-3 rounded-xl border-2 border-ink bg-night-2 p-4">
       <h2 className="text-3xl">{t("prizeAdmin")}</h2>
       <p>{t("prizeAdminHint")}</p>

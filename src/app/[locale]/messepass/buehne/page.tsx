@@ -2,11 +2,11 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { StageScreen } from "@/components/event-pass/stage-screen";
-import { passConfigured, publicDraw } from "@/lib/event-pass/data";
+import { passPublic, publicDraw } from "@/lib/event-pass/data";
 
 export default async function DrawStage() {
   await connection();
-  if (!passConfigured()) notFound();
+  if (!(await passPublic())) notFound();
   const [t, locale] = await Promise.all([getTranslations("EventPass"), getLocale()]);
   const initial = await publicDraw().then(
     draw => ({ draw, offline: false }),

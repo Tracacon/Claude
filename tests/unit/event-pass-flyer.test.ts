@@ -7,14 +7,16 @@ import { PASS_COOKIE, type Round } from "@/lib/event-pass/model";
 import { pickFlyerRound } from "@/lib/event-pass/flyer-model";
 import { takeFlyerPriceCheck } from "@/lib/event-pass/price-entry";
 
-const mock = vi.hoisted(() => ({ profile: vi.fn(), from: vi.fn(), rpc: vi.fn(), get: vi.fn(), set: vi.fn(), del: vi.fn() }));
+const mock = vi.hoisted(() => ({ live: true, profile: vi.fn(), from: vi.fn(), rpc: vi.fn(), get: vi.fn(), set: vi.fn(), del: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: mock.get, set: mock.set, delete: mock.del }) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ getMyProfile: mock.profile, canUseScanner: () => true }));
 vi.mock("@/lib/service", () => ({
   hasServiceKey: () => true,
-  serviceClient: () => ({ from: mock.from, rpc: mock.rpc }),
+  serviceClient: () => ({ from: (table: string) => table === "event_pass_ops"
+    ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { live: mock.live } }) }) }) }
+    : mock.from(table), rpc: mock.rpc }),
 }));
 
 const early = "00000000-0000-0000-0000-000000000101";
@@ -28,6 +30,7 @@ const pool: Round[] = [
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mock.live = true;
   vi.stubEnv("EVENT_PASS_ENABLED", "true");
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2027-01-03T11:00:00+01:00"));
@@ -59,6 +62,14 @@ describe("Flyer-Messepass", () => {
     expect(mock.rpc).not.toHaveBeenCalled();
   });
 
+  it("nimmt im Entwurf oder in der Pause keine öffentliche Registrierung an", async () => {
+    mock.live = false;
+    expect((await bootstrap(new Request("https://test.invalid/de/messepass/start"))).status).toBe(404);
+    expect(await registerFlyer()).toEqual({ status: "unavailable" });
+    expect(mock.set).not.toHaveBeenCalled();
+    expect(mock.rpc).not.toHaveBeenCalled();
+  });
+
   it("bestätigt erst das gespeicherte Los und findet es nach verlorener Antwort und erneutem Aufruf", async () => {
     mock.get.mockReturnValue({ value: "A".repeat(43) });
     let persisted = false;
@@ -77,7 +88,7 @@ describe("Flyer-Messepass", () => {
     });
     const first = await registerFlyer();
     expect(first).toEqual({ status: "saved", number: "A-0042", bucket: "early", startsAt: pool[0].starts_at });
-    expect(mock.rpc).toHaveBeenCalledWith("event_pass_register", { p_round: early, p_hash: expect.any(String) });
+    expect(mock.rpc).toHaveBeenCalledWith("event_pass_register_live", { p_round: early, p_hash: expect.any(String) });
     vi.setSystemTime(new Date("2027-01-03T14:10:00+01:00"));
     expect(await registerFlyer()).toEqual(first);
     expect(mock.rpc).toHaveBeenCalledTimes(1);

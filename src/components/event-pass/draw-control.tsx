@@ -8,8 +8,8 @@ import { ProbeButton, StaffForm } from "@/components/event-pass/forms";
 import { StageLaunch } from "./stage-launch";
 import { Link } from "@/i18n/navigation";
 
-export async function DrawControl({ probe }: { probe?: string } = {}) {
-  const [t, pool, locale] = await Promise.all([getTranslations("EventPass"), rounds({ probe }), getLocale()]);
+export async function DrawControl({ probe, realLive = false }: { probe?: string; realLive?: boolean } = {}) {
+  const [t, pool, locale] = await Promise.all([getTranslations("EventPass"), rounds({ probe, staff: probe === undefined }), getLocale()]);
   if (probe && !pool.length) notFound();
   const base = probe ? `${TEST_PASS_PATH}/${probe}` : null;
   const submitAction = probe ? operateProbe.bind(null, probe) : operateDraw;
@@ -19,10 +19,10 @@ export async function DrawControl({ probe }: { probe?: string } = {}) {
   };
   return <div className="mx-auto grid max-w-3xl gap-6">
     <header>
-      <h1 className="text-5xl">{t(probe ? "probeTitle" : "manage")}</h1>
+      {probe ? <h1 className="text-5xl">{t("probeTitle")}</h1> : <h2 className="text-3xl">{t("manage")}</h2>}
       {base && <p className="mt-2">{t("probeSteps")}</p>}
-      <StageLaunch href={`/${locale}${base ?? "/messepass"}/buehne`} label={t("stageWindow")}
-        fallback={t("stageWindowFallback")} blocked={t("stageWindowBlocked")} />
+      {(probe || realLive) && <StageLaunch href={`/${locale}${base ?? "/messepass"}/buehne`} label={t("stageWindow")}
+        fallback={t("stageWindowFallback")} blocked={t("stageWindowBlocked")} />}
       {base && <Link href={`${base}/gast`} target="_blank" rel="noopener" className="ml-4 inline-flex min-h-12 items-center font-black underline">{t("probeGuest")}</Link>}
     </header>
     {!pool.length && <p role="status">{t("setupMissing")}</p>}
@@ -41,12 +41,12 @@ export async function DrawControl({ probe }: { probe?: string } = {}) {
           <p className="font-black">{board.prizes.find(p => p.id === board.active?.prize_id)?.name}</p>
           <p className="font-mono text-3xl font-black">{ticketNumber(r.bucket, board.info.number)}</p>
           <p>{t("visualPickup")}</p>
-          <StaffForm {...formProps} id={board.active.id} kind="claimed" button={t("claim")} />
-          <StaffForm {...formProps} id={board.active.id} kind="absent" button={t("skip")} />
+          <StaffForm {...formProps} id={board.active.id} kind="claimed" disabled={!probe && !realLive} button={t("claim")} />
+          <StaffForm {...formProps} id={board.active.id} kind="absent" disabled={!probe && !realLive} button={t("skip")} />
         </div> : <div className="grid gap-3">
           {available.length === 0 && <p>{t("noPrize")}</p>}
           {available.map(prize => <StaffForm key={prize.id} {...formProps} id={prize.id} kind="draw"
-            disabled={!drawOpen(r)} button={t(next ? "redrawButton" : "drawButton", { name: prize.name })} />)}
+            disabled={!drawOpen(r) || (!probe && !realLive)} button={t(next ? "redrawButton" : "drawButton", { name: prize.name })} />)}
         </div>}
         <StaffForm {...formProps} id={randomUUID()} kind="add" button={t("addPrize")}>
           <label className="grid gap-1 font-bold">{t("prizeName")}

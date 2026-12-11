@@ -1,5 +1,6 @@
 # Ein gemeinsamer Flyer-QR für den Messepass
 
+Zeitfenster und Freigabe stellst du in der [Gewinnspiel-Regie](./MESSEPASS-REGIE.md) ein.
 Der QR öffnet `/de/messepass`. Er enthält kein Los, keinen Einlasscode und keine
 Ticketkennung. EVENTIM und der physische Einlass werden weder verknüpft noch verändert.
 Erst ein Tippen auf **Los holen** speichert ein Los. Die Bestätigung zeigt Nummer und

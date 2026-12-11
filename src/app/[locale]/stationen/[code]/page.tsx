@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link, redirect } from "@/i18n/navigation";
 import { PRICE_CHECK_HREF } from "@/components/add-choices";
 import { requireProfile } from "@/lib/auth";
-import { passConfigured } from "@/lib/event-pass/data";
+import { passPublic } from "@/lib/event-pass/data";
 import { STATION_CODE_PATTERN, type StationView } from "@/lib/stations-shared";
 import { createClient } from "@/lib/supabase/server";
 
@@ -60,7 +60,7 @@ export default async function StationPage({ params, searchParams }: PageProps<"/
 
       <div className="flex flex-wrap gap-3">
         <Link href={PRICE_CHECK_HREF} className="btn-primary">{t("toPriceCheck")}</Link>
-        {passConfigured() && <Link href="/messepass" className="btn-ghost">{t("toPass")}</Link>}
+        {(await passPublic()) && <Link href="/messepass" className="btn-ghost">{t("toPass")}</Link>}
       </div>
     </div>
   );

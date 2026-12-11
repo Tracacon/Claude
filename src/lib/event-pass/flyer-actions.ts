@@ -3,12 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { getMyProfile } from "@/lib/auth";
 import { hasServiceKey, serviceClient } from "@/lib/service";
-import { browserHash, myTicket, passConfigured, rounds, serverToken } from "./data";
+import { browserHash, myTicket, passPublic, rounds, serverToken } from "./data";
 import { pickFlyerRound, type FlyerResult } from "./flyer-model";
 import { canTestPass, isUuid, testEventSlug, ticketNumber, type Round } from "./model";
 
 async function allowed(probe?: string) {
-  return probe === undefined ? passConfigured() : Boolean(testEventSlug(probe) && hasServiceKey() && canTestPass(await getMyProfile()));
+  return probe === undefined ? passPublic() : Boolean(testEventSlug(probe) && hasServiceKey() && canTestPass(await getMyProfile()));
 }
 
 /** Nur Cookie anlegen. Ein GET, Vorschau oder QR-Scan erzeugt ausdrücklich kein Los. */
@@ -33,7 +33,7 @@ export async function registerFlyer(probe?: string): Promise<FlyerResult> {
     if (saved) return saved;
     const { open } = pickFlyerRound(pool);
     if (!open) return { status: "closed" };
-    const { data } = await serviceClient().rpc("event_pass_register", { p_round: open.id, p_hash: browserHash(token) });
+    const { data } = await serviceClient().rpc(probe === undefined ? "event_pass_register_live" : "event_pass_register", { p_round: open.id, p_hash: browserHash(token) });
     // Bei verloren gegangener Antwort kann die Anmeldung bereits gespeichert sein.
     return (await savedReceipt(pool, probe)) ?? { status: data === "closed" ? "closed" : "unavailable" };
   } catch {
@@ -42,12 +42,12 @@ export async function registerFlyer(probe?: string): Promise<FlyerResult> {
 }
 
 export async function toggleFlyerPrize(_: string, form: FormData) {
-  if (!passConfigured() || !canTestPass(await getMyProfile())) return "unavailable";
+  if (!hasServiceKey() || !canTestPass(await getMyProfile())) return "unavailable";
   const round = form.get("round");
   const prize = form.get("prize");
   const flag = form.get("publish");
   if (typeof round !== "string" || typeof prize !== "string" || !isUuid(round) || !isUuid(prize) ||
-      (flag !== "yes" && flag !== "no") || !(await rounds()).some(r => r.id === round)) return "unavailable";
+      (flag !== "yes" && flag !== "no") || !(await rounds({ staff: true })).some(r => r.id === round)) return "unavailable";
   const { error, data } = await serviceClient().from("event_pass_prizes").update({ flyer_visible: flag === "yes" })
     .eq("round_id", round).eq("id", prize).select("id").maybeSingle();
   if (error || !data) return "unavailable";
