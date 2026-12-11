@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { getTranslations } from "next-intl/server";
 import type { UserMenuData } from "@/components/user-menu";
+import { passConfigured } from "@/lib/event-pass/data";
 import { getMyProfile } from "@/lib/auth";
 import { unreadNotificationCount } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
@@ -34,6 +35,7 @@ export const getUserMenu = cache(async () => {
           nickname: profile.nickname,
           avatarId: profile.avatar_id,
           role: profile.role,
+          realMessepass: isTeam && passConfigured(),
           unread,
           requests: activity,
           reports,
@@ -56,6 +58,7 @@ export const getUserMenu = cache(async () => {
             teamScanTest: t("teamScanTest"),
             teamEvents: t("teamEvents"),
             teamPassTest: t("teamPassTest"),
+            teamPassLive: t("teamPassLive"),
             admin: t("admin"),
             logout: t("logout"),
             profile: t("profile"),

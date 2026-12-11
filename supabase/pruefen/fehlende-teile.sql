@@ -233,7 +233,8 @@ from (values
 ('20261211180000','t','event_pass_prizes',''),
 ('20261211180000','t','event_pass_draws',''),
 ('20261211180000','f','event_pass_register',''),
-('20261211180000','f','event_pass_manage','')
+('20261211180000','f','event_pass_manage',''),
+('20261211200000','c','event_pass_prizes','flyer_visible')
 ) as x(m, k, o, c)
 where case k
   when 't' then to_regclass('public.' || o) is null

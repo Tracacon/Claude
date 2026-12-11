@@ -1,7 +1,7 @@
 import { requireRole } from "@/lib/auth";
-import { GuestPass } from "@/components/event-pass/guest-pass";
+import { FlyerPass } from "@/components/event-pass/flyer-pass";
 
 export default async function PassRehearsalGuest({ params }: { params: Promise<{ probe: string }> }) {
   await requireRole("team", "admin");
-  return <GuestPass probe={(await params).probe} />;
+  return <FlyerPass probe={(await params).probe} />;
 }

@@ -11,13 +11,14 @@ export type UserMenuData = {
   nickname: string;
   avatarId: string | null;
   role: "member" | "team" | "admin";
+  realMessepass?: boolean;
   unread: number;
   requests: number;
   reports: number;
   feedback: number;
   labels: Record<
     | "menu" | "myProfile" | "myListings" | "savedSearches" | "messages" | "followers" | "following" | "requests"
-    | "badges" | "settings" | "moderation" | "feedback" | "teamFeedback" | "teamStats" | "teamScanTest" | "teamEvents" | "teamPassTest" | "admin" | "logout" | "profile" | "close",
+    | "badges" | "settings" | "moderation" | "feedback" | "teamFeedback" | "teamStats" | "teamScanTest" | "teamEvents" | "teamPassTest" | "teamPassLive" | "admin" | "logout" | "profile" | "close",
     string
   >;
 };
@@ -101,6 +102,7 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
       {(data.role === "team" || data.role === "admin") && item("/team/scan-test", "📷", L.teamScanTest)}
       {(data.role === "team" || data.role === "admin") && item("/team/termine", "📅", L.teamEvents)}
       {(data.role === "team" || data.role === "admin") && item("/team/messepass-test", "🎟", L.teamPassTest)}
+      {data.realMessepass && (data.role === "team" || data.role === "admin") && item("/team/messepass", "🎟", L.teamPassLive)}
       {data.role === "admin" && item("/admin", "🛡", L.admin)}
       <form action={signOut}>
         <button type="submit" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-cream/70 hover:bg-tint/5">
