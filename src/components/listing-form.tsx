@@ -108,7 +108,6 @@ export function ListingForm({
   events = [],
   binders = [],
   returnTo,
-  startScan = false,
   canScan = false,
 }: {
   userId: string;
@@ -120,8 +119,6 @@ export function ListingForm({
   binders?: BinderOption[];
   /** Nach dem Speichern bzw. Abbrechen hierhin (z. B. zurück zum Binder) */
   returnTo?: string;
-  /** Über „Karte scannen“ gekommen: Scanner hervorheben */
-  startScan?: boolean;
   /** Kartenscanner anzeigen (alle Mitglieder, außer der Notschalter ist an) */
   canScan?: boolean;
 }) {
@@ -336,7 +333,7 @@ export function ListingForm({
         )}
         {KINDS_WITH_CARD.includes(kind) && (
           <div className="grid gap-4 px-4 py-3 sm:grid-cols-2">
-            <CardCodeFields initialCode={val("card_code")} initialNumber={val("card_no")} lookup={TCGS_WITH_CARD_LOOKUP.includes(tcg)} startScan={startScan} canScan={canScan} />
+            <CardCodeFields initialCode={val("card_code")} initialNumber={val("card_no")} lookup={TCGS_WITH_CARD_LOOKUP.includes(tcg)} canScan={canScan} />
           </div>
         )}
         <Row

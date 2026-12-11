@@ -330,9 +330,9 @@ with sync_playwright() as p:
 
     # --- Preis-Check: Karte scannen, Preis sehen, nichts speichern ---
     page.goto(f"{BASE}/de/marktplatz/neu")
-    expect(page.get_by_role("link", name=re.compile("^Preis checken"))).to_have_attribute("href", re.compile(r"/de/scannen\?modus=preis$"))
+    expect(page.get_by_role("main").get_by_role("link", name=re.compile("^Preis-Check"))).to_have_attribute("href", re.compile(r"/de/scannen\?modus=preis$"))
     page.goto(f"{BASE}/de/suche")
-    expect(page.get_by_role("link", name="Preis checken")).to_have_attribute("href", re.compile(r"/de/scannen\?modus=preis$"))
+    expect(page.get_by_role("main").get_by_role("link", name="Preis-Check")).to_have_attribute("href", re.compile(r"/de/scannen\?modus=preis$"))
     step("Preis-Check erreichbar über „Karten hinzufügen“ und die Suche")
     page.goto(f"{BASE}/de/scannen?modus=preis")
     price_dialog = page.get_by_role("dialog", name="Preis-Check")

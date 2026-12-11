@@ -18,15 +18,12 @@ export function CardCodeFields({
   initialCode,
   initialNumber,
   lookup,
-  startScan = false,
   canScan = false,
 }: {
   initialCode: string;
   initialNumber: string;
   /** Karte in der Kartendatenbank nachschlagen (nur Pokémon) */
   lookup: boolean;
-  /** Aus dem Binder über „Karte scannen“ gekommen: Scanner hervorheben */
-  startScan?: boolean;
   canScan?: boolean;
 }) {
   const t = useTranslations("Listing");
@@ -81,7 +78,7 @@ export function CardCodeFields({
 
   return (
     <div className="space-y-2 sm:col-span-2">
-      {lookup && canScan && <CardScanner onApply={applyScan} highlight={startScan} />}
+      {lookup && canScan && <CardScanner onApply={applyScan} />}
       <div className="grid grid-cols-2 gap-4">
         <div className="relative">
           <label htmlFor="card_code" className="label">{t("cardCode")}</label>

@@ -20,46 +20,6 @@ const binderSchema = z.object({
   effect: z.enum(BINDER_EFFECTS),
 });
 
-/** Binder anlegen oder ändern */
-export async function saveBinder(_prev: BinderFormState, formData: FormData): Promise<BinderFormState> {
-  const me = await requireProfile();
-  const id = String(formData.get("id") ?? "");
-  const values = {
-    name: String(formData.get("name") ?? ""),
-    color: String(formData.get("color") ?? "night"),
-    visibility: String(formData.get("visibility") ?? "public"),
-    effect: String(formData.get("effect") ?? "none"),
-  };
-  if (id && !UUID_PATTERN.test(id)) return { error: "generic", values };
-  const parsed = binderSchema.safeParse(values);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "generic", values };
-
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("save_binder", {
-    p_id: id || null,
-    p_name: parsed.data.name,
-    p_color: parsed.data.color,
-    p_visibility: parsed.data.visibility,
-    p_effect: parsed.data.effect,
-  });
-  if (error || !data) return { error: error ? mapDbError(error) : "generic", values };
-
-  // Titelbild setzen oder entfernen; das alte Bild löschen
-  if (formData.get("cover_field") === "1") {
-    const raw = String(formData.get("cover_image") ?? "");
-    const image = UUID_PATTERN.test(raw) ? raw : null;
-    const { data: old, error: e2 } = await supabase.rpc("set_binder_cover", { p_binder: data as string, p_image: image });
-    if (e2) console.error("set_binder_cover", e2.message);
-    else if (old) {
-      const { error: e3 } = await supabase.storage.from(PHOTO_BUCKET).remove(photoPaths(me.id, old as string));
-      if (e3) console.error("altes Titelbild", e3.message);
-    }
-  }
-  revalidatePath("/", "layout");
-  const locale = await getLocale();
-  return redirect({ href: `/u/${me.nickname}/binder/${data as string}`, locale });
-}
-
 export type BinderAutosave = {
   id: string | null;
   name: string;
