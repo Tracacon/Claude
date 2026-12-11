@@ -137,7 +137,7 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   const timing: ScanTiming = { claim: 0, image: null, reading: null, info: 0, total: 0 };
   const supabase = await createClient();
   // Scan zählen. Gleichzeitig läuft schon der Bildvergleich (günstig, nur Fingerabdruck und Katalogsuche);
-  // die teure KI-Lesung startet erst, wenn der Scan gezählt ist – so kostet niemand über die Tagesgrenze hinaus viel.
+  // die teure KI-Lesung startet nur, wenn der Scan gezählt ist und der Bildvergleich unsicher war.
   const claimTask = supabase.rpc("claim_card_scan").then((r) => {
     timing.claim = since(started);
     return r;
@@ -186,17 +186,6 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
     }
   }
 
-  // KI-Lesung (Name, Kürzel, Nummer) läuft neben dem Bildvergleich: Ist der Bildvergleich unsicher,
-  // ist die Lesung schon (fast) fertig, statt erst jetzt zu beginnen. Ist er sicher, wird auf die Lesung nicht gewartet.
-  const detailImage = detail ? { base64: Buffer.from(await detail.arrayBuffer()).toString("base64"), mime: detail.type } : null;
-  const readingTask = readAndMatch(ai, { base64, mime: photo.type }, process.env.CARD_SCAN_MODEL || DEFAULT_SCAN_MODEL, detailImage).then(
-    (m) => ({ ok: true as const, match: m }),
-    (e: unknown) => {
-      console.error("Kartenscanner (KI)", e instanceof Error ? e.message : e);
-      return { ok: false as const, match: null };
-    },
-  );
-
   const recognized = await recognizeTask;
   if (recognized?.sure) {
     const t = Date.now();
@@ -204,9 +193,19 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
     if (m?.sure) return done({ match: m }, t);
   }
 
-  // 2. Sonst die Lesung der KI mit dem Bildvergleich abgleichen
+  // 2. Nur wenn der Bildvergleich unsicher ist: KI-Lesung (Name, Kürzel, Nummer) und mit dem Bildvergleich abgleichen.
+  // Die KI-Lesung ist fast der ganze Preis eines Scans; der Bildvergleich allein kostet so gut wie nichts. Deshalb startet
+  // sie erst hier und nicht schon neben dem Bildvergleich (das sparte bei unsicheren Karten etwa 1 s, kostete aber bei
+  // jedem Scan die KI, auch wenn der Bildvergleich schon sicher war; Entscheidung Daniel, 11.12.2026).
   const waitFrom = Date.now();
-  const read = await readingTask;
+  const detailImage = detail ? { base64: Buffer.from(await detail.arrayBuffer()).toString("base64"), mime: detail.type } : null;
+  const read = await readAndMatch(ai, { base64, mime: photo.type }, process.env.CARD_SCAN_MODEL || DEFAULT_SCAN_MODEL, detailImage).then(
+    (m) => ({ ok: true as const, match: m }),
+    (e: unknown) => {
+      console.error("Kartenscanner (KI)", e instanceof Error ? e.message : e);
+      return { ok: false as const, match: null };
+    },
+  );
   timing.reading = since(waitFrom);
   const t = Date.now();
   if (!read.ok && !recognized) return done({ error: "scan_failed" });

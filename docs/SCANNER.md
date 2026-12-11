@@ -40,13 +40,16 @@ erst damit ist die kleine Nummer unten links lesbar (siehe Messungen).
 **Auf dem Server** (`scanCard` in `src/lib/actions/cards.ts`, Scanner-Test: `recognizePhoto` in
 `src/lib/actions/recognize.ts`). Jeder Scan zählt für die Tagesgrenze (`claim_card_scan`).
 
-Bildvergleich und KI-Lesung **starten gleichzeitig**:
+Erst der **Bildvergleich**, die **KI-Lesung nur, wenn er unsicher ist** (seit 11.12.2026, Scan-Modus; vorher liefen beide
+gleichzeitig). Die KI-Lesung ist fast der ganze Preis eines Scans (Workers AI: 10.000 Neurons am Tag frei, eine Lesung
+grob 50–100), der Bildvergleich kostet so gut wie nichts. Unsichere Karten dauern dafür etwa 1–2 s länger.
+Der Scanner-Test (`recognizePhoto`) startet weiterhin beides, um beide Verfahren zu messen.
 
 - **Bildvergleich** (`src/lib/card-recognize.ts`): Fingerabdruck des Fotos über Workers AI
   (`@cf/google/embeddinggemma-2`, 768 Zahlen) → die 40 ähnlichsten Karten aus Vectorize `tracacon-karten` →
   **Feinvergleich** (`src/lib/card-match.ts`): Graustufenbild gegen die 40 × 56-Feinbilder der Kandidaten.
   Wertung = Fein + 0,01 × Fingerabdruck. **Sicher**, wenn Fein ≥ 0,5 und Vorsprung vor Platz 2 ≥ 0,08.
-  Ist der Bildvergleich sicher, wird auf die KI nicht gewartet.
+  Ist der Bildvergleich sicher, läuft keine KI-Lesung.
 - **KI-Lesung** (`readAndMatch` in `src/lib/card-scan.ts`, Texte der Anfragen in `src/lib/card-reading.ts`):
   Modell `@cf/meta/llama-4-scout-17b-16e-instruct` (änderbar über `CARD_SCAN_MODEL`). Zwei Anfragen gleichzeitig:
   ganzes Foto (Name, Sprache) und unterer Rand (Kürzel, Nummer). Dann Suche in TCGdex (`matchReading`): über Kürzel +
