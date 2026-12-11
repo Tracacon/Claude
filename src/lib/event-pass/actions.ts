@@ -37,8 +37,8 @@ async function register(form: FormData, probe?: string) {
   return typeof data === "string" ? data : "unavailable";
 }
 
-export async function registerPass(_: string, form: FormData) {
-  return register(form);
+export async function registerPass() {
+  return "unavailable";
 }
 
 export async function registerProbe(probe: string, _: string, form: FormData) {

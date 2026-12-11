@@ -70,10 +70,17 @@ describe("Flyer-Messepass", () => {
     expect(mock.rpc).not.toHaveBeenCalled();
   });
 
-  it("bestätigt erst das gespeicherte Los und findet es nach verlorener Antwort und erneutem Aufruf", async () => {
+  it("der Flyer selbst registriert auch bei offenem Lostopf kein Los", async () => {
+    mock.get.mockReturnValue({ value: "A".repeat(43) });
+    expect(await registerFlyer()).toEqual({ status: "unavailable" });
+    expect(mock.rpc).not.toHaveBeenCalled();
+  });
+
+  it("in der getrennten Teamprobe bleibt ein gespeichertes Los bei verlorener Antwort erhalten", async () => {
+    mock.profile.mockResolvedValue({ role: "team", nickname: "Probe" });
     mock.get.mockReturnValue({ value: "A".repeat(43) });
     let persisted = false;
-    const eq = () => ({ eq, order: () => ({ returns: async () => ({ data: pool }) }) });
+    const eq = () => ({ eq, order: () => ({ returns: async () => ({ data: [pool[0]] }) }) });
     mock.from.mockImplementation(table => {
       if (table === "event_pass_rounds") return { select: () => ({ eq }) };
       const maybeSingle = async () => ({
@@ -86,21 +93,11 @@ describe("Flyer-Messepass", () => {
       persisted = true;
       return { data: null, error: "Verbindung nach Speichern verloren" };
     });
-    const first = await registerFlyer();
+    const first = await registerFlyer(early);
     expect(first).toEqual({ status: "saved", number: "A-0042", bucket: "early", startsAt: pool[0].starts_at });
-    expect(mock.rpc).toHaveBeenCalledWith("event_pass_register_live", { p_round: early, p_hash: expect.any(String) });
-    vi.setSystemTime(new Date("2027-01-03T14:10:00+01:00"));
-    expect(await registerFlyer()).toEqual(first);
+    expect(mock.rpc).toHaveBeenCalledWith("event_pass_register", { p_round: early, p_hash: expect.any(String) });
+    expect(await registerFlyer(early)).toEqual(first);
     expect(mock.rpc).toHaveBeenCalledTimes(1);
-  });
-
-  it("zeigt bei einem Fehler kein Los und leitet ohne speichern keinen Zähler ab", async () => {
-    mock.get.mockReturnValue({ value: "A".repeat(43) });
-    const chain = { eq: () => chain, order: () => chain, maybeSingle: async () => ({ data: null }),
-      returns: async () => ({ data: pool }) };
-    mock.from.mockReturnValue({ select: () => chain });
-    mock.rpc.mockResolvedValue({ data: null, error: "Keine Schreibverbindung" });
-    expect(await registerFlyer()).toEqual({ status: "unavailable" });
   });
 
   it("zeigt den Teamzähler, dessen Daten und Testaktionen nicht öffentlich", async () => {

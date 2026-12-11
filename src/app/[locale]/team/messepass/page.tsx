@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation";
 import { Link } from "@/i18n/navigation";
+import { getEvents } from "@/lib/events";
+import { configuredVisitEvent } from "@/lib/event-pass/physical-visit";
+import { VisitLinkForm } from "@/components/event-pass/visit-link-form";
 import { getLocale, getTranslations } from "next-intl/server";
 import { requireRole } from "@/lib/auth";
 import { DrawControl } from "@/components/event-pass/draw-control";
@@ -26,6 +29,10 @@ export default async function DrawControlPage() {
   const publicServer = passConfigured();
   const live = Boolean(state?.live && publicServer);
   const admin = profile.role === "admin";
+  const [visit, eventId, eventList] = await Promise.all([
+    getTranslations("EventPassVisit"), configuredVisitEvent(), admin ? getEvents(false) : Promise.resolve([]),
+  ]);
+  const eventDay = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "Europe/Berlin" });
   const initial = currentRegieForm(pool);
   const copy = { publish: t("publish"), hide: t("hide"), pending: t("pending"), error: t("unavailable") };
   const feedback = {
@@ -44,11 +51,19 @@ export default async function DrawControlPage() {
       <p className="font-black" role="status">{regie(live ? "live" : "closed")}</p>
       {!state && <p>{regie("migration")}</p>}
       {state && !publicServer && <p>{regie("serverOff")}</p>}
-      {state && admin && <RegieLive active={state.live} canEnable={publicServer && pool.length === 2}
+      {state && admin && <RegieLive active={state.live} canEnable={publicServer && pool.length === 2 && Boolean(eventId)}
         copy={{ turnOn: regie("activate"), turnOff: regie("pause"), confirm: regie("confirm"),
           pending: t("pending"), feedback }} />}
       {state && !admin && <p>{regie("adminOnly")}</p>}
     </section>
+    {state && admin && <section className="mb-5 grid gap-3 rounded-xl border-2 border-ink bg-night-2 p-4">
+      <VisitLinkForm key={eventId ?? "none"} initial={eventId} options={eventList.map(e => ({
+        id: e.id, label: `${e.name} · ${eventDay.format(new Date(e.starts_at))}`,
+      }))} copy={{
+        title: visit("adminTitle"), placeholder: visit("adminPlaceholder"), save: visit("adminSave"),
+        pending: t("pending"), ok: regie("saved"), unavailable: t("unavailable"), locked: visit("adminLocked"), hint: visit("adminHint"),
+      }} />
+    </section>}
     {state && admin && <section className="mb-5 grid gap-3 rounded-xl border-2 border-ink bg-night-2 p-4">
       <h2 className="text-2xl">{regie("schedule")}</h2>
       <p>{regie("scheduleHint")}</p>

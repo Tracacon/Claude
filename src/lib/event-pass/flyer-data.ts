@@ -22,7 +22,7 @@ export async function flyerTallies(pool: Round[]): Promise<RoundTally[]> {
   const client = serviceClient();
   return Promise.all(pool.map(async round => {
     const { count, error } = await client.from("event_pass_tickets")
-      .select("id", { count: "exact", head: true }).eq("round_id", round.id);
+      .select("id", { count: "exact", head: true }).eq("round_id", round.id).eq("voided", false);
     if (error || count == null) throw new Error("event-pass tally unavailable");
     return { bucket: round.bucket, count };
   }));

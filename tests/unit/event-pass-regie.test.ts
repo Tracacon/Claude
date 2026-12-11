@@ -6,6 +6,7 @@ const mock = vi.hoisted(() => ({ profile: vi.fn(), rpc: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
+vi.mock("@/lib/event-pass/physical-visit", () => ({ configuredVisitEvent: async () => "fixture-event" }));
 vi.mock("@/lib/auth", () => ({ getMyProfile: mock.profile }));
 vi.mock("@/lib/service", () => ({ hasServiceKey: () => true, serviceClient: () => ({ rpc: mock.rpc }) }));
 

@@ -63,8 +63,10 @@ export async function myTicket(probe?: string) {
   if (!slug || (probe === undefined ? !passConfigured() : !hasServiceKey())) return null;
   const token = await serverToken(false, probe !== undefined);
   if (!token) return null;
-  const { data } = await serviceClient().from("event_pass_tickets")
-    .select("id,round_id,number").eq("event_slug", slug).eq("browser_hash", browserHash(token)).maybeSingle<Ticket>();
+  let query = serviceClient().from("event_pass_tickets")
+    .select("id,round_id,number").eq("event_slug", slug).eq("browser_hash", browserHash(token));
+  if (probe === undefined && await passPublic()) query = query.eq("voided", false);
+  const { data } = await query.maybeSingle<Ticket>();
   if (!data) return null;
   const { data: draw } = await serviceClient().from("event_pass_draws")
     .select("status").eq("round_id", data.round_id).eq("ticket_id", data.id)

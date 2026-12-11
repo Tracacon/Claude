@@ -243,7 +243,15 @@ from (values
 ('20261212103000','f','event_pass_save_schedule',''),
 ('20261212103000','f','event_pass_set_live',''),
 ('20261212103000','f','event_pass_register_live',''),
-('20261212103000','f','event_pass_manage_live','')
+('20261212103000','f','event_pass_manage_live',''),
+('20261212120000','c','event_pass_ops','source_event_id'),
+('20261212120000','c','event_pass_tickets','voided'),
+('20261212120000','t','event_pass_visits',''),
+('20261212120000','t','event_pass_visit_stations',''),
+('20261212120000','f','event_pass_link_event',''),
+('20261212120000','f','event_pass_station_scan',''),
+('20261212120000','f','event_pass_visit_state',''),
+('20261212120000','f','event_pass_attach_visit','')
 ) as x(m, k, o, c)
 where case k
   when 't' then to_regclass('public.' || o) is null

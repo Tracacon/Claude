@@ -3,6 +3,7 @@ import { routing } from "@/i18n/routing";
 import { PENDING_CHECKIN_COOKIE, runCheckin } from "@/lib/checkin";
 import { CHECKIN_CODE_PATTERN } from "@/lib/event-format";
 import { getMyProfile } from "@/lib/auth";
+import { physicalScan } from "@/lib/event-pass/physical-visit";
 
 /**
  * Ziel des QR-Aushangs am Eingang: /checkin/<code>.
@@ -17,6 +18,9 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ locale:
   const to = (path: string) => new NextResponse(null, { status: 303, headers: { Location: `/${locale}${path}` } });
 
   if (!CHECKIN_CODE_PATTERN.test(code)) return to("/termine?checkin=checkin_invalid");
+
+  const arrival = await physicalScan(request, locale, "checkin", code);
+  if (arrival) return arrival;
 
   const profile = await getMyProfile();
   if (!profile || !profile.nickname) {
