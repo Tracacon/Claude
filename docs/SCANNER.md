@@ -154,6 +154,19 @@ Kamera-App-Fotos das ganze Foto mit (`…_ganz.jpg`, Migration 20261210120000); 
   und `_rand.jpg`. Lesen nur mit dem geheimen Schlüssel (Messung).
 - Tagesgrenze: `claim_card_scan` / `my_card_scans_left` (Migrationen `…_kartenscanner.sql`, `…_scanmodus.sql`).
 
+### Scan-Guthaben (Stufe 1, 11.12.2026)
+
+- Migration `20261211120000_scan_guthaben.sql`, Test `tests/db/scan-guthaben`.
+- Mitglieder zahlen je Scan 1 Scan vom Guthaben (`use_scan_credit`, nach der Tagesgrenze `claim_card_scan`, die als
+  Notbremse bleibt). Team und Admins scannen ohne Guthaben.
+- Guthaben: 50 zum Start, 30 jeden Monat (ab dem Folgemonat), 100 je Event-Check-in, 1 je 5 gespeicherte gescannte
+  Karten (`confirm_scanned_cards`, nie mehr Karten als gescannt). Nachgebucht wird beim Öffnen des Scanners und vor
+  jedem Scan (`_scan_credit_refresh`), es braucht keinen Zeitplan.
+- Freischalten für alle Mitglieder: Server-Variable `SCANNER_FUER_ALLE=1` bei Cloudflare. Ohne sie bleibt der Scanner
+  nur für Team und Admins.
+- Noch nicht gebaut: Scans kaufen (Stufe 2), Freunde einladen, Fotos der bestätigten Scans fürs Training speichern
+  (braucht Hinweis in der Datenschutzerklärung).
+
 ## 7. Tests
 
 `tests/unit/`: `card-recognize`, `card-scan`, `kartennamen`, `kartenumriss` (Kartenumriss mit künstlichen

@@ -166,6 +166,8 @@ export type ScanModeProps = {
   /** Belegte Fächer je Binder, um eine freie Seite vorzuschlagen */
   occupied: Record<string, number[]>;
   left: number | null;
+  /** left ist das Scan-Guthaben (Mitglied) statt der Tagesgrenze (Team/Admin) */
+  credit?: boolean;
   handHref: string;
 };
 
@@ -441,7 +443,7 @@ export function ScanMode(props: ScanModeProps) {
         setStatus({ kind: "none" });
         return;
       }
-      if (r.error === "scan_limit_reached" || r.error === "scan_busy" || r.error === "scan_unavailable" || r.error === "not_authenticated") {
+      if (r.error === "scan_limit_reached" || r.error === "scan_busy" || r.error === "scan_credit_empty" || r.error === "scan_unavailable" || r.error === "not_authenticated") {
         setError(r.error);
         stopLive();
         return;
@@ -654,7 +656,7 @@ export function ScanMode(props: ScanModeProps) {
       const r = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
       if (r.left !== null) setLeft(r.left);
       if ("error" in r) {
-        if (r.error === "scan_limit_reached" || r.error === "scan_busy" || r.error === "scan_unavailable" || r.error === "not_authenticated") {
+        if (r.error === "scan_limit_reached" || r.error === "scan_busy" || r.error === "scan_credit_empty" || r.error === "scan_unavailable" || r.error === "not_authenticated") {
           setError(r.error);
           break;
         }
@@ -768,7 +770,8 @@ export function ScanMode(props: ScanModeProps) {
               </select>
             </div>
           )}
-          {left !== null && <p className="text-sm text-cream/70">{t("left", { count: left })}</p>}
+          {left !== null && <p className="text-sm text-cream/70">{props.credit ? t("creditLeft", { count: left }) : t("left", { count: left })}</p>}
+          {props.credit && <p className="text-sm text-cream/70">{t("creditHow")}</p>}
           {errorText && <p role="alert" className="error">{errorText}</p>}
         </div>
         <div className="flex flex-col gap-2">

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ScanModeLoader } from "@/components/scan/scan-mode-loader";
-import { canUseScanner, requireProfile } from "@/lib/auth";
+import { canUseScanner, requireProfile, usesScanCredit } from "@/lib/auth";
 import { redirect } from "@/i18n/navigation";
 import { getScansLeft } from "@/lib/actions/cards";
 import { getMyBinders } from "@/lib/binders";
@@ -53,6 +53,7 @@ export default async function ScanPage({ params, searchParams }: PageProps<"/[lo
       pocket={fach}
       occupied={occupied}
       left={left}
+      credit={usesScanCredit(profile)}
       handHref={`/marktplatz/neu?${hand.toString()}`}
     />
   );

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getMyProfile } from "@/lib/auth";
+import { getMyProfile, usesScanCredit } from "@/lib/auth";
 import { getCardPrices } from "@/lib/card-prices";
 import type { CardPrices } from "@/lib/card-prices-shared";
 import { CARD_ID_PATTERN, getCardInfo } from "@/lib/cards";
@@ -88,6 +88,12 @@ export async function saveScannedCards(input: { binder: string | null; cards: Sc
   for (let i = 0; i < rows.length; i += CHUNK) {
     const { error } = await supabase.rpc("add_scanned_cards", { p_binder: binder, p_cards: rows.slice(i, i + CHUNK) });
     if (error) return { error: mapDbError(error) };
+  }
+
+  // Bestätigte Scans belohnen: je 5 Karten 1 Scan zurück (zählt nie mehr Karten als gescannt)
+  if (usesScanCredit(profile)) {
+    const { error } = await supabase.rpc("confirm_scanned_cards", { p_count: cards.length });
+    if (error) console.error("Scan-Guthaben (bestätigt)", error.message);
   }
 
   revalidatePath("/", "layout");
