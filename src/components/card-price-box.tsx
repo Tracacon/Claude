@@ -13,9 +13,9 @@ export function cardmarketHref(
   prices: CardPrices | null,
   name: string | null,
   locale: string,
-  filter: { language?: string | null; variant?: string | null } = {},
+  filter: { language?: string | null; variant?: string | null; condition?: string | null } = {},
 ) {
-  // Auf der Seite der Karte gleich nach Sprache und Variante filtern
+  // Auf der Seite der Karte gleich nach Sprache, Zustand und Variante filtern
   if (prices?.idProduct) return cardmarketFilter(cardmarketProductUrl(prices.idProduct, locale), filter);
   return name ? cardmarketSearchUrl(name, locale) : null;
 }
@@ -29,6 +29,7 @@ export function CardPriceBox({
   name,
   variant,
   language,
+  condition,
   compact = false,
 }: {
   prices: CardPrices | null;
@@ -37,12 +38,14 @@ export function CardPriceBox({
   variant?: string | null;
   /** Sprache der Karte: Cardmarket zeigt dann nur Angebote in dieser Sprache */
   language?: string | null;
+  /** Zustand der Karte: Cardmarket zeigt dann nur Angebote in diesem oder besserem Zustand */
+  condition?: string | null;
   compact?: boolean;
 }) {
   const t = useTranslations("Prices");
   const format = useFormatter();
   const locale = useLocale();
-  const href = cardmarketHref(prices, name, locale, { language, variant });
+  const href = cardmarketHref(prices, name, locale, { language, variant, condition });
   const picked = prices ? pricesFor(prices, variant) : null;
   const eur = (v: number | null) => (v === null ? "–" : format.number(v, { style: "currency", currency: "EUR" }));
 
