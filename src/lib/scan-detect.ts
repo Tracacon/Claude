@@ -90,6 +90,10 @@ const EDGE_COVER = 0.5;
 const EDGE_MIN = 48;
 /** Erlaubte Schräglage der Karte (Steigung, etwa ±6°) */
 const SLOPES = [-0.1, -0.075, -0.05, -0.025, 0, 0.025, 0.05, 0.075, 0.1];
+/** Karte in der Hand: etwas schräger erlaubt (etwa ±11°). Gerade zuerst: bei gleich guter Deckung gewinnt die geradere Linie */
+const SLOPES_HAND = [0, -0.025, 0.025, -0.05, 0.05, -0.075, 0.075, -0.1, 0.1, -0.125, 0.125, -0.15, 0.15, -0.175, 0.175, -0.2, 0.2];
+/** Karte in der Hand: eine Kante darf zum Teil verdeckt sein (Daumen), muss aber zu diesem Anteil zu sehen sein */
+const EDGE_COVER_PARTIAL = 0.4;
 /** Erlaubte Abweichung vom Seitenverhältnis einer Karte */
 const RATIO_TOLERANCE = 0.1;
 /** So viele mögliche Linien je Seite werden kombiniert */
@@ -108,11 +112,16 @@ const MIN_CARD_HEIGHT = 0.35;
  * - auf ganzer Länge und bis in die Ecken gerade Kanten sind (runde Dinge passen nur in der Mitte),
  * - und davon die am besten sichtbare.
  * Fußboden, Hände, Schuhe oder Muster ergeben keine solche Kombination.
+ *
+ * Findet diese strenge Suche nichts, folgt eine zweite für Karten, die man in der Hand hält: Der Daumen verdeckt
+ * ein Stück einer Kante (eine Kante muss nur zu 40 % zu sehen sein), der Hintergrund ist teils heller, teils
+ * dunkler als die Karte (nur die Richtung der Kante zählt) und die Karte darf etwas schräger stehen (±11°).
  */
 export function findCard(
   gray: ArrayLike<number>,
   w: number,
   h: number,
+  minHeight = MIN_CARD_HEIGHT,
 ): CardFinding {
   const none: CardFinding = { found: false, box: null, tooSmall: false };
   if (w < 20 || h < 20 || gray.length < w * h) return none;
@@ -141,8 +150,12 @@ export function findCard(
       else if (ax >= EDGE_MIN && ax > ay) dir[i] = gx > 0 ? 3 : 4;
     }
   }
-  const at = (x: number, y: number, d: number) =>
-    x >= 0 && y >= 0 && x < w && y < h && dir[y * w + x] === d;
+  // d = 5: waagrechte Kante egal welcher Richtung, d = 6: senkrechte (für Karten in der Hand)
+  const at = (x: number, y: number, d: number) => {
+    if (x < 0 || y < 0 || x >= w || y >= h) return false;
+    const v = dir[y * w + x];
+    return d === 5 ? v === 1 || v === 2 : d === 6 ? v === 3 || v === 4 : v === d;
+  };
   // Lage einer Linie = Lage in der Bildmitte; so bleibt es dieselbe Linie, egal welches Stück geprüft wird
   const xc = w / 2;
   const yc = h / 2;
@@ -183,11 +196,12 @@ export function findCard(
     to: number,
     d: number,
     cover: (p: number, s: number, d: number) => number,
+    slopes: number[],
   ): Line[] => {
     const all: Line[] = [];
     for (let p = from; p <= to; p++) {
       let best: Line = { pos: p, slope: 0, score: 0, d };
-      for (const sl of SLOPES) {
+      for (const sl of slopes) {
         const c = cover(p, sl, d);
         if (c > best.score) best = { pos: p, slope: sl, score: c, d };
       }
@@ -228,18 +242,39 @@ export function findCard(
       ) / 0.85,
     );
   };
-  let best: { score: number; box: CardFinding["box"] } | null = null;
-  // Karte heller als der Untergrund (heller Rand auf dunklem Binder/Tisch) oder dunkler (dunkle Karte auf hellem Tisch):
-  // An allen vier Kanten wird es nach innen heller – bzw. überall dunkler. Nachbarkarten und Kästen im Bild passen nicht dazu.
-  for (const bright of [true, false]) {
-    const tops = lines(r(0.01, h), r(0.5, h), bright ? 1 : 2, hLine);
-    const bottoms = lines(r(0.5, h), r(0.99, h), bright ? 2 : 1, hLine);
-    const lefts = lines(r(0.01, w), r(0.5, w), bright ? 3 : 4, vLine);
-    const rights = lines(r(0.5, w), r(0.99, w), bright ? 4 : 3, vLine);
+  /** Läuft die Linie über die Ecken (a, b) hinaus weiter? Je 3–20 % der Kartenlänge außerhalb, soweit im Bild */
+  const continues = (
+    l: Line,
+    a: number,
+    b: number,
+    len: number,
+    cover: (p: number, s: number, a: number, b: number, d: number) => number,
+    max: number,
+  ) => {
+    const near = Math.round(len * 0.03);
+    const far = Math.round(len * 0.2);
+    const before = a - near - Math.max(0, a - far) >= 3 ? cover(l.pos, l.slope, Math.max(0, a - far), a - near, l.d) : 0;
+    const after = Math.min(max, b + far) - (b + near) >= 3 ? cover(l.pos, l.slope, b + near, Math.min(max, b + far), l.d) : 0;
+    return Math.max(before, after) >= 0.6;
+  };
+  let best = null as { score: number; box: CardFinding["box"] } | null;
+  /**
+   * Beste Kombination aus je einer Linie oben, unten, links, rechts (d: Art der Kante je Seite).
+   * partial: eine Seite darf zum Teil verdeckt sein (Karte in der Hand).
+   */
+  const search = (
+    d: { top: number; bottom: number; left: number; right: number },
+    slopes: number[],
+    partial: boolean,
+  ) => {
+    const tops = lines(r(0.01, h), r(0.5, h), d.top, hLine, slopes);
+    const bottoms = lines(r(0.5, h), r(0.99, h), d.bottom, hLine, slopes);
+    const lefts = lines(r(0.01, w), r(0.5, w), d.left, vLine, slopes);
+    const rights = lines(r(0.5, w), r(0.99, w), d.right, vLine, slopes);
     for (const t of tops) {
       for (const b of bottoms) {
         const ch = b.pos - t.pos;
-        if (ch < h * MIN_CARD_HEIGHT) continue;
+        if (ch < h * minHeight) continue;
         for (const l of lefts) {
           for (const rt of rights) {
             const cw = rt.pos - l.pos;
@@ -254,7 +289,26 @@ export function findCard(
               fullV(l, t.pos + py, b.pos - py),
               fullV(rt, t.pos + py, b.pos - py),
             ];
-            if (sides.some((c) => c < EDGE_COVER)) continue;
+            const weak = sides.filter((c) => c < EDGE_COVER).length;
+            if (weak > (partial ? 1 : 0)) continue;
+            if (weak === 1) {
+              // Die verdeckte Seite muss insgesamt noch gut zu sehen sein (nur ein Daumen breit fehlt)
+              const i = sides.findIndex((c) => c < EDGE_COVER);
+              const seen = [
+                coverH(t.pos, t.slope, l.pos + px, rt.pos - px, t.d),
+                coverH(b.pos, b.slope, l.pos + px, rt.pos - px, b.d),
+                coverV(l.pos, l.slope, t.pos + py, b.pos - py, l.d),
+                coverV(rt.pos, rt.slope, t.pos + py, b.pos - py, rt.d),
+              ][i];
+              if (seen < EDGE_COVER_PARTIAL) continue;
+              sides[i] = seen;
+            }
+            // Karte in der Hand: Die Kanten enden an den Ecken. Laufen sie darüber hinaus weiter, sind es Fugen
+            // von Fliesen, Regalbretter oder Ähnliches – keine Karte.
+            if (partial && [t, b].some((line) => continues(line, l.pos, rt.pos, cw, coverH, w)))
+              continue;
+            if (partial && [l, rt].some((line) => continues(line, t.pos, b.pos, ch, coverV, h)))
+              continue;
             // Bei gleich guten Kanten gewinnt die größere Kombination (die ganze Karte, nicht ein Kasten darin)
             const score =
               sides.reduce((a, c) => a + c, 0) -
@@ -274,6 +328,15 @@ export function findCard(
         }
       }
     }
+  };
+  // Karte heller als der Untergrund (heller Rand auf dunklem Binder/Tisch) oder dunkler (dunkle Karte auf hellem Tisch):
+  // An allen vier Kanten wird es nach innen heller – bzw. überall dunkler. Nachbarkarten und Kästen im Bild passen nicht dazu.
+  search({ top: 1, bottom: 2, left: 3, right: 4 }, SLOPES, false);
+  search({ top: 2, bottom: 1, left: 4, right: 3 }, SLOPES, false);
+  // Nichts gefunden: Karte in der Hand (Daumen auf einer Kante, Hintergrund gemischt, etwas schräger)
+  if (!best) {
+    search({ top: 1, bottom: 2, left: 3, right: 4 }, SLOPES_HAND, true);
+    search({ top: 2, bottom: 1, left: 4, right: 3 }, SLOPES_HAND, true);
   }
   return best ? { found: true, box: best.box, tooSmall: false } : none;
 }
@@ -287,13 +350,21 @@ export type DetectorOptions = {
   change: number;
   /** Mindestkontrast: darunter ist nichts im Rahmen */
   minContrast: number;
+  /**
+   * Bewegung von einem Bild zum nächsten, ab der die Karte gewechselt wird (Hand oder Rutsche bewegt sich schnell).
+   * Erst danach zählt ein anderes Bild als neue Karte – so wird eine Karte, die man in der Hand hält und die dabei
+   * langsam etwas verrutscht, nicht doppelt gescannt.
+   */
+  swap: number;
 };
 
 export const DEFAULT_DETECTOR: DetectorOptions = {
-  still: 5,
+  // Etwa 1,5 % Verschiebung je Bild: Eine Karte in der Hand zittert immer etwas (früher 5, das schaffte man nur mit Halter)
+  still: 8,
   stillFrames: 3,
   change: 16,
   minContrast: 14,
+  swap: 20,
 };
 
 export type DetectorState = {
@@ -303,6 +374,8 @@ export type DetectorState = {
   lastScanned: Signature | null;
   /** Seit dem letzten Scan hat sich das Bild deutlich verändert (Karte raus, nächste rein) */
   changed: boolean;
+  /** Seit dem letzten Scan gab es eine schnelle Bewegung (Kartenwechsel) */
+  moved: boolean;
   /** Bilder, auf denen keine Karte zu erkennen war (z. B. leere Kartenrutsche) */
   blanks: Signature[];
 };
@@ -312,12 +385,14 @@ export const initialDetector = (): DetectorState => ({
   stillCount: 0,
   lastScanned: null,
   changed: true,
+  moved: true,
   blanks: [],
 });
 
 /**
  * Ein neues Bild prüfen. Gibt zurück, ob jetzt fotografiert werden soll, und den neuen Zustand.
- * Regeln: Bild ruhig + genug Kontrast + seit dem letzten Scan deutlich verändert + nicht wie ein leeres Bild.
+ * Regeln: Bild ruhig + genug Kontrast + seit dem letzten Scan gewechselt (schnelle Bewegung, danach deutlich anderes Bild)
+ * + nicht wie ein leeres Bild.
  */
 export function detect(
   state: DetectorState,
@@ -326,18 +401,19 @@ export function detect(
 ): { capture: boolean; state: DetectorState } {
   const motion = state.previous ? difference(state.previous, sig) : 255;
   const stillCount = motion < o.still ? state.stillCount + 1 : 0;
+  const moved = state.moved || motion >= o.swap;
   const changed =
     state.changed ||
     !state.lastScanned ||
-    difference(state.lastScanned, sig) > o.change;
-  const next: DetectorState = { ...state, previous: sig, stillCount, changed };
+    (moved && difference(state.lastScanned, sig) > o.change);
+  const next: DetectorState = { ...state, previous: sig, stillCount, changed, moved };
   const ready =
     stillCount >= o.stillFrames && changed && contrast(sig) >= o.minContrast;
   const blank = state.blanks.some((b) => difference(b, sig) <= o.change);
   if (ready && !blank)
     return {
       capture: true,
-      state: { ...next, lastScanned: sig, changed: false, stillCount: 0 },
+      state: { ...next, lastScanned: sig, changed: false, moved: false, stillCount: 0 },
     };
   return { capture: false, state: next };
 }

@@ -59,7 +59,8 @@ sheet_img.save(page_photo, "JPEG")
 
 # Simulierte Kamera (Format y4m, wie Chrome es braucht), 2 Bilder pro Sekunde:
 # 8 s eine Karte, 2 s leerer Rahmen (Karte raus), dieselbe Karte noch einmal (zweites Exemplar),
-# wieder 2 s leer, dann lange ein drittes Exemplar (wird per „Rückgängig“ wieder entfernt)
+# wieder 2 s leer, dann lange ein drittes Exemplar – von Hand gehalten: schräg, näher als der Rahmen,
+# Daumen auf der unteren Kante, leicht zitternd (wird per „Rückgängig“ wieder entfernt)
 video = os.path.join(tmp, "kamera.y4m")
 
 
@@ -71,9 +72,22 @@ def yuv(img):
 empty = Image.new("RGB", (640, 480), (30, 30, 35))
 cam = empty.copy()
 cam.paste(card_image(300, 420), (170, 30))
+
+
+def in_hand(k):
+    """Karte in der Hand: 7° schräg, Daumen verdeckt ein Stück der unteren Kante, je Bild 1–2 Punkte verwackelt"""
+    card = card_image(300, 420).convert("RGBA")
+    ImageDraw.Draw(card).ellipse([50, 380, 140, 460], fill=(215, 160, 125, 255))
+    card = card.rotate(7, expand=True, resample=Image.BICUBIC)
+    frame = Image.new("RGB", (640, 480), (90, 75, 70))
+    frame.paste(card, (320 - card.width // 2 + k % 3 - 1, 240 - card.height // 2 + (k * 2) % 3 - 1), card)
+    return frame
+
+
+hand = [in_hand(k) for k in range(120)]
 with open(video, "wb") as f:
     f.write(b"YUV4MPEG2 W640 H480 F2:1 Ip A1:1 C420jpeg\n")
-    for frame in [cam] * 16 + [empty] * 4 + [cam] * 16 + [empty] * 4 + [cam] * 120:
+    for frame in [cam] * 16 + [empty] * 4 + [cam] * 16 + [empty] * 4 + hand:
         f.write(b"FRAME\n" + yuv(frame))
 
 MOCK = os.environ.get("MOCK_URL", "http://127.0.0.1:54321")
@@ -202,6 +216,10 @@ with sync_playwright() as p:
     expect(cam_dialog.get_by_test_id("scan-total")).to_have_text("2 Karten · 0,63 €")
     step("Ergebniskarte mit Preis, Variante vorgewählt, Gesamtwert läuft mit")
     expect(cam_dialog.get_by_text("3 Karten", exact=True)).to_be_visible(timeout=20000)
+    step("Karte in der Hand (schräg, Daumen auf der Kante, zu nah) wird von selbst fotografiert")
+    page.wait_for_timeout(3000)
+    expect(cam_dialog.get_by_test_id("scan-total")).to_contain_text("3 Karten")
+    step("Zitternde Hand: dieselbe Karte nur einmal")
     cam_dialog.get_by_role("button", name="Pause").click()
     expect(cam_dialog.get_by_text("Pausiert – es wird nichts fotografiert")).to_be_visible()
     cam_dialog.get_by_role("button", name="Letzte Karte entfernen").click()
@@ -212,6 +230,12 @@ with sync_playwright() as p:
     page.wait_for_timeout(2000)
     expect(cam_dialog.get_by_test_id("scan-total")).to_have_text("2 Karten · 0,63 €")
     step("Pause und Rückgängig: dritte Karte entfernt, liegende Karte wird nicht erneut gescannt")
+    # Runder Auslöser: fotografiert sofort, ohne auf den Umriss zu warten
+    cam_dialog.get_by_role("button", name="Jetzt fotografieren").click()
+    expect(cam_dialog.get_by_test_id("scan-total")).to_contain_text("3 Karten", timeout=15000)
+    cam_dialog.get_by_role("button", name="Letzte Karte entfernen").click()
+    expect(cam_dialog.get_by_test_id("scan-total")).to_have_text("2 Karten · 0,63 €")
+    step("Runder Auslöser fotografiert sofort")
     cam_dialog.get_by_role("button", name=re.compile("^Fertig")).click()
     expect(page.get_by_role("heading", name="Karten prüfen")).to_be_visible()
     save_btn = page.get_by_role("button", name="2 Karten speichern")
