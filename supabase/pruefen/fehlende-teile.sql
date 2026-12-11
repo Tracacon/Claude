@@ -221,7 +221,13 @@ from (values
 ('20261210090000','t','binder_likes',''),
 ('20261210090000','f','toggle_binder_like',''),
 ('20261210090000','f','binder_like_state',''),
-('20261210090000','c','notifications','binder_id')
+('20261210090000','c','notifications','binder_id'),
+('20261211120000','t','scan_credit',''),
+('20261211120000','t','scan_credit_rewards',''),
+('20261211120000','f','_scan_credit_refresh',''),
+('20261211120000','f','my_scan_credit',''),
+('20261211120000','f','use_scan_credit',''),
+('20261211120000','f','confirm_scanned_cards','')
 ) as x(m, k, o, c)
 where case k
   when 't' then to_regclass('public.' || o) is null
