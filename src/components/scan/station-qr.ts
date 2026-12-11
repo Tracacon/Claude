@@ -1,0 +1,96 @@
+"use client";
+
+import { useEffect, useRef, type RefObject } from "react";
+import { stationCodeFromQr } from "@/lib/stations-shared";
+
+/** Alle so viele ms ein Bild nach QR-Codes absuchen (neben der Kartenerkennung, daher selten und klein) */
+const QR_TICK_MS = 700;
+/** Breite des verkleinerten Bilds für die QR-Suche */
+const QR_WIDTH = 640;
+
+type Detector = (c: HTMLCanvasElement) => Promise<string[]>;
+
+type BarcodeDetectorLike = { detect: (src: CanvasImageSource) => Promise<{ rawValue: string }[]> };
+type BarcodeDetectorCtor = {
+  new (opts: { formats: string[] }): BarcodeDetectorLike;
+  getSupportedFormats?: () => Promise<string[]>;
+};
+
+/** Eingebaute QR-Erkennung des Browsers (Android/Chrome), sonst jsQR (iPhone/Safari, Firefox) */
+async function makeDetector(): Promise<Detector> {
+  const Native = (globalThis as { BarcodeDetector?: BarcodeDetectorCtor }).BarcodeDetector;
+  if (Native) {
+    try {
+      const formats = (await Native.getSupportedFormats?.()) ?? ["qr_code"];
+      if (formats.includes("qr_code")) {
+        const d = new Native({ formats: ["qr_code"] });
+        return async (c) => (await d.detect(c)).map((x) => x.rawValue);
+      }
+    } catch {
+      // weiter mit jsQR
+    }
+  }
+  const jsQR = (await import("jsqr")).default;
+  return async (c) => {
+    const g = c.getContext("2d", { willReadFrequently: true });
+    if (!g) return [];
+    const img = g.getImageData(0, 0, c.width, c.height);
+    const r = jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" });
+    return r ? [r.data] : [];
+  };
+}
+
+/**
+ * Sucht im laufenden Kamerabild nach QR-Codes von Messe-Stationen dieser App.
+ * Nur eigene Stations-Links lösen aus (siehe stationCodeFromQr); alle anderen QR-Codes werden ignoriert.
+ */
+export function useStationQr({ video, active, busy, onStation }: {
+  video: RefObject<HTMLVideoElement | null>;
+  active: boolean;
+  /** Gerade wird eine Karte verarbeitet: dann nicht wegspringen */
+  busy: () => boolean;
+  onStation: (code: string) => void;
+}) {
+  const handler = useRef(onStation);
+  const isBusy = useRef(busy);
+  useEffect(() => {
+    handler.current = onStation;
+    isBusy.current = busy;
+  });
+
+  useEffect(() => {
+    if (!active) return;
+    let stop = false;
+    let running = false;
+    let detector: Detector | null = null;
+    const canvas = document.createElement("canvas");
+    const id = window.setInterval(async () => {
+      const v = video.current;
+      if (stop || running || !v || v.readyState < 2 || !v.videoWidth || isBusy.current()) return;
+      running = true;
+      try {
+        detector ??= await makeDetector();
+        const scale = Math.min(1, QR_WIDTH / v.videoWidth);
+        canvas.width = Math.round(v.videoWidth * scale);
+        canvas.height = Math.round(v.videoHeight * scale);
+        canvas.getContext("2d", { willReadFrequently: true })?.drawImage(v, 0, 0, canvas.width, canvas.height);
+        for (const text of await detector(canvas)) {
+          const code = stationCodeFromQr(text, window.location.host);
+          if (code && !stop) {
+            stop = true;
+            handler.current(code);
+            break;
+          }
+        }
+      } catch {
+        // Ein Bild ohne Erfolg ist kein Fehler; beim nächsten Takt erneut versuchen
+      } finally {
+        running = false;
+      }
+    }, QR_TICK_MS);
+    return () => {
+      stop = true;
+      window.clearInterval(id);
+    };
+  }, [active, video]);
+}
