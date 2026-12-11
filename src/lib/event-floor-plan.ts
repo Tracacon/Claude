@@ -1,6 +1,7 @@
 /**
  * Ausstellerplan der New Year Cardshow am 3. Januar 2027 im DAS K Kornwestheim.
  * Ausgelesen aus „03.01.27-DAS-K-Ausstellerplan.pdf“ (Tracacon): Tische, Standnummern und Händler.
+ * Privatpersonen nur mit Vorname und zwei Buchstaben des Nachnamens (Wunsch von Tracacon), sonst Shop-Name.
  * Koordinaten in PDF-Punkten, auf den Planausschnitt verschoben. Gilt nur für diesen einen Termin.
  */
 
@@ -28,31 +29,31 @@ export const FLOOR_MARKERS = [
 ] as const;
 
 export const FLOOR_DEALERS: { nr: number; name: string }[] = [
-  { nr: 2, name: "Alexander Rose" },
+  { nr: 2, name: "Alexander Ro." },
   { nr: 3, name: "Hooked Cards" },
-  { nr: 4, name: "Robin Gimbel" },
+  { nr: 4, name: "Robin Gi." },
   { nr: 5, name: "Dejan" },
   { nr: 6, name: "Nick3Corners" },
   { nr: 7, name: "Tayfun" },
-  { nr: 8, name: "Pascal Becker" },
-  { nr: 9, name: "René Akin" },
-  { nr: 10, name: "Tobias Rutschek" },
-  { nr: 11, name: "Theo Georgulus" },
+  { nr: 8, name: "Pascal Be." },
+  { nr: 9, name: "René Ak." },
+  { nr: 10, name: "Tobias Ru." },
+  { nr: 11, name: "Theo Ge." },
   { nr: 12, name: "RoCollector" },
   { nr: 13, name: "Emre Er." },
   { nr: 14, name: "Pierre Kü." },
   { nr: 15, name: "ZensMansion" },
-  { nr: 16, name: "Daniel Swientek" },
-  { nr: 17, name: "Theodoros Patsidis" },
+  { nr: 16, name: "Daniel Sw." },
+  { nr: 17, name: "Theodoros Pa." },
   { nr: 18, name: "Reiskanzler" },
   { nr: 19, name: "711" },
-  { nr: 20, name: "Michael Beilfuss" },
+  { nr: 20, name: "Michael Be." },
   { nr: 21, name: "Slabline" },
   { nr: 22, name: "Tims Pokéladen" },
-  { nr: 23, name: "Devid De" },
+  { nr: 23, name: "Devid De." },
   { nr: 24, name: "Verleihnix" },
   { nr: 25, name: "Poke J J J" },
-  { nr: 26, name: "Ignazio Bacc." },
+  { nr: 26, name: "Ignazio Ba." },
   { nr: 27, name: "Nick Kö." },
   { nr: 28, name: "CardStorage" },
   { nr: 29, name: "BeNguyen" },
@@ -64,8 +65,8 @@ export const FLOOR_DEALERS: { nr: number; name: string }[] = [
   { nr: 35, name: "Strongvision" },
   { nr: 36, name: "Hey, Tze!" },
   { nr: 37, name: "Dream Cards" },
-  { nr: 38, name: "Mirco Landolt" },
-  { nr: 39, name: "Manuel Halbisch" },
+  { nr: 38, name: "Mirco La." },
+  { nr: 39, name: "Manuel Ha." },
   { nr: 40, name: "Atelier Love Murrat" },
   { nr: 41, name: "Patriks Trödelladen" },
 ];
