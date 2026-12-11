@@ -1,7 +1,7 @@
 "use server";
 
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { getMyProfile, canUseScanner } from "@/lib/auth";
+import { getMyProfile, canUseScanner, usesScanCredit } from "@/lib/auth";
 import { matchReading, parseReading, readAndMatch, DEFAULT_SCAN_MODEL, type AiBinding, type ScanMatch } from "@/lib/card-scan";
 import { agree, filterByName, recognizeCard, toScanMatch, validGray, type CatalogIndex, type RecognizeResult } from "@/lib/card-recognize";
 import { STRONG_FINE } from "@/lib/card-name-match";
@@ -47,6 +47,7 @@ export type ScanError =
   | "scan_image_invalid"
   | "scan_limit_reached"
   | "scan_busy"
+  | "scan_credit_empty"
   | "scan_unavailable"
   | "scan_unreadable"
   | "scan_failed";
@@ -63,6 +64,7 @@ export type ScanTiming = {
   /** Gesamt auf dem Server */
   total: number;
 };
+/** left: freie Scans (Mitglieder: Scan-Guthaben, Team/Admin: heute noch frei bis zur Tagesgrenze) */
 export type ScanActionResult = ({ match: ScanMatch } | { error: ScanError }) & { left: number | null; timing?: ScanTiming };
 
 const SCAN_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -102,11 +104,18 @@ async function grayFrom(formData: FormData) {
 /** Mindestwert im Feinvergleich, damit ein unsicherer Bildvergleich-Treffer gezeigt wird, wenn die KI nichts liest */
 const SHOW_FINE = 0.4;
 
-/** Wie viele Scans habe ich heute noch? */
+/**
+ * Wie viele Scans habe ich noch? Mitglieder: Scan-Guthaben (bucht fällige Belohnungen nach).
+ * Team und Admins: heute noch frei bis zur Tagesgrenze.
+ */
 export async function getScansLeft(): Promise<number | null> {
   const profile = await getMyProfile();
   if (!profile?.nickname) return null;
   const supabase = await createClient();
+  if (usesScanCredit(profile)) {
+    const { data, error } = await supabase.rpc("my_scan_credit");
+    return error ? null : ((data as { balance: number | null }).balance ?? null);
+  }
   const { data, error } = await supabase.rpc("my_card_scans_left");
   return error ? null : (data as number);
 }
@@ -138,10 +147,16 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   const supabase = await createClient();
   // Scan zählen. Gleichzeitig läuft schon der Bildvergleich (günstig, nur Fingerabdruck und Katalogsuche);
   // die teure KI-Lesung startet erst, wenn der Scan gezählt ist – so kostet niemand über die Tagesgrenze hinaus viel.
-  const claimTask = supabase.rpc("claim_card_scan").then((r) => {
-    timing.claim = since(started);
-    return r;
-  });
+  // Mitglieder zahlen danach 1 Scan vom Guthaben (Team und Admins nicht). Erst nach der Tagesgrenze abbuchen,
+  // damit niemand Guthaben verliert, wenn die Tagesgrenze greift.
+  const credit = usesScanCredit(profile);
+  const claimTask = supabase
+    .rpc("claim_card_scan")
+    .then(async (r) => (r.error || !credit ? r : await supabase.rpc("use_scan_credit")))
+    .then((r) => {
+      timing.claim = since(started);
+      return r;
+    });
 
   const base64 = Buffer.from(await photo.arrayBuffer()).toString("base64");
   // 1. Eigene Erkennung per Bildvergleich (schnell). Ist sie sicher, ist die Karte gefunden.
@@ -164,7 +179,8 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   const { data: left, error } = await claimTask;
   if (error) {
     const code = mapDbError(error);
-    if (code === "scan_limit_reached" || code === "scan_busy" || code === "not_authenticated") return { error: code, left: code === "scan_limit_reached" ? 0 : null };
+    if (code === "scan_limit_reached" || code === "scan_busy" || code === "scan_credit_empty" || code === "not_authenticated")
+      return { error: code, left: code === "scan_limit_reached" || code === "scan_credit_empty" ? 0 : null };
     return { error: "scan_failed", left: null };
   }
   /** Ergebnis mit Zeitmessung zurückgeben (Kartendaten-Zeit ab infoFrom) */
