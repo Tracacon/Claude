@@ -32,11 +32,11 @@ export function EventFloorPlan({ logos, id = "hallenplan" }: { logos: FloorLogos
   const toggle = (nr: number) => setActive((cur) => (cur === nr ? null : nr));
   const activeDealer = FLOOR_DEALERS.find((d) => d.nr === active);
   const [unavailable, setUnavailable] = useState<ReadonlySet<string>>(() => new Set());
-  const sourceFor = (nr: number) => logos[nr]?.find(src => !unavailable.has(src));
+  const sourcesFor = (nr: number) => (logos[nr] ?? [])
+    .map(group => group.find(src => !unavailable.has(src))).filter((src): src is string => Boolean(src));
   const hideBroken = (src: string) => setUnavailable(prev => prev.has(src) ? prev : new Set(prev).add(src));
-  const bgFor = (nr: number) => nr === 31 ? "#19121f" : "#fbf8f3";
-  const activeBadge = active === null ? undefined : FLOOR_BADGES.find(([nr]) => nr === active);
-  const activeLogo = active === null ? undefined : sourceFor(active);
+  const bgFor = (nr: number) => nr === 9 || nr === 31 ? "#19121f" : "#fbf8f3";
+  const activeLogos = active === null ? [] : sourcesFor(active);
   const scroller = useRef<HTMLDivElement>(null);
 
   // Am Handy ist der Plan breiter als der Bildschirm: zu den Tischen des gewählten Händlers schieben
@@ -121,20 +121,23 @@ export function EventFloorPlan({ logos, id = "hallenplan" }: { logos: FloorLogos
               <g key={`${nr}-${x}`} transform={`translate(${x} ${y})`} className="cursor-pointer" onClick={() => toggle(nr)}>
                 <rect x="-11" y="-8" width="22" height="16" rx="5" fill={on ? "#ffd23f" : "#fff"} stroke="#120d17" strokeWidth={on ? 2 : 1.2} />
                 <text textAnchor="middle" dominantBaseline="central" fill="#120d17" fontSize="10.5" fontWeight="900" fontFamily="system-ui, sans-serif">{nr}</text>
-                {sourceFor(nr) && !on && <circle cx="10" cy="-7" r="3" fill="#298a79" stroke="#fff" strokeWidth="1" />}
+                {sourcesFor(nr).length > 0 && !on && <circle cx="10" cy="-7" r="3" fill="#298a79" stroke="#fff" strokeWidth="1" />}
               </g>
             );
           })}
-          {activeBadge && activeLogo && (() => {
-            const [nr, x, y] = activeBadge;
+          {activeLogos.length > 0 && FLOOR_BADGES.filter(([nr]) => nr === active).map(([nr, x, y]) => {
+            const width = activeLogos.length * 52 + 2;
             return (
-              <g transform={`translate(${Math.min(FLOOR_WIDTH - 58, Math.max(4, x - 27))} ${y - 66})`}
+              <g key={`${nr}-logo-${x}`}
+                transform={`translate(${Math.min(FLOOR_WIDTH - width - 4, Math.max(4, x - width / 2))} ${y - 66})`}
                 data-stand-logo={nr} pointerEvents="none" aria-hidden="true">
-                <rect width="54" height="52" rx="8" fill={bgFor(nr)} stroke="#120d17" strokeWidth="1.5" />
-                <image href={activeLogo} x="4" y="4" width="46" height="44" onError={() => hideBroken(activeLogo)} />
+                <rect width={width} height="52" rx="8" fill={bgFor(nr)} stroke="#120d17" strokeWidth="1.5" />
+                {activeLogos.map((src, i) => (
+                  <image key={src} href={src} x={i * 52 + 4} y="4" width="46" height="44" onError={() => hideBroken(src)} />
+                ))}
               </g>
             );
-          })()}
+          })}
         </svg>
       </div>
 
@@ -159,7 +162,7 @@ export function EventFloorPlan({ logos, id = "hallenplan" }: { logos: FloorLogos
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {FLOOR_DEALERS.map((d) => {
           const on = d.nr === active;
-          const logo = sourceFor(d.nr);
+          const logos = sourcesFor(d.nr);
           return (
             <li key={d.nr}>
               <button
@@ -169,13 +172,13 @@ export function EventFloorPlan({ logos, id = "hallenplan" }: { logos: FloorLogos
                 className={`flex min-h-12 w-full items-center gap-2 rounded-lg border-2 px-2 py-1.5 text-left text-sm font-bold transition ${on ? "border-ink bg-sun text-[#120d17]" : "border-line bg-night-2 hover:border-brand/60"}`}
               >
                 <span className="grid h-6 min-w-8 place-items-center rounded-md bg-brand px-1 text-xs font-black text-on-brand">{d.nr}</span>
-                {logo && (
-                  <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-md"
+                {logos.map(src => (
+                  <span key={src} className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-md"
                     style={{ backgroundColor: bgFor(d.nr) }}>
-                    <img src={logo} className="size-full object-contain p-0.5" loading="lazy"
-                      onError={() => hideBroken(logo)} alt="" />
+                    <img src={src} className="size-full object-contain p-0.5" loading="lazy"
+                      onError={() => hideBroken(src)} alt="" />
                   </span>
-                )}
+                ))}
                 <span className="min-w-0 flex-1 break-words">{d.name}</span>
                 <span className="shrink-0 text-xs font-semibold opacity-70">{t("tables", { count: TABLE_COUNT.get(d.nr) ?? 0 })}</span>
               </button>
