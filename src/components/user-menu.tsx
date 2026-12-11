@@ -15,9 +15,11 @@ export type UserMenuData = {
   requests: number;
   reports: number;
   feedback: number;
+  /** Messepass ist öffentlich eingeschaltet (EVENT_PASS_ENABLED): Eintrag „Messepass“ zeigen */
+  pass?: boolean;
   labels: Record<
     | "menu" | "myProfile" | "myListings" | "savedSearches" | "messages" | "followers" | "following" | "requests"
-    | "badges" | "settings" | "moderation" | "feedback" | "teamFeedback" | "teamStats" | "teamScanTest" | "teamEvents" | "teamPassTest" | "admin" | "logout" | "profile" | "close",
+    | "badges" | "settings" | "moderation" | "feedback" | "teamFeedback" | "teamStats" | "teamScanTest" | "teamEvents" | "teamPassTest" | "teamStations" | "pass" | "admin" | "logout" | "profile" | "close",
     string
   >;
 };
@@ -92,6 +94,7 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
       {item(`/u/${data.nickname}/folgt`, "➜", L.following)}
       {item("/aktivitaet", "🔔", L.requests, data.requests)}
       {item("/profil?tab=abzeichen", "🏅", L.badges)}
+      {data.pass && item("/messepass", "🎪", L.pass)}
       <div className="my-1 border-t border-line" />
       {item("/einstellungen", "⚙", L.settings)}
       {item(`/kummerkasten?von=${encodeURIComponent(pathname)}`, "📮", L.feedback)}
@@ -101,6 +104,7 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
       {(data.role === "team" || data.role === "admin") && item("/team/scan-test", "📷", L.teamScanTest)}
       {(data.role === "team" || data.role === "admin") && item("/team/termine", "📅", L.teamEvents)}
       {(data.role === "team" || data.role === "admin") && item("/team/messepass-test", "🎟", L.teamPassTest)}
+      {(data.role === "team" || data.role === "admin") && item("/team/stationen", "📍", L.teamStations)}
       {data.role === "admin" && item("/admin", "🛡", L.admin)}
       <form action={signOut}>
         <button type="submit" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-cream/70 hover:bg-tint/5">

@@ -3,6 +3,7 @@ import { cache } from "react";
 import { getTranslations } from "next-intl/server";
 import type { UserMenuData } from "@/components/user-menu";
 import { getMyProfile } from "@/lib/auth";
+import { passConfigured } from "@/lib/event-pass/data";
 import { unreadNotificationCount } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
 
@@ -38,6 +39,7 @@ export const getUserMenu = cache(async () => {
           requests: activity,
           reports,
           feedback,
+          pass: passConfigured(),
           labels: {
             menu: t("menu"),
             myProfile: t("myProfile"),
@@ -56,6 +58,8 @@ export const getUserMenu = cache(async () => {
             teamScanTest: t("teamScanTest"),
             teamEvents: t("teamEvents"),
             teamPassTest: t("teamPassTest"),
+            teamStations: t("teamStations"),
+            pass: t("pass"),
             admin: t("admin"),
             logout: t("logout"),
             profile: t("profile"),
