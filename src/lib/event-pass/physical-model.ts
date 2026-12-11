@@ -3,6 +3,7 @@ import type { Bucket } from "./model";
 
 export type VisitReceipt = {
   status: "ok"; event_id: string; first?: boolean; ticket_id?: string | null;
+  challenge_bonus?: boolean;
   number: number | null; bucket: Bucket | null; starts_at: string | null; ends_at: string | null;
 };
 export type VisitResult = VisitReceipt | { status: "unmanaged" | "invalid" | "closed" | "unavailable" | "locked" };
