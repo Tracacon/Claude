@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Profilbild aus Supabase Storage */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { signOut } from "@/lib/actions/auth";
 import { avatarUrl } from "@/lib/social";
@@ -50,7 +50,26 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
   };
   const panelRef = useRef<HTMLDivElement>(null);
   const L = data.labels;
+  const isTeam = data.role === "team" || data.role === "admin";
   const badgeCount = data.unread + data.requests;
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!open || variant !== "header" || !panel) return;
+    function fitViewport() {
+      if (!panel) return;
+      // Die tatsächliche Position berücksichtigen, auch bei einer höheren Kopfzeile.
+      const top = panel.getBoundingClientRect().top;
+      panel.style.maxHeight = `${Math.max(0, Math.floor(window.innerHeight - top - 8))}px`;
+    }
+    fitViewport();
+    window.addEventListener("resize", fitViewport);
+    window.addEventListener("scroll", fitViewport, { passive: true });
+    return () => {
+      window.removeEventListener("resize", fitViewport);
+      window.removeEventListener("scroll", fitViewport);
+    };
+  }, [open, variant]);
 
   useEffect(() => {
     if (!open) return;
@@ -75,8 +94,8 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
       aria-label={L.menu}
       className={
         variant === "header"
-          ? "absolute right-0 top-12 z-40 w-72 rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop p-2 shadow-2xl"
-          : "fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-3xl border-t border-line bg-night-2 p-3 pb-[calc(env(safe-area-inset-bottom)+1rem)] shadow-2xl"
+          ? "absolute right-0 top-12 z-40 max-h-[calc(100dvh-5rem)] w-72 overflow-y-auto overscroll-y-contain rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop p-2 shadow-2xl"
+          : "fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto overscroll-y-contain rounded-t-3xl border-t border-line bg-night-2 p-3 pb-[calc(env(safe-area-inset-bottom)+1rem)] shadow-2xl"
       }
     >
       {variant === "bottom" && <div aria-hidden className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-tint/20" />}
@@ -88,6 +107,11 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
         </span>
       </Link>
       <div className="my-1 border-t border-line" />
+      {isTeam && <>
+        {item("/team/messepass-test", "🎟", L.teamPassTest)}
+        {data.realMessepass && item("/team/messepass", "🎟", L.teamPassLive)}
+        <div className="my-1 border-t border-line" />
+      </>}
       {item("/meine-inserate", "▦", L.myListings)}
       {item("/suchauftraege", "🔎", L.savedSearches)}
       {item("/nachrichten", "✉", L.messages, data.unread)}
@@ -99,14 +123,12 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
       <div className="my-1 border-t border-line" />
       {item("/einstellungen", "⚙", L.settings)}
       {item(`/kummerkasten?von=${encodeURIComponent(pathname)}`, "📮", L.feedback)}
-      {(data.role === "team" || data.role === "admin") && item("/moderation", "⚑", L.moderation, data.reports)}
-      {(data.role === "team" || data.role === "admin") && item("/team/kummerkasten", "🗂", L.teamFeedback, data.feedback)}
-      {(data.role === "team" || data.role === "admin") && item("/team/zahlen", "📊", L.teamStats)}
-      {(data.role === "team" || data.role === "admin") && item("/team/scan-test", "📷", L.teamScanTest)}
-      {(data.role === "team" || data.role === "admin") && item("/team/termine", "📅", L.teamEvents)}
-      {(data.role === "team" || data.role === "admin") && item("/team/messepass-test", "🎟", L.teamPassTest)}
-      {data.realMessepass && (data.role === "team" || data.role === "admin") && item("/team/messepass", "🎟", L.teamPassLive)}
-      {(data.role === "team" || data.role === "admin") && item("/team/stationen", "📍", L.teamStations)}
+      {isTeam && item("/moderation", "⚑", L.moderation, data.reports)}
+      {isTeam && item("/team/kummerkasten", "🗂", L.teamFeedback, data.feedback)}
+      {isTeam && item("/team/zahlen", "📊", L.teamStats)}
+      {isTeam && item("/team/scan-test", "📷", L.teamScanTest)}
+      {isTeam && item("/team/termine", "📅", L.teamEvents)}
+      {isTeam && item("/team/stationen", "📍", L.teamStations)}
       {data.role === "admin" && item("/admin", "🛡", L.admin)}
       <form action={signOut}>
         <button type="submit" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-cream/70 hover:bg-tint/5">
