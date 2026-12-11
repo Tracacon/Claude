@@ -61,6 +61,25 @@ describe("Karte im Rahmen erkennen", () => {
     }
   });
 
+  it("Karte in der Hand: Daumen auf der Kante, schräg gehalten, Hand dahinter", async () => {
+    const ch = H * 0.7;
+    const cw = ch * (63 / 88);
+    const x = (W - cw) / 2;
+    const y = (H - ch) / 2;
+    const card = `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="6" fill="#f2d33c"/><rect x="${x + cw * 0.08}" y="${y + ch * 0.12}" width="${cw * 0.84}" height="${ch * 0.4}" fill="#6aa7d8"/>`;
+    const thumb = `<ellipse cx="${x + cw * 0.3}" cy="${y + ch}" rx="${cw * 0.14}" ry="${ch * 0.09}" fill="#d9a07c"/>`;
+    const finger = `<ellipse cx="${x + cw * 0.85}" cy="${y}" rx="${cw * 0.1}" ry="${ch * 0.06}" fill="#d9a07c"/>`;
+    const hand = `<ellipse cx="150" cy="380" rx="140" ry="120" fill="#d9a07c"/>`;
+    for (const [bg, extra] of [["#333", ""], ["#eee", ""], ["#555", hand]] as const) {
+      for (const rot of [0, 5, 9]) {
+        for (const parts of [thumb, thumb + finger]) {
+          const img = await sharp(await svg(`${extra}<g transform="rotate(${rot} ${W / 2} ${H / 2})">${card}${parts}</g>`, bg)).blur(0.8).jpeg().toBuffer();
+          expect((await find(img)).found, `${bg} ${rot}°`).toBe(true);
+        }
+      }
+    }
+  });
+
   it("zu kleine Bilder werden abgelehnt", () => {
     expect(findCard(new Uint8Array(10 * 10), 10, 10).found).toBe(false);
   });

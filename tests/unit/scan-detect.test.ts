@@ -50,6 +50,23 @@ describe("Erkennung einer neuen, ruhig liegenden Karte", () => {
     const empty = flat(60);
     expect(feed([a, a, a, a, empty, empty, a, a, a, a]).shots).toEqual([3, 9]);
   });
+  it("Karte in der Hand: leichtes Zittern verhindert das Foto nicht", () => {
+    const a = pattern(1);
+    // Jedes Bild weicht etwas ab (wie eine zitternde Hand), bleibt aber unter der Ruhe-Schwelle
+    const shaky = (k: number) => a.map((v, i) => v + ((i + k) % 3 === 0 ? 7 : -3));
+    const frames = [a, shaky(1), shaky(2), shaky(3), shaky(4), shaky(5)];
+    expect(frames.slice(2).every((f, i) => difference(frames[i + 1], f) > 5 && difference(frames[i + 1], f) < 8)).toBe(true);
+    expect(feed(frames).shots.length).toBe(1);
+  });
+  it("Karte in der Hand verrutscht langsam: kein zweites Foto derselben Karte", () => {
+    // Bild wandert in kleinen Schritten immer weiter vom gescannten Bild weg, ohne schnelle Bewegung
+    const steps = Array.from({ length: 40 }, (_, k) => pattern(1).map((v, i) => Math.min(255, v + ((i * 7 + k) % 11) * k * 0.25)));
+    const frames = [...Array(4).fill(steps[0]), ...steps.flatMap((f) => [f, f, f, f])];
+    const { shots } = feed(frames);
+    expect(steps.slice(1).every((f, k) => difference(steps[k], f) < 20)).toBe(true);
+    expect(difference(steps[0], steps[39])).toBeGreaterThan(16);
+    expect(shots).toEqual([3]);
+  });
   it("als leer markierte Bilder werden übersprungen", () => {
     const a = pattern(1);
     let s = markBlank(initialDetector(), a);

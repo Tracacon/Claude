@@ -31,15 +31,18 @@ export function appendGray(fd: FormData, gray: { data: Uint8Array; width: number
 /** Höhe des kleinen Bildes für die Kartenumriss-Suche (findCard) */
 const FIND_HEIGHT = 120;
 
-/** Liegt im Ausschnitt (x, y, w, h) des Kamerabilds eine Karte? Rechteck im Kartenformat, siehe findCard */
-export function findCardIn(src: CanvasImageSource, x: number, y: number, w: number, h: number): CardFinding {
+/**
+ * Liegt im Ausschnitt (x, y, w, h) des Kamerabilds eine Karte? Rechteck im Kartenformat, siehe findCard.
+ * minHeight: Mindesthöhe der Karte als Anteil der Ausschnittshöhe (Standard siehe findCard).
+ */
+export function findCardIn(src: CanvasImageSource, x: number, y: number, w: number, h: number, minHeight?: number): CardFinding {
   const c = document.createElement("canvas");
   c.height = FIND_HEIGHT;
   c.width = Math.max(20, Math.round((w * FIND_HEIGHT) / h));
   const g = c.getContext("2d", { willReadFrequently: true })!;
   g.drawImage(src, x, y, w, h, 0, 0, c.width, c.height);
   const gray = toGray(g.getImageData(0, 0, c.width, c.height).data);
-  const out = findCard(gray, c.width, c.height);
+  const out = findCard(gray, c.width, c.height, minHeight);
   c.width = 0;
   c.height = 0;
   return out;
@@ -72,15 +75,25 @@ function cut(src: CanvasImageSource, x: number, y: number, w: number, h: number,
 /**
  * Eine Aufnahme aus dem Kamerabild: Im Rahmen-Ausschnitt (x, y, w, h) den Kartenumriss suchen und
  * direkt aus dem Kamerabild in voller Auflösung ausschneiden – die Karte (für Bildvergleich und KI)
- * und ihren unteren Rand (Kürzel und Nummer). Ohne Umriss: der ganze Ausschnitt und dessen unterer Teil.
+ * und ihren unteren Rand (Kürzel und Nummer). Ohne Umriss: der ganze Ausschnitt (oder der Ersatz-Ausschnitt
+ * options.fallback, z. B. nur der Rahmen, wenn um ihn herum großzügig gesucht wurde) und dessen unterer Teil.
  */
-export function cardShot(src: CanvasImageSource, x: number, y: number, w: number, h: number, sizes = { card: CARD_MAX, edge: EDGE_MAX_W }) {
-  const f = findCardIn(src, x, y, w, h);
+export function cardShot(
+  src: CanvasImageSource,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  sizes = { card: CARD_MAX, edge: EDGE_MAX_W },
+  options: { fallback?: { x: number; y: number; w: number; h: number }; minHeight?: number } = {},
+) {
+  const f = findCardIn(src, x, y, w, h, options.minHeight);
   const box = f.found && f.box ? f.box : null;
-  const cx = box ? x + box.left * w : x;
-  const cy = box ? y + box.top * h : y;
-  const cw = box ? (box.right - box.left) * w : w;
-  const ch = box ? (box.bottom - box.top) * h : h;
+  const rest = options.fallback ?? { x, y, w, h };
+  const cx = box ? x + box.left * w : rest.x;
+  const cy = box ? y + box.top * h : rest.y;
+  const cw = box ? (box.right - box.left) * w : rest.w;
+  const ch = box ? (box.bottom - box.top) * h : rest.h;
   const card = cut(src, cx, cy, cw, ch, Math.min(1, sizes.card / Math.max(cw, ch)));
   const edgeTop = cy + ch * (box ? EDGE_FROM : 0.72);
   const edge = cut(src, cx, edgeTop, cw, cy + ch - edgeTop, Math.min(1, sizes.edge / cw));

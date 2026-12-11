@@ -4,7 +4,7 @@ Eigene Kartenerkennung für Pokémon (deutsch, englisch, japanisch) und One Piec
 Allgemeines zur App und zur Arbeitsweise: [`docs/UEBERGABE.md`](UEBERGABE.md). Kartenkatalog im Detail:
 [`scripts/katalog/README.md`](../scripts/katalog/README.md).
 
-Stand: 8. Dezember 2026.
+Stand: 11. Dezember 2026.
 
 ## 1. Wo der Scanner in der App ist
 
@@ -23,7 +23,15 @@ erst damit ist die kleine Nummer unten links lesbar (siehe Messungen).
 
 1. `findCard` sucht im Bild vier gerade Kanten, die zusammen eine Karte bilden: Seitenverhältnis 63 × 88 mm (±10 %),
    mindestens 35 % der Ausschnittshöhe, gleicher Hell-Dunkel-Wechsel an allen Kanten (damit nicht Nachbarkarten im
-   Binder oder Kästen im Kartenbild gewählt werden). Ohne Umriss löst der Scan-Modus nicht aus.
+   Binder oder Kästen im Kartenbild gewählt werden). Ohne Umriss löst der Scan-Modus nicht von selbst aus.
+   **Karte in der Hand (seit 11.12.):** Findet die strenge Suche nichts, folgt eine zweite: Eine Kante darf zum Teil
+   verdeckt sein (Daumen, mindestens 40 % sichtbar), die Karte darf bis etwa 11° schräg stehen, und Linien, die über
+   die Ecken hinaus weiterlaufen (Fugen, Regalbretter), zählen nicht. Der Scan-Modus sucht den Umriss großzügig um den
+   Rahmen herum (20 % Rand, `SEARCH_MARGIN`), weil man eine Karte in der Hand oft näher hält als den Rahmen.
+   „Ruhig“ heißt seit 11.12. höchstens etwa 1,5 % Bewegung je Bild (`still` 8 statt 5; mit 5 klappte es nur mit
+   Halter). Damit eine gehaltene, langsam verrutschende Karte nicht doppelt gescannt wird, zählt ein anderes Bild erst
+   nach einer schnellen Bewegung (Kartenwechsel, `swap`) als neue Karte. Zusätzlich gibt es einen **runden Auslöser**,
+   der sofort fotografiert, auch ohne erkannten Umriss.
 2. `cardShot` / `cardFromFile` schneiden die Karte aus und zusätzlich den **unteren Rand** ab 78 % der Kartenhöhe
    (Set-Kürzel und Nummer) in voller Auflösung.
 3. Ein kleines Graustufenbild der Karte (240 Punkte hoch) für den Feinvergleich wird mitgeschickt.

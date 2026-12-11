@@ -50,6 +50,12 @@ const DETAIL_FROM = 0.78;
 /** Größenvorgaben passend zum Server (src/lib/actions/cards.ts) */
 const MAIN_BYTES = 900_000;
 const DETAIL_BYTES = 500_000;
+/** Rand um den Rahmen für das Kartenfoto ohne Umriss (Anteil je Seite) */
+const FRAME_MARGIN = 0.06;
+/** Rand um den Rahmen für die Umriss-Suche (Anteil je Seite) */
+const SEARCH_MARGIN = 0.2;
+/** Mindesthöhe der Karte im Suchbereich: wie bisher gut ein Drittel der Rahmenhöhe (0,28 × 1,4 ≈ 0,39) */
+const SEARCH_MIN_HEIGHT = 0.28;
 /** Bildgröße der Karte beim Scannen einer Binder-Seite (Breite in Bildpunkten) */
 const POCKET_W = 720;
 
@@ -276,13 +282,20 @@ export function ScanMode(props: ScanModeProps) {
   }
 
   // --- Bild aus dem Kartenrahmen ------------------------------------------------------
-  function grabFrame(margin = 0.06) {
+  /** Rahmen plus Rand (Anteil margin je Seite), auf das Kamerabild begrenzt */
+  function grabFrame(margin = FRAME_MARGIN) {
     const v = video.current;
     if (!v || v.readyState < 2 || !v.videoWidth) return null;
     const r = frameRect(v.videoWidth, v.videoHeight);
-    const mx = r.w * margin;
-    const my = r.h * margin;
-    return { v, x: Math.max(0, r.x - mx), y: Math.max(0, r.y - my), w: Math.min(v.videoWidth, r.w + 2 * mx), h: Math.min(v.videoHeight, r.h + 2 * my), inner: r };
+    const around = (m: number) => {
+      const x0 = Math.max(0, r.x - r.w * m);
+      const y0 = Math.max(0, r.y - r.h * m);
+      const x1 = Math.min(v.videoWidth, r.x + r.w * (1 + m));
+      const y1 = Math.min(v.videoHeight, r.y + r.h * (1 + m));
+      return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    };
+    // search: großzügiger Bereich für die Umriss-Suche – wer die Karte von Hand hält, hält sie oft näher als den Rahmen
+    return { v, ...around(margin), inner: r, search: around(SEARCH_MARGIN) };
   }
 
   function signature() {
@@ -308,8 +321,13 @@ export function ScanMode(props: ScanModeProps) {
         if (i > 0) await sleep(SHOT_GAP_MS);
         const f = grabFrame();
         if (!f) continue;
-        // Karte am Umriss ausschneiden, dazu ihr unterer Rand (Kürzel und Nummer) in voller Auflösung
-        const shot = cardShot(f.v, f.x, f.y, f.w, f.h, { card: MAIN_MAX, edge: DETAIL_MAX_W });
+        // Karte am Umriss ausschneiden (großzügig gesucht), dazu ihr unterer Rand (Kürzel und Nummer) in voller Auflösung.
+        // Ohne Umriss (z. B. von Hand ausgelöst): der Rahmen mit etwas Rand.
+        const s = f.search;
+        const shot = cardShot(f.v, s.x, s.y, s.w, s.h, { card: MAIN_MAX, edge: DETAIL_MAX_W }, {
+          fallback: { x: f.x, y: f.y, w: f.w, h: f.h },
+          minHeight: SEARCH_MIN_HEIGHT,
+        });
         const score = sharpnessOf(shot.edge, 0, 0, shot.edge.width, shot.edge.height);
         if (best && score <= best.score) {
           release(shot.card, shot.edge);
@@ -372,6 +390,18 @@ export function ScanMode(props: ScanModeProps) {
       // Manche Handys beenden die Vorschau, während die Kamera-App offen ist: dann neu starten
       if (!stopped.current && stream.current?.getVideoTracks()[0]?.readyState === "ended") void startCamera();
     }
+  }
+
+  /**
+   * Von Hand auslösen (runder Knopf): sofort fotografieren, auch ohne erkannten Umriss – z. B. wenn die Hand ein
+   * Stück der Karte verdeckt. Diese Karte gilt danach als gescannt und wird nicht gleich noch einmal fotografiert.
+   */
+  function shootNow() {
+    unlock();
+    const sig = signature();
+    if (!sig || capturing.current || queue.current.length >= MAX_QUEUE) return;
+    detector.current = { ...detector.current, lastScanned: sig, changed: false, moved: false, stillCount: 0 };
+    void capture(sig);
   }
 
   // --- Erkennung nacheinander abarbeiten ----------------------------------------------
@@ -476,14 +506,15 @@ export function ScanMode(props: ScanModeProps) {
       const sig = signature();
       const f = grabFrame();
       if (!sig || !f) return;
-      // Nur auslösen, wenn wirklich eine Karte im Rahmen liegt (Umriss im Kartenformat), nicht bei Boden oder Händen
-      const seen = findCardIn(f.v, f.x, f.y, f.w, f.h).found;
+      // Nur auslösen, wenn wirklich eine Karte im Rahmen liegt (Umriss im Kartenformat), nicht bei Boden oder Händen.
+      // Gesucht wird großzügig um den Rahmen herum (Karte in der Hand ist oft größer als der Rahmen).
+      const seen = findCardIn(f.v, f.search.x, f.search.y, f.search.w, f.search.h, SEARCH_MIN_HEIGHT).found;
       setCardSeen((old) => (old === seen ? old : seen));
       const prev = detector.current;
       const r = detect(prev, sig);
       if (r.capture && !seen) {
         // Ruhig, aber keine Karte: nicht als gescannt merken, beim nächsten Bild erneut prüfen
-        detector.current = { ...r.state, lastScanned: prev.lastScanned, changed: prev.changed, stillCount: prev.stillCount };
+        detector.current = { ...r.state, lastScanned: prev.lastScanned, changed: prev.changed, moved: prev.moved, stillCount: prev.stillCount };
         return;
       }
       detector.current = r.state;
@@ -862,6 +893,16 @@ export function ScanMode(props: ScanModeProps) {
                 {t("cameraApp")}
                 <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { void fromCameraApp(e.target.files?.[0]); e.target.value = ""; }} />
               </label>
+              {/* Auslöser wie bei der Kamera: fotografiert sofort, auch wenn der Rahmen nicht grün ist */}
+              <button
+                type="button"
+                onClick={shootNow}
+                aria-label={t("shutter")}
+                data-testid="scan-shutter"
+                className="flex size-12 shrink-0 items-center justify-center rounded-full border-[3px] border-cream bg-transparent"
+              >
+                <span className="size-9 rounded-full bg-cream" aria-hidden />
+              </button>
               <button type="button" onClick={stopLive} className="btn btn-primary flex-1">{t("done", { count })}</button>
             </div>
           </>
