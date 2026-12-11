@@ -6,7 +6,7 @@ import { getLocale } from "next-intl/server";
 import { getMyProfile } from "@/lib/auth";
 import { hasServiceKey, serviceClient } from "@/lib/service";
 import { redirect } from "@/i18n/navigation";
-import { browserHash, demoGuestHashes, passConfigured, rounds, serverToken, validOnSiteCode } from "./data";
+import { browserHash, demoGuestHashes, passConfigured, passPublic, rounds, serverToken, validOnSiteCode } from "./data";
 import { canTestPass, isUuid, normalizeCode, TEST_PASS_CODE, TEST_PASS_PATH, testEventSlug } from "./model";
 
 async function canRunProbe(probe: string) {
@@ -14,7 +14,7 @@ async function canRunProbe(probe: string) {
 }
 
 export async function preparePass() {
-  if (passConfigured()) await serverToken(true);
+  if (await passPublic()) await serverToken(true);
 }
 
 export async function prepareProbe(probe: string) {
@@ -22,7 +22,7 @@ export async function prepareProbe(probe: string) {
 }
 
 async function register(form: FormData, probe?: string) {
-  if (probe === undefined ? !passConfigured() : !(await canRunProbe(probe))) return "unavailable";
+  if (probe === undefined ? !(await passPublic()) : !(await canRunProbe(probe))) return "unavailable";
   const token = await serverToken(false, probe !== undefined);
   const code = String(form.get("code") ?? "");
   if (!token) return "unavailable";
@@ -31,7 +31,7 @@ async function register(form: FormData, probe?: string) {
   const round = probe === undefined ? list.find(r => validOnSiteCode(r.bucket, code)) :
     normalizeCode(code) === TEST_PASS_CODE ? list[0] : undefined;
   if (!round) return "code";
-  const { error, data } = await serviceClient().rpc("event_pass_register", { p_round: round.id, p_hash: browserHash(token) });
+  const { error, data } = await serviceClient().rpc(probe === undefined ? "event_pass_register_live" : "event_pass_register", { p_round: round.id, p_hash: browserHash(token) });
   if (error) return "unavailable";
   revalidatePath(probe === undefined ? "/[locale]/messepass" : `/[locale]${TEST_PASS_PATH}/[probe]/gast`, "page");
   return typeof data === "string" ? data : "unavailable";
@@ -48,7 +48,7 @@ export async function registerProbe(probe: string, _: string, form: FormData) {
 
 async function operate(form: FormData, probe?: string) {
   if (probe === undefined
-    ? !passConfigured() || !canTestPass(await getMyProfile())
+    ? !hasServiceKey() || !canTestPass(await getMyProfile())
     : !(await canRunProbe(probe))) return "unavailable";
   const roundId = String(form.get("round") ?? "");
   const id = String(form.get("id") ?? "");
@@ -57,12 +57,13 @@ async function operate(form: FormData, probe?: string) {
   const name = String(form.get("name") ?? "").trim();
   if (!isUuid(roundId) || !isUuid(id) || !/^\d{1,8}$/.test(revision) ||
       !["add", "draw", "absent", "claimed"].includes(action)) return "unavailable";
-  const round = (await rounds({ probe })).find(r => r.id === roundId);
+  if (probe === undefined && action !== "add" && !passConfigured()) return "closed";
+  const round = (await rounds({ probe, staff: probe === undefined })).find(r => r.id === roundId);
   if (!round || (probe !== undefined && Date.parse(round.ends_at) <= Date.now())) return "unavailable";
   if (action === "add" && (name.length < 1 || name.length > 90)) return "unavailable";
   // Die Losnummer wird vom Team vor Ort visuell verglichen. Die Datenbank
   // prüft weiterhin Runde, Aktion, aktive Ziehung und Versionszähler.
-  const { data, error } = await serviceClient().rpc("event_pass_manage", {
+  const { data, error } = await serviceClient().rpc(probe === undefined ? "event_pass_manage_live" : "event_pass_manage", {
     p_round: roundId, p_revision: Number(revision), p_action: action, p_id: id, p_name: name || null,
   });
   revalidatePath(probe === undefined ? "/[locale]/team/messepass" : `/[locale]${TEST_PASS_PATH}/[probe]`, "page");

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { RoundTally } from "@/lib/event-pass/flyer-model";
 
-export function FlyerTally({ href, copy }: { href: string; copy: { title: string; early: string; late: string; disconnected: string } }) {
+export function FlyerTally({ href, copy }: { href: string; copy: { title: string; total: string; early: string; late: string; disconnected: string } }) {
   const [tallies, setTallies] = useState<RoundTally[]>();
   const [disconnected, setDisconnected] = useState(false);
 
@@ -34,9 +34,13 @@ export function FlyerTally({ href, copy }: { href: string; copy: { title: string
   return <section className="mb-5 grid gap-2 rounded-xl border-2 border-ink bg-night-2 p-4">
     <h2 className="text-2xl">{copy.title}</h2>
     <dl className="flex flex-wrap gap-4">
+      <div>
+        <dt className="font-bold">{copy.total}</dt>
+        <dd className="font-mono text-2xl font-black">{tallies?.reduce((total, round) => total + round.count, 0) ?? "…"}</dd>
+      </div>
       {(["early", "late"] as const).map(bucket => <div key={bucket}>
         <dt className="font-bold">{copy[bucket]}</dt>
-        <dd className="font-mono text-2xl font-black">{tallies?.find(r => r.bucket === bucket)?.count ?? "…"}</dd>
+        <dd className="font-mono text-2xl font-black">{tallies?.find(r => r.bucket === bucket)?.count ?? (tallies ? "—" : "…")}</dd>
       </div>)}
     </dl>
     {disconnected && <p role="status">{copy.disconnected}</p>}

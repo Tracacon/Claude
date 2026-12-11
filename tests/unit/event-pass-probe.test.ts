@@ -87,7 +87,7 @@ describe("Interner Messepass", () => {
       expect(state.rpc).not.toHaveBeenCalled();
     } else {
       expect(await operateDraw("", body)).toBe("ok");
-      expect(state.rpc).toHaveBeenCalledExactlyOnceWith("event_pass_manage", {
+      expect(state.rpc).toHaveBeenCalledExactlyOnceWith("event_pass_manage_live", {
         p_round: real, p_revision: 3, p_action: "claimed", p_id: prize, p_name: null,
       });
       expect(state.from).toHaveBeenCalledExactlyOnceWith("event_pass_rounds");

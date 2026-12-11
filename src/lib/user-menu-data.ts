@@ -2,9 +2,10 @@ import "server-only";
 import { cache } from "react";
 import { getTranslations } from "next-intl/server";
 import type { UserMenuData } from "@/components/user-menu";
-import { passConfigured } from "@/lib/event-pass/data";
+import { passPublic } from "@/lib/event-pass/data";
 import { getMyProfile } from "@/lib/auth";
 import { unreadNotificationCount } from "@/lib/notifications";
+import { hasServiceKey } from "@/lib/service";
 import { createClient } from "@/lib/supabase/server";
 
 async function rpcCount(name: string) {
@@ -19,12 +20,13 @@ export const getUserMenu = cache(async () => {
   const profile = await getMyProfile();
   const isTeam = profile?.role === "team" || profile?.role === "admin";
   const onboarded = Boolean(profile?.nickname);
-  const [reports, feedback, unread, requests, notes] = await Promise.all([
+  const [reports, feedback, unread, requests, notes, livePass] = await Promise.all([
     isTeam ? rpcCount("open_report_count") : 0,
     isTeam ? rpcCount("new_feedback_count") : 0,
     onboarded ? rpcCount("unread_message_count") : 0,
     onboarded ? rpcCount("pending_follow_request_count") : 0,
     onboarded ? unreadNotificationCount() : 0,
+    onboarded ? passPublic() : false,
   ]);
   // Offene Anfragen stehen auch als Benachrichtigung in der Liste; die größere Zahl zählt
   const activity = Math.max(notes, requests);
@@ -35,12 +37,12 @@ export const getUserMenu = cache(async () => {
           nickname: profile.nickname,
           avatarId: profile.avatar_id,
           role: profile.role,
-          realMessepass: isTeam && passConfigured(),
+          realMessepass: isTeam && hasServiceKey(),
           unread,
           requests: activity,
           reports,
           feedback,
-          pass: passConfigured(),
+          pass: livePass,
           labels: {
             menu: t("menu"),
             myProfile: t("myProfile"),

@@ -3,6 +3,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { hasServiceKey, serviceClient } from "@/lib/service";
 import { EVENT_SLUG, drawOpen, isGuestToken, normalizeCode, PASS_COOKIE, TEST_PASS_COOKIE, testEventSlug, ticketNumber } from "./model";
+import { readRegie } from "./regie-data";
 import type { Bucket, Draw, Prize, PublicDraw, Round, Ticket } from "./model";
 
 function hash(value: string) {
@@ -11,6 +12,11 @@ function hash(value: string) {
 export function passConfigured() {
   return process.env.EVENT_PASS_ENABLED === "true" && hasServiceKey();
 }
+/** Freigabe am Server und ausdrücklich in der Regie eingeschaltet. */
+export async function passPublic() {
+  return passConfigured() && (await readRegie())?.live === true;
+}
+
 export function validOnSiteCode(bucket: Bucket, raw: string) {
   const actual = bucket === "early" ? process.env.EVENT_PASS_EARLY_CODE : process.env.EVENT_PASS_LATE_CODE;
   return passConfigured() && /^[A-Z0-9]{6,20}$/.test(normalizeCode(actual ?? "")) && timingSafeEqual(
@@ -37,9 +43,9 @@ export function demoGuestHashes(probe: string) {
 }
 
 
-export async function rounds({ reportFailure = false, probe }: { reportFailure?: boolean; probe?: string } = {}) {
+export async function rounds({ reportFailure = false, probe, staff = false }: { reportFailure?: boolean; probe?: string; staff?: boolean } = {}) {
   const slug = probe === undefined ? EVENT_SLUG : testEventSlug(probe);
-  if (!slug || (probe === undefined ? !passConfigured() : !hasServiceKey())) return [];
+  if (!slug || (probe === undefined && !staff ? !passConfigured() : !hasServiceKey())) return [];
   const { data, error } = await serviceClient().from("event_pass_rounds")
     .select("id,bucket,opens_at,cutoff_at,starts_at,ends_at,revision")
     .eq("event_slug", slug).order("starts_at").returns<Round[]>();

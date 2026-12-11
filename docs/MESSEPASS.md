@@ -1,5 +1,6 @@
 # Messepass: Besucher, Team und Beamer
 
+Für die Live-Einrichtung gilt die [Anleitung zur Gewinnspiel-Regie](./MESSEPASS-REGIE.md).
 Status: neuer, separater App-Bereich. Änderungen an Scanner, Scan-Guthaben, Katalog und Bestand sind nicht Bestandteil davon. Der Link „Preis checken“ nutzt die bestehende Freigabe und erscheint nicht für Gäste oder andere Konten ohne Zugriff.
 
 - Besucher: `/de/messepass` (auch `/en/messepass`), Hallenplan und Rundgang ohne Anmeldung. Ein gemeinsamer Flyer-QR öffnet diese Seite. Ein Code am Einlass ordnet das Los der richtigen Runde zu.

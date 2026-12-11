@@ -15,6 +15,7 @@ vi.mock("@/lib/service", () => ({
   }),
 }));
 
+const OPS = "event_pass_ops";
 const ROUND = "event_pass_rounds";
 const DRAW = "event_pass_draws";
 const TICKET = "event_pass_tickets";
@@ -27,6 +28,7 @@ describe("Messepass-Bühnenanzeige", () => {
     vi.stubEnv("EVENT_PASS_LATE_CODE", "TESTLATE");
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2027-01-03T13:00:00+01:00"));
+    replies.set(OPS, { data: { live: true } });
     replies.set(ROUND, { data: [
       { id: "early", bucket: "early", opens_at: "2027-01-03T10:00:00+01:00", cutoff_at: "2027-01-03T12:30:00+01:00",
         starts_at: "2027-01-03T13:00:00+01:00", ends_at: "2027-01-03T13:15:00+01:00" },
@@ -49,6 +51,13 @@ describe("Messepass-Bühnenanzeige", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     await expect(response.json()).resolves.toEqual({ draw: { id: "draw", number: "A-0012", prize: "Test-Booster" } });
+  });
+
+  it("zeigt eine gezogene Nummer erst nach ausdrücklicher Live-Freigabe", async () => {
+    replies.set(OPS, { data: { live: false } });
+    const response = await GET();
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ draw: null });
   });
 
   it("zeigt Warten, wenn noch kein Los gezogen ist", async () => {
