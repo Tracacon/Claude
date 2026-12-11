@@ -2,6 +2,7 @@ import "server-only";
 import { after } from "next/server";
 import { buildPushPayload, type PushSubscription } from "@block65/webcrypto-web-push";
 import { getTranslations } from "next-intl/server";
+import { trustedPushEndpoint } from "@/lib/push-endpoint";
 import { VAPID_PUBLIC_KEY } from "@/lib/push-shared";
 import { hasServiceKey, serviceClient } from "@/lib/service";
 
@@ -40,17 +41,19 @@ function vapid() {
 async function deliver(subs: Sub[], messages: Message[]) {
   const db = serviceClient();
   for (const s of subs) {
-    const subscription: PushSubscription = { endpoint: s.endpoint, expirationTime: null, keys: { p256dh: s.p256dh, auth: s.auth } };
+    const endpoint = trustedPushEndpoint(s.endpoint);
+    if (!endpoint) continue;
+    const subscription: PushSubscription = { endpoint: endpoint.href, expirationTime: null, keys: { p256dh: s.p256dh, auth: s.auth } };
     for (const m of messages) {
       try {
         const payload = await buildPushPayload({ data: JSON.stringify(m), options: { ttl: 60 * 60 * 24, urgency: "normal", topic: m.tag.slice(0, 32) } }, subscription, vapid());
-        const res = await fetch(s.endpoint, { ...payload, signal: AbortSignal.timeout(10_000) });
+        const res = await fetch(endpoint, { ...payload, redirect: "error", signal: AbortSignal.timeout(10_000) });
         if (res.status === 404 || res.status === 410) {
           // Gerät gibt es nicht mehr (z. B. App gelöscht)
           await db.rpc("drop_push_subscription", { p_endpoint: s.endpoint });
           break;
         }
-        if (!res.ok) console.warn("Push", res.status, new URL(s.endpoint).host);
+        if (!res.ok) console.warn("Push", res.status, endpoint.hostname);
       } catch (e) {
         console.warn("Push fehlgeschlagen", e instanceof Error ? e.message : e);
       }

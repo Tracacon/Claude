@@ -35,10 +35,9 @@ export const MAX_PHOTOS = 6;
 export const PAGE_SIZE = 24;
 export const PHOTO_BUCKET = "listing-photos";
 
-/** Öffentliche Adresse eines Fotos in Supabase Storage. */
+/** Bildadresse mit Zugriffsprüfung anhand des aktuellen Betrachters. */
 export function photoUrl(ownerId: string, photoId: string, size: "full" | "thumb" = "full") {
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  return `${base}/storage/v1/object/public/${PHOTO_BUCKET}/${ownerId}/${photoId}${size === "thumb" ? "_t" : ""}.jpg`;
+  return `/api/media/${PHOTO_BUCKET}/${ownerId}/${photoId}${size === "thumb" ? "_t" : ""}.jpg`;
 }
 
 export function photoPaths(ownerId: string, photoId: string) {

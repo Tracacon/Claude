@@ -123,8 +123,11 @@ with sync_playwright() as p:
     dup = browser.new_context(**mobile).new_page()
     dup.goto(f"{BASE}/de/registrieren")
     fill_registration(dup, "dani@tracacon.de", "Andere_Person")
-    expect(dup.get_by_text("Für diese E-Mail-Adresse gibt es schon ein Konto.")).to_be_visible()
-    step("Doppelte Registrierung derselben E-Mail wird verhindert")
+    expect(dup.get_by_role("heading", name="E-Mail-Adresse bestätigen")).to_be_visible()
+    expect(dup.get_by_role("link", name="Zur Anmeldung")).to_be_visible()
+    expect(dup.get_by_role("link", name="Passwort vergessen?")).to_be_visible()
+    expect(dup.get_by_text("Für diese E-Mail-Adresse gibt es schon ein Konto.")).to_have_count(0)
+    step("Neue und bereits registrierte Adressen sehen denselben Codeschritt")
 
     # --- Zweites Gerät: Anmeldung mit Passwort ------------------------------
     phone = browser.new_context(**mobile).new_page()

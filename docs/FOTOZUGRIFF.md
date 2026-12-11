@@ -1,0 +1,8 @@
+# Fotozugriff: Reihenfolge beim Veröffentlichen
+
+Der Teil aus #98 betrifft nur Beitragsbilder, Kartenbilder, Binder-Cover, Push-Mitteilungen und Registrierung. Scanner, Katalog, Scan-Guthaben und Zugangsdaten bleiben unverändert.
+
+1. In Supabase → **SQL Editor** → **New query** die [Vorbereitung](../supabase/migrations/20261211192000_fotozugriff.sql) ausführen. Sie ergänzt die Zugriffsprüfung, ändert aber noch nicht die bisherigen Bildadressen. In Supabase → **Authentication** kontrollieren, dass die E-Mail-Bestätigung eingeschaltet ist.
+2. Nach Claudes Prüfung den Pull Request übernehmen und abwarten, bis Cloudflare den neuen Stand veröffentlicht hat. Mit zwei Konten je ein öffentliches und ein eingeschränktes Testbild im Feed, im Binder und im Marktplatz prüfen. Ein Chat-Beteiligter muss das Bild eines erledigten Inserats weiter sehen. Bei einer Testregistrierung müssen neue und bereits registrierte Adressen im selben Codeschritt landen.
+3. **Erst nach erfolgreicher Prüfung** im SQL Editor die [Aktivierung](../supabase/rollout/fotos-privat-aktivieren.sql) ausführen. Sie stellt nur die beiden betroffenen Bildspeicher auf privat; die Dateien bleiben bestehen. Die bisherigen öffentlichen Bildadressen werden nicht mehr aus dem Speicher bereitgestellt. Bereits heruntergeladene oder andernorts zwischengespeicherte Kopien werden dadurch nicht zurückgerufen.
+4. Danach die Bildwege von Schritt 2 wieder prüfen, vorher in einem frischen Browser. Bei einem Fehler in Schritt 2 die Aktivierung auslassen. Nach Schritt 3 nicht einfach zur alten App-Version wechseln: Sie benötigt noch die alten Bildadressen. Stattdessen den neuen Bildweg korrigieren.

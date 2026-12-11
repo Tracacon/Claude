@@ -227,7 +227,8 @@ from (values
 ('20261211120000','f','_scan_credit_refresh',''),
 ('20261211120000','f','my_scan_credit',''),
 ('20261211120000','f','use_scan_credit',''),
-('20261211120000','f','confirm_scanned_cards','')
+('20261211120000','f','confirm_scanned_cards',''),
+('20261211192000','f','can_read_app_photo','')
 ) as x(m, k, o, c)
 where case k
   when 't' then to_regclass('public.' || o) is null

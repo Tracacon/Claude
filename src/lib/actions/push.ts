@@ -2,6 +2,7 @@
 
 import { requireProfile } from "@/lib/auth";
 import { mapDbError } from "@/lib/db-errors";
+import { trustedPushEndpoint } from "@/lib/push-endpoint";
 import { isPushConfigured, pushTest } from "@/lib/push";
 import { createClient } from "@/lib/supabase/server";
 
@@ -14,7 +15,7 @@ export async function subscribePush(sub: { endpoint: string; p256dh: string; aut
   await requireProfile();
   if (!isPushConfigured()) return { error: "push_not_configured" };
   const endpoint = String(sub?.endpoint ?? "");
-  if (!endpoint.startsWith("https://") || endpoint.length > 1000 || !B64URL.test(sub.p256dh) || !B64URL.test(sub.auth)) {
+  if (!trustedPushEndpoint(endpoint) || !B64URL.test(sub?.p256dh ?? "") || !B64URL.test(sub?.auth ?? "")) {
     return { error: "generic" };
   }
   const supabase = await createClient();

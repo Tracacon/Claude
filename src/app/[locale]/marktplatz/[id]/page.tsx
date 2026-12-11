@@ -35,7 +35,9 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/marktpla
   if (!data) return {};
   return {
     title: data.listing.title,
-    openGraph: data.photos[0] ? { images: [photoUrl(data.listing.owner_id, data.photos[0])] } : undefined,
+    openGraph: data.photos[0] ? {
+      images: [new URL(photoUrl(data.listing.owner_id, data.photos[0]), process.env.APP_PUBLIC_ORIGIN ?? "https://app.tracacon.de")],
+    } : undefined,
   };
 }
 
