@@ -1636,6 +1636,7 @@
     "linkOnlyJapan": "The app shows no price of its own for this Japanese card. The link searches Cardmarket for the card, filtered by language, condition and variant. Tap the matching print there."
   },
   "EventPassVisit": {
+    "challengeBonus": "Dealer challenge complete: Your number is in the draw twice.",
     "checkedIn": "You’re checked in!",
     "scanStart": "Check in & get an entry",
     "scanAnother": "Scan another station",

@@ -251,7 +251,10 @@ from (values
 ('20261212120000','f','event_pass_link_event',''),
 ('20261212120000','f','event_pass_station_scan',''),
 ('20261212120000','f','event_pass_visit_state',''),
-('20261212120000','f','event_pass_attach_visit','')
+('20261212120000','f','event_pass_attach_visit',''),
+('20261213090000','t','dealer_challenge_done',''),
+('20261213100000','f','_event_pass_challenge_bonus',''),
+('20261213100000','f','_event_pass_draw_entries','')
 ) as x(m, k, o, c)
 where case k
   when 't' then to_regclass('public.' || o) is null

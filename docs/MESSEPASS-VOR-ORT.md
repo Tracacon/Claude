@@ -29,3 +29,16 @@
   iPhone und Android-Gerät mit und ohne Konto probieren: Flyer allein
   erzeugt kein Los, erster Stationsscan erzeugt eins, zweite Station
   erzeugt kein weiteres. Die echte Auslosung nicht für die Probe öffnen.
+
+## Extra-Los der Händler-Challenge
+
+- Mit Konto alle teilnehmenden Händlerstationen einsammeln, bevor die Anmeldung
+  zur eigenen Verlosungsrunde schließt. Ein rechtzeitig abgeschlossenes Konto
+  mit gültigem Los erhält automatisch einen zweiten Eintrag unter derselben Nummer.
+  Danach gibt es weiterhin das Abzeichen, aber kein Extra-Los für diese Runde.
+- Gäste ohne Konto behalten ihre normale Teilnahme. Die Regie zählt weiterhin
+  registrierte Personen, nicht die Einträge im Lostopf. Dieselbe Nummer wird
+  höchstens einmal aufgerufen und in der App wie bisher per Sicht abgeglichen.
+- Vor der Übernahme die Migration der Händler-Challenge aus #153 ausführen,
+  danach `20261213100000_messepass_challenge_bonus.sql`. Keine Runde wird dadurch
+  öffentlich gestartet. Für die Probe einen getrennten Datenbestand verwenden.

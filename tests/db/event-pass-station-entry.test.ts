@@ -28,6 +28,7 @@ type Receipt = {
   starts_at?: string | null;
   ends_at?: string | null;
   first?: boolean;
+  challenge_bonus?: boolean;
   station_codes?: string[];
 };
 
@@ -120,7 +121,7 @@ describe("Messepass-Eintritt an physischen Stationen", () => {
       expect(await t.service("public.event_pass_register($1,$2)", [PROBE, A])).toBe("registered");
       const blank = await t.scan("station", STATIONS[0], A);
       expect(blank).toEqual({ status: "ok", event_id: EVENT, ticket_id: null, number: null,
-        bucket: null, starts_at: null, ends_at: null, first: true });
+        bucket: null, starts_at: null, ends_at: null, first: true, challenge_bonus: false });
       expect(await t.state(A)).toEqual({ ...blank, first: undefined });
       expect(await t.state(B)).toBeNull();
       expect((await t.db.query("select * from public.checkins")).rows).toHaveLength(0);

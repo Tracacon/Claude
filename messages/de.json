@@ -1636,6 +1636,7 @@
     "linkOnlyJapan": "Für diese japanische Karte zeigt die App keinen eigenen Preis. Der Link sucht die Karte bei Cardmarket, mit Sprache, Zustand und Variante als Filter. Dort die passende Ausgabe antippen."
   },
   "EventPassVisit": {
+    "challengeBonus": "Händler-Challenge geschafft: Deine Nummer ist zweimal im Lostopf.",
     "checkedIn": "Du bist eingecheckt!",
     "scanStart": "Einchecken & Los holen",
     "scanAnother": "Weitere Station scannen",
