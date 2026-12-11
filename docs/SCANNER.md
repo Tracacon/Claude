@@ -133,8 +133,8 @@ Kamera-App-Fotos das ganze Foto mit (`…_ganz.jpg`, Migration 20261210120000); 
 
 ## 5. Nächste Schritte (Vorschläge)
 
-1. **Tempo messen:** Zeiten aus dem Scanner-Test auswerten. Die KI-Lesung startet erst seit 8. Dezember gleichzeitig
-   mit dem Bildvergleich. Danach entscheiden: schnelleres KI-Modell (Messung über
+1. **Tempo messen:** Zeiten aus dem Scanner-Test auswerten. Im Scan-Modus läuft die KI-Lesung seit 11.12. nur noch,
+   wenn der Bildvergleich unsicher ist (siehe oben). Danach entscheiden: schnelleres KI-Modell (Messung über
    `scanner-messung.yml`, Eingabe `modelle`), kleinere Bilder, eigene Nummernsuche im Katalog statt TCGdex.
 2. **Bildvergleich sicherer machen** (erledigt 9.12.): `SURE_FINE` 0,4 und `SURE_GAP` 0,07, eingestellt mit der Tabelle
    „Bildvergleich allein sicher?“ der Scanner-Messung (50 von 66 Fotos ohne KI-Lesung, 0 falsch). Mit mehr
@@ -165,7 +165,7 @@ Kamera-App-Fotos das ganze Foto mit (`…_ganz.jpg`, Migration 20261210120000); 
 - Seit 11.12.2026 für alle angemeldeten Mitglieder offen (Entscheidung Daniel). Notschalter: Server-Variable
   `SCANNER_FUER_ALLE=0` bei Cloudflare schließt den Scanner wieder für Mitglieder (Team und Admins scannen weiter).
 - Erreichbar: Handy-Leiste unten (Preis-Check, an der Stelle der Suche; die Lupe steht oben), „+“ → „Karten einscannen“
-  und „Binderseite scannen“, „Karten hinzufügen“ in Sammlung und Binder, Suche → Preis-Check.
+  und „Binderseite scannen“, „Karten hinzufügen“ in Sammlung und Binder, Suche → Preis-Check (am Computer der Weg zum Preis-Check).
 - Die Tempo-Messung unter der Kartenliste sehen nur Team und Admins.
 - Noch nicht gebaut: Scans kaufen (Stufe 2), Freunde einladen.
 

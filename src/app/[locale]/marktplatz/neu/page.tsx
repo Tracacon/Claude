@@ -43,7 +43,7 @@ export default async function NewListingPage({ params, searchParams }: PageProps
   if (sp.hand !== "1" && scanner) {
     const tA = await getTranslations("AddCards");
     const keep = new URLSearchParams();
-    for (const [k, v] of Object.entries(sp)) if (typeof v === "string" && k !== "hand" && k !== "scan") keep.set(k, v);
+    for (const [k, v] of Object.entries(sp)) if (typeof v === "string" && k !== "hand") keep.set(k, v);
     return (
       <div className="mx-auto max-w-lg space-y-4">
         <h1 className="text-2xl font-bold">{tA("title")}</h1>
@@ -87,7 +87,6 @@ export default async function NewListingPage({ params, searchParams }: PageProps
         }}
         events={events}
         binders={binders}
-        startScan={scanner && sp.scan === "1"}
         canScan={scanner}
       />
     </div>
