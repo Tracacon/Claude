@@ -4,8 +4,8 @@ Status: neuer, separater App-Bereich. Änderungen an Scanner, Scan-Guthaben, Kat
 
 - Besucher: `/de/messepass` (auch `/en/messepass`), Hallenplan und Rundgang ohne Anmeldung. Ein gemeinsamer Flyer-QR öffnet diese Seite. Ein Code am Einlass ordnet das Los der richtigen Runde zu.
 - Team: `/de/team/messepass` (nur Team und Admin). Preise je Runde vor der Ziehung eintragen, dann beim passenden Preis „Los ziehen“. „Nicht da · neu ziehen“ überspringt das alte Los und zieht direkt für dasselbe Geschenk neu. Ein übergebener Preis verschwindet aus der Auswahl.
-- Beamer: `/de/messepass/buehne`. Das ist nur die Anzeige, ohne Bedienung oder Abholcodes. Im Browser für die Bühne im Vollbild öffnen. Die Nummer wird auf dem Server gezogen und gespeichert; die Animation zeigt sie nur an.
-- Abholung: Geöffnete App zeigen, angezeigten Abholcode eingeben und das Eintrittsticket für die richtige Runde am Übergabeplatz prüfen. Die Nummer auf dem Beamer allein reicht nicht. Die Losseite kann aktualisiert werden.
+- Beamer: `/de/messepass/buehne`. Das ist nur die Anzeige, ohne Übergabebedienung. Im Browser für die Bühne im Vollbild öffnen. Die Nummer wird auf dem Server gezogen und gespeichert; die Animation zeigt sie nur an.
+- Abholung: Das Team vergleicht die Losnummer in der geöffneten App des anwesenden Gastes mit der gezogenen Nummer. Stimmt sie überein, klickt das Team auf „Preis übergeben“. Die Angabe der Nummer allein reicht nicht.
 
 ## Vor dem Übernehmen
 
@@ -16,7 +16,7 @@ Status: neuer, separater App-Bereich. Änderungen an Scanner, Scan-Guthaben, Kat
 
 ## Grenze des gemeinsamen QR-Codes
 
-Ein Code pro Runde und ein Los pro Browser sind keine eindeutige Prüfung je Eintrittsticket. Der Code kann weitergegeben und Browser-Speicher gelöscht werden. Die App speichert bei dieser Variante weder Name noch E-Mail noch Ticketnummer. Das Team prüft das Eintrittsticket und den Abholcode am Übergabeplatz. Das ersetzt keine automatische Teilnahmeprüfung; dafür wäre ein nachweisbarer Ticket-Check-in mit einer eindeutigen Ticketkennung nötig. Wenn verbindlich genau ein Los je Person/Ticket verlangt ist, die gemeinsame Code-Variante nicht dafür bewerben.
+Ein Code pro Runde und ein Los pro Browser sind keine eindeutige Prüfung je Eintrittsticket. Der Code kann weitergegeben und Browser-Speicher gelöscht werden. Die App speichert bei dieser Variante weder Name noch E-Mail noch Ticketnummer. Das Team vergleicht die Losnummer mit der geöffneten App. Das ist keine automatische Teilnahmeprüfung; dafür wäre ein nachweisbarer Ticket-Check-in mit einer eindeutigen Ticketkennung nötig. Wenn verbindlich genau ein Los je Person/Ticket verlangt ist, die gemeinsame Code-Variante nicht dafür bewerben.
 
 Das App-Los lebt im aktuellen Browser. Wer das Los auf einem anderen Gerät öffnet oder die Website-Daten löscht, sieht es dort nicht. Zeitgrenzen sind serverseitig verbindlich, und die Anmelde-/Ziehaktionen sind vom öffentlichen Beamer getrennt. Falls die Anzeige die Verbindung verliert, zeigt sie einen Offline-Hinweis statt eines neuen Ergebnisses.
 
@@ -29,10 +29,10 @@ Probe frei wählbar und ersetzt nicht die Festlegung für die Veranstaltung.
 1. Je Gastbrowser über den gemeinsamen Link ein Los anfordern. Den Anmeldeversuch in einem Browser
    wiederholen: Es muss dieselbe Nummer bleiben. Den Test nacheinander in beiden Runden durchführen.
 2. Auf dem Teamgerät einen Testpreis ziehen. Nur Preis und Losnummer dürfen auf dem Beamer stehen.
-   Beim aufgerufenen Gast die Losseite aktualisieren: Nur dort erscheint der Abholcode.
+   Beim aufgerufenen Gast die Losnummer in der geöffneten App vergleichen.
 3. „Nicht da · neu ziehen“ drücken. Derselbe Preis muss mit einer anderen Losnummer erscheinen.
-   Vor Übergabe zuerst einen falschen Code probieren. Dann korrektes Testticket prüfen und den
-   richtigen Abholcode eingeben. Danach darf der Preis nicht erneut zur Auswahl stehen.
+   Bei einer nicht passenden Nummer nichts bestätigen. Bei Übereinstimmung „Preis übergeben“ klicken.
+   Danach darf der Preis nicht erneut zur Auswahl stehen.
 4. Am Beamer kurz die Verbindung trennen: Die Anzeige muss eine Störung melden, nicht auf den
    Wartebildschirm zurückfallen. Verbindung wiederherstellen und prüfen, ob der Beamer ohne Neuaufruf
    den aktuellen Stand zeigt. Bei anhaltender Störung nicht auf Basis einer alten Anzeige weiterziehen.
@@ -52,7 +52,7 @@ Probe frei wählbar und ersetzt nicht die Festlegung für die Veranstaltung.
 
 Unter **Profil → Messepass testen → Schnellprobe mit 4 Testgästen starten** werden vier
 anonyme Testlose und zwei Testpreise angelegt. Die Runde ist sofort bereit zum Ziehen.
-Bei einem aufgerufenen Testgast erscheint dessen Test-Abholcode nur in der Teamsteuerung.
+Bei der Schnellprobe ohne Gastgeräte kann das Team eine passende Nummer simulieren und „Preis übergeben“ testen.
 Für echte Testpersonen dagegen weiterhin die Gästeansicht einer normalen Testrunde öffnen.
 
 **Beamerfenster öffnen** startet ein separates Fenster. Wenn macOS den Beamer als

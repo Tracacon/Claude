@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDemoProbe } from "@/lib/event-pass/actions";
-import { claimCode, demoGuestHashes } from "@/lib/event-pass/data";
+import { demoGuestHashes } from "@/lib/event-pass/data";
 import { createDb, uid } from "./helpers";
 
 const mocks = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn(), redirect: vi.fn() }));
@@ -101,7 +101,6 @@ describe("Schnellprobe der Bühnenziehung", () => {
       const second = await activeDraw();
       expect(second.prize_id).toBe(prize.id);
       expect(second.browser_hash).not.toBe(first.browser_hash);
-      expect(claimCode(second.browser_hash, second.id)).toMatch(/^[0-9A-F]{8}$/);
       expect(await manage(2, "claimed", second.id)).toBe("ok");
     } finally {
       await db.close();

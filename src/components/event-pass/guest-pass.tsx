@@ -39,7 +39,6 @@ export async function GuestPass({ probe }: { probe?: string } = {}) {
             <p className="font-display text-5xl font-extrabold tracking-wider">{ticketNumber(round.bucket, ticket.number)}</p>
             <p className="font-bold">{t(round.bucket)}{!rehearsal && ` · ${time.format(new Date(round.starts_at))}`}</p>
             <p className="mt-2">{t(ticket.status ?? "waiting")}</p>
-            {ticket.pickup && <p className="mt-2 font-black">{t("showCode")}: <span className="font-mono">{ticket.pickup}</span></p>}
             {ticket.status !== "claimed" && ticket.status !== "absent" &&
               <RefreshTicket label={t("refresh")} />}
           </div>

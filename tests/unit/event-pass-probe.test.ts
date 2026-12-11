@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/[locale]/team/messepass-test/[probe]/buehne/status/route";
-import { closeProbeRegistration, createDemoProbe, createProbe, operateProbe, prepareProbe, registerProbe } from "@/lib/event-pass/actions";
+import { closeProbeRegistration, createDemoProbe, createProbe, operateDraw, operateProbe, prepareProbe, registerProbe } from "@/lib/event-pass/actions";
 import { browserHash, myTicket, rounds, serverToken } from "@/lib/event-pass/data";
 import { PASS_COOKIE, TEST_PASS_COOKIE, testEventSlug } from "@/lib/event-pass/model";
 
@@ -65,6 +65,34 @@ describe("Interner Messepass", () => {
       expect(state.set).not.toHaveBeenCalled();
     },
   );
+
+  it.each(["admin", "team", "member"])("Preisübergabe ohne Abholfelder nur mit Teamrolle: %s", async role => {
+    state.profile.mockResolvedValue({ role, nickname: "staff" });
+    vi.stubEnv("EVENT_PASS_ENABLED", "true");
+    const now = new Date();
+    const date = (minutes: number) => new Date(+now + minutes * 60_000).toISOString();
+    state.eq.mockImplementation(() => ({ order: () => ({ returns: state.returns }) }));
+    state.returns.mockResolvedValue({ data: [
+      { id: real, bucket: "early", opens_at: date(-90), cutoff_at: date(-45), starts_at: date(-25), ends_at: date(15) },
+      { id: probe, bucket: "late", opens_at: date(60), cutoff_at: date(100), starts_at: date(120), ends_at: date(140) },
+    ] });
+    state.rpc.mockResolvedValue({ data: "ok" });
+    const body = new FormData();
+    body.set("round", real);
+    body.set("action", "claimed");
+    body.set("revision", "3");
+    body.set("id", prize);
+    if (role === "member") {
+      expect(await operateDraw("", body)).toBe("unavailable");
+      expect(state.rpc).not.toHaveBeenCalled();
+    } else {
+      expect(await operateDraw("", body)).toBe("ok");
+      expect(state.rpc).toHaveBeenCalledExactlyOnceWith("event_pass_manage", {
+        p_round: real, p_revision: 3, p_action: "claimed", p_id: prize, p_name: null,
+      });
+      expect(state.from).toHaveBeenCalledExactlyOnceWith("event_pass_rounds");
+    }
+  });
 
   it.each(["admin", "team"])("kapselt den Probenbetrieb trotz ausgeschalteter öffentlicher Runde: %s", async role => {
     state.profile.mockResolvedValue({ role, nickname: "staff" });
