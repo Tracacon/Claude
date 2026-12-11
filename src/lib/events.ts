@@ -4,7 +4,7 @@ import { cache } from "react";
 import { isSupabaseConfigured } from "@/lib/env";
 import type { DealerTables, EventDetails } from "@/lib/event-details";
 import { UUID_PATTERN, type ListingSummary } from "@/lib/marketplace";
-import { fetchOdooEvents, odooConfig, OdooError } from "@/lib/odoo";
+import { fetchOdooEvents, odooConfig, OdooError, type OdooBookings } from "@/lib/odoo";
 import { serviceClient, serviceKey } from "@/lib/service";
 import { createClient } from "@/lib/supabase/server";
 
@@ -52,9 +52,15 @@ export async function syncEvents(): Promise<SyncResult> {
   const db = serviceClient();
   const since = new Date(Date.now() - SYNC_DAYS_BACK * 86400_000);
   try {
-    const events = await fetchOdooEvents(since);
+    let bookings: OdooBookings | null = null;
+    const events = await fetchOdooEvents(since, (b) => { bookings = b; });
     const { data, error } = await db.rpc("sync_events", { p: { since: since.toISOString(), events } });
     if (error) throw new Error(`Speichern fehlgeschlagen: ${error.message}`);
+    // Tischbuchungen für die Händlerkonten (intern). Ein Fehler hier stoppt den Terminabgleich nicht.
+    if (bookings) {
+      const { error: bErr } = await db.rpc("sync_dealer_bookings", { p: bookings });
+      if (bErr) console.error("Händlerkonten aus Odoo", bErr.message);
+    }
     return { ok: true, count: (data as number) ?? events.length };
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);

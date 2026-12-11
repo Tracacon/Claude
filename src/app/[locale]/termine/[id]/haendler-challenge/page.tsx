@@ -8,6 +8,7 @@ import { dealerAvatarUrl, type MyChallengeEntry } from "@/lib/dealer-challenge";
 import { getEvent } from "@/lib/events";
 import { FLOOR_DEALERS } from "@/lib/event-floor-plan";
 import { hasDasKHallPlan } from "@/lib/event-hall-plan";
+import type { DealerEvent } from "@/lib/profiles";
 import { createClient } from "@/lib/supabase/server";
 import { ApplyForm } from "./apply-form";
 
@@ -26,8 +27,14 @@ export default async function DealerChallengeApplyPage({ params }: PageProps<"/[
   if (!e || !hasDasKHallPlan(e)) notFound();
   const t = await getTranslations("DealerChallenge");
   const supabase = await createClient();
-  const { data } = await supabase.rpc("dealer_challenge_mine", { p_event: id });
+  const [{ data }, { data: dealerData }] = await Promise.all([
+    supabase.rpc("dealer_challenge_mine", { p_event: id }),
+    supabase.rpc("my_dealer_events"),
+  ]);
   const mine = data as MyChallengeEntry | null;
+  // Nur Händler dieses Termins (Tischbuchung mit gleicher E-Mail oder Einladung) und das Team
+  const booking = ((dealerData ?? []) as DealerEvent[]).find((d) => d.event_id === id);
+  const isTeam = profile.role === "team" || profile.role === "admin";
   const over = new Date(e.ends_at) <= new Date();
 
   return (
@@ -52,6 +59,11 @@ export default async function DealerChallengeApplyPage({ params }: PageProps<"/[
 
       {over ? (
         <p className="card text-sm">{t("over")}</p>
+      ) : !booking && !isTeam && !mine ? (
+        <section className="card space-y-2 text-sm">
+          <h2 className="font-semibold">{t("notDealerTitle")}</h2>
+          <p>{t("notDealerText")}</p>
+        </section>
       ) : (
         <>
           {mine && <h2 className="font-semibold">{t("changeTitle")}</h2>}
@@ -59,7 +71,7 @@ export default async function DealerChallengeApplyPage({ params }: PageProps<"/[
             eventId={id}
             userId={profile.id}
             stands={FLOOR_DEALERS}
-            initial={{ stand: mine?.stand_nr ?? null, name: mine?.display_name ?? "", avatarUrl: mine ? dealerAvatarUrl(mine.avatar) : null }}
+            initial={{ stand: mine?.stand_nr ?? null, name: mine?.display_name ?? booking?.name.slice(0, 40) ?? "", avatarUrl: mine ? dealerAvatarUrl(mine.avatar) : null }}
           />
         </>
       )}

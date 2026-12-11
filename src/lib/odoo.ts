@@ -3,7 +3,9 @@ import { fixBrand } from "@/lib/brand";
 import {
   buildDealers,
   coverUrl,
+  dealerBookings,
   dealerTables,
+  type DealerBooking,
   parseDescription,
   type EventDetails,
   type OdooAnswer,
@@ -162,8 +164,11 @@ export function findTicketUrl(raw: Record<string, unknown>, ticketFields: string
   return null;
 }
 
-/** Alle Termine, die ab "since" enden. */
-export async function fetchOdooEvents(since: Date): Promise<OdooEvent[]> {
+/** Tischbuchungen je Termin, für die Verknüpfung mit App-Konten (nicht öffentlich) */
+export type OdooBookings = { odoo_id: number; bookings: DealerBooking[] }[];
+
+/** Alle Termine, die ab "since" enden. Tischbuchungen kommender Termine gehen getrennt an onBookings. */
+export async function fetchOdooEvents(since: Date, onBookings?: (b: OdooBookings) => void): Promise<OdooEvent[]> {
   const cfg = odooConfig();
   if (!cfg.configured) throw new OdooError("Odoo ist nicht eingerichtet (ODOO_URL, ODOO_API_KEY)", "not_configured");
 
@@ -236,7 +241,7 @@ export async function fetchOdooEvents(since: Date): Promise<OdooEvent[]> {
   const upcoming = out.filter((e) => new Date(e.ends_at).getTime() >= Date.now() - 86400_000);
   if (upcoming.length) {
     const rawById = new Map(raw.map((e) => [e.id, e]));
-    let extras: Map<number, Pick<EventDetails, "dealers" | "tables">> | null = null;
+    let extras: Map<number, Pick<EventDetails, "dealers" | "tables"> & { bookings: DealerBooking[] }> | null = null;
     try {
       extras = await fetchDealerExtras(call, upcoming.map((e) => e.odoo_id), cfg.publicUrl);
     } catch (e) {
@@ -253,9 +258,13 @@ export async function fetchOdooEvents(since: Date): Promise<OdooEvent[]> {
           parts: b.parts.map((p) => ({ ...p, text: fixBrand(p.text) })),
         })),
       };
-      if (extras) Object.assign(details, extras.get(e.odoo_id) ?? { dealers: [], tables: null });
+      const x = extras?.get(e.odoo_id);
+      if (extras) Object.assign(details, { dealers: x?.dealers ?? [], tables: x?.tables ?? null });
       else continue; // Teilangaben würden die gespeicherte Händlerliste löschen
       e.details = details;
+    }
+    if (extras && onBookings) {
+      onBookings(upcoming.map((e) => ({ odoo_id: e.odoo_id, bookings: extras.get(e.odoo_id)?.bookings ?? [] })));
     }
   }
   return out;
@@ -322,9 +331,10 @@ async function fetchDealerExtras(call: Caller, eventIds: number[], publicUrl: st
     limit: 1000,
   })) as { event_id: Many2oneId; seats_max?: unknown; seats_available?: unknown; sale_available?: unknown; is_sold_out?: unknown }[];
 
-  const result = new Map<number, Pick<EventDetails, "dealers" | "tables">>();
+  const result = new Map<number, Pick<EventDetails, "dealers" | "tables"> & { bookings: DealerBooking[] }>();
   for (const id of eventIds) {
     result.set(id, {
+      bookings: dealerBookings(regs.filter((r) => r.event_id === id), profiles),
       dealers: buildDealers(regs.filter((r) => r.event_id === id), answers, profiles, logoIds, publicUrl),
       tables: dealerTables(tickets.filter((t) => m2oId(t.event_id) === id)),
     });
