@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./stage-projection.css";
 
 /* Tracacon-Design wie auf tracacon.de (Kritzel-Messe von Zebi Art):
    Papier-Weiß, Tinten-Schwarz, Türkis und Gelb, dicke schwarze Rahmen mit versetztem Schatten,

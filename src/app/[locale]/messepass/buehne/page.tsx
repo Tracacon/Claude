@@ -15,7 +15,7 @@ export default async function DrawStage() {
   return <StageScreen initial={initial.draw} initialOffline={initial.offline} statusUrl={`/${locale}/messepass/buehne/status`} displayCopy={{
       find: t("stageFindScreen"), current: t("stageCurrentScreen"), hint: t("stageScreenHint"),
       unsupported: t("stageScreenUnsupported"), unavailable: t("stageFullscreenUnavailable"),
-      screen: t("stageScreen"), main: t("stageMainScreen"),
+      screen: t("stageScreen"), main: t("stageMainScreen"), exitHint: t("stageExitHint"),
     }} copy={{
     idle: t("stageIdle"), brand: t("stageBrand"), offline: t("stageOffline"), ticket: t("ticket"),
   }} />;

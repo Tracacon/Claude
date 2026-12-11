@@ -17,7 +17,7 @@ export default async function PassRehearsalStage({ params }: { params: Promise<{
     statusUrl={`/${locale}${TEST_PASS_PATH}/${probe}/buehne/status`} displayCopy={{
       find: t("stageFindScreen"), current: t("stageCurrentScreen"), hint: t("stageScreenHint"),
       unsupported: t("stageScreenUnsupported"), unavailable: t("stageFullscreenUnavailable"),
-      screen: t("stageScreen"), main: t("stageMainScreen"),
+      screen: t("stageScreen"), main: t("stageMainScreen"), exitHint: t("stageExitHint"),
     }} copy={{
       idle: t("stageIdle"), brand: t("probeTag"), offline: t("stageOffline"), ticket: t("ticket"),
     }} />;
