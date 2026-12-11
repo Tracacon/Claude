@@ -34,6 +34,7 @@
     "teamPassLive": "Gewinnspiel verwalten",
     "teamPassTest": "Messepass testen",
     "teamStations": "Messe-Stationen",
+    "teamDealers": "Händlerkonten",
     "pass": "Messepass",
     "teamEvents": "Termine & Check-in",
     "search": "Suchen",
@@ -252,7 +253,8 @@
     "dealer_name": "Bitte gib einen Namen mit bis zu 40 Zeichen ein.",
     "dealer_event": "Für diese Messe ist keine Anmeldung mehr möglich.",
     "dealer_photo": "Bitte wähle ein Bild aus.",
-    "dealer_stand_taken": "Für diesen Stand ist schon ein anderer Händler freigegeben. Bitte melde dich beim Tracacon-Team."
+    "dealer_stand_taken": "Für diesen Stand ist schon ein anderer Händler freigegeben. Bitte melde dich beim Tracacon-Team.",
+    "dealer_not_dealer": "Mitmachen können nur Händler mit Tischbuchung für diese Messe."
   },
   "Tcg": {
     "pokemon": "Pokémon",
@@ -661,6 +663,10 @@
     "dealer_challenge": {
       "title": "Händler-Challenge",
       "text": "Bei allen teilnehmenden Händlern einer Messe ein Abzeichen geholt"
+    },
+    "dealer": {
+      "title": "Händler",
+      "text": "Stellt auf Tracacon-Messen aus"
     }
   },
   "Settings": {
@@ -1083,6 +1089,12 @@
           "Unsere Termine pflegen wir in unserer Veranstaltungsverwaltung (Odoo) und übernehmen sie in die App; dabei werden keine Daten von dir an Odoo übermittelt. Ticket-Links führen zu EVENTIM; dort gilt die Datenschutzerklärung von EVENTIM.",
           "Wenn du beim Event den QR-Code am Eingang scannst, speichern wir deinen Besuch. Daraus entstehen Abzeichen wie „Stammgast“. Zu welchen Events du Karten mitbringst, siehst du und sehen andere bei deinen Inseraten.",
           "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO."
+        ]
+      },
+      {
+        "h": "Händlerkonten",
+        "p": [
+          "Wenn du auf tracacon.de einen Händlertisch buchst, übernimmt die App die E-Mail-Adresse und den Namen der Buchung aus Odoo. Meldest du dich in der App mit derselben bestätigten E-Mail-Adresse an, wirst du automatisch als Händler für diese Messe angezeigt (Abzeichen „Händler“ und Messe im Profil). Die E-Mail-Adressen der Buchungen sind nicht öffentlich und nur intern für diesen Abgleich gespeichert; sie werden bei jedem Abgleich aktualisiert. Rechtsgrundlage: Vertrag bzw. berechtigtes Interesse (Art. 6 Abs. 1 lit. b und f DSGVO)."
         ]
       },
       {
@@ -1937,6 +1949,37 @@
     "teamConsent": "Zustimmung erteilt am {when}",
     "approve": "Freigeben",
     "reject": "Ablehnen",
-    "template": "Vorlage herunterladen"
+    "template": "Vorlage herunterladen",
+    "notDealerTitle": "Nur für Händler dieser Messe",
+    "notDealerText": "Mitmachen können Händler, die auf tracacon.de einen Tisch für diese Messe gebucht haben. Melde dich in der App mit derselben E-Mail-Adresse an wie bei der Buchung. Nutzt du eine andere E-Mail-Adresse, schickt dir das Tracacon-Team einen Einladungslink."
+  },
+  "DealerAccounts": {
+    "badge": "Händler",
+    "exhibits": "Stellt aus als {name} · {event}",
+    "inviteTitle": "Einladung als Händler",
+    "inviteLogin": "Melde dich zuerst an oder registriere dich kostenlos. Öffne danach diesen Link noch einmal.",
+    "login": "Anmelden",
+    "register": "Registrieren",
+    "inviteInvalid": "Diesen Einladungslink kennen wir nicht.",
+    "inviteUsed": "Dieser Einladungslink wurde schon von einem anderen Konto benutzt. Bitte frag das Tracacon-Team nach einem neuen Link.",
+    "inviteText": "Das Tracacon-Team lädt dich als Händler „{name}“ für {event} ein. Damit bekommst du in der App ein Händlerprofil und kannst bei der Händler-Challenge mitmachen.",
+    "inviteAccept": "Einladung annehmen",
+    "inviteDone": "Du bist als Händler „{name}“ für {event} eingetragen.",
+    "toChallenge": "Zur Händler-Challenge",
+    "teamTitle": "Händlerkonten",
+    "teamIntro": "Wer auf tracacon.de einen Händlertisch bucht, wird in der App automatisch Händler, sobald er sich mit derselben E-Mail-Adresse anmeldet. Für Händler mit einer anderen E-Mail-Adresse erstellst du hier einen Einladungslink und schickst ihn ihnen.",
+    "toChallengeTeam": "Zur Händler-Challenge (Freigaben)",
+    "noEvents": "Keine kommenden Termine.",
+    "linkedCount": "{linked} von {total} Tischbuchungen haben schon ein App-Konto mit derselben E-Mail-Adresse.",
+    "invitesTitle": "Einladungslinks",
+    "inviteName": "Name des Händlers (Shop-Name)",
+    "inviteNamePlaceholder": "z. B. Hooked Cards",
+    "createInvite": "Einladungslink erstellen",
+    "creating": "Erstellt …",
+    "inviteCreated": "Link erstellt. Schick ihn dem Händler, z. B. per WhatsApp oder E-Mail. Er funktioniert nur für ein Konto.",
+    "inviteLink": "Einladungslink",
+    "copy": "Kopieren",
+    "inviteError_name": "Bitte einen Namen eingeben.",
+    "inviteError_generic": "Das hat nicht geklappt."
   }
 }

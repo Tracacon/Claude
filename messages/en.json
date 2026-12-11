@@ -34,6 +34,7 @@
     "teamPassLive": "Manage giveaway",
     "teamPassTest": "Test event pass",
     "teamStations": "Event stations",
+    "teamDealers": "Dealer accounts",
     "pass": "Event pass",
     "teamEvents": "Events & check-in",
     "search": "Search",
@@ -252,7 +253,8 @@
     "dealer_name": "Please enter a name with up to 40 characters.",
     "dealer_event": "Sign-up for this show is no longer possible.",
     "dealer_photo": "Please choose a picture.",
-    "dealer_stand_taken": "Another dealer is already approved for this stand. Please contact the Tracacon team."
+    "dealer_stand_taken": "Another dealer is already approved for this stand. Please contact the Tracacon team.",
+    "dealer_not_dealer": "Only dealers with a table booking for this show can join."
   },
   "Tcg": {
     "pokemon": "Pokémon",
@@ -661,6 +663,10 @@
     "dealer_challenge": {
       "title": "Dealer challenge",
       "text": "Collected a badge from every participating dealer at a show"
+    },
+    "dealer": {
+      "title": "Dealer",
+      "text": "Exhibits at Tracacon shows"
     }
   },
   "Settings": {
@@ -1083,6 +1089,12 @@
           "We manage our events in our event software (Odoo) and copy them into the app; none of your data is sent to Odoo. Ticket links lead to EVENTIM, whose privacy policy applies there.",
           "When you scan the QR code at an event entrance, we store your visit. This earns badges such as “Regular”. Which events you bring cards to is visible to you and others on your listings.",
           "Legal basis: Art. 6(1)(b) GDPR."
+        ]
+      },
+      {
+        "h": "Dealer accounts",
+        "p": [
+          "When you book a dealer table on tracacon.de, the app takes over the email address and name of the booking from Odoo. If you sign in to the app with the same confirmed email address, you are automatically shown as a dealer for this show (“Dealer” badge and show on your profile). Booking email addresses are not public and are stored internally only for this matching; they are updated with every sync. Legal basis: contract or legitimate interest (Art. 6(1)(b) and (f) GDPR)."
         ]
       },
       {
@@ -1937,6 +1949,37 @@
     "teamConsent": "Consent given on {when}",
     "approve": "Approve",
     "reject": "Reject",
-    "template": "Download template"
+    "template": "Download template",
+    "notDealerTitle": "Only for dealers at this show",
+    "notDealerText": "Dealers who booked a table for this show on tracacon.de can join. Sign in to the app with the same email address you used for the booking. If you use a different email address, the Tracacon team will send you an invitation link."
+  },
+  "DealerAccounts": {
+    "badge": "Dealer",
+    "exhibits": "Exhibiting as {name} · {event}",
+    "inviteTitle": "Dealer invitation",
+    "inviteLogin": "Please sign in or register for free first. Then open this link again.",
+    "login": "Sign in",
+    "register": "Register",
+    "inviteInvalid": "We don't know this invitation link.",
+    "inviteUsed": "This invitation link has already been used by another account. Please ask the Tracacon team for a new link.",
+    "inviteText": "The Tracacon team invites you as dealer “{name}” for {event}. You get a dealer profile in the app and can join the dealer challenge.",
+    "inviteAccept": "Accept invitation",
+    "inviteDone": "You are registered as dealer “{name}” for {event}.",
+    "toChallenge": "To the dealer challenge",
+    "teamTitle": "Dealer accounts",
+    "teamIntro": "Anyone who books a dealer table on tracacon.de automatically becomes a dealer in the app once they sign in with the same email address. For dealers using a different email address, create an invitation link here and send it to them.",
+    "toChallengeTeam": "To the dealer challenge (approvals)",
+    "noEvents": "No upcoming events.",
+    "linkedCount": "{linked} of {total} table bookings already have an app account with the same email address.",
+    "invitesTitle": "Invitation links",
+    "inviteName": "Dealer name (shop name)",
+    "inviteNamePlaceholder": "e.g. Hooked Cards",
+    "createInvite": "Create invitation link",
+    "creating": "Creating …",
+    "inviteCreated": "Link created. Send it to the dealer, e.g. via WhatsApp or email. It works for one account only.",
+    "inviteLink": "Invitation link",
+    "copy": "Copy",
+    "inviteError_name": "Please enter a name.",
+    "inviteError_generic": "That didn't work."
   }
 }

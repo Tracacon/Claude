@@ -49,4 +49,5 @@ export const BADGE_ICONS: Record<string, string> = {
   regular_10: "🎖️",
   regular_25: "👑",
   dealer_challenge: "🧑‍🎨",
+  dealer: "🏪",
 };

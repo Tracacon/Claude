@@ -41,6 +41,8 @@ beforeAll(async () => {
   await t.db.query(
     `insert into public.events (id, odoo_id, name, starts_at, ends_at, published)
      values ($1, 99001, 'Cardshow', now() - interval '1 hour', now() + interval '5 hours', true)`, [EVENT]);
+  // Beide haben einen Händlertisch gebucht (Migration 20261213120000_haendlerkonten.sql)
+  await t.db.query("insert into public.dealer_bookings (event_id, email, name) values ($1, 'anna@example.com', 'Anna'), ($1, 'bert@example.com', 'Bert')", [EVENT]);
 });
 
 describe("Händler-Challenge", () => {

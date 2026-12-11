@@ -42,3 +42,13 @@ export async function getProfileEvents(nickname: string): Promise<VisitedEvent[]
   const { data } = await supabase.rpc("profile_events", { p_nickname: nickname });
   return (data ?? []) as VisitedEvent[];
 }
+
+export type DealerEvent = { event_id: string; event: string; starts_at: string; name: string };
+
+/** Messen, auf denen jemand als Händler ausstellt (Tischbuchung in Odoo oder Einladung des Teams), neueste zuerst */
+export async function getProfileDealerEvents(profileId: string): Promise<DealerEvent[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("profile_dealer_events", { p_id: profileId });
+  if (error) return [];
+  return (data ?? []) as DealerEvent[];
+}

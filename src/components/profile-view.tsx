@@ -8,7 +8,7 @@ import { eventDay } from "@/lib/event-format";
 import { photoUrl, type CollectionItem, type ListingSummary } from "@/lib/marketplace";
 import { BinderShelf } from "@/components/binder/binder-shelf";
 import type { BinderSummary, CollectionMark } from "@/lib/binder-shared";
-import type { VisitedEvent } from "@/lib/profiles";
+import { getProfileDealerEvents, type VisitedEvent } from "@/lib/profiles";
 import { PostGrid } from "@/components/feed/post-grid";
 import { InstagramIcon } from "@/components/icons";
 import type { GridPost } from "@/lib/feed-shared";
@@ -143,6 +143,9 @@ export async function ProfileView({
   };
 
   const tabHref = (x: ProfileTab) => (x === "beitraege" ? basePath : `${basePath}?tab=${x}`);
+  // Händlerprofil: Händler mit Tischbuchung auf tracacon.de (oder Einladung des Teams)
+  const dealerEvents = p.can_view && p.badges.includes("dealer") ? await getProfileDealerEvents(p.id) : [];
+  const tDealer = dealerEvents.length ? await getTranslations("DealerAccounts") : null;
 
   return (
     <div className="space-y-5">
@@ -161,10 +164,22 @@ export async function ProfileView({
             {p.role !== "member" && (
               <span className="rounded-full bg-brand/15 px-2 py-0.5 text-xs font-semibold text-brand-ink">{tRoles(p.role)}</span>
             )}
+            {tDealer && <span className="rounded-full bg-sun/20 px-2 py-0.5 text-xs font-semibold">🏪 {tDealer("badge")}</span>}
             {p.visibility === "followers" && <span className="text-xs text-cream/60" title={t("privateLabel")}>🔒</span>}
             {p.follows_me && !p.is_me && <span className="rounded bg-tint/10 px-1.5 py-0.5 text-xs text-cream/70">{t("followsYou")}</span>}
             {menu && <span className="ml-auto">{menu}</span>}
           </div>
+          {tDealer && (
+            <ul className="space-y-0.5 text-sm">
+              {dealerEvents.slice(0, 3).map((ev) => (
+                <li key={ev.event_id}>
+                  <Link href={`/termine/${ev.event_id}`} className="font-semibold text-brand-light hover:underline">
+                    {tDealer("exhibits", { name: ev.name, event: ev.event })}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
           {p.can_view && p.bio && <p className="whitespace-pre-line text-[15px]">{p.bio}</p>}
           {p.can_view && p.city && <p className="text-sm text-cream/70">📍 {p.city}</p>}
           {p.can_view && (p.website || p.website2 || p.instagram) && (

@@ -33,6 +33,7 @@ const PUBLIC_DEFINER_FUNCTIONS = [
   "profile_badges",
   "profile_binders",
   "profile_collection",
+  "profile_dealer_events", // Händlerprofil: Messen, auf denen jemand ausstellt (öffentlich wie das Profil)
   "profile_events",
   "profile_highlights",
   "profile_listings",
@@ -49,6 +50,7 @@ const SERVER_ONLY_FUNCTIONS = [
   "instagram_state",
   "instagram_sync_done",
   "push_targets",
+  "sync_dealer_bookings",
   "search_match_recipients",
   "sync_events",
   "sync_events_failed",

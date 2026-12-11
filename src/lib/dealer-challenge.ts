@@ -16,7 +16,7 @@ export type MyChallengeEntry = {
 };
 
 /** Antworten von dealer_challenge_apply, die das Formular erklärt */
-export const APPLY_ERRORS = ["consent", "stand", "name", "event", "photo", "stand_taken"] as const;
+export const APPLY_ERRORS = ["consent", "stand", "name", "event", "photo", "stand_taken", "not_dealer"] as const;
 export type ApplyError = (typeof APPLY_ERRORS)[number] | "generic";
 
 /** Für den Hallenplan: Standnummer → Charakterbild und ob der Besucher den Stand schon hat */

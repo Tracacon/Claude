@@ -299,6 +299,27 @@ export function buildDealers(
   return dealers.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase(), "de")).slice(0, 300);
 }
 
+/** Eine Tischbuchung für die Verknüpfung mit App-Konten. Bleibt intern, landet nie in den öffentlichen Termindaten. */
+export type DealerBooking = { email: string; name: string };
+
+/** Alle Tischbuchungen eines Termins (auch ohne Zustimmung zur Veröffentlichung), je E-Mail-Adresse einmal */
+export function dealerBookings(registrations: OdooRegistration[], profiles: OdooDealerProfile[]): DealerBooking[] {
+  const profileName = new Map<string, string>();
+  for (const p of [...profiles].sort((a, b) => a.id - b.id)) {
+    const e = lower(p.x_email);
+    const n = str(p.x_name);
+    if (e && n && p.x_ausgeblendet !== true) profileName.set(e, n);
+  }
+  const out = new Map<string, DealerBooking>();
+  for (const r of registrations) {
+    const email = lower(r.email);
+    if (!email.includes("@") || out.has(email)) continue;
+    const name = (profileName.get(email) || str(r.company_name) || email.split("@")[0]).slice(0, 120);
+    out.set(email, { email, name });
+  }
+  return [...out.values()];
+}
+
 /** Händlertische (Odoo-Tickets): wie viele gibt es, wie viele sind frei, kann man noch buchen? */
 export function dealerTables(
   tickets: { seats_max?: unknown; seats_available?: unknown; sale_available?: unknown; is_sold_out?: unknown }[],

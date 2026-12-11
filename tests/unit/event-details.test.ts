@@ -1,6 +1,6 @@
 // Eventseite wie auf tracacon.de: Beschreibung, Titelbild, Händler, Händlertische, Kalender.
 import { describe, expect, it } from "vitest";
-import { buildDealers, coverUrl, dealerLink, dealerTables, icsFile, parseDescription, safeHref } from "@/lib/event-details";
+import { buildDealers, coverUrl, dealerBookings, dealerLink, dealerTables, icsFile, parseDescription, safeHref } from "@/lib/event-details";
 
 const SITE = "https://www.tracacon.de";
 
@@ -142,5 +142,21 @@ describe("Händlertische und Kalender", () => {
     expect(ics).toContain("DTSTART:20270103T090000Z");
     expect(ics).toContain("SUMMARY:Cardshow\\; Stuttgart\\, 2027");
     expect(ics).toContain("LOCATION:DAS K\\, Stuttgarter Straße 65\\, 70806 Kornwestheim");
+  });
+});
+
+describe("dealerBookings (Händlerkonten, intern)", () => {
+  it("je E-Mail einmal, Name aus Händlerprofil, sonst Firma, sonst E-Mail-Anfang", () => {
+    const regs = [
+      { id: 1, event_id: 9, email: " Shop@Example.com ", company_name: "Firma GmbH" },
+      { id: 2, event_id: 9, email: "shop@example.com", company_name: "Doppelt" },
+      { id: 3, event_id: 9, email: "robin@example.com", company_name: null },
+      { id: 4, event_id: 9, email: "keine-adresse", company_name: "X" },
+    ];
+    const profiles = [{ id: 5, x_email: "SHOP@example.com", x_name: "Hooked Cards", x_ausgeblendet: false }];
+    expect(dealerBookings(regs, profiles)).toEqual([
+      { email: "shop@example.com", name: "Hooked Cards" },
+      { email: "robin@example.com", name: "robin" },
+    ]);
   });
 });

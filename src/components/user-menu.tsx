@@ -20,7 +20,7 @@ export type UserMenuData = {
   pass?: boolean;
   labels: Record<
     | "menu" | "myProfile" | "myListings" | "savedSearches" | "messages" | "followers" | "following" | "requests"
-    | "badges" | "settings" | "moderation" | "feedback" | "teamFeedback" | "teamStats" | "teamScanTest" | "teamEvents" | "teamPassTest" | "teamStations" | "pass" | "teamPassLive" | "admin" | "logout" | "profile" | "close",
+    | "badges" | "settings" | "moderation" | "feedback" | "teamFeedback" | "teamStats" | "teamScanTest" | "teamEvents" | "teamPassTest" | "teamStations" | "teamDealers" | "pass" | "teamPassLive" | "admin" | "logout" | "profile" | "close",
     string
   >;
 };
@@ -147,6 +147,7 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
       {isTeam && item("/team/scan-test", "📷", L.teamScanTest)}
       {isTeam && item("/team/termine", "📅", L.teamEvents)}
       {isTeam && item("/team/stationen", "📍", L.teamStations)}
+      {isTeam && item("/team/haendler", "🏪", L.teamDealers)}
       {data.role === "admin" && item("/admin", "🛡", L.admin)}
       <form action={signOut}>
         <button type="submit" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-cream/70 hover:bg-tint/5">
