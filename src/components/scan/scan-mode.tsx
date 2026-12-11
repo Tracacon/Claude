@@ -28,7 +28,7 @@ import {
   type Point,
 } from "@/lib/scan-detect";
 import { appendGray, cardFromFile, cardShot, findCardIn, grayForMatch } from "./gray";
-import { ScanPrices } from "./scan-prices";
+import { ScanPriceCheck } from "./scan-prices";
 import { ScanReview } from "./scan-review";
 import { QUICK_LANGUAGES, QUICK_VARIANTS, loadStack, saveStack, type ItemTiming, type ScanItem, type ScanStack } from "./scan-types";
 
@@ -387,7 +387,7 @@ export function ScanMode(props: ScanModeProps) {
    * Karte im Foto suchen, ausschneiden und wie ein Foto aus der Vorschau erkennen lassen.
    */
   async function fromCameraApp(file: File | undefined) {
-    if (!file || capturing.current) return;
+    if (!file || capturing.current || priceBusy()) return;
     capturing.current = true;
     try {
       const shot = await cardFromFile(file, MAIN_MAX, DETAIL_MAX_W);
@@ -420,10 +420,16 @@ export function ScanMode(props: ScanModeProps) {
    */
   function shootNow() {
     unlock();
+    if (priceBusy()) return;
     const sig = signature();
     if (!sig || capturing.current || queue.current.length >= MAX_QUEUE) return;
     detector.current = { ...detector.current, lastScanned: sig, changed: false, moved: false, stillCount: 0 };
     void capture(sig);
+  }
+
+  /** Preis-Check: Solange eine Karte erkannt wird, kein weiteres Foto (immer nur eine Karte) */
+  function priceBusy() {
+    return priceMode && (capturing.current || queue.current.length > 0 || running.current > 0);
   }
 
   // --- Erkennung nacheinander abarbeiten ----------------------------------------------
@@ -486,6 +492,22 @@ export function ScanMode(props: ScanModeProps) {
       timing,
     };
     firstPocket.current = null;
+    if (priceMode) {
+      // Preis-Check: immer nur eine Karte. Erkannt → Kamera aus, Angaben (Variante, Zustand, Sprache) und dann der Preis.
+      // Nicht erkannt → weiter scannen.
+      if (!hit) {
+        ping("fail");
+        setStatus({ kind: "none" });
+        return;
+      }
+      ping("ok");
+      setStack((s) => ({ ...s, items: [{ ...item, variant: null }] }));
+      stopped.current = true;
+      queue.current = [];
+      stopCamera();
+      setPhase("review");
+      return;
+    }
     setStack((s) => ({ ...s, items: [...s.items, item] }));
     ping(hit ? "ok" : "fail");
     setStatus({ kind: hit ? "ok" : "none", text: hit ? nameOf(hit) : undefined });
@@ -526,7 +548,7 @@ export function ScanMode(props: ScanModeProps) {
   useEffect(() => {
     if (phase !== "live") return;
     const id = window.setInterval(() => {
-      if (stopped.current || pausedRef.current) return;
+      if (stopped.current || pausedRef.current || priceBusy()) return;
       const sig = signature();
       const f = grabFrame();
       if (!sig || !f) return;
@@ -717,12 +739,14 @@ export function ScanMode(props: ScanModeProps) {
 
   if (phase === "review" && priceMode && !collect) {
     return (
-      <ScanPrices
+      <ScanPriceCheck
+        key={stack.items.at(-1)?.key ?? "leer"}
         stack={stack}
         prices={prices}
         onChange={setStack}
-        onMore={() => {
+        onNext={() => {
           setError(null);
+          setStack((s) => ({ ...s, items: [] }));
           void startLive();
         }}
         onCollect={() => setCollect(true)}
@@ -896,7 +920,7 @@ export function ScanMode(props: ScanModeProps) {
               <p className="min-w-0 truncate font-semibold" aria-live="polite">
                 {paused ? t("paused") : status.kind === "shot" ? t("shot") : status.kind === "ok" ? t("recognized", { name: status.text ?? "" }) : status.kind === "reading" || busy > 0 ? t("reading") : status.kind === "none" ? t("notRecognized") : cardSeen ? t("cardSeen") : t("holdCard")}
               </p>
-              <p className="shrink-0 text-sm" data-testid="scan-total">
+              {!priceMode && <p className="shrink-0 text-sm" data-testid="scan-total">
                 <span className="font-bold">{t("counter", { count })}</span>
                 {total > 0 && (
                   <>
@@ -904,10 +928,11 @@ export function ScanMode(props: ScanModeProps) {
                     <span>{eur(total)}</span>
                   </>
                 )}
-              </p>
+              </p>}
             </div>
             <div className="flex items-center gap-1.5">
-              <div role="group" aria-label={t("variantNext")} className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
+              {/* Preis-Check: Variante wird erst nach dem Scan gewählt */}
+              <div role="group" aria-label={t("variantNext")} className={`flex min-w-0 flex-1 gap-1.5 overflow-x-auto ${priceMode ? "invisible" : ""}`}>
                 {QUICK_VARIANTS.map((v) => (
                   <button
                     key={v}
@@ -962,7 +987,11 @@ export function ScanMode(props: ScanModeProps) {
               >
                 <span className="size-9 rounded-full bg-cream" aria-hidden />
               </button>
-              <button type="button" onClick={stopLive} className="btn btn-primary flex-1">{priceMode ? t("priceDone", { count }) : t("done", { count })}</button>
+              {priceMode ? (
+                <p className="flex-1 self-center text-sm text-cream/70">{t("priceOneCard")}</p>
+              ) : (
+                <button type="button" onClick={stopLive} className="btn btn-primary flex-1">{t("done", { count })}</button>
+              )}
             </div>
           </>
         )}
