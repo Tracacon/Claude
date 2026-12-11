@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/[locale]/team/messepass-test/[probe]/buehne/status/route";
-import { closeProbeRegistration, createProbe, operateProbe, prepareProbe, registerProbe } from "@/lib/event-pass/actions";
+import { closeProbeRegistration, createDemoProbe, createProbe, operateProbe, prepareProbe, registerProbe } from "@/lib/event-pass/actions";
 import { browserHash, myTicket, rounds, serverToken } from "@/lib/event-pass/data";
 import { PASS_COOKIE, TEST_PASS_COOKIE, testEventSlug } from "@/lib/event-pass/model";
 
@@ -57,6 +57,7 @@ describe("Interner Messepass", () => {
       expect(await registerProbe(probe, "", body)).toBe("unavailable");
       expect(await operateProbe(probe, "", body)).toBe("unavailable");
       expect(await createProbe("early")).toBe("unavailable");
+      expect(await createDemoProbe()).toBe("unavailable");
       expect(await closeProbeRegistration(probe)).toBe("unavailable");
       await prepareProbe(probe);
       expect(state.from).not.toHaveBeenCalled();

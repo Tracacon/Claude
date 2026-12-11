@@ -31,6 +31,11 @@ export async function serverToken(create = false, rehearsal = false) {
   return token;
 }
 export const browserHash = (token: string) => hash(`event-pass:${token}`);
+/** Feste, nicht mit Browser-Cookies verknüpfte Identitäten einer Schnellprobe. */
+export function demoGuestHashes(probe: string) {
+  return Array.from({ length: 4 }, (_, i) => hash(`event-pass-rehearsal:${probe}:${i}`));
+}
+
 export const claimCode = (hashValue: string, drawId: string) => hash(`event-pass-claim:${drawId}:${hashValue}`).slice(0, 8).toUpperCase();
 
 export async function rounds({ reportFailure = false, probe }: { reportFailure?: boolean; probe?: string } = {}) {

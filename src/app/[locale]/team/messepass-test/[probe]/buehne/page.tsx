@@ -14,7 +14,11 @@ export default async function PassRehearsalStage({ params }: { params: Promise<{
     publicDraw(probe).then(draw => ({ draw, offline: false }), () => ({ draw: null, offline: true })),
   ]);
   return <StageScreen initial={initial.draw} initialOffline={initial.offline}
-    statusUrl={`/${locale}${TEST_PASS_PATH}/${probe}/buehne/status`} copy={{
+    statusUrl={`/${locale}${TEST_PASS_PATH}/${probe}/buehne/status`} displayCopy={{
+      find: t("stageFindScreen"), current: t("stageCurrentScreen"), hint: t("stageScreenHint"),
+      unsupported: t("stageScreenUnsupported"), unavailable: t("stageFullscreenUnavailable"),
+      screen: t("stageScreen"), main: t("stageMainScreen"),
+    }} copy={{
       idle: t("stageIdle"), brand: t("probeTag"), offline: t("stageOffline"), ticket: t("ticket"),
     }} />;
 }
