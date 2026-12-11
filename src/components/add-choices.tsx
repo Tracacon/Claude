@@ -50,7 +50,7 @@ export function AddChoices({ hrefs, onPick, canScan = true }: { hrefs: { scan: H
   const t = useTranslations("AddCards");
   return (
     <div className="space-y-3">
-      {/* Scannen vorerst nur für Team und Admins */}
+      {/* Scannen für alle Mitglieder (Notschalter SCANNER_FUER_ALLE=0 schließt es für Mitglieder) */}
       {canScan && (
       <>
       <Link

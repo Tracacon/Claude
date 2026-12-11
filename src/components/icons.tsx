@@ -46,6 +46,16 @@ export function SearchIcon({ className, filled }: P) {
   );
 }
 
+/** Scanner: Karte im Sucher (Ecken wie bei einer Kamera) */
+export function ScanIcon({ className, filled }: P) {
+  return (
+    <svg {...base(className)} strokeWidth={filled ? 2.6 : 1.9}>
+      <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
+      <rect x="8.5" y="7" width="7" height="10" rx="1" />
+    </svg>
+  );
+}
+
 export function PlusIcon({ className }: P) {
   return (
     <svg {...base(className)}>

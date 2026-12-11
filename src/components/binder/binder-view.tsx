@@ -76,7 +76,7 @@ export function BinderView({
   loggedIn?: boolean;
   /** Eigener Binder: Herzen nur anzeigen, nicht geben */
   own?: boolean;
-  /** Kartenscanner im „Karte hinzufügen“-Fenster (vorerst nur Team und Admins) */
+  /** Kartenscanner im „Karte hinzufügen“-Fenster (alle Mitglieder, außer der Notschalter ist an) */
   canScan?: boolean;
 }) {
   const t = useTranslations("Binder");

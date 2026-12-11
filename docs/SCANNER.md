@@ -162,8 +162,11 @@ Kamera-App-Fotos das ganze Foto mit (`…_ganz.jpg`, Migration 20261210120000); 
 - Guthaben: 50 zum Start, 30 jeden Monat (ab dem Folgemonat), 100 je Event-Check-in, 1 je 5 gespeicherte gescannte
   Karten (`confirm_scanned_cards`, nie mehr Karten als gescannt). Nachgebucht wird beim Öffnen des Scanners und vor
   jedem Scan (`_scan_credit_refresh`), es braucht keinen Zeitplan.
-- Freischalten für alle Mitglieder: Server-Variable `SCANNER_FUER_ALLE=1` bei Cloudflare. Ohne sie bleibt der Scanner
-  nur für Team und Admins.
+- Seit 11.12.2026 für alle angemeldeten Mitglieder offen (Entscheidung Daniel). Notschalter: Server-Variable
+  `SCANNER_FUER_ALLE=0` bei Cloudflare schließt den Scanner wieder für Mitglieder (Team und Admins scannen weiter).
+- Erreichbar: Handy-Leiste unten (Preis-Check, an der Stelle der Suche; die Lupe steht oben), „+“ → „Karten einscannen“
+  und „Binderseite scannen“, „Karten hinzufügen“ in Sammlung und Binder, Suche → Preis-Check.
+- Die Tempo-Messung unter der Kartenliste sehen nur Team und Admins.
 - Noch nicht gebaut: Scans kaufen (Stufe 2), Freunde einladen.
 
 ### Lernen aus Nutzerfotos (11.12.2026)

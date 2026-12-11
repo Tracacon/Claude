@@ -130,7 +130,7 @@ export async function getScansLeft(): Promise<number | null> {
 export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   const profile = await getMyProfile();
   if (!profile?.nickname) return { error: "not_authenticated", left: null };
-  // Vorerst nur für Team und Admins; die Oberfläche zeigt den Scanner anderen gar nicht
+  // Für alle Mitglieder (Mitglieder zahlen mit Scan-Guthaben); bei Notschalter nur Team und Admins
   if (!canUseScanner(profile)) return { error: "scan_unavailable", left: null };
 
   const photo = formData.get("photo");

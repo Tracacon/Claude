@@ -8,7 +8,7 @@ import type { ScanItem } from "./scan-types";
 const secs = (ms: number, locale: string) => `${(ms / 1000).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
 
 /**
- * Tempo-Messung des Scan-Modus (der Scanner ist nur für Team und Admins): Wo geht pro Karte die Zeit hin?
+ * Tempo-Messung des Scan-Modus (nur für Team und Admins sichtbar): Wo geht pro Karte die Zeit hin?
  * Aufklappbar unter der Kartenliste, damit sie beim normalen Prüfen nicht stört.
  */
 export function ScanSpeed({ items, locale }: { items: ScanItem[]; locale: string }) {
