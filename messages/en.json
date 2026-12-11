@@ -1647,6 +1647,9 @@
   "EventPassFlyer": {
     "event": "TRACACON · New Year Card Show",
     "giveaway": "On-site giveaway",
+    "winnerHeadline": "Your entry was drawn!",
+    "winnerDismiss": "Got it",
+    "winnerNext": "Please come to the team by the stage and show this entry number in the open app.",
     "guestHint": "Enter without an account. Prizes are handed out at the show.",
     "join": "Get my entry number",
     "pending": "Saving …",
