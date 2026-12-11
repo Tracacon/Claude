@@ -14,7 +14,7 @@ describe("Ausstellerplan New Year Cardshow", () => {
   it("ordnet jeden Tisch einem bekannten Händler zu (außer den hellgrünen ohne Nummer)", () => {
     const known = new Set(FLOOR_DEALERS.map((d) => d.nr));
     for (const t of FLOOR_TABLES) if (t.nr !== null) expect(known.has(t.nr)).toBe(true);
-    expect(FLOOR_TABLES.filter((t) => t.nr !== null)).toHaveLength(108);
+    expect(FLOOR_TABLES.filter((t) => t.nr !== null)).toHaveLength(113);
   });
 
   it("liegt komplett im sichtbaren Planausschnitt", () => {
