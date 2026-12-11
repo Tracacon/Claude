@@ -4,6 +4,7 @@ import { RedirectType } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { takePendingCheckin } from "@/lib/checkin";
+import { takePendingStationOrReturn } from "@/lib/stations";
 import { takeFlyerPriceCheck } from "@/lib/event-pass/price-entry";
 import { mapDbError } from "@/lib/db-errors";
 import { createClient } from "@/lib/supabase/server";
@@ -34,7 +35,7 @@ async function afterLogin(userId: string, href?: string): Promise<never> {
     .eq("id", userId)
     .maybeSingle<{ nickname: string | null; locale: "de" | "en" }>();
   const locale = profile?.locale ?? (await getLocale());
-  const pending = profile?.nickname ? (await takePendingCheckin()) ?? (await takeFlyerPriceCheck()) : null;
+  const pending = profile?.nickname ? ((await takePendingCheckin()) ?? (await takePendingStationOrReturn()) ?? (await takeFlyerPriceCheck())) : null;
   return redirect({ href: pending ?? href ?? (profile?.nickname ? "/profil" : "/willkommen"), locale }, RedirectType.replace);
 }
 

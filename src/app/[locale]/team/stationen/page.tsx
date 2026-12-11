@@ -1,0 +1,106 @@
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
+import QRCode from "qrcode";
+import { requireRole } from "@/lib/auth";
+import { setStationActive } from "@/lib/actions/stations";
+import { createClient } from "@/lib/supabase/server";
+import { StationForm } from "./station-form";
+
+type Station = {
+  id: string; code: string; name: string; scans: number; stempel: boolean; abzeichen: string | null;
+  preis: string | null; max_claims: number | null; opens_at: string | null; closes_at: string | null; active: boolean;
+};
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/team/stationen">): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Stations" });
+  return { title: t("teamTitle"), robots: { index: false } };
+}
+
+/** Adresse der App, unter der die Seite aufgerufen wurde (für die QR-Links) */
+async function appOrigin() {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
+  return `${proto}://${host}`;
+}
+
+/** Team: Messe-Stationen anlegen, QR-Codes herunterladen, sehen wie oft eingelöst wurde */
+export default async function TeamStationsPage({ params }: PageProps<"/[locale]/team/stationen">) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  await requireRole("team", "admin");
+  const t = await getTranslations("Stations");
+  const format = await getFormatter();
+  const supabase = await createClient();
+  const [{ data, error }, claims] = await Promise.all([
+    supabase.from("event_stations").select("id, code, name, scans, stempel, abzeichen, preis, max_claims, opens_at, closes_at, active").order("created_at", { ascending: false }),
+    supabase.from("event_station_claims").select("station_id").limit(100000),
+  ]);
+  if (error) console.error("event_stations", error.message);
+  const count: Record<string, number> = {};
+  for (const c of (claims.data ?? []) as { station_id: string }[]) count[c.station_id] = (count[c.station_id] ?? 0) + 1;
+  const origin = await appOrigin();
+  const stations = await Promise.all(((data ?? []) as Station[]).map(async (s) => {
+    const url = `${origin}/qr/${s.code}`;
+    const svg = await QRCode.toString(url, { type: "svg", errorCorrectionLevel: "M", margin: 2, color: { dark: "#000000", light: "#ffffff" } });
+    return { ...s, url, svg };
+  }));
+  const when = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Berlin" });
+  const L = (k: string) => t(`form.${k}`);
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-bold">{t("teamTitle")}</h1>
+        <p className="text-sm text-cream/70">{t("teamIntro")}</p>
+      </div>
+
+      <section className="card space-y-3">
+        <h2 className="font-semibold">{t("newTitle")}</h2>
+        <StationForm labels={{
+          name: L("name"), namePlaceholder: L("namePlaceholder"), scans: L("scans"), stempel: L("stempel"),
+          abzeichen: L("abzeichen"), abzeichenPlaceholder: L("abzeichenPlaceholder"), golden: L("golden"), preis: L("preis"),
+          preisPlaceholder: L("preisPlaceholder"), opens: L("opens"), closes: L("closes"), timesHint: L("timesHint"),
+          create: L("create"), pending: L("pending"), ok: L("ok"), error_name: L("error_name"), error_times: L("error_times"),
+          error_golden: L("error_golden"), error_generic: L("error_generic"),
+        }} />
+      </section>
+
+      {stations.length === 0 ? (
+        <p className="card text-sm text-cream/70">{t("empty")}</p>
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {stations.map((s) => (
+            <li key={s.id} className={`card space-y-2 ${s.active ? "" : "opacity-60"}`}>
+              <h3 className="font-semibold">{s.name}</h3>
+              <ul className="text-sm text-cream/80">
+                {s.scans > 0 && <li>➕ {t("scans", { count: s.scans })}</li>}
+                {s.stempel && <li>📍 {t("isStamp")}</li>}
+                {s.abzeichen && <li>🏅 {s.abzeichen}</li>}
+                {s.max_claims !== null && s.preis && <li>🎫 {t("isGolden", { preis: s.preis })}</li>}
+                {(s.opens_at || s.closes_at) && (
+                  <li>🕑 {s.opens_at ? when(s.opens_at) : "…"} – {s.closes_at ? when(s.closes_at) : "…"}</li>
+                )}
+                <li>👥 {t("claims", { count: count[s.id] ?? 0 })}</li>
+              </ul>
+              <div className="rounded-xl bg-white p-2 [&>svg]:h-auto [&>svg]:w-full" role="img" aria-label={t("qrLabel", { name: s.name })}
+                dangerouslySetInnerHTML={{ __html: s.svg }} />
+              <p className="break-all text-xs text-cream/60">{s.url}</p>
+              <div className="flex flex-wrap gap-2">
+                <a className="btn-ghost" download={`tracacon-station-${s.code}.svg`}
+                  href={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(s.svg)}`}>{t("download")}</a>
+                <form action={setStationActive}>
+                  <input type="hidden" name="id" value={s.id} />
+                  <input type="hidden" name="active" value={s.active ? "0" : "1"} />
+                  <button className="btn-ghost">{s.active ? t("deactivate") : t("activate")}</button>
+                </form>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

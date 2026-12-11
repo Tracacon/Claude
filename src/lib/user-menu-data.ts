@@ -40,6 +40,7 @@ export const getUserMenu = cache(async () => {
           requests: activity,
           reports,
           feedback,
+          pass: passConfigured(),
           labels: {
             menu: t("menu"),
             myProfile: t("myProfile"),
@@ -58,6 +59,8 @@ export const getUserMenu = cache(async () => {
             teamScanTest: t("teamScanTest"),
             teamEvents: t("teamEvents"),
             teamPassTest: t("teamPassTest"),
+            teamStations: t("teamStations"),
+            pass: t("pass"),
             teamPassLive: t("teamPassLive"),
             admin: t("admin"),
             logout: t("logout"),
