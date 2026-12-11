@@ -246,7 +246,13 @@
     "card_search_failed": "The card data could not be loaded right now. Please try again in a moment.",
     "invalid_action": "That didn't work. Please check your entries.",
     "bulk_count_required": "Please give a rough number of cards in the bulk.",
-    "invalid_bulk_count": "The number must be a whole number between 1 and 100,000."
+    "invalid_bulk_count": "The number must be a whole number between 1 and 100,000.",
+    "dealer_consent": "Please agree to the use of your picture.",
+    "dealer_stand": "Please choose your stand.",
+    "dealer_name": "Please enter a name with up to 40 characters.",
+    "dealer_event": "Sign-up for this show is no longer possible.",
+    "dealer_photo": "Please choose a picture.",
+    "dealer_stand_taken": "Another dealer is already approved for this stand. Please contact the Tracacon team."
   },
   "Tcg": {
     "pokemon": "Pokémon",
@@ -651,6 +657,10 @@
     "regular_25": {
       "title": "Gold regular",
       "text": "Attended 25 events"
+    },
+    "dealer_challenge": {
+      "title": "Dealer challenge",
+      "text": "Collected a badge from every participating dealer at a show"
     }
   },
   "Settings": {
@@ -1073,6 +1083,14 @@
           "We manage our events in our event software (Odoo) and copy them into the app; none of your data is sent to Odoo. Ticket links lead to EVENTIM, whose privacy policy applies there.",
           "When you scan the QR code at an event entrance, we store your visit. This earns badges such as “Regular”. Which events you bring cards to is visible to you and others on your listings.",
           "Legal basis: Art. 6(1)(b) GDPR."
+        ]
+      },
+      {
+        "h": "Dealer challenge",
+        "p": [
+          "Dealers can voluntarily sign up for the dealer challenge of a show. For this we store the stand number, the name given, a picture cropped into a circle and the full original picture, plus the time of consent (legal basis: consent, Art. 6(1)(a) GDPR).",
+          "After approval by our team, the round picture and name are publicly visible on the floor plan and in the challenge. The original picture is not public; only our team sees it and uses it as a template to design a drawn character for the app.",
+          "Consent can be withdrawn at any time on the sign-up page. We then delete the sign-up and both pictures. For visitors, we store at which dealers they collected a badge."
         ]
       },
       {
@@ -1845,7 +1863,9 @@
       "error_times": "Please check the times: “valid until” must be after “valid from”.",
       "error_golden": "Please enter the prize for the Golden Ticket.",
       "error_generic": "Saving didn't work."
-    }
+    },
+    "error_not_checked_in": "For the dealer challenge you need to check in at the show first. Scan the check-in code at the entrance, then scan this QR code again.",
+    "toDealerChallenge": "Dealer challenge: review sign-ups"
   },
   "FloorPlan": {
     "title": "Floor plan & dealers",
@@ -1863,5 +1883,56 @@
     "marker_exit": "Exit",
     "marker_cashDesk": "Box office",
     "swipe": "Swipe the plan sideways to see everything."
+  },
+  "DealerChallenge": {
+    "kicker": "Special event",
+    "title": "Dealer challenge",
+    "progress": "Dealer challenge: {done} of {total}",
+    "intro": "Collect a badge from every participating dealer. Get them all and you earn the “Dealer challenge” badge on your profile.",
+    "complete": "Done! You collected a badge from every dealer. Your “Dealer challenge” badge is now on your profile.",
+    "howTo": "How it works: check in on the day of the show, then scan the dealer challenge QR code at each stand with the app.",
+    "noneYet": "Participating dealers will appear here soon.",
+    "dealerLabel": "Stand {nr} · {name}",
+    "collected": "collected",
+    "open": "still open",
+    "dealerAsk": "Do you have a stand at this show?",
+    "dealerApply": "Join as a dealer",
+    "applyTitle": "Join the dealer challenge",
+    "applyIntro": "Visitors collect a badge at your stand, so they are sure to stop by. You appear with your picture as a character at your stand on the floor plan. The Tracacon team reviews your sign-up and prepares the QR code for your stand.",
+    "stand": "Your stand",
+    "standPick": "Choose stand",
+    "standOption": "Stand {nr} · {name}",
+    "name": "Name at the stand (visible to visitors)",
+    "nameHint": "Ideally your shop name.",
+    "photo": "Your character picture",
+    "photoHint": "A photo of you or a picture of how you want to look as a character. It will be cut into a circle.",
+    "photoAdd": "Choose picture",
+    "photoChange": "Change picture",
+    "photoNeeded": "Please choose a picture first.",
+    "cropTitle": "Choose crop",
+    "uploading": "Uploading …",
+    "consent": "I agree that Tracacon may publicly show my picture and name in the app (floor plan and dealer challenge) and use the picture as a template for my drawn character in the app. I hold the rights to the picture. I can withdraw this at any time on this page, and the pictures will be deleted.",
+    "send": "Send sign-up",
+    "sending": "Sending …",
+    "sent": "Thanks! Your sign-up has arrived. Once the team approves it, you will appear on the floor plan.",
+    "mineTitle": "Your sign-up",
+    "status_pending": "Waiting for approval by the Tracacon team.",
+    "status_approved": "Approved: you are visible on the floor plan. The team will give you the QR code for your stand.",
+    "status_rejected": "Not approved. If you have questions, contact the Tracacon team.",
+    "changeTitle": "Change details",
+    "withdraw": "Withdraw",
+    "withdrawHint": "Your sign-up and both pictures will be deleted. Visitors who already collected your badge keep it.",
+    "over": "This show is over.",
+    "teamTitle": "Dealer challenge",
+    "teamIntro": "Dealer sign-ups. Approving shows the dealer on the floor plan and creates an event station automatically. Its QR code is under Event stations. “Template” downloads the full original picture for the drawn character.",
+    "teamToStations": "To event stations (QR codes)",
+    "teamEmpty": "No sign-ups yet.",
+    "teamStatus_pending": "Waiting for approval",
+    "teamStatus_approved": "Approved",
+    "teamStatus_rejected": "Rejected",
+    "teamConsent": "Consent given on {when}",
+    "approve": "Approve",
+    "reject": "Reject",
+    "template": "Download template"
   }
 }

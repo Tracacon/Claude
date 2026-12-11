@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import QRCode from "qrcode";
+import { Link } from "@/i18n/navigation";
 import { requireRole } from "@/lib/auth";
 import { setStationActive } from "@/lib/actions/stations";
 import { createClient } from "@/lib/supabase/server";
@@ -55,6 +56,7 @@ export default async function TeamStationsPage({ params }: PageProps<"/[locale]/
       <div>
         <h1 className="text-2xl font-bold">{t("teamTitle")}</h1>
         <p className="text-sm text-cream/70">{t("teamIntro")}</p>
+        <Link href="/team/haendler-challenge" className="link text-sm">{t("toDealerChallenge")}</Link>
       </div>
 
       <section className="card space-y-3">

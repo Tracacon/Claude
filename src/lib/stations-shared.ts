@@ -10,7 +10,7 @@ export type ReturnTarget = keyof typeof RETURN_TARGETS;
 export const isReturnTarget = (x: string): x is ReturnTarget => Object.hasOwn(RETURN_TARGETS, x);
 
 /** Fehler der Datenbankfunktion claim_event_station, die die Ergebnisseite erklärt */
-export const STATION_ERRORS = ["station_invalid", "station_not_open", "station_closed", "station_gone", "rate_limited"] as const;
+export const STATION_ERRORS = ["station_invalid", "station_not_open", "station_closed", "station_gone", "rate_limited", "not_checked_in"] as const;
 export type StationError = (typeof STATION_ERRORS)[number] | "generic";
 export function stationError(message?: string): StationError {
   return STATION_ERRORS.find((e) => message?.includes(e)) ?? "generic";

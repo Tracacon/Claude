@@ -15,6 +15,9 @@ import { EventFloorPlan } from "@/components/event-floor-plan";
 import { hasDasKHallPlan } from "@/lib/event-hall-plan";
 import { floorDealerDisplayName, floorLogos } from "@/lib/event-floor-dealers";
 import { ShareButton } from "@/components/share-button";
+import { DealerChallengeCard } from "@/components/dealer-challenge-card";
+import { floorCharacters } from "@/lib/dealer-challenge";
+import { getChallengeBoard } from "@/lib/dealer-challenge-data";
 import { googleCalendarUrl, type DescBlock, type TextPart } from "@/lib/event-details";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/termine/[id]">): Promise<Metadata> {
@@ -39,7 +42,11 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
   const tm = await getTranslations("Market");
   const planLabel = hasDasKHallPlan(e) ? (await getTranslations("FloorPlan"))("title") : null;
   const page = Math.max(1, Number.parseInt(typeof sp.seite === "string" ? sp.seite : "1", 10) || 1);
-  const [profile, { items, total }] = await Promise.all([getMyProfile(), getEventListings(id, page, PAGE_SIZE)]);
+  const [profile, { items, total }, board] = await Promise.all([
+    getMyProfile(),
+    getEventListings(id, page, PAGE_SIZE),
+    planLabel ? getChallengeBoard(id) : Promise.resolve(null),
+  ]);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const isTeam = profile?.role === "team" || profile?.role === "admin";
 
@@ -142,7 +149,11 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
         </p>
       </section>
 
-      {planLabel && <EventFloorPlan logos={floorLogos(dealers)} />}
+      {planLabel && <EventFloorPlan logos={floorLogos(dealers)} characters={floorCharacters(board)} />}
+
+      {board && (board.dealers.length > 0 || !e.is_past) && (
+        <DealerChallengeCard board={board} eventId={e.id} signedIn={!!profile?.nickname} canApply={!e.is_past} />
+      )}
 
       {description.length > 0 && (
         <section className="card space-y-3" aria-label={t("about")}>
