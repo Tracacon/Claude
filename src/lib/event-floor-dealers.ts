@@ -11,8 +11,7 @@ const LOGO_HOSTS = new Set(["tracacon.de", "www.tracacon.de", "tracacon.odoo.com
 // Geprüfte Abweichungen zwischen Buchungsname/Standplan und Shopprofil.
 // Keine Zuordnung nur nach Vornamen, ähnlich klingenden Namen oder Logo-Dateinummern.
 const SHOP_ALIASES: Record<number, readonly string[]> = {
-  15: ["ZensMansion"],
-  19: ["711 Games"],
+  19: ["711", "711 Games"],
   22: ["Tims Pokémon Laden"],
   24: ["VERLEIHNIX - Games & More"],
   32: ["Luke's Cardshop"],
@@ -57,8 +56,10 @@ export function floorLogos(dealers: readonly Pick<Dealer, "name" | "logo_url">[]
   return sources;
 }
 
-/** Ein etwaiger Name aus einer älteren Profilübernahme darf die Kurzform der Standliste nicht überschreiben. */
+/** Bestätigte Shop-Schreibweise und Kurzformen auch in der zusätzlichen Profil-Liste verwenden. */
 export function floorDealerDisplayName(name: string) {
+  const shop = FLOOR_DEALERS.find(s => s.nr === 19)?.name;
+  if (shop && ["711", "711games", "7eleven"].includes(normalized(name))) return shop;
   const [first, ...rest] = name.trim().split(/\s+/u);
   if (!first || !rest.length) return name;
   const last = rest.at(-1)!;
