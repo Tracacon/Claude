@@ -6,7 +6,7 @@ import { getLocale } from "next-intl/server";
 import { getMyProfile } from "@/lib/auth";
 import { hasServiceKey, serviceClient } from "@/lib/service";
 import { redirect } from "@/i18n/navigation";
-import { browserHash, passConfigured, rounds, serverToken, validOnSiteCode, verifyClaim } from "./data";
+import { browserHash, demoGuestHashes, passConfigured, rounds, serverToken, validOnSiteCode, verifyClaim } from "./data";
 import { canTestPass, isUuid, normalizeCode, TEST_PASS_CODE, TEST_PASS_PATH, testEventSlug } from "./model";
 
 async function canRunProbe(probe: string) {
@@ -103,4 +103,39 @@ export async function closeProbeRegistration(probe: string) {
     .select("id").maybeSingle();
   revalidatePath(`/[locale]${TEST_PASS_PATH}/[probe]`, "page");
   return !error && data ? "ok" : "unavailable";
+}
+
+export async function createDemoProbe() {
+  if (!hasServiceKey() || !canTestPass(await getMyProfile())) return "unavailable";
+  const locale = await getLocale();
+  const id = randomUUID();
+  const slug = testEventSlug(id);
+  const db = serviceClient();
+  const now = Date.now();
+  const iso = (offset: number) => new Date(now + offset).toISOString();
+  const { error } = await db.from("event_pass_rounds").insert({
+    id, event_slug: slug, bucket: "early", opens_at: iso(-60_000),
+    cutoff_at: iso(30 * 60_000), starts_at: iso(30 * 60_000), ends_at: iso(2 * 60 * 60_000),
+  });
+  if (error) return "unavailable";
+
+  const entries = await Promise.all(demoGuestHashes(id).map(hash =>
+    db.rpc("event_pass_register", { p_round: id, p_hash: hash }),
+  ));
+  const names = locale === "de" ? ["Test-Booster", "Test-Geschenktüte"] : ["Test booster", "Test goodie bag"];
+  const prizes = entries.every(e => !e.error && e.data === "registered")
+    ? await db.from("event_pass_prizes").insert(names.map(name => ({ id: randomUUID(), round_id: id, name })))
+    : null;
+  let ready = false;
+  if (prizes && !prizes.error) {
+    const start = new Date().toISOString();
+    const update = await db.from("event_pass_rounds").update({ starts_at: start, cutoff_at: start })
+      .eq("event_slug", slug).eq("id", id).select("id").maybeSingle();
+    ready = !update.error && Boolean(update.data);
+  }
+  if (!ready) {
+    await db.from("event_pass_rounds").delete().eq("event_slug", slug).eq("id", id);
+    return "unavailable";
+  }
+  return redirect({ href: `${TEST_PASS_PATH}/${id}`, locale });
 }

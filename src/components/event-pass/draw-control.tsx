@@ -1,14 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { closeProbeRegistration, operateDraw, operateProbe } from "@/lib/event-pass/actions";
-import { rounds, roundBoard } from "@/lib/event-pass/data";
+import { claimCode, demoGuestHashes, rounds, roundBoard } from "@/lib/event-pass/data";
 import { drawOpen, registerOpen, TEST_PASS_PATH, ticketNumber } from "@/lib/event-pass/model";
 import { ProbeButton, StaffForm } from "@/components/event-pass/forms";
+import { StageLaunch } from "./stage-launch";
 import { Link } from "@/i18n/navigation";
 
 export async function DrawControl({ probe }: { probe?: string } = {}) {
-  const [t, pool] = await Promise.all([getTranslations("EventPass"), rounds({ probe })]);
+  const [t, pool, locale] = await Promise.all([getTranslations("EventPass"), rounds({ probe }), getLocale()]);
   if (probe && !pool.length) notFound();
   const base = probe ? `${TEST_PASS_PATH}/${probe}` : null;
   const submitAction = probe ? operateProbe.bind(null, probe) : operateDraw;
@@ -20,12 +21,16 @@ export async function DrawControl({ probe }: { probe?: string } = {}) {
     <header>
       <h1 className="text-5xl">{t(probe ? "probeTitle" : "manage")}</h1>
       {base && <p className="mt-2">{t("probeSteps")}</p>}
-      <Link href={base ? `${base}/buehne` : "/messepass/buehne"} target="_blank" rel="noopener" className="inline-flex min-h-12 items-center font-black underline">{t("openStage")}</Link>
+      <StageLaunch href={`/${locale}${base ?? "/messepass"}/buehne`} label={t("stageWindow")}
+        fallback={t("stageWindowFallback")} blocked={t("stageWindowBlocked")} />
       {base && <Link href={`${base}/gast`} target="_blank" rel="noopener" className="ml-4 inline-flex min-h-12 items-center font-black underline">{t("probeGuest")}</Link>}
     </header>
     {!pool.length && <p role="status">{t("setupMissing")}</p>}
     {await Promise.all(pool.map(async r => {
       const board = await roundBoard(r.id);
+      const info = board.info;
+      const testCode = probe && board.active && info && demoGuestHashes(probe).includes(info.browser_hash)
+        ? claimCode(info.browser_hash, board.active.id) : null;
       const claimed = new Set(board.draws.filter(d => d.status === "claimed").map(d => d.prize_id));
       const next = board.draws[0]?.status === "absent" ? board.prizes.find(p => p.id === board.draws[0].prize_id) : null;
       const available = next ? [next] : board.prizes.filter(p => !claimed.has(p.id));
@@ -39,6 +44,7 @@ export async function DrawControl({ probe }: { probe?: string } = {}) {
           <p className="font-black">{board.prizes.find(p => p.id === board.active?.prize_id)?.name}</p>
           <p className="font-mono text-3xl font-black">{ticketNumber(r.bucket, board.info.number)}</p>
           <StaffForm {...formProps} id={board.active.id} kind="claimed" button={t("claim")}>
+            {testCode && <p className="font-bold">{t("probeDemoPickup")}: <code>{testCode}</code></p>}
             <label className="grid gap-1 font-bold">{t("claimProof")}
               <input name="proof" maxLength={8} required autoCapitalize="characters" autoComplete="off" className="min-h-12 rounded-md border border-ink px-3 uppercase" />
             </label>

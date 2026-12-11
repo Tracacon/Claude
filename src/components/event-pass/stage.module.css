@@ -11,3 +11,10 @@
 @keyframes open-pack{0%{transform:rotate(-7deg);opacity:1}26%{transform:rotate(8deg) scale(1.04)}49%{transform:rotate(-9deg) scale(.96)}72%{transform:rotate(6deg) scale(1.1);opacity:1}100%{transform:translateY(-42px) rotate(12deg) scale(1.35);opacity:0;visibility:hidden}}
 @keyframes show-ticket{from{transform:scale(.75) translateY(15px);opacity:0}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.pack{display:none}.card{animation:none}}
+
+.controls{position:absolute;inset:1rem 1rem auto;display:grid;justify-items:center;gap:.45rem;font-size:.95rem;line-height:1.45;color:#fff8e6}
+.displayButtons{display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem}
+.displayButtons button{border:1px solid #5ce5e9;border-radius:.5rem;padding:.4rem .8rem;background:#1d1728;color:#fff8e6;font-weight:750}
+.displayButtons button:focus-visible{outline:2px solid #f6c430;outline-offset:3px}
+.screen:fullscreen .controls{display:none}
+.screen:not(:fullscreen){padding-top:8.5rem}

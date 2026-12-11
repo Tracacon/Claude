@@ -1,15 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PublicDraw } from "@/lib/event-pass/model";
+import { StageDisplay, type StageDisplayCopy } from "./stage-display";
 import styles from "./stage.module.css";
 
-export function StageScreen({ initial, initialOffline, statusUrl, copy }: {
+export function StageScreen({ initial, initialOffline, statusUrl, copy, displayCopy }: {
   initial: PublicDraw | null;
   initialOffline: boolean;
   statusUrl: string;
+  displayCopy: StageDisplayCopy;
   copy: { idle: string; brand: string; offline: string; ticket: string };
 }) {
+  const stage = useRef<HTMLElement>(null);
   const [draw, setDraw] = useState(initial);
   const [offline, setOffline] = useState(initialOffline);
   useEffect(() => {
@@ -38,7 +41,8 @@ export function StageScreen({ initial, initialOffline, statusUrl, copy }: {
     return () => { stop = true; clearTimeout(timer); controller?.abort(); };
   }, [statusUrl]);
   return (
-    <section className={styles.screen}>
+    <section ref={stage} className={styles.screen}>
+      <StageDisplay getStage={() => stage.current} copy={displayCopy} />
       <p className={styles.brand}>{copy.brand}</p>
       {offline ? <p role="status" className={styles.wait}>{copy.offline}</p> : draw ? (
         <div key={draw.id} className={styles.reveal} aria-live="polite">

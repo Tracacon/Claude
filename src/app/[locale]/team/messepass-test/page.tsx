@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { requireRole } from "@/lib/auth";
-import { createProbe } from "@/lib/event-pass/actions";
+import { createDemoProbe, createProbe } from "@/lib/event-pass/actions";
 import { ProbeButton } from "@/components/event-pass/forms";
 
 export default async function PassRehearsal() {
@@ -12,6 +12,11 @@ export default async function PassRehearsal() {
       <h1 className="text-5xl">{t("probeTitle")}</h1>
     </header>
     <p>{t("probeIntro")}</p>
+    <section className="grid gap-3 rounded-2xl border-2 border-ink bg-night-2 p-4">
+      <p>{t("probeDemoIntro")}</p>
+      <ProbeButton submitAction={createDemoProbe} label={t("probeDemoStart")}
+        error={t("probeUnavailable")} pendingLabel={t("pending")} />
+    </section>
     <div className="flex flex-wrap gap-3">
       <ProbeButton submitAction={createProbe.bind(null, "early")} label={t("probeEarly")}
         error={t("probeUnavailable")} pendingLabel={t("pending")} />
