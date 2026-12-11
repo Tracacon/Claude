@@ -11,6 +11,7 @@ type Db = Awaited<ReturnType<typeof createDb>>;
 const PUBLIC_DEFINER_FUNCTIONS = [
   "binder_like_state",
   "binder_visible",
+  "can_read_app_photo",
   "can_view_post",
   "can_view_profile",
   "event_listings",
