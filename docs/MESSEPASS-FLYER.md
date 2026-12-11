@@ -7,7 +7,7 @@ Ziehungszeit; der kurze Ton ist optional. Das technische Cookie lässt denselben
 sein schon gespeichertes Los wiederfinden, auch wenn dieser eine Fehlermeldung oder keine
 Antwort erhalten hat. Mit dem gemeinsamen Flyer ist eine Teilnahme pro Browser, nicht
 pro Ticket oder Person, umsetzbar. Ein weitergeleiteter Link kann von anderen geöffnet
-werden. Nur die Preisabholung findet vor Ort statt.
+werden. Bei der Preisabholung vor Ort vergleicht das Team ausschließlich die gezogene Losnummer mit der Nummer in der geöffneten App und klickt dann „Preis übergeben“.
 
 ## Team und Druck
 

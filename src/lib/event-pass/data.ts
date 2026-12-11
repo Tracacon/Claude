@@ -36,7 +36,6 @@ export function demoGuestHashes(probe: string) {
   return Array.from({ length: 4 }, (_, i) => hash(`event-pass-rehearsal:${probe}:${i}`));
 }
 
-export const claimCode = (hashValue: string, drawId: string) => hash(`event-pass-claim:${drawId}:${hashValue}`).slice(0, 8).toUpperCase();
 
 export async function rounds({ reportFailure = false, probe }: { reportFailure?: boolean; probe?: string } = {}) {
   const slug = probe === undefined ? EVENT_SLUG : testEventSlug(probe);
@@ -62,10 +61,9 @@ export async function myTicket(probe?: string) {
     .select("id,round_id,number").eq("event_slug", slug).eq("browser_hash", browserHash(token)).maybeSingle<Ticket>();
   if (!data) return null;
   const { data: draw } = await serviceClient().from("event_pass_draws")
-    .select("id,status").eq("round_id", data.round_id).eq("ticket_id", data.id)
-    .maybeSingle<Pick<Draw, "id" | "status">>();
-  return { ...data, status: draw?.status ?? null,
-    pickup: draw?.status === "called" ? claimCode(browserHash(token), draw.id) : null };
+    .select("status").eq("round_id", data.round_id).eq("ticket_id", data.id)
+    .maybeSingle<Pick<Draw, "status">>();
+  return { ...data, status: draw?.status ?? null };
 }
 export async function roundBoard(roundId: string) {
   const db = serviceClient();
@@ -81,18 +79,10 @@ export async function roundBoard(roundId: string) {
 }
 async function drawTicket(draw: Draw, reportFailure = false) {
   const { data, error } = await serviceClient().from("event_pass_tickets")
-    .select("number,browser_hash").eq("round_id", draw.round_id).eq("id", draw.ticket_id)
-    .maybeSingle<{ number: number; browser_hash: string }>();
+    .select("number").eq("round_id", draw.round_id).eq("id", draw.ticket_id)
+    .maybeSingle<{ number: number }>();
   if (reportFailure && error) throw new Error("event-pass stage ticket unavailable");
   return data;
-}
-export async function verifyClaim(drawId: string, roundId: string, code: string) {
-  const { data } = await serviceClient().from("event_pass_draws")
-    .select("id,round_id,ticket_id").eq("id", drawId).eq("round_id", roundId).eq("status", "called")
-    .maybeSingle<Draw>();
-  if (!data) return false;
-  const ticket = await drawTicket(data);
-  return Boolean(ticket && claimCode(ticket.browser_hash, data.id) === normalizeCode(code));
 }
 export async function publicDraw(probe?: string): Promise<PublicDraw | null> {
   const round = (await rounds({ reportFailure: true, probe })).find(r => drawOpen(r));

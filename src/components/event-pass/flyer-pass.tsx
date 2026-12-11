@@ -40,7 +40,6 @@ export async function FlyerPass({ probe }: { probe?: string } = {}) {
           <p className="font-display text-5xl font-extrabold tracking-wider">{ticketNumber(ownRound.bucket, ticket.number)}</p>
           <p className="font-bold">{labels(ownRound.bucket)}{!probe && ` · ${drawAt(ownRound.starts_at)}`}</p>
           <p className="mt-2">{ticket.status ? labels(ticket.status) : t("pickup")}</p>
-          {ticket.pickup && <p className="mt-2 font-black">{labels("showCode")}: <span className="font-mono">{ticket.pickup}</span></p>}
           {ticket.status !== "claimed" && ticket.status !== "absent" && <RefreshTicket label={labels("refresh")} />}
         </div>
       ) : open ? <FlyerTicket locale={locale} probe={probe} initialized={Boolean(token)} copy={{

@@ -6,7 +6,7 @@ import { getLocale } from "next-intl/server";
 import { getMyProfile } from "@/lib/auth";
 import { hasServiceKey, serviceClient } from "@/lib/service";
 import { redirect } from "@/i18n/navigation";
-import { browserHash, demoGuestHashes, passConfigured, rounds, serverToken, validOnSiteCode, verifyClaim } from "./data";
+import { browserHash, demoGuestHashes, passConfigured, rounds, serverToken, validOnSiteCode } from "./data";
 import { canTestPass, isUuid, normalizeCode, TEST_PASS_CODE, TEST_PASS_PATH, testEventSlug } from "./model";
 
 async function canRunProbe(probe: string) {
@@ -60,10 +60,8 @@ async function operate(form: FormData, probe?: string) {
   const round = (await rounds({ probe })).find(r => r.id === roundId);
   if (!round || (probe !== undefined && Date.parse(round.ends_at) <= Date.now())) return "unavailable";
   if (action === "add" && (name.length < 1 || name.length > 90)) return "unavailable";
-  if (action === "claimed") {
-    const code = String(form.get("proof") ?? "");
-    if (form.get("admission") !== "checked" || !/^[\da-fA-F]{8}$/.test(code.trim()) || !(await verifyClaim(id, roundId, code))) return "proof";
-  }
+  // Die Losnummer wird vom Team vor Ort visuell verglichen. Die Datenbank
+  // prüft weiterhin Runde, Aktion, aktive Ziehung und Versionszähler.
   const { data, error } = await serviceClient().rpc("event_pass_manage", {
     p_round: roundId, p_revision: Number(revision), p_action: action, p_id: id, p_name: name || null,
   });
