@@ -53,6 +53,8 @@ async function fixture() {
       ('tooearly23','das-k','Später',true,now()+interval '1 hour',null),
       ('toolate123','das-k','Vorbei',true,null,now()-interval '1 second'),
       ('foreign123','anders','Anderer Termin',true,null,null),
+      ('foreign456','anders','Inaktiver Fremdcode',false,null,null),
+      ('foreign789','anders','Abgelaufener Fremdcode',true,null,now()-interval '1 second'),
       ('probe12345',$3,'Interne Probe',true,null,null)`,
     [...STATIONS, `das-k-test-${PROBE}`],
   );
@@ -74,7 +76,7 @@ async function fixture() {
   return {
     ...t, service,
     link: (id: string) => service<string>("public.event_pass_link_event($1)", [id]),
-    scan: (kind: string, code: string, hash: string, user?: string) =>
+    scan: (kind: string, code: string, hash: string | null, user?: string) =>
       service<Receipt>("public.event_pass_station_scan($1,$2,$3,$4)", [kind, code, hash, user ?? null]),
     state: (hash: string | null, user?: string) =>
       service<Receipt | null>("public.event_pass_visit_state($1,$2)", [hash, user ?? null]),
@@ -96,10 +98,19 @@ describe("Messepass-Eintritt an physischen Stationen", () => {
       expect(await t.link(PRIVATE)).toBe("unavailable");
       expect(await t.scan("checkin", QR, A)).toEqual({ status: "unmanaged" });
       expect(await t.link(EVENT)).toBe("ok");
-      expect(await t.scan("station", "foreign123", A)).toEqual({ status: "unmanaged" });
-      expect(await t.scan("checkin", LEGACY_QR, A)).toEqual({ status: "unmanaged" });
-      expect(await t.scan("checkin", PRIVATE_QR, A)).toEqual({ status: "invalid" });
-      expect(await t.scan("station", "probe12345", A)).toEqual({ status: "invalid" });
+      for (const hash of [A, null]) {
+        for (const code of ["foreign123", "foreign456", "foreign789", "probe12345", "unknown123"]) {
+          expect(await t.scan("station", code, hash)).toEqual({ status: "unmanaged" });
+        }
+        for (const code of [LEGACY_QR, PRIVATE_QR, "0".repeat(24)]) {
+          expect(await t.scan("checkin", code, hash)).toEqual({ status: "unmanaged" });
+        }
+      }
+      expect(await t.scan("station", STATIONS[0], null)).toEqual({ status: "eligible" });
+      expect(await t.scan("checkin", QR, null)).toEqual({ status: "eligible" });
+      expect(await t.scan("station", "inactive17", null)).toEqual({ status: "invalid" });
+      expect(await t.scan("station", "tooearly23", null)).toEqual({ status: "closed" });
+      expect((await t.db.query("select * from public.event_pass_visits")).rows).toHaveLength(0);
       expect(await t.scan("station", "inactive17", A)).toEqual({ status: "invalid" });
       expect(await t.scan("station", "tooearly23", A)).toEqual({ status: "closed" });
       expect(await t.scan("station", "toolate123", A)).toEqual({ status: "closed" });
@@ -115,12 +126,39 @@ describe("Messepass-Eintritt an physischen Stationen", () => {
       expect((await t.db.query("select * from public.checkins")).rows).toHaveLength(0);
       expect(await t.link(OTHER)).toBe("locked");
       expect(await t.link(EVENT)).toBe("ok");
-      await t.db.query("update public.events set ends_at=now()-interval '1 second' where id=$1", [EVENT]);
-      expect(await t.scan("checkin", QR, B)).toEqual({ status: "closed" });
       await t.db.query("update public.events set published=false where id=$1", [EVENT]);
-      expect(await t.scan("station", STATIONS[0], B)).toEqual({ status: "invalid" });
+      expect(await t.scan("station", STATIONS[0], B)).toEqual({ status: "unmanaged" });
       expect(await t.state(A)).toBeNull();
       expect(await t.attach(A, USER)).toEqual({ status: "invalid" });
+    } finally { await t.db.close(); }
+  });
+
+  it("überlässt Stationsbelohnungen außerhalb der Messe dem bisherigen Ablauf und öffnet den Aushang zwei Stunden früher", async () => {
+    const t = await fixture();
+    try {
+      await t.link(EVENT);
+      await t.live(true);
+      await t.db.query("update public.events set starts_at=now()+interval '3 hours', ends_at=now()+interval '6 hours' where id=$1", [EVENT]);
+      expect(await t.scan("checkin", QR, A)).toEqual({ status: "closed" });
+      await t.db.query("update public.events set starts_at=now()+interval '90 minutes' where id=$1", [EVENT]);
+      for (const hash of [null, A]) {
+        expect(await t.scan("station", STATIONS[0], hash)).toEqual({ status: "unmanaged" });
+        expect(await t.scan("station", "toolate123", hash)).toEqual({ status: "unmanaged" });
+      }
+      expect((await t.as<{ result: { new: boolean } }>(USER,
+        "select public.claim_event_station($1) result", [STATIONS[0]])).rows[0].result).toMatchObject({ new: true });
+
+      await t.db.query("update public.event_pass_rounds set opens_at=now()+interval '10 minutes' where id=$1", [FIRST]);
+      expect(await t.scan("checkin", QR, null)).toEqual({ status: "eligible" });
+      expect(await t.scan("checkin", QR, A)).toMatchObject({ status: "ok", number: null, first: true });
+      expect((await t.db.query("select * from public.event_pass_tickets")).rows).toHaveLength(0);
+
+      await t.db.query(
+        "update public.events set starts_at=now()-interval '4 hours', ends_at=now()-interval '90 minutes' where id=$1", [EVENT]);
+      expect(await t.scan("station", STATIONS[1], B)).toEqual({ status: "unmanaged" });
+      expect(await t.scan("checkin", QR, B)).toMatchObject({ status: "ok", number: null, first: true });
+      await t.db.query("update public.events set ends_at=now()-interval '3 hours' where id=$1", [EVENT]);
+      expect(await t.scan("checkin", QR, C)).toEqual({ status: "closed" });
     } finally { await t.db.close(); }
   });
 

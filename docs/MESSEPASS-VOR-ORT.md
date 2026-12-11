@@ -13,7 +13,11 @@
   Messestation und der A3-Aushang können beim ersten Scan den Besuch
   bestätigen. Ist ein Anmeldefenster geöffnet, wird automatisch höchstens
   ein Los pro Browser beziehungsweise verknüpftem Konto erstellt.
-  Außerhalb des Anmeldefensters bleibt es beim Check-in.
+  Außerhalb des Anmeldefensters bleibt es beim Check-in. Der A3-Aushang
+  erlaubt den Check-in wie gewohnt bis zu zwei Stunden vor und nach dem
+  Termin. Außerhalb der Veranstaltungszeit prüfen Messestationen nur
+  ihre normalen Belohnungsregeln. Andere Termine und Probestationen
+  bleiben vollständig in ihren bisherigen Abläufen.
 - Angemeldete lösen die normale Stationsbelohnung beim Scan ein. Gäste
   können erst teilnehmen und ihr Konto später im selben Browser anlegen.
   Der bisherige Besuch und die gespeicherten Scans lassen sich dann

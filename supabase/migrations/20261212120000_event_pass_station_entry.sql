@@ -123,28 +123,40 @@ declare op public.event_pass_ops%rowtype;
         closed jsonb := '{"status":"closed"}'::jsonb;
         unmanaged jsonb := '{"status":"unmanaged"}'::jsonb;
 begin
-  if p_hash is null or p_hash !~ '^[0-9a-f]{64}$' or p_kind is null
+  if (p_hash is not null and p_hash !~ '^[0-9a-f]{64}$') or p_kind is null
     or p_kind not in ('station', 'checkin') then return invalid; end if;
-  if p_user is not null and not exists
-    (select 1 from public.profiles where id = p_user and nickname is not null) then return invalid; end if;
-  select * into op from public.event_pass_ops where event_slug = 'das-k' for update;
+  -- Null hash is a classification-only preflight, without the global write lock.
+  if p_hash is null then
+    select * into op from public.event_pass_ops where event_slug = 'das-k';
+  else
+    select * into op from public.event_pass_ops where event_slug = 'das-k' for update;
+  end if;
+  if op.source_event_id is null then return unmanaged; end if;
   stamp := clock_timestamp();
   if p_kind = 'station' then
-    if safe_code !~ '^[a-z0-9]{8,24}$' then return invalid; end if;
-    select * into station from public.event_stations where code = safe_code for share;
-    if station.id is null or not station.active or station.event_slug like 'das-k-test-%' then return invalid; end if;
-    if station.opens_at > stamp or station.closes_at <= stamp then return closed; end if;
-    if station.event_slug <> 'das-k' or op.source_event_id is null then return unmanaged; end if;
+    if safe_code !~ '^[a-z0-9]{8,24}$' then return unmanaged; end if;
+    select * into station from public.event_stations
+      where code = safe_code and event_slug = 'das-k' for share;
+    if station.id is null then return unmanaged; end if;
   else
-    if safe_code !~ '^[a-z0-9]{24,64}$' then return invalid; end if;
+    if safe_code !~ '^[a-z0-9]{24,64}$' then return unmanaged; end if;
     select c.event_id into physical_event from public.checkin_codes c
-      join public.events e on e.id = c.event_id and e.published where c.code = safe_code for share of c;
-    if physical_event is null then return invalid; end if;
-    if physical_event is distinct from op.source_event_id then return unmanaged; end if;
+      where c.code = safe_code and c.event_id = op.source_event_id for share;
+    if physical_event is null then return unmanaged; end if;
   end if;
   select * into event_row from public.events where id = op.source_event_id and published for share;
-  if event_row.id is null then return invalid; end if;
-  if stamp < event_row.starts_at or stamp >= event_row.ends_at then return closed; end if;
+  if event_row.id is null then return unmanaged; end if;
+  if p_kind = 'station' then
+    -- Outside the event, the original station flow enforces its own reward windows.
+    if stamp < event_row.starts_at or stamp >= event_row.ends_at then return unmanaged; end if;
+    if not station.active then return invalid; end if;
+    if station.opens_at > stamp or station.closes_at <= stamp then return closed; end if;
+  elsif stamp < event_row.starts_at - interval '2 hours' or stamp > event_row.ends_at + interval '2 hours' then
+    return closed;
+  end if;
+  if p_hash is null then return '{"status":"eligible"}'::jsonb; end if;
+  if p_user is not null and not exists
+    (select 1 from public.profiles where id = p_user and nickname is not null) then return invalid; end if;
 
   select * into v from public.event_pass_visits a where a.event_id = event_row.id and a.browser_hash = p_hash;
   if v.user_id is not null and (p_user is null or v.user_id <> p_user) then return invalid; end if;

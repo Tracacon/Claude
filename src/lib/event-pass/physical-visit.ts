@@ -39,6 +39,13 @@ export async function physicalScan(request: NextRequest, locale: string, kind: "
   } });
   const token = await serverToken();
   if (!token) {
+    // Nur ein gültiger Vor-Ort-Code braucht ein Messepass-Cookie.
+    const { data: scope, error } = await serviceClient().rpc("event_pass_station_scan", {
+      p_kind: kind, p_code: code, p_hash: null,
+    });
+    if (error || scope?.status === "unmanaged") return null;
+    if (scope?.status === "invalid" || scope?.status === "closed") return to(`/messepass?scan=${scope.status}`);
+    if (scope?.status !== "eligible") return null;
     // Erst ein Cookie im Browser verankern, dann schreiben. Ein Verbindungsabbruch kann so kein zweites Los erzeugen.
     if (request.nextUrl.searchParams.has("vorort")) return to("/messepass?scan=unavailable");
     await serverToken(true);
