@@ -1638,7 +1638,11 @@
     "noPrice": "Für diese Karte kennen wir noch keinen Preis (zum Beispiel japanische Karten und One Piece). Über den Link findest du sie bei Cardmarket.",
     "priceScope": "Preistrend und Durchschnitt gelten bei Cardmarket für die Karte insgesamt (Reverse Holo getrennt). Zustand und Sprache filtern die Angebote hinter dem Link.",
     "next": "Nächste Karte",
-    "collect": "In die Sammlung"
+    "collect": "In die Sammlung",
+    "showLink": "Cardmarket-Link anzeigen",
+    "openCardmarket": "Bei Cardmarket ansehen",
+    "linkOnlyOnePiece": "Für One-Piece-Karten zeigt die App keinen eigenen Preis. Der Link sucht die Kartennummer bei Cardmarket, mit Sprache und Zustand als Filter. Dort die passende Ausgabe antippen (Parallel-Karten heißen „V.2“).",
+    "linkOnlyJapan": "Für diese japanische Karte zeigt die App keinen eigenen Preis. Der Link sucht die Karte bei Cardmarket, mit Sprache, Zustand und Variante als Filter. Dort die passende Ausgabe antippen."
   },
   "EventPassFlyer": {
     "event": "TRACACON · New Year Card Show",

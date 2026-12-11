@@ -47,3 +47,11 @@ TCGDEX_API_URL=http://127.0.0.1:54400 CARD_SCAN_TEST_READING='{"name":"Zobiris",
   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=test npx next start -p 3005 &
 python3 tests/e2e/scan_flow.py http://127.0.0.1:3005
 ```
+
+Preis-Check mit One Piece (Testserver neu starten, zusätzlich mit der Katalogkarte `Verweis|Set|Nummer|Name|Sprache`):
+
+```bash
+CARD_SCAN_TEST_ONEPIECE='optcg:OP01-023|OP-01|OP01-023|Marco|en' TCGDEX_API_URL=http://127.0.0.1:54400 CARD_SCAN_TEST_READING='{"name":"Zobiris","name_en":"Sableye","language":"de","set_code":"DLR","number":"060/103"}' \
+  NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=test npx next start -p 3005 &
+python3 tests/e2e/scan_price_onepiece.py http://127.0.0.1:3005
+```

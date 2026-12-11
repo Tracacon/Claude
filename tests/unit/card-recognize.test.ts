@@ -13,7 +13,8 @@ vi.mock("@/lib/cards", async (orig) => ({
       : { card_ref: `tcgdex:${id}`, card_name: `Karte ${id}`, card_name_en: `Card ${id}`, card_set: "151", card_number: "199/165", card_rarity: null, card_image: `https://assets.tcgdex.net/de/sv/${id}/low.webp` },
   ),
 }));
-const { agree, filterByName, rankCandidates, recognizeCard, toScanMatch, validGray, withReading } = await import("@/lib/card-recognize");
+const { agree, filterByName, rankCandidates, recognizeCard, recognizeEach, toOnePieceMatch, toScanMatch, validGray, withReading } = await import("@/lib/card-recognize");
+const { onePieceWins } = await import("@/lib/card-game-pick");
 type Rec = Awaited<ReturnType<typeof recognizeCard>>["candidates"][number];
 const rec = (ref: string, over: Partial<Rec> = {}): Rec => ({ id: `pk:de:${ref}`, game: "pokemon", lang: "de", ref: `tcgdex:${ref}`, set: "sv03.5", number: "1", name: "x", emb: 0.8, fine: 0.7, score: 0.7, ...over });
 
@@ -111,6 +112,49 @@ describe("Bilderkennung", () => {
     const [q, opts] = index.query.mock.calls[0] as unknown as [number[], Record<string, unknown>];
     expect(q).toHaveLength(768);
     expect(opts).toEqual({ topK: 50, returnMetadata: "all", filter: { game: "onepiece" } });
+  });
+});
+
+describe("Preis-Check mit One Piece", () => {
+  const op = (ref: string, over: Partial<Rec> = {}): Rec => rec(ref, { id: `op:en:${ref}`, game: "onepiece", lang: "en", ref: `optcg:${ref}`, set: "OP-01", number: ref.replace(/_p\d+$/, ""), name: "Marco", ...over });
+
+  it("ein Fingerabdruck, getrennte Katalogsuche für Pokémon und One Piece", async () => {
+    const vector = Array.from({ length: 768 }, (_, i) => (i === 0 ? 1 : 0));
+    const ai = { run: vi.fn(async () => ({ data: [{ index: 0, embedding: vector }] })) };
+    const index = { query: vi.fn(async () => ({ matches: [] })) };
+    const gray = { data: new Uint8Array(172 * 240), width: 172, height: 240 };
+    const r = await recognizeEach({ ai, index }, { base64: "QUJD", mime: "image/jpeg" }, gray, ["pokemon", "onepiece"]);
+    expect(r).toHaveLength(2);
+    expect(ai.run).toHaveBeenCalledTimes(1);
+    expect(index.query.mock.calls.map((c) => (c as unknown as [number[], { filter: unknown }])[1].filter)).toEqual([{ game: "pokemon" }, { game: "onepiece" }]);
+  });
+
+  it("One Piece gewinnt nur, wenn es besser passt als Pokémon und selbst gut genug ist", () => {
+    const pk = { sure: false, candidates: [rec("a", { score: 0.6, fine: 0.5 })] };
+    expect(onePieceWins(pk, { sure: false, candidates: [op("OP01-023", { score: 0.7, fine: 0.5 })] })).toBe(true);
+    expect(onePieceWins(pk, { sure: false, candidates: [op("OP01-023", { score: 0.55, fine: 0.9 })] })).toBe(false);
+    // Besser als Pokémon, aber schwacher Feinvergleich: nur wenn sicher
+    expect(onePieceWins(pk, { sure: false, candidates: [op("OP01-023", { score: 0.7, fine: 0.2 })] })).toBe(false);
+    expect(onePieceWins(pk, { sure: true, candidates: [op("OP01-023", { score: 0.7, fine: 0.2 })] })).toBe(true);
+    expect(onePieceWins(pk, null)).toBe(false);
+    expect(onePieceWins(null, { sure: false, candidates: [op("OP01-023", { fine: 0.5 })] })).toBe(true);
+  });
+
+  it("macht aus One-Piece-Kandidaten Treffer mit Katalogangaben und Bild, Parallel-Karten einzeln", async () => {
+    const m = await toOnePieceMatch({ sure: true, candidates: [op("OP01-023_p1"), op("OP01-023"), op("OP01-023", { id: "op:en:dup" }), rec("sv03.5-199")] });
+    expect(m?.hits.map((h) => h.id)).toEqual(["optcg:OP01-023_p1", "optcg:OP01-023"]);
+    expect(m?.hits[0]).toMatchObject({ name: "Marco", name_en: "Marco", set: "OP-01", number: "OP01-023", image: "https://optcgapi.com/media/static/Card_Images/OP01-023_p1.jpg" });
+    expect(m?.reading).toMatchObject({ language: "en", number: "OP01-023" });
+    expect(m?.sure).toBe(true);
+    expect(await toOnePieceMatch({ sure: true, candidates: [rec("sv03.5-199")] })).toBeNull();
+  });
+
+  it("japanische One-Piece-Karte: Bild von Bandai, kein englischer Name", async () => {
+    const m = await toOnePieceMatch({ sure: false, candidates: [op("x", { lang: "ja", ref: "bandai-ja:OP01-023.png", number: "OP01-023", name: "マルコ" })] });
+    expect(m?.hits[0]).toMatchObject({ id: "bandai-ja:OP01-023.png", name: "マルコ", name_en: null });
+    expect(m?.hits[0].image).toMatch(/\/images\/cardlist\/card\/OP01-023\.png$/);
+    expect(m?.reading.language).toBe("ja");
+    expect(m?.sure).toBe(false);
   });
 });
 

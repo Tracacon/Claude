@@ -4,6 +4,8 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { CardPriceBox } from "@/components/card-price-box";
+import { hasPriceSource, isOnePieceId } from "@/lib/card-game-pick";
+import { cardmarketLookupUrl } from "@/lib/cardmarket";
 import type { CardPrices } from "@/lib/card-prices-shared";
 import type { ScanHit } from "@/lib/card-scan";
 import { CARD_LANGUAGES, CONDITIONS } from "@/lib/marketplace";
@@ -12,6 +14,8 @@ import type { ScanItem, ScanStack } from "./scan-types";
 
 /** Varianten, die man vor dem Preis wählt (Reverse Holo hat eigene Preise, 1. Edition einen eigenen Cardmarket-Filter) */
 export const PRICE_VARIANTS = ["normal", "holo", "reverse_holo", "first_edition"] as const;
+/** One Piece: normale Karte oder Parallel-Karte (Alternate Art, bei Cardmarket „V.2“) */
+export const ONEPIECE_VARIANTS = ["normal", "alt_art"] as const;
 
 /**
  * Preis-Check für genau eine Karte: erst die Angaben, die den Preis bestimmen (Variante, Zustand, Sprache),
@@ -61,7 +65,14 @@ export function ScanPriceCheck({
   const nameOf = (x: ScanHit) => (locale === "de" ? x.name : (x.name_en ?? x.name));
   const update = (patch: Partial<ScanItem>) => onChange({ ...stack, items: stack.items.map((x) => (x.key === it.key ? { ...x, ...patch } : x)) });
   const ready = !!h && !!it.variant && !!it.condition;
-  const loading = !!h && !(h.id in prices);
+  // One Piece und japanische Karten aus der offiziellen Liste: kein Preis in der App, nur der gefilterte Link zu Cardmarket
+  const onepiece = !!h && isOnePieceId(h.id);
+  const linkOnly = !!h && !hasPriceSource(h.id);
+  const variants: readonly string[] = onepiece ? ONEPIECE_VARIANTS : PRICE_VARIANTS;
+  const loading = !!h && !linkOnly && !(h.id in prices);
+  const lookup = h && linkOnly
+    ? cardmarketLookupUrl({ name: h.name, name_en: h.name_en, number: h.number, onepiece }, locale, { language: it.language, variant: it.variant, condition: it.condition })
+    : null;
   const img = h?.image ?? it.thumb;
   const chip = (on: boolean) => `min-h-11 rounded-full border-2 px-3.5 text-sm font-bold ${on ? "border-ink bg-brand text-on-brand" : "border-line text-cream/80"}`;
 
@@ -93,7 +104,7 @@ export function ScanPriceCheck({
           <div role="group" aria-labelledby="price-variant-label">
             <p id="price-variant-label" className="label">{tScan("variant")}</p>
             <div className="flex flex-wrap gap-1.5">
-              {PRICE_VARIANTS.map((v) => (
+              {variants.map((v) => (
                 <button key={v} type="button" aria-pressed={it.variant === v} onClick={() => update({ variant: v })} className={chip(it.variant === v)}>
                   {tVariant(v)}
                 </button>
@@ -119,7 +130,7 @@ export function ScanPriceCheck({
           <p className="text-xs text-cream/60">{t("languageHint")}</p>
           {!shown && (
             <button type="button" onClick={() => setShown(true)} disabled={!ready} className="btn btn-primary w-full">
-              {ready ? t("show") : t("needDetails")}
+              {!ready ? t("needDetails") : linkOnly ? t("showLink") : t("show")}
             </button>
           )}
         </section>
@@ -127,7 +138,12 @@ export function ScanPriceCheck({
 
       <div ref={resultRef} className="scroll-mt-20">
       {h && shown && ready && (
-        loading ? (
+        lookup ? (
+          <div className="space-y-2" data-testid="price-result">
+            <a href={lookup} target="_blank" rel="noopener noreferrer" className="btn btn-primary w-full">{t("openCardmarket")}</a>
+            <p className="text-sm text-cream/70">{onepiece ? t("linkOnlyOnePiece") : t("linkOnlyJapan")}</p>
+          </div>
+        ) : loading ? (
           <p className="card text-cream/70" role="status">{t("loading")}</p>
         ) : (
           <div className="space-y-2" data-testid="price-result">
@@ -143,7 +159,8 @@ export function ScanPriceCheck({
       <div className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-ink bg-night-2 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3">
         <div className="mx-auto flex max-w-lg gap-2">
           <button type="button" onClick={onNext} className="btn btn-primary flex-1">{t("next")}</button>
-          <button type="button" onClick={onCollect} disabled={!h} className="btn btn-ghost">{t("collect")}</button>
+          {/* Die Sammlung kennt bisher nur Pokémon-Karten */}
+          {!onepiece && <button type="button" onClick={onCollect} disabled={!h} className="btn btn-ghost">{t("collect")}</button>}
         </div>
       </div>
     </div>
