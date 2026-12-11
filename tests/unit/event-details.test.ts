@@ -28,6 +28,13 @@ describe("Beschreibung aus Odoo", () => {
     expect(blocks.find((b) => b.parts.some((p) => p.text === "Infos für Aussteller"))?.parts).toHaveLength(1);
   });
 
+  it("lässt Abschnitte nur für die Homepage weg", () => {
+    const withPlan =
+      '<p>Vorher</p><section class="tc-nur-homepage my-4"><h4>Hallenplan &amp; Händler</h4><p><img src="/web/image/1"/></p>' +
+      '<p><a class="btn" href="https://tracacon-app.example/de/termine/x#hallenplan">Hallenplan in der App öffnen</a></p></section><p>Nachher</p>';
+    expect(parseDescription(withPlan, SITE).map((b) => b.parts.map((p) => p.text).join(""))).toEqual(["Vorher", "Nachher"]);
+  });
+
   it("leer bleibt leer", () => {
     expect(parseDescription(false, SITE)).toEqual([]);
     expect(parseDescription("<p> </p>", SITE)).toEqual([]);

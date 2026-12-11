@@ -105,7 +105,11 @@ const BLOCK_TAGS = new Set(["h1", "h2", "h3", "h4", "h5", "h6", "p", "li", "div"
  */
 export function parseDescription(html: unknown, publicUrl: string, eventName = ""): DescBlock[] {
   if (typeof html !== "string" || !html.trim()) return [];
-  const src = html.replace(/<!--[\s\S]*?-->/g, "").replace(/<(script|style)[\s\S]*?<\/\1>/gi, "");
+  const src = html
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, "")
+    // Abschnitte nur für die Homepage (z. B. Knopf „Hallenplan in der App öffnen“) gehören nicht in die App
+    .replace(/<section\b[^>]*\btc-nur-homepage\b[^>]*>[\s\S]*?<\/section>/gi, "");
   const blocks: DescBlock[] = [];
   let current: DescBlock | null = null;
   let bold = 0;
