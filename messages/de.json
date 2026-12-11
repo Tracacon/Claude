@@ -1846,5 +1846,22 @@
       "error_golden": "Für das Goldene Ticket bitte den Preis eintragen.",
       "error_generic": "Speichern hat nicht geklappt."
     }
+  },
+  "FloorPlan": {
+    "title": "Hallenplan & Händler",
+    "hint": "Alle Händlertische der New Year Cardshow im DAS K. Start am Eingang unten links.",
+    "alt": "Ausstellerplan des DAS K mit allen Händlertischen und Standnummern. Die Händlerliste steht unter dem Plan.",
+    "tapHint": "Tipp auf einen Händler oder eine Standnummer, dann leuchten seine Tische im Plan.",
+    "selected": "Stand {nr} · {name} · {count, plural, one {# Tisch} other {# Tische}}",
+    "tables": "{count, plural, one {# Tisch} other {# Tische}}",
+    "area_wc": "WC",
+    "area_coat": "Garderobe",
+    "area_trade": "Trade Area",
+    "area_food": "Drinks & Food",
+    "area_chill": "Chill Area",
+    "marker_entrance": "Eingang",
+    "marker_exit": "Ausgang",
+    "marker_cashDesk": "Tageskasse",
+    "swipe": "Plan seitlich wischen, um alles zu sehen."
   }
 }
