@@ -11,6 +11,8 @@ import { ensureEventsFresh, getEvent, getEventListings } from "@/lib/events";
 import { PAGE_SIZE } from "@/lib/marketplace";
 import { BrandText } from "@/components/brand-text";
 import { EventDealers } from "@/components/event-dealers";
+import { HallPlan } from "@/components/event-pass/hall-plan";
+import { hasDasKHallPlan } from "@/lib/event-hall-plan";
 import { ShareButton } from "@/components/share-button";
 import { googleCalendarUrl, type DescBlock, type TextPart } from "@/lib/event-details";
 
@@ -34,6 +36,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
   const sp = await searchParams;
   const t = await getTranslations("Events");
   const tm = await getTranslations("Market");
+  const planLabel = hasDasKHallPlan(e) ? (await getTranslations("EventPass"))("plan") : null;
   const page = Math.max(1, Number.parseInt(typeof sp.seite === "string" ? sp.seite : "1", 10) || 1);
   const [profile, { items, total }] = await Promise.all([getMyProfile(), getEventListings(id, page, PAGE_SIZE)]);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -104,6 +107,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
               🎟️ {t("tickets")}
             </a>
           )}
+          {planLabel && <a href="#hallenplan" className="btn-ghost">{planLabel}</a>}
           {!e.is_past && (
             <>
               <a href={`/${locale}/termine/${e.id}/kalender`} className="btn-ghost">📅 {t("calendarIcs")}</a>
@@ -136,6 +140,8 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
           {e.checkin_count > 0 && ` · ${t("checkinCount", { count: e.checkin_count })}`}
         </p>
       </section>
+
+      {planLabel && <HallPlan />}
 
       {description.length > 0 && (
         <section className="card space-y-3" aria-label={t("about")}>
