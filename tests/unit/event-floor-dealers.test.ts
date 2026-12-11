@@ -12,15 +12,15 @@ describe("Händlerlogos für die New Year Card Show", () => {
       { name: "Verleihnix - Games & More", logo_url: odoo(102) },
       { name: "Patricks Trödelmarkt", logo_url: odoo(103) },
     ]);
-    expect(logos[3]).toEqual([odoo(100), local(3)]);
-    expect(logos[34]).toEqual([odoo(101)]);
-    expect(logos[24]).toEqual([odoo(102), local(24)]);
-    expect(logos[41]).toEqual([odoo(103)]);
-    expect(logos[32]).toEqual([local(32)]);
+    expect(logos[3]).toEqual([[odoo(100), local(3)]]);
+    expect(logos[34]).toEqual([[odoo(101)]]);
+    expect(logos[24]).toEqual([[odoo(102), local(24)]]);
+    expect(logos[41]).toEqual([[odoo(103)]]);
+    expect(logos[32]).toEqual([[local(32)]]);
   });
   it("rät weder bei ähnlichen Namen noch bei mehreren widersprüchlichen Uploads", () => {
     const logos = floorLogos([
-      { name: "ZenbabyTCG", logo_url: odoo(200) },
+      { name: "Unbekanntes TCG", logo_url: odoo(200) },
       { name: "Tobis-Pokemon-Shop", logo_url: odoo(201) },
       { name: "RoCollector", logo_url: odoo(202) },
       { name: "Ro Collector", logo_url: odoo(203) },
@@ -28,13 +28,22 @@ describe("Händlerlogos für die New Year Card Show", () => {
     ]);
     for (const stand of [10, 12, 13, 15]) expect(logos[stand]).toBeUndefined();
   });
+  it("verwendet Schwaben TCG für Stand 9 und den ZenbabyTCG-Upload für Stand 15", () => {
+    const logos = floorLogos([{ name: "Zen Baby TCG", logo_url: odoo(205) }]);
+    expect(logos[9]).toEqual([[local(9)]]);
+    expect(logos[15]).toEqual([[odoo(205)]]);
+  });
+  it("führt Pokémago und DOCA CARDS als zwei Händler mit eigenem Logo am selben Stand", () => {
+    expect(floorLogos([{ name: "DOCA CARDS", logo_url: odoo(206) }])[30]).toEqual([[local(30)], [odoo(206)]]);
+    expect(floorLogos([{ name: "PokeMago", logo_url: odoo(207) }])[30]).toEqual([[odoo(207), local(30)]]);
+  });
   it("zeigt keine fremden oder ungültigen Bildadressen", () => {
     const logos = floorLogos([
       { name: "hooked.cards", logo_url: "https://fremdes.example/web/image/201/160x160" },
       { name: "About Mew", logo_url: "https://www.tracacon.de/irgendwo" },
       { name: "Dream Cards", logo_url: null },
     ]);
-    expect(logos[3]).toEqual([local(3)]);
+    expect(logos[3]).toEqual([[local(3)]]);
     expect(logos[34]).toBeUndefined();
     expect(logos[37]).toBeUndefined();
   });
