@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { isSupabaseConfigured } from "@/lib/env";
+import type { Dealer } from "@/lib/event-details";
 import type { CollectionItem, ListingSummary } from "@/lib/marketplace";
 import type { FollowListItem, PublicProfile } from "@/lib/social";
 import { createClient } from "@/lib/supabase/server";
@@ -51,4 +52,42 @@ export async function getProfileDealerEvents(profileId: string): Promise<DealerE
   const { data, error } = await supabase.rpc("profile_dealer_events", { p_id: profileId });
   if (error) return [];
   return (data ?? []) as DealerEvent[];
+}
+
+export type DealerOverviewEvent = {
+  event_id: string;
+  event: string;
+  starts_at: string;
+  ends_at: string;
+  venue: string | null;
+  city: string | null;
+  website_url: string | null;
+  published: boolean;
+  /** Messe noch nicht vorbei (beim Laden berechnet) */
+  upcoming: boolean;
+  /** Name der Tischbuchung (Shop-Name) */
+  name: string;
+  odoo_partner_id: number | null;
+  /** Öffentliches Händlerprofil von tracacon.de (nur mit Zustimmung) */
+  shop: Dealer | null;
+  /** Händler-Challenge: öffentlich nur freigegeben, Status und Abzeichen-Zahl nur für den Händler selbst */
+  challenge: { status: "pending" | "approved" | "rejected"; stand_nr: number; display_name: string; avatar: string; claims: number | null } | null;
+};
+
+/** Alles für den Reiter „Händler“: Messen mit Stand, Shop-Angaben und Challenge, neueste zuerst. Fehler → leer. */
+export async function getDealerOverview(profileId: string): Promise<DealerOverviewEvent[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("profile_dealer_overview", { p_id: profileId });
+  if (error) {
+    // Noch ohne SQL 20261214090000_haendlerprofil.sql: wenigstens die Messen aus der bisherigen Abfrage zeigen
+    console.error("profile_dealer_overview", error.message);
+    const now = Date.now();
+    return (await getProfileDealerEvents(profileId)).map((d) => ({
+      event_id: d.event_id, event: d.event, starts_at: d.starts_at, ends_at: d.starts_at, venue: null, city: null,
+      website_url: null, published: true, upcoming: new Date(d.starts_at).getTime() + 86_400_000 > now,
+      name: d.name, odoo_partner_id: null, shop: null, challenge: null,
+    }));
+  }
+  const now = Date.now();
+  return ((data ?? []) as Omit<DealerOverviewEvent, "upcoming">[]).map((ev) => ({ ...ev, upcoming: new Date(ev.ends_at).getTime() > now }));
 }

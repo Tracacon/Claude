@@ -8,12 +8,13 @@ import { eventDay } from "@/lib/event-format";
 import { photoUrl, type CollectionItem, type ListingSummary } from "@/lib/marketplace";
 import { BinderShelf } from "@/components/binder/binder-shelf";
 import type { BinderSummary, CollectionMark } from "@/lib/binder-shared";
-import { getProfileDealerEvents, type VisitedEvent } from "@/lib/profiles";
+import { getDealerOverview, type VisitedEvent } from "@/lib/profiles";
+import { DealerProfile, dealerStand, isUpcoming } from "@/components/dealer-profile";
 import { PostGrid } from "@/components/feed/post-grid";
 import { InstagramIcon } from "@/components/icons";
 import type { GridPost } from "@/lib/feed-shared";
 
-export type ProfileTab = "sammlung" | "beitraege" | "inserate" | "abzeichen";
+export type ProfileTab = "haendler" | "sammlung" | "beitraege" | "inserate" | "abzeichen";
 
 /** Filter im Reiter Inserate */
 export type OfferFilter = "alle" | "tausch" | "verkauf" | "verschenken";
@@ -26,12 +27,18 @@ export function parseOfferFilter(v: unknown): OfferFilter {
   return v === "tausch" || v === "verkauf" || v === "verschenken" ? v : "alle";
 }
 
-/** Reihenfolge der Reiter (auch fürs Wischen) */
+/** Reihenfolge der Reiter (auch fürs Wischen); Händler haben vorne zusätzlich den Reiter „Händler“ */
 const PROFILE_TABS = ["beitraege", "sammlung", "inserate", "abzeichen"] as const;
+const DEALER_TABS = ["haendler", ...PROFILE_TABS] as const;
 
-export function parseProfileTab(v: unknown): ProfileTab {
-  // Ohne Angabe öffnet das Profil die Beiträge (wie bei Instagram)
-  return v === "sammlung" || v === "inserate" || v === "abzeichen" ? v : "beitraege";
+/** Händlerprofil: Abzeichen „Händler“ (Tischbuchung auf tracacon.de oder Einladung des Teams) */
+export const isDealerProfile = (p: Pick<PublicProfile, "badges" | "can_view">) => p.can_view && p.badges.includes("dealer");
+
+export function parseProfileTab(v: unknown, dealer = false): ProfileTab {
+  if (v === "sammlung" || v === "inserate" || v === "abzeichen") return v;
+  if (dealer) return v === "beitraege" ? "beitraege" : "haendler";
+  // Ohne Angabe öffnet das Profil die Beiträge (wie bei Instagram), bei Händlern den Reiter „Händler“
+  return "beitraege";
 }
 import { BADGE_ICONS, type PublicProfile } from "@/lib/social";
 import { MessageButton } from "@/components/message-button";
@@ -43,6 +50,15 @@ import type { Highlight } from "@/lib/highlights";
 function TabIcon({ tab }: { tab: ProfileTab }) {
   const common = { viewBox: "0 0 24 24", className: "size-6", fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
   switch (tab) {
+    case "haendler":
+      // Laden mit Markise
+      return (
+        <svg {...common}>
+          <path d="M4 9.5V20h16V9.5" />
+          <path d="M3 9.5 4.5 4h15L21 9.5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z" />
+          <path d="M10 20v-5h4v5" />
+        </svg>
+      );
     case "beitraege":
       return (
         <svg {...common}>
@@ -142,10 +158,15 @@ export async function ProfileView({
     );
   };
 
-  const tabHref = (x: ProfileTab) => (x === "beitraege" ? basePath : `${basePath}?tab=${x}`);
   // Händlerprofil: Händler mit Tischbuchung auf tracacon.de (oder Einladung des Teams)
-  const dealerEvents = p.can_view && p.badges.includes("dealer") ? await getProfileDealerEvents(p.id) : [];
-  const tDealer = dealerEvents.length ? await getTranslations("DealerAccounts") : null;
+  const dealer = isDealerProfile(p);
+  const tabs: readonly ProfileTab[] = dealer ? DEALER_TABS : PROFILE_TABS;
+  const defaultTab: ProfileTab = dealer ? "haendler" : "beitraege";
+  const tabHref = (x: ProfileTab) => (x === defaultTab ? basePath : `${basePath}?tab=${x}`);
+  const dealerEvents = dealer ? await getDealerOverview(p.id) : [];
+  const tDealer = dealer ? await getTranslations("DealerProfile") : null;
+  const nextEvent = dealerEvents.filter((ev) => isUpcoming(ev)).at(-1) ?? null;
+  const nextStand = nextEvent ? dealerStand(nextEvent) : null;
 
   return (
     <div className="space-y-5">
@@ -169,16 +190,10 @@ export async function ProfileView({
             {p.follows_me && !p.is_me && <span className="rounded bg-tint/10 px-1.5 py-0.5 text-xs text-cream/70">{t("followsYou")}</span>}
             {menu && <span className="ml-auto">{menu}</span>}
           </div>
-          {tDealer && (
-            <ul className="space-y-0.5 text-sm">
-              {dealerEvents.slice(0, 3).map((ev) => (
-                <li key={ev.event_id}>
-                  <Link href={`/termine/${ev.event_id}`} className="font-semibold text-brand-light hover:underline">
-                    {tDealer("exhibits", { name: ev.name, event: ev.event })}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+          {tDealer && nextEvent && (
+            <Link href={nextStand ? `/termine/${nextEvent.event_id}?stand=${nextStand.nr}#hallenplan` : `/termine/${nextEvent.event_id}`} className="block text-sm font-semibold underline decoration-brand decoration-2 underline-offset-4 hover:text-brand-ink">
+              {nextStand ? tDealer("nextWithStand", { event: nextEvent.event, nr: nextStand.nr }) : tDealer("next", { event: nextEvent.event })}
+            </Link>
           )}
           {p.can_view && p.bio && <p className="whitespace-pre-line text-[15px]">{p.bio}</p>}
           {p.can_view && p.city && <p className="text-sm text-cream/70">📍 {p.city}</p>}
@@ -245,15 +260,15 @@ export async function ProfileView({
         {p.can_view && <ProfileHighlights nickname={p.nickname} highlights={highlights} isMe={p.is_me} />}
       </header>
 
-      <TabSwipe hrefs={PROFILE_TABS.map(tabHref)} current={PROFILE_TABS.indexOf(tab)} className="space-y-5">
+      <TabSwipe hrefs={tabs.map(tabHref)} current={tabs.indexOf(tab)} className="space-y-5">
       <nav className="flex border-b border-line" aria-label={t("sections")}>
-        {PROFILE_TABS.map((x) => (
+        {tabs.map((x) => (
           <Link
             key={x}
             href={tabHref(x)}
             aria-current={tab === x ? "page" : undefined}
-            aria-label={x === "beitraege" ? t("posts") : x === "sammlung" ? t("collection") : x === "inserate" ? `${t("listings")} (${p.listing_count})` : t("badges")}
-            title={x === "beitraege" ? t("posts") : x === "sammlung" ? t("collection") : x === "inserate" ? t("listings") : t("badges")}
+            aria-label={x === "haendler" ? tDealer!("tab") : x === "beitraege" ? t("posts") : x === "sammlung" ? t("collection") : x === "inserate" ? `${t("listings")} (${p.listing_count})` : t("badges")}
+            title={x === "haendler" ? tDealer!("tab") : x === "beitraege" ? t("posts") : x === "sammlung" ? t("collection") : x === "inserate" ? t("listings") : t("badges")}
             className={`flex flex-1 justify-center border-b-2 py-2.5 ${tab === x ? "border-cream text-cream" : "border-transparent text-cream/50 hover:text-cream/80"}`}
           >
             <TabIcon tab={x} />
@@ -267,6 +282,8 @@ export async function ProfileView({
           <p className="font-semibold">{t("privateTitle")}</p>
           <p className="text-sm text-cream/70">{t("privateText", { nickname: p.nickname })}</p>
         </div>
+      ) : tab === "haendler" && dealer ? (
+        <DealerProfile events={dealerEvents} isMe={p.is_me} />
       ) : tab === "sammlung" ? (
         <BinderShelf
           nickname={p.nickname}

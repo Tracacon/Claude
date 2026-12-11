@@ -183,6 +183,33 @@ def grid_row(po):
             "comment_count": sum(1 for c in comments.values() if c["post_id"] == po["id"]), "created_at": po["created_at"]}
 
 
+
+def is_dealer(p):
+    """Händler (Tischbuchung): alle Konten mit E-Mail-Adresse, die mit „haendler@“ beginnt."""
+    return any(u["id"] == p["id"] and u["email"].startswith("haendler@") for u in users.values())
+
+
+def dealer_overview(p, own):
+    """Beispieldaten für den Reiter „Händler“ (wie public.profile_dealer_overview)."""
+    now = time.time()
+    iso = lambda days, hours=0: time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(now + days * 86400 + hours * 3600))
+    shop = {"name": "Hooked Cards", "logo_url": None, "tcgs": ["pokemon", "onepiece", "lorcana"], "other": None,
+            "products": ["singles", "sealed", "graded"], "link_url": "https://www.instagram.com/hookedcards/", "link_label": "@hookedcards"}
+    rows = [
+        {"event_id": "00000000-0000-4000-8000-00000000d001", "event": "New Year Cardshow", "starts_at": iso(20), "ends_at": iso(20, 8),
+         "venue": "DAS K", "city": "Kornwestheim", "website_url": "https://www.tracacon.de/event/new-year-cardshow-9", "published": True,
+         "name": "Hooked Cards", "odoo_partner_id": 260, "shop": shop,
+         "challenge": {"status": "pending", "stand_nr": 3, "display_name": "Hooked Cards", "avatar": p["id"] + "/x.jpg", "claims": 0} if own else None},
+        {"event_id": "00000000-0000-4000-8000-00000000d002", "event": "Tracacon Herbst", "starts_at": iso(-60), "ends_at": iso(-60, 8),
+         "venue": "Messe", "city": "Stuttgart", "website_url": None, "published": True, "name": "Hooked Cards", "odoo_partner_id": 260,
+         "shop": None, "challenge": None},
+        {"event_id": "00000000-0000-4000-8000-00000000d003", "event": "Summer Cardshow", "starts_at": iso(-160), "ends_at": iso(-160, 8),
+         "venue": None, "city": "Ludwigsburg", "website_url": None, "published": True, "name": "Hooked Cards", "odoo_partner_id": None,
+         "shop": None, "challenge": None},
+    ]
+    return rows
+
+
 def visits(uid):
     return sum(1 for (_, u) in checkins if u == uid)
 follows: dict[tuple[str, str], str] = {}  # (follower, following) -> pending/accepted
@@ -632,9 +659,14 @@ class Handler(BaseHTTPRequestHandler):
                 "following_count": sum(1 for (a, b), st in follows.items() if a == p["id"] and st == "accepted"),
                 "my_follow": follows.get((uid, p["id"]), "none"), "follows_me": follows.get((p["id"], uid)) == "accepted",
                 "blocked": bool(uid) and blocked_between(uid, p["id"]),
-                "badges": [b for b, ok in (("team", p["role"] in ("team", "admin")), ("founder", True),
+                "badges": [b for b, ok in (("team", p["role"] in ("team", "admin")), ("dealer", is_dealer(p)), ("founder", True),
                                            ("first_listing", any(l["owner_id"] == p["id"] for l in listings.values())),
                                            ("regular_3", 3 <= visits(p["id"]) < 10)) if ok]})
+        if name == "profile_dealer_overview":
+            p = profiles.get(data["p_id"])
+            if not p or not is_dealer(p) or not can_view(uid, p["id"]):
+                return self.send(200, [])
+            return self.send(200, dealer_overview(p, own=p["id"] == uid or is_team(uid)))
         if name == "profile_listings":
             p = profile_by_nick(data["p_nickname"])
             if not p or not can_view(uid, p["id"]):
@@ -686,7 +718,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get("Authorization", "") != f"Bearer {SERVICE_KEY}":
                 return self.send(401, {"code": "42501", "message": "permission denied for function " + name})
             return self.service_rpc(name, data)
-        if name in ("search_listings", "get_listing", "get_profile", "profile_listings", "list_follows"):
+        if name in ("search_listings", "get_listing", "get_profile", "profile_listings", "list_follows", "profile_dealer_overview"):
             return self.public_rpc(name, data)
         if name == "listing_like_state":
             me = self.me()
