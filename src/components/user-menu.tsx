@@ -49,6 +49,7 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
     setOpenOn(next ? pathname : null);
   };
   const panelRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const L = data.labels;
   const isTeam = data.role === "team" || data.role === "admin";
   const badgeCount = data.unread + data.requests;
@@ -73,14 +74,31 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpenOn(null);
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      setOpenOn(null);
+      triggerRef.current?.focus();
+    }
+    function onOutside(e: MouseEvent) {
+      // Das Desktop-Menü steckt im verschwommenen Header; eine fixe Klickfläche
+      // deckt dort nicht die ganze Seite ab. Auf dem Dokument prüfen, was getroffen wurde.
+      const path = e.composedPath();
+      const panel = panelRef.current;
+      const trigger = triggerRef.current;
+      if ((panel && path.includes(panel)) || (trigger && path.includes(trigger))) return;
+      setOpenOn(null);
+    }
     document.addEventListener("keydown", onKey);
-    panelRef.current?.querySelector<HTMLElement>("a,button")?.focus();
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener("click", onOutside, true);
+    panelRef.current?.querySelector<HTMLElement>("a,button")?.focus({ preventScroll: true });
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("click", onOutside, true);
+    };
   }, [open]);
 
   const item = (href: string, icon: string, label: string, count = 0) => (
-    <Link href={href} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-tint/5">
+    <Link href={href} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-tint/5">
       <span aria-hidden className="w-6 text-center text-lg">{icon}</span>
       <span className="flex-1">{label}</span>
       {count > 0 && <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-on-brand">{count}</span>}
@@ -99,7 +117,7 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
       }
     >
       {variant === "bottom" && <div aria-hidden className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-tint/20" />}
-      <Link href="/profil" className="mb-1 flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-tint/5">
+      <Link href="/profil" onClick={() => setOpen(false)} className="mb-1 flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-tint/5">
         <Face data={data} size="size-11" />
         <span className="min-w-0">
           <span className="block truncate font-bold">@{data.nickname}</span>
@@ -143,6 +161,7 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
     return (
       <div className="relative hidden sm:block">
         <button
+          ref={triggerRef}
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
@@ -156,12 +175,7 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
           <span className="max-w-32 truncate text-sm font-semibold">{data.nickname}</span>
           <span aria-hidden className="text-xs">▾</span>
         </button>
-        {open && (
-          <>
-            <button type="button" aria-label={L.close} className="fixed inset-0 z-30 cursor-default" onClick={() => setOpen(false)} />
-            {panel}
-          </>
-        )}
+        {open && panel}
       </div>
     );
   }
@@ -182,8 +196,9 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label={L.menu}
