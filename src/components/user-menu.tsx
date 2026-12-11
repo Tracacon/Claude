@@ -17,7 +17,7 @@ export type UserMenuData = {
   feedback: number;
   labels: Record<
     | "menu" | "myProfile" | "myListings" | "savedSearches" | "messages" | "followers" | "following" | "requests"
-    | "badges" | "settings" | "moderation" | "feedback" | "teamFeedback" | "teamStats" | "teamScanTest" | "teamEvents" | "admin" | "logout" | "profile" | "close",
+    | "badges" | "settings" | "moderation" | "feedback" | "teamFeedback" | "teamStats" | "teamScanTest" | "teamEvents" | "teamPassTest" | "admin" | "logout" | "profile" | "close",
     string
   >;
 };
@@ -100,6 +100,7 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
       {(data.role === "team" || data.role === "admin") && item("/team/zahlen", "📊", L.teamStats)}
       {(data.role === "team" || data.role === "admin") && item("/team/scan-test", "📷", L.teamScanTest)}
       {(data.role === "team" || data.role === "admin") && item("/team/termine", "📅", L.teamEvents)}
+      {(data.role === "team" || data.role === "admin") && item("/team/messepass-test", "🎟", L.teamPassTest)}
       {data.role === "admin" && item("/admin", "🛡", L.admin)}
       <form action={signOut}>
         <button type="submit" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-cream/70 hover:bg-tint/5">

@@ -227,7 +227,13 @@ from (values
 ('20261211120000','f','_scan_credit_refresh',''),
 ('20261211120000','f','my_scan_credit',''),
 ('20261211120000','f','use_scan_credit',''),
-('20261211120000','f','confirm_scanned_cards','')
+('20261211120000','f','confirm_scanned_cards',''),
+('20261211180000','t','event_pass_rounds',''),
+('20261211180000','t','event_pass_tickets',''),
+('20261211180000','t','event_pass_prizes',''),
+('20261211180000','t','event_pass_draws',''),
+('20261211180000','f','event_pass_register',''),
+('20261211180000','f','event_pass_manage','')
 ) as x(m, k, o, c)
 where case k
   when 't' then to_regclass('public.' || o) is null
