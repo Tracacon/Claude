@@ -149,6 +149,22 @@ describe("Zwischenspeicher", () => {
     }
   });
 
+  it("viele Karten: wird in Teilen geschrieben und Zeile für Zeile gelesen (der Katalog ist größer als ein Text sein darf)", () => {
+    const dir = mkdtempSync(join(tmpdir(), "katalog-test-"));
+    try {
+      const file = join(dir, "karten.jsonl");
+      const store = new Map<string, StoredCard>();
+      for (let i = 0; i < 4500; i++) store.set(`pk:en:x-${i}`, { ...card(), id: `pk:en:x-${i}`, v: vec(i / 4500, 0.5) });
+      saveStore(file, store);
+      const loaded = loadStore(file);
+      expect(loaded.size).toBe(4500);
+      expect(loaded.get("pk:en:x-4499")?.v).toEqual(store.get("pk:en:x-4499")?.v);
+      expect(loaded.get("pk:en:x-2000")?.id).toBe("pk:en:x-2000");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("erkennt neue, geänderte und verschwundene Karten", () => {
     const old = new Map<string, StoredCard>([
       ["pk:de:a", { ...card({ id: "pk:de:a" }), v: vec(1), d: "x", dv: 1 }],
