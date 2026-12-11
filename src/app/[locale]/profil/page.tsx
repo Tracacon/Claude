@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { parseOfferFilter, parseProfileTab, ProfileView } from "@/components/profile-view";
+import { isDealerProfile, parseOfferFilter, parseProfileTab, ProfileView } from "@/components/profile-view";
 import { UserMenu } from "@/components/user-menu";
 import { getProfilePosts } from "@/lib/feed";
 import { requireProfile } from "@/lib/auth";
@@ -25,7 +25,7 @@ export default async function MyProfilePage({ params, searchParams }: PageProps<
   const sp = await searchParams;
   const profile = await getPublicProfile(me.nickname!);
   if (!profile) notFound();
-  const tab = parseProfileTab(sp.tab);
+  const tab = parseProfileTab(sp.tab, isDealerProfile(profile));
   const highlights = true ? await getProfileHighlights(me.nickname!) : [];
   const [collection, binders] = tab === "sammlung"
     ? await Promise.all([getProfileCollection(me.nickname!), getProfileBinders(me.nickname!)])

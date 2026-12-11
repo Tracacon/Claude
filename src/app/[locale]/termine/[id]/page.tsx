@@ -149,7 +149,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
         </p>
       </section>
 
-      {planLabel && <EventFloorPlan logos={floorLogos(dealers)} characters={floorCharacters(board)} />}
+      {planLabel && <EventFloorPlan logos={floorLogos(dealers)} characters={floorCharacters(board)} initialStand={typeof sp.stand === "string" && /^\d{1,3}$/.test(sp.stand) ? Number(sp.stand) : null} />}
 
       {board && (board.dealers.length > 0 || !e.is_past) && (
         <DealerChallengeCard board={board} eventId={e.id} signedIn={!!profile?.nickname} canApply={!e.is_past} />

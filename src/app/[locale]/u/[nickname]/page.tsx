@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
-import { parseOfferFilter, parseProfileTab, ProfileView } from "@/components/profile-view";
+import { isDealerProfile, parseOfferFilter, parseProfileTab, ProfileView } from "@/components/profile-view";
 import { getProfilePosts } from "@/lib/feed";
 import { redirect } from "@/i18n/navigation";
 import { getMyProfile } from "@/lib/auth";
@@ -23,9 +23,9 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
   const nickname = decodeURIComponent(raw);
   const [profile, me] = await Promise.all([getPublicProfile(nickname), getMyProfile()]);
   if (!profile) notFound();
-  if (profile.is_me) redirect({ href: typeof sp.tab === "string" ? `/profil?tab=${parseProfileTab(sp.tab)}` : "/profil", locale });
+  if (profile.is_me) redirect({ href: typeof sp.tab === "string" ? `/profil?tab=${parseProfileTab(sp.tab, isDealerProfile(profile))}` : "/profil", locale });
 
-  const tab = parseProfileTab(sp.tab);
+  const tab = parseProfileTab(sp.tab, isDealerProfile(profile));
   const highlights = profile.can_view ? await getProfileHighlights(profile.nickname) : [];
   const [collection, binders] = tab === "sammlung" && profile.can_view
     ? await Promise.all([getProfileCollection(profile.nickname), getProfileBinders(profile.nickname)])
