@@ -107,6 +107,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
               🎟️ {t("tickets")}
             </a>
           )}
+          {planLabel && <a href="#hallenplan" className="btn-ghost">{planLabel}</a>}
           {!e.is_past && (
             <>
               <a href={`/${locale}/termine/${e.id}/kalender`} className="btn-ghost">📅 {t("calendarIcs")}</a>
@@ -115,7 +116,6 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
               </a>
             </>
           )}
-          {planLabel && <a href="#hallenplan" className="btn-ghost">{planLabel}</a>}
           <ShareButton title={e.name} path={`/termine/${e.id}`} label={t("share")} copied={t("copied")} />
           {e.website_url && (
             <a href={e.website_url} target="_blank" rel="noopener noreferrer" className="btn-ghost">
