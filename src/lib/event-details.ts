@@ -210,7 +210,7 @@ function similar(a: string, b: string) {
 
 // ---------- Händler ----------
 
-export type OdooRegistration = { id: number; event_id: number; email: string | null; company_name: string | null };
+export type OdooRegistration = { id: number; event_id: number; email: string | null; company_name: string | null; partner_id?: number | null };
 export type OdooAnswer = { registration_id: number; question_id: number | null; value_answer_id: number | null; value_text_box: string | null };
 export type OdooDealerProfile = Record<string, unknown> & { id: number; x_email: string | null };
 
@@ -300,7 +300,7 @@ export function buildDealers(
 }
 
 /** Eine Tischbuchung für die Verknüpfung mit App-Konten. Bleibt intern, landet nie in den öffentlichen Termindaten. */
-export type DealerBooking = { email: string; name: string };
+export type DealerBooking = { email: string; name: string; partner_id: number | null };
 
 /** Alle Tischbuchungen eines Termins (auch ohne Zustimmung zur Veröffentlichung), je E-Mail-Adresse einmal */
 export function dealerBookings(registrations: OdooRegistration[], profiles: OdooDealerProfile[]): DealerBooking[] {
@@ -315,7 +315,7 @@ export function dealerBookings(registrations: OdooRegistration[], profiles: Odoo
     const email = lower(r.email);
     if (!email.includes("@") || out.has(email)) continue;
     const name = (profileName.get(email) || str(r.company_name) || email.split("@")[0]).slice(0, 120);
-    out.set(email, { email, name });
+    out.set(email, { email, name, partner_id: r.partner_id ?? null });
   }
   return [...out.values()];
 }

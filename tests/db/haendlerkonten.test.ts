@@ -11,7 +11,7 @@ const guest = uid(5113);
 const tom = uid(5114);
 const img = (n: number) => uid(5200 + n);
 
-const sync = async (bookings: { email: string; name: string }[]) => {
+const sync = async (bookings: { email: string; name: string; partner_id?: number }[]) => {
   await t.db.exec("set role service_role");
   try {
     await t.db.query("select public.sync_dealer_bookings($1)", [JSON.stringify([{ odoo_id: 99101, bookings }])]);
@@ -40,7 +40,7 @@ beforeAll(async () => {
 describe("Händlerkonten", () => {
   it("Tischbuchung mit gleicher E-Mail macht automatisch zum Händler", async () => {
     expect(await isDealer(shop)).toBe(false);
-    await sync([{ email: " Hooked@Example.com ", name: "Hooked Cards" }, { email: "fremd@example.com", name: "Fremd" }]);
+    await sync([{ email: " Hooked@Example.com ", name: "Hooked Cards", partner_id: 260 }, { email: "fremd@example.com", name: "Fremd" }]);
     expect(await isDealer(shop)).toBe(true);
     expect(await isDealer(shop, OTHER)).toBe(false);
     expect(await isDealer(guest)).toBe(false);
@@ -48,6 +48,8 @@ describe("Händlerkonten", () => {
     expect(await badges(guest)).not.toContain("dealer");
     const pub = (await t.as<{ v: { name: string; event: string }[] }>(null, "select public.profile_dealer_events($1) as v", [shop])).rows[0].v;
     expect(pub).toMatchObject([{ name: "Hooked Cards", event: "Cardshow" }]);
+    const mine = (await t.as<{ v: unknown }>(shop, "select public.my_dealer_events() as v")).rows[0].v;
+    expect(mine).toMatchObject([{ event_id: EVENT, name: "Hooked Cards", odoo_partner_id: 260 }]);
   });
 
   it("Unbestätigte E-Mail zählt nicht", async () => {
@@ -60,7 +62,7 @@ describe("Händlerkonten", () => {
     await expect(t.as(guest, "select * from public.dealer_bookings")).rejects.toThrow();
     await expect(t.as(tom, "select public.sync_dealer_bookings('[]')")).rejects.toThrow();
     const team = (await t.as<{ v: { bookings: Record<string, unknown>[] } }>(tom, "select public.team_dealer_accounts($1) as v", [EVENT])).rows[0].v;
-    expect(team.bookings).toEqual([{ name: "Fremd", nickname: null }, { name: "Hooked Cards", nickname: "Hooked" }]);
+    expect(team.bookings).toEqual([{ name: "Fremd", nickname: null, odoo_partner_id: null }, { name: "Hooked Cards", nickname: "Hooked", odoo_partner_id: 260 }]);
     await expect(t.as(guest, "select public.team_dealer_accounts($1)", [EVENT])).rejects.toThrow(/forbidden/);
   });
 

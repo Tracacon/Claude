@@ -43,7 +43,7 @@ export async function getProfileEvents(nickname: string): Promise<VisitedEvent[]
   return (data ?? []) as VisitedEvent[];
 }
 
-export type DealerEvent = { event_id: string; event: string; starts_at: string; name: string };
+export type DealerEvent = { event_id: string; event: string; starts_at: string; name: string; odoo_partner_id?: number | null };
 
 /** Messen, auf denen jemand als Händler ausstellt (Tischbuchung in Odoo oder Einladung des Teams), neueste zuerst */
 export async function getProfileDealerEvents(profileId: string): Promise<DealerEvent[]> {

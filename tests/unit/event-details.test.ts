@@ -148,15 +148,15 @@ describe("Händlertische und Kalender", () => {
 describe("dealerBookings (Händlerkonten, intern)", () => {
   it("je E-Mail einmal, Name aus Händlerprofil, sonst Firma, sonst E-Mail-Anfang", () => {
     const regs = [
-      { id: 1, event_id: 9, email: " Shop@Example.com ", company_name: "Firma GmbH" },
+      { id: 1, event_id: 9, email: " Shop@Example.com ", company_name: "Firma GmbH", partner_id: 260 },
       { id: 2, event_id: 9, email: "shop@example.com", company_name: "Doppelt" },
       { id: 3, event_id: 9, email: "robin@example.com", company_name: null },
       { id: 4, event_id: 9, email: "keine-adresse", company_name: "X" },
     ];
     const profiles = [{ id: 5, x_email: "SHOP@example.com", x_name: "Hooked Cards", x_ausgeblendet: false }];
     expect(dealerBookings(regs, profiles)).toEqual([
-      { email: "shop@example.com", name: "Hooked Cards" },
-      { email: "robin@example.com", name: "robin" },
+      { email: "shop@example.com", name: "Hooked Cards", partner_id: 260 },
+      { email: "robin@example.com", name: "robin", partner_id: null },
     ]);
   });
 });

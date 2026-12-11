@@ -1953,7 +1953,8 @@
     "reject": "Ablehnen",
     "template": "Vorlage herunterladen",
     "notDealerTitle": "Nur für Händler dieser Messe",
-    "notDealerText": "Mitmachen können Händler, die auf tracacon.de einen Tisch für diese Messe gebucht haben. Melde dich in der App mit derselben E-Mail-Adresse an wie bei der Buchung. Nutzt du eine andere E-Mail-Adresse, schickt dir das Tracacon-Team einen Einladungslink."
+    "notDealerText": "Mitmachen können Händler, die auf tracacon.de einen Tisch für diese Messe gebucht haben. Melde dich in der App mit derselben E-Mail-Adresse an wie bei der Buchung. Nutzt du eine andere E-Mail-Adresse, schickt dir das Tracacon-Team einen Einladungslink.",
+    "standFromBooking": "Dein Stand aus deiner Tischbuchung auf tracacon.de. Stimmt etwas nicht? Melde dich beim Tracacon-Team."
   },
   "DealerAccounts": {
     "badge": "Händler",
@@ -1982,6 +1983,7 @@
     "inviteLink": "Einladungslink",
     "copy": "Kopieren",
     "inviteError_name": "Bitte einen Namen eingeben.",
-    "inviteError_generic": "Das hat nicht geklappt."
+    "inviteError_generic": "Das hat nicht geklappt.",
+    "standShort": "Stand {nr}"
   }
 }
