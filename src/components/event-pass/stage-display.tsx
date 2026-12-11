@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import styles from "./stage.module.css";
 
 type Output = Screen & { label?: string; isPrimary?: boolean };
 type ScreenDetails = { screens: readonly Output[] };
@@ -9,7 +8,7 @@ type ManagedWindow = Window & { getScreenDetails?: () => Promise<ScreenDetails> 
 
 export type StageDisplayCopy = {
   find: string; current: string; hint: string; unsupported: string;
-  unavailable: string; screen: string; main: string;
+  unavailable: string; screen: string; main: string; exitHint: string;
 };
 
 export function StageDisplay({ getStage, copy }: { getStage: () => HTMLElement | null; copy: StageDisplayCopy }) {
@@ -43,15 +42,15 @@ export function StageDisplay({ getStage, copy }: { getStage: () => HTMLElement |
     }
   }
 
-  return <div className={styles.controls}>
-    <p>{copy.hint}</p>
-    <div className={styles.displayButtons}>
-      <button type="button" onClick={() => void findScreens()}>{copy.find}</button>
-      <button type="button" onClick={() => void fullscreen()}>{copy.current}</button>
-      {screens.length > 1 && screens.map((screen, i) => <button key={i} type="button" onClick={() => void fullscreen(screen)}>
+  return <div className="tc-stage-controls" data-stage-controls>
+    <div className="tc-stage-buttons">
+      <button type="button" className="tc-stage-primary" onClick={() => void fullscreen()}>{copy.current}</button>
+      <button type="button" className="tc-stage-secondary" onClick={() => void findScreens()}>{copy.find}</button>
+      {screens.length > 1 && screens.map((screen, i) => <button key={i} type="button" className="tc-stage-secondary" onClick={() => void fullscreen(screen)}>
         {screen.label || `${copy.screen} ${i + 1}`}{screen.isPrimary ? ` (${copy.main})` : ""}
       </button>)}
     </div>
+    <p>{copy.hint} <strong>{copy.exitHint}</strong></p>
     {message && <p role="status">{message}</p>}
   </div>;
 }
