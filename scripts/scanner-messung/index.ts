@@ -16,6 +16,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isPocketSet, pokemonCardId, topMatches } from "../../src/lib/card-catalog.ts";
+import { onePieceWins } from "../../src/lib/card-game-pick.ts";
 import { STRONG_FINE } from "../../src/lib/card-name-match.ts";
 import { pickByNumber } from "../../src/lib/card-number-match.ts";
 import { combinedScore, decodeDescriptor, fineCompare } from "../../src/lib/card-match.ts";
@@ -187,6 +188,17 @@ async function main() {
   const embed = createEmbedder(env("CLOUDFLARE_ACCOUNT_ID"), env("CLOUDFLARE_API_TOKEN"));
   const image: ImageOutcome[] = [];
   const recall: boolean[] = [];
+  /** Preis-Check: Spiel nach getrennter Suche (Pokémon / One Piece) wie in der App */
+  const gameGuess: ("pokemon" | "onepiece")[] = [];
+  const rankIn = (vector: Float32Array, gray: Awaited<ReturnType<typeof grayOf>>, game: string) => {
+    const pool = topMatches(vector, catalog.filter((c) => c.game === game), CANDIDATES);
+    const fine = fineCompare(gray, pool.map((h) => (h.item.d ? decodeDescriptor(h.item.d) : null)));
+    const ranked = pool.map((h, j) => ({ ref: h.item.ref, fine: fine[j].score, score: combinedScore(h.score, fine[j].score) })).sort((a, b) => b.score - a.score);
+    const rival = ranked.find((r) => r.ref !== ranked[0]?.ref);
+    // „sicher“ wie in der App (SURE_FINE 0,4, SURE_GAP 0,07 in card-recognize.ts)
+    const sure = Boolean(ranked[0] && ranked[0].fine >= 0.4 && (!rival || ranked[0].score - rival.score >= 0.07));
+    return { candidates: ranked, sure };
+  };
   for (let i = 0; i < ready.length; i += EMBED_BATCH) {
     const batch = ready.slice(i, i + EMBED_BATCH);
     const vectors = await embed(batch.map((x) => toDataUri(x.photo)));
@@ -204,8 +216,20 @@ async function main() {
       const rival = ranked.find((r) => r.ref !== ranked[0]?.ref);
       const gap = ranked[0] ? ranked[0].score - (rival?.score ?? 0) : 0;
       image.push({ first: refs[0] ?? null, top: refs.slice(0, 5), cards: ranked.slice(0, 10), fine: ranked[0]?.fine ?? 0, gap });
+      gameGuess.push(onePieceWins(rankIn(vectors[k], gray, "pokemon"), rankIn(vectors[k], gray, "onepiece")) ? "onepiece" : "pokemon");
     }
   }
+
+  // Preis-Check: Wird das Spiel richtig erkannt? (Pokémon darf nie als One Piece gelten)
+  log("### Preis-Check: Spiel erkennen (getrennte Suche Pokémon / One Piece)");
+  log();
+  const trueGame = (truth: string) => (/^(?:optcg|bandai-(?:ja|en)):/.test(truth) ? "onepiece" : "pokemon");
+  for (const g of ["pokemon", "onepiece"] as const) {
+    const idx = ready.map((x, i) => (trueGame(x.s.truth) === g ? i : -1)).filter((i) => i >= 0);
+    const right = idx.filter((i) => gameGuess[i] === g).length;
+    log(`- ${g === "pokemon" ? "Pokémon" : "One Piece"}: ${right} von ${idx.length} richtig erkannt${idx.length > right ? ` (falsch: ${idx.filter((i) => gameGuess[i] !== g).map((i) => `#${ready[i].s.id}`).join(", ")})` : ""}`);
+  }
+  log();
 
   // Schwellen für „sicher“: Wie viele Fotos wären ohne KI-Lesung fertig, und wie viele davon falsch?
   log("### Bildvergleich allein sicher? (Feinvergleich ab … und Abstand zu Platz 2 ab …)");

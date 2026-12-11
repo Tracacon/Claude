@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { scanCard, type ScanActionResult, type ScanError } from "@/lib/actions/cards";
 import { setScanLearning } from "@/lib/actions/scan-learning";
 import { cardPricesMany } from "@/lib/actions/scan-save";
+import { hasPriceSource } from "@/lib/card-game-pick";
 import { pricesFor, type CardPrices } from "@/lib/card-prices-shared";
 import type { MyBinder } from "@/lib/binders";
 import type { ScanHit } from "@/lib/card-scan";
@@ -454,6 +455,8 @@ export function ScanMode(props: ScanModeProps) {
     if (job.detail && job.detail.size <= DETAIL_BYTES) fd.set("detail", job.detail, "rand.jpg");
     appendGray(fd, job.gray);
     appendLearn(fd);
+    // Preis-Check erkennt auch One Piece
+    if (priceMode) fd.set("modus", "preis");
     const sent = now();
     const r: ScanActionResult = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
     const timing: ItemTiming = { shot: job.shot, wait: sent - job.queued, request: now() - sent, server: r.timing ?? null };
@@ -517,7 +520,8 @@ export function ScanMode(props: ScanModeProps) {
   const hitOf = (it: ScanItem): ScanHit | null => (it.picked >= 0 ? (it.hits[it.picked] ?? null) : null);
 
   // Preise der erkannten Karten nachladen (eine Abfrage je neuer Karte)
-  const priceIds = useMemo(() => [...new Set(stack.items.map((it) => hitOf(it)?.id).filter((x): x is string => !!x))], [stack.items]);
+  // One Piece und Karten aus der offiziellen japanischen Liste haben keine Preise (nur der Link zu Cardmarket)
+  const priceIds = useMemo(() => [...new Set(stack.items.map((it) => hitOf(it)?.id).filter((x): x is string => !!x && hasPriceSource(x)))], [stack.items]);
   const missingKey = priceIds.filter((id) => !(id in prices)).join(",");
   useEffect(() => {
     if (!missingKey) return;

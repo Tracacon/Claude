@@ -1,7 +1,8 @@
 import "server-only";
 import { codeForCardId, type ScanHit, type ScanMatch } from "@/lib/card-scan";
-import { getCardInfo } from "@/lib/cards";
-import { EMBEDDING_MODEL, embeddingRequest, isPocketRef, isPocketSet, parseEmbeddings, pokemonCardId, pokemonCardRef, type CatalogGame, type CatalogLang } from "@/lib/card-catalog";
+import { getCardImageIn, getCardInfo } from "@/lib/cards";
+import { englishCardName } from "@/lib/pokemon-names";
+import { bandaiImage, EMBEDDING_MODEL, embeddingRequest, isPocketRef, isPocketSet, parseEmbeddings, pokemonCardId, pokemonCardRef, type CatalogGame, type CatalogLang } from "@/lib/card-catalog";
 import { STRONG_FINE, filterByName as matchByName } from "@/lib/card-name-match";
 import { pickByNumber } from "@/lib/card-number-match";
 import { DESC_H, DESC_W, combinedScore, decodeDescriptor, fineCompare, type GrayImage } from "@/lib/card-match";
@@ -100,6 +101,15 @@ export function rankCandidates(matches: readonly VectorMatch[], gray: GrayImage)
   return { candidates, sure };
 }
 
+/** Jeder Schritt meldet Fehler mit seinem Namen, damit klar ist, wo es hakt */
+async function step<T>(name: string, fn: () => Promise<T> | T): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    throw new Error(`${name}: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300));
+  }
+}
+
 /** Foto erkennen. photo: JPEG des Kartenrahmens, gray: dasselbe Bild in Graustufen (vom Handy berechnet) */
 export async function recognizeCard(
   env: { ai: AiRunner; index: CatalogIndex },
@@ -107,26 +117,37 @@ export async function recognizeCard(
   gray: GrayImage,
   options: { game?: CatalogGame } = {},
 ): Promise<RecognizeResult> {
-  // Jeder Schritt meldet Fehler mit seinem Namen, damit klar ist, wo es hakt
-  const step = async <T>(name: string, fn: () => Promise<T> | T): Promise<T> => {
-    try {
-      return await fn();
-    } catch (e) {
-      throw new Error(`${name}: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300));
-    }
-  };
+  const [result] = await recognizeEach(env, photo, gray, [options.game ?? null]);
+  return result;
+}
+
+/**
+ * Ein Fingerabdruck, mehrere Katalogsuchen: je Kartenspiel eine eigene Kandidatenliste (null = alle Spiele).
+ * Der Preis-Check sucht so Pokémon und One Piece getrennt; die Pokémon-Liste ist dieselbe wie im Sammlungs-Scan.
+ */
+export async function recognizeEach(
+  env: { ai: AiRunner; index: CatalogIndex },
+  photo: { base64: string; mime: string },
+  gray: GrayImage,
+  games: readonly (CatalogGame | null)[],
+): Promise<RecognizeResult[]> {
   const vector = await step("Fingerabdruck", async () => {
     const out = await env.ai.run(EMBEDDING_MODEL, embeddingRequest([`data:${photo.mime};base64,${photo.base64}`]));
-    return parseEmbeddings(out, 1)[0];
+    return Array.from(parseEmbeddings(out, 1)[0]);
   });
-  const { matches } = await step("Katalog", () =>
-    env.index.query(Array.from(vector), {
-      topK: CANDIDATES,
-      returnMetadata: "all",
-      ...(options.game ? { filter: { game: options.game } } : {}),
-    }),
+  const found = await step("Katalog", () =>
+    Promise.all(games.map((game) => env.index.query(vector, { topK: CANDIDATES, returnMetadata: "all", ...(game ? { filter: { game } } : {}) }))),
   );
-  return step("Feinvergleich", () => rankCandidates(matches, gray));
+  return step("Feinvergleich", () => found.map(({ matches }) => rankCandidates(matches, gray)));
+}
+
+/** Bild einer Katalogkarte zur Anzeige (Pokémon über TCGdex bzw. die offizielle japanische Seite, One Piece direkt) */
+export async function catalogImage(c: Pick<Recognized, "game" | "lang" | "ref">): Promise<string | null> {
+  const pokemonId = pokemonCardId(c.ref);
+  if (c.game === "pokemon" && pokemonId && (c.lang === "de" || c.lang === "en" || c.lang === "ja")) return getCardImageIn(c.lang, pokemonId).catch(() => null);
+  const optcgId = c.ref.match(/^optcg:([A-Za-z0-9_-]+)$/)?.[1];
+  if (optcgId) return `https://optcgapi.com/media/static/Card_Images/${optcgId}.jpg`;
+  return bandaiImage(c.ref);
 }
 
 /** So viele verschiedene Karten zeigt der Scan-Modus als Auswahl */
@@ -150,10 +171,11 @@ export async function toScanMatch(result: RecognizeResult): Promise<ScanMatch | 
     const info = infos[index];
     if (!info) {
       // Japanische Karte, deren offizielle Seite gerade nicht antwortet: Angaben aus dem Katalog zeigen
-      if (/^jp-\d+$/.test(id) && candidate.name) hits.push({ id, name: candidate.name, name_en: null, set: candidate.set, number: candidate.number, image: null, code: candidate.set });
+      if (/^jp-\d+$/.test(id) && candidate.name) hits.push({ id, name: candidate.name, name_en: englishCardName(candidate.name), set: candidate.set, number: candidate.number, image: null, code: candidate.set });
       return;
     }
-    hits.push({ id, name: info.card_name, name_en: info.card_name_en, set: info.card_set, number: info.card_number, image: info.card_image, code: codeForCardId(id, candidate.set) });
+    // Japanische Karten ohne englischen Namen: über die Namensliste übertragen (für die Suche bei Cardmarket)
+    hits.push({ id, name: info.card_name, name_en: info.card_name_en ?? englishCardName(info.card_name), set: info.card_set, number: info.card_number, image: info.card_image, code: codeForCardId(id, candidate.set) });
   });
   if (hits.length === 0) return null;
   const first = picks[0];
@@ -161,6 +183,31 @@ export async function toScanMatch(result: RecognizeResult): Promise<ScanMatch | 
     reading: { name: hits[0].name, name_en: hits[0].name_en, language: first.candidate.lang, set_code: hits[0].code, number: hits[0].number },
     hits,
     sure: result.sure && hits[0].id === first.id,
+  };
+}
+
+/**
+ * One-Piece-Treffer für den Preis-Check: Angaben direkt aus dem Katalog (Name, Set, Nummer wie „OP01-077“).
+ * Kennung ist der Katalog-Verweis (z. B. „optcg:OP01-077_p1“); Parallel-Karten sind eigene Treffer.
+ * Keine KI-Lesung (die kennt nur Pokémon), keine Preise; der Preis-Check verlinkt auf Cardmarket.
+ */
+export async function toOnePieceMatch(result: RecognizeResult): Promise<ScanMatch | null> {
+  const seen = new Set<string>();
+  const picks: Recognized[] = [];
+  for (const c of result.candidates) {
+    if (c.game !== "onepiece" || !c.ref || !c.number || seen.has(c.ref)) continue;
+    seen.add(c.ref);
+    picks.push(c);
+    if (picks.length === MAX_HITS) break;
+  }
+  const first = picks[0];
+  if (!first) return null;
+  const images = await Promise.all(picks.map((c) => catalogImage(c).catch(() => null)));
+  const hits: ScanHit[] = picks.map((c, i) => ({ id: c.ref, name: c.name || c.number, name_en: c.lang === "en" ? c.name || null : null, set: c.set, number: c.number, image: images[i], code: c.set || null }));
+  return {
+    reading: { name: first.name || null, name_en: first.lang === "en" ? first.name || null : null, language: first.lang, set_code: first.set || null, number: first.number },
+    hits,
+    sure: result.sure && result.candidates[0]?.ref === first.ref,
   };
 }
 

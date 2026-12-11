@@ -2,10 +2,9 @@
 
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getMyProfile } from "@/lib/auth";
-import { bandaiImage, pokemonCardId, CATALOG_GAMES, type CatalogGame } from "@/lib/card-catalog";
-import { recognizeCard, validGray, withReading, type AiRunner, type CatalogIndex, type Recognized } from "@/lib/card-recognize";
+import { CATALOG_GAMES, type CatalogGame } from "@/lib/card-catalog";
+import { catalogImage, recognizeCard, validGray, withReading, type AiRunner, type CatalogIndex, type Recognized } from "@/lib/card-recognize";
 import { DEFAULT_SCAN_MODEL, readAndMatch } from "@/lib/card-scan";
-import { getCardImageIn } from "@/lib/cards";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -42,15 +41,6 @@ function bindings(): { ai: AiRunner; index: CatalogIndex } | null {
   } catch {
     return null; // lokal ohne Cloudflare
   }
-}
-
-/** Bild einer Katalogkarte zur Anzeige */
-async function imageOf(c: Recognized): Promise<string | null> {
-  const pokemonId = pokemonCardId(c.ref);
-  if (c.game === "pokemon" && pokemonId && (c.lang === "de" || c.lang === "en" || c.lang === "ja")) return getCardImageIn(c.lang, pokemonId).catch(() => null);
-  const optcgId = c.ref.match(/^optcg:([A-Za-z0-9_-]+)$/)?.[1];
-  if (optcgId) return `https://optcgapi.com/media/static/Card_Images/${optcgId}.jpg`;
-  return bandaiImage(c.ref);
 }
 
 /**
@@ -101,7 +91,7 @@ export async function recognizePhoto(formData: FormData): Promise<RecognizeActio
     const result = withReading(image, reading);
     const top = result.candidates.slice(0, SHOWN);
     const imagesStarted = Date.now();
-    const images = await Promise.all(top.map(imageOf));
+    const images = await Promise.all(top.map(catalogImage));
     return {
       candidates: top.map((c, i) => ({ ...c, image: images[i] })),
       sure: result.sure,

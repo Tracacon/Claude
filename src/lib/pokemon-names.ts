@@ -1064,3 +1064,23 @@ export function englishName(name: string | null | undefined): string | null {
   const best = longest(s, (k) => s.startsWith(k));
   return best ? best[1] + s.slice(best[0].length) : null;
 }
+
+/** Zusätze, die auf japanischen Karten in lateinischer Schrift hinter dem Namen stehen („リザードンex“) */
+const CARD_SUFFIX = /(?:VMAX|VSTAR|VUNION|V|GX|EX|ex|BREAK|LV\.X)$/;
+
+/**
+ * Englischer Kartenname zu einem japanischen Kartennamen, z. B. für die Suche bei Cardmarket:
+ * „リザードンex“ → „Charizard ex“, „かがやくリザードン“ → „Charizard“. Kein Pokémon erkannt (Trainer, Energie): null.
+ */
+export function englishCardName(name: string | null | undefined): string | null {
+  const n = (name ?? "").normalize("NFKC").replace(/\s+/g, "");
+  if (!n || /^[\x00-\x7f]*$/.test(n)) return null;
+  let best: [ja: string, en: string] | null = null;
+  for (const [, en, ja] of POKEMON_NAMES) {
+    const j = ja.normalize("NFKC");
+    if (j.length >= 2 && n.includes(j) && (!best || j.length > best[0].length)) best = [j, en];
+  }
+  if (!best) return null;
+  const suffix = n.match(CARD_SUFFIX)?.[0];
+  return suffix ? `${best[1]} ${suffix}` : best[1];
+}

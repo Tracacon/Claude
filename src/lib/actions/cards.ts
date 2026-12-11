@@ -3,7 +3,8 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getMyProfile, canUseScanner, usesScanCredit } from "@/lib/auth";
 import { matchReading, parseReading, readAndMatch, DEFAULT_SCAN_MODEL, type AiBinding, type ScanMatch } from "@/lib/card-scan";
-import { agree, filterByName, recognizeCard, toScanMatch, validGray, type CatalogIndex, type RecognizeResult } from "@/lib/card-recognize";
+import { agree, filterByName, recognizeEach, toOnePieceMatch, toScanMatch, validGray, type CatalogIndex, type RecognizeResult } from "@/lib/card-recognize";
+import { onePieceWins } from "@/lib/card-game-pick";
 import { STRONG_FINE } from "@/lib/card-name-match";
 import { pickByNumber } from "@/lib/card-number-match";
 import { searchByCode, searchCards, type CodeSearchResult } from "@/lib/cards";
@@ -165,11 +166,15 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   // 1. Eigene Erkennung per Bildvergleich (schnell). Ist sie sicher, ist die Karte gefunden.
   const index = ai ? catalogIndex() : null;
   const gray = index ? await grayFrom(formData) : null;
+  // Preis-Check: zusätzlich One Piece suchen (gleicher Fingerabdruck, eigene Katalogsuche; Pokémon bleibt wie bisher)
+  const priceMode = formData.get("modus") === "preis";
+  const side: { onepiece: RecognizeResult | null } = { onepiece: null };
   const recognizeTask: Promise<RecognizeResult | null> =
     ai && index && gray
-      ? recognizeCard({ ai, index }, { base64, mime: photo.type }, gray, { game: "pokemon" }).then(
-          (r) => {
+      ? recognizeEach({ ai, index }, { base64, mime: photo.type }, gray, priceMode ? ["pokemon", "onepiece"] : ["pokemon"]).then(
+          ([r, op]) => {
             timing.image = since(started);
+            side.onepiece = op ?? null;
             return r;
           },
           (e: unknown) => {
@@ -197,6 +202,14 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   };
 
   if (!ai) {
+    // Oberflächentest des Preis-Checks mit One Piece: Katalogkarte aus CARD_SCAN_TEST_ONEPIECE (Verweis|Set|Nummer|Name|Sprache)
+    const testOnePiece = priceMode ? process.env.CARD_SCAN_TEST_ONEPIECE?.split("|") : undefined;
+    if (testOnePiece?.length === 5) {
+      const [ref, set, number, name, lang] = testOnePiece;
+      const card = { id: ref, game: "onepiece" as const, lang: lang === "ja" ? ("ja" as const) : ("en" as const), ref, set, number, name, emb: 1, fine: 1, score: 1 };
+      const m = await toOnePieceMatch({ candidates: [card], sure: true });
+      if (m) return done({ match: m });
+    }
     const reading = parseReading(testReading!);
     if (!reading) return done({ error: "scan_unreadable" });
     const t = Date.now();
@@ -209,6 +222,12 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   }
 
   const recognized = await recognizeTask;
+  // Preis-Check mit One-Piece-Karte: Angaben aus dem Katalog, ohne KI-Lesung (die kennt nur Pokémon)
+  if (priceMode && onePieceWins(recognized, side.onepiece)) {
+    const t = Date.now();
+    const m = await toOnePieceMatch(side.onepiece!).catch(() => null);
+    if (m) return done({ match: m }, t);
+  }
   if (recognized?.sure) {
     const t = Date.now();
     const m = await toScanMatch(recognized).catch(() => null);

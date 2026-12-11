@@ -108,3 +108,35 @@ describe("Cardmarket-Link vorgefiltert", async () => {
     expect(cardmarketFilter(base, { language: "other", variant: "holo" })).toBe(base);
   });
 });
+
+describe("Cardmarket-Link ohne Preis (One Piece, japanische Karten)", async () => {
+  const { cardmarketLookupUrl } = await import("@/lib/cardmarket");
+  const { englishCardName } = await import("@/lib/pokemon-names");
+  const { hasPriceSource, isOnePieceId } = await import("@/lib/card-game-pick");
+
+  it("One Piece: Suche nach der Kartennummer mit Sprache und Zustand", () => {
+    expect(cardmarketLookupUrl({ name: "Marco", name_en: "Marco", number: "OP01-023", onepiece: true }, "de", { language: "en", condition: "near_mint", variant: "alt_art" }))
+      .toBe("https://www.cardmarket.com/de/OnePiece/Products/Search?searchString=OP01-023&language=1&minCondition=2");
+  });
+
+  it("japanische Pokémon-Karte: Suche nach dem englischen Namen, Sprache Japanisch", () => {
+    expect(cardmarketLookupUrl({ name: "リザードンex", name_en: "Charizard ex", number: "006/165", onepiece: false }, "en", { language: "ja", condition: "excellent", variant: "reverse_holo" }))
+      .toBe("https://www.cardmarket.com/en/Pokemon/Products/Search?searchString=Charizard+ex&language=7&minCondition=3&isReverseHolo=Y");
+  });
+
+  it("überträgt japanische Kartennamen ins Englische", () => {
+    expect(englishCardName("リザードンex")).toBe("Charizard ex");
+    expect(englishCardName("かがやくリザードン")).toBe("Charizard");
+    expect(englishCardName("ミュウツーV")).toBe("Mewtwo V");
+    expect(englishCardName("ピカチュウVMAX")).toBe("Pikachu VMAX");
+    expect(englishCardName("博士の研究")).toBeNull();
+    expect(englishCardName("Charizard")).toBeNull();
+  });
+
+  it("kennt, welche Karten keine Preise haben", () => {
+    expect(isOnePieceId("optcg:OP01-023_p1")).toBe(true);
+    expect(isOnePieceId("bandai-ja:OP01-023.png")).toBe(true);
+    expect(hasPriceSource("jp-36723")).toBe(false);
+    expect(hasPriceSource("sv03.5-199")).toBe(true);
+  });
+});
