@@ -21,6 +21,12 @@ export const FLOOR_AREAS: FloorArea[] = [
   { key: "chill", rect: [790.1, 458.9, 91.9, 123.8], fill: "#ffdcae", label: { x: 836, y: 522 } },
 ];
 
+/** Direkter Besucher-Durchgang zwischen Restaurant und Chill Area. Keine angenommene Türposition. */
+export const FLOOR_FOOD_CHILL = {
+  bridge: [703, 524, 88, 58],
+  arrows: "M692 553H802 M692 553l7-6 M692 553l7 6 M802 553l-7-6 M802 553l-7 6",
+} as const;
+
 /** Feste Punkte: Eingang, Ausgang, Tageskasse */
 export const FLOOR_MARKERS = [
   { key: "entrance", x: 62.5, y: 498, fill: "#147653" },

@@ -3,11 +3,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { EventWalkthroughLink } from "./event-walkthrough-link";
 import type { FloorLogos } from "@/lib/event-floor-dealers";
 import {
   FLOOR_AREAS,
   FLOOR_BADGES,
   FLOOR_DEALERS,
+  FLOOR_FOOD_CHILL,
   FLOOR_MARKERS,
   FLOOR_PATH,
   FLOOR_TABLES,
@@ -50,14 +52,17 @@ export function EventFloorPlan({ logos, id = "hallenplan" }: { logos: FloorLogos
 
   return (
     <section id={id} aria-labelledby={`${id}-titel`} className="card scroll-mt-24 space-y-4 p-4 sm:p-6">
-      <div>
-        <h2 id={`${id}-titel`} className="text-3xl">{t("title")}</h2>
-        <p className="text-sm text-cream/80">{t("hint")}</p>
-        <p className="text-xs text-cream/70 sm:hidden">{t("swipe")}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-64">
+          <h2 id={`${id}-titel`} className="text-3xl">{t("title")}</h2>
+          <p className="text-sm text-cream/80">{t("hint")}</p>
+          <p className="text-xs text-cream/70 sm:hidden">{t("swipe")}</p>
+        </div>
+        <EventWalkthroughLink label={t("tour")} />
       </div>
 
       <div ref={scroller} className="overflow-x-auto rounded-xl border-2 border-ink bg-[#fbf8f3] p-1 sm:p-2">
-        <svg viewBox={FLOOR_VIEWBOX} className="block h-auto w-full min-w-[640px]" role="img" aria-label={t("alt")}>
+        <svg viewBox={FLOOR_VIEWBOX} className="block h-auto w-full min-w-[640px]" role="img" aria-label={t("alt")} aria-describedby={`${id}-durchgang`}>
           <path d={FLOOR_PATH} fill="#e1f4ef" stroke="#7cc8b4" strokeWidth="1.5" />
           {FLOOR_AREAS.map((a) => (
             <g key={a.key}>
@@ -71,6 +76,12 @@ export function EventFloorPlan({ logos, id = "hallenplan" }: { logos: FloorLogos
               </text>
             </g>
           ))}
+          <g data-route="food-chill" aria-hidden="true">
+            <rect x={FLOOR_FOOD_CHILL.bridge[0]} y={FLOOR_FOOD_CHILL.bridge[1]}
+              width={FLOOR_FOOD_CHILL.bridge[2]} height={FLOOR_FOOD_CHILL.bridge[3]} rx="1" fill="#d4f4e9" />
+            <path d={FLOOR_FOOD_CHILL.arrows} fill="none" stroke="#146456" strokeWidth="3.5"
+              strokeLinecap="round" strokeLinejoin="round" />
+          </g>
           {FLOOR_MARKERS.map((m) => {
             const label = t(`marker_${m.key}`).toUpperCase();
             const w = label.length * 9 + 18;
@@ -127,6 +138,20 @@ export function EventFloorPlan({ logos, id = "hallenplan" }: { logos: FloorLogos
         </svg>
       </div>
 
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <p id={`${id}-durchgang`} className="text-sm text-cream/80">
+          <span aria-hidden="true" className="mr-2 font-black text-brand">↔</span>{t("foodChill")}
+        </p>
+        <button type="button" className="link min-h-11 text-sm sm:hidden" onClick={() => {
+          const el = scroller.current;
+          if (!el) return;
+          const center = (FLOOR_FOOD_CHILL.bridge[0] + FLOOR_FOOD_CHILL.bridge[2] / 2) / FLOOR_WIDTH;
+          el.scrollTo({ left: center * el.scrollWidth - el.clientWidth / 2 });
+          el.scrollIntoView({ block: "nearest" });
+        }}>
+          {t("showConnection")}
+        </button>
+      </div>
       <p aria-live="polite" className="min-h-6 text-sm font-bold">
         {activeDealer ? t("selected", { nr: activeDealer.nr, name: activeDealer.name, count: TABLE_COUNT.get(activeDealer.nr) ?? 0 }) : t("tapHint")}
       </p>
