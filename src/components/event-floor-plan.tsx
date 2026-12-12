@@ -18,6 +18,7 @@ import {
   FLOOR_PATH,
   FLOOR_TABLES,
   FLOOR_VIEWBOX,
+  standLabel,
 } from "@/lib/event-floor-plan";
 
 const FLOOR_WIDTH = Number(FLOOR_VIEWBOX.split(" ")[2]);
@@ -149,7 +150,7 @@ export function EventFloorPlan({ logos, infos = {}, characters = {}, id = "halle
                 className={tb.nr ? "cursor-pointer" : undefined}
                 onClick={tb.nr ? () => toggle(tb.nr!) : undefined}
               >
-                <title>{dealer ? `${dealer.nr} · ${dealer.name}` : t("freeTable")}</title>
+                <title>{dealer ? `${standLabel(dealer.nr)} · ${dealer.name}` : t("freeTable")}</title>
               </rect>
             );
           })}
@@ -168,13 +169,13 @@ export function EventFloorPlan({ logos, infos = {}, characters = {}, id = "halle
                       clipPath={`url(#${clip})`} preserveAspectRatio="xMidYMid meet" onError={() => hideBroken(logo)} />
                     <g transform={`translate(${on ? 11 : 9} ${on ? -11 : -9})`}>
                       <circle r="6.5" fill="#120d17" stroke="#fff" strokeWidth="0.8" />
-                      <text textAnchor="middle" dominantBaseline="central" fill="#fff" fontSize="7.5" fontWeight="900" fontFamily="system-ui, sans-serif">{nr}</text>
+                      <text textAnchor="middle" dominantBaseline="central" fill="#fff" fontSize="7.5" fontWeight="900" fontFamily="system-ui, sans-serif">{standLabel(nr)}</text>
                     </g>
                   </>
                 ) : (
-                  <text textAnchor="middle" dominantBaseline="central" fill="#120d17" fontSize="10.5" fontWeight="900" fontFamily="system-ui, sans-serif">{nr}</text>
+                  <text textAnchor="middle" dominantBaseline="central" fill="#120d17" fontSize="10.5" fontWeight="900" fontFamily="system-ui, sans-serif">{standLabel(nr)}</text>
                 )}
-                <title>{`${nr} · ${FLOOR_DEALERS.find((d) => d.nr === nr)?.name ?? ""}`}</title>
+                <title>{`${standLabel(nr)} · ${FLOOR_DEALERS.find((d) => d.nr === nr)?.name ?? ""}`}</title>
               </g>
             );
           })}
@@ -234,7 +235,7 @@ export function EventFloorPlan({ logos, infos = {}, characters = {}, id = "halle
                 ) : characters[d.nr] ? (
                   <img src={characters[d.nr].src} alt="" loading="lazy" className="size-8 shrink-0 rounded-full border border-ink object-cover" />
                 ) : null}
-                <span className="grid h-6 min-w-7 place-items-center rounded-md bg-brand px-1 text-xs font-black text-on-brand">{d.nr}</span>
+                <span className="grid h-6 min-w-7 place-items-center rounded-md bg-brand px-1 text-xs font-black text-on-brand">{standLabel(d.nr)}</span>
                 <span className="whitespace-nowrap">{d.name}</span>
               </button>
             </div>
@@ -254,7 +255,7 @@ export function EventFloorPlan({ logos, infos = {}, characters = {}, id = "halle
               <div className="min-w-0">
                 <h3 className="break-words text-xl font-bold normal-case">{activeDealer.name}</h3>
                 <p className="text-sm text-cream/75">
-                  {t("standLine", { nr: activeDealer.nr, count: TABLE_COUNT.get(activeDealer.nr) ?? 0 })}
+                  {t("standLine", { nr: standLabel(activeDealer.nr), count: TABLE_COUNT.get(activeDealer.nr) ?? 0 })}
                   {activeInfo?.shopName && activeInfo.shopName.toLowerCase() !== activeDealer.name.toLowerCase() ? ` · ${activeInfo.shopName}` : ""}
                 </p>
               </div>

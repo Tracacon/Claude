@@ -6,6 +6,7 @@ import { requireRole } from "@/lib/auth";
 import { reviewDealerChallenge } from "@/lib/actions/dealer-challenge";
 import { DEALER_TEMPLATE_BUCKET, dealerAvatarUrl } from "@/lib/dealer-challenge";
 import { createClient } from "@/lib/supabase/server";
+import { standLabel } from "@/lib/event-floor-plan";
 
 type Entry = {
   id: string; event_id: string; user_id: string; stand_nr: number; display_name: string; avatar_id: string; template_id: string;
@@ -60,7 +61,7 @@ export default async function TeamDealerChallengePage({ params }: PageProps<"/[l
                 <div className="flex items-center gap-3">
                   <img src={dealerAvatarUrl(`${e.user_id}/${e.avatar_id}.jpg`)} alt="" className="size-16 rounded-full border-2 border-brand object-cover" />
                   <div className="min-w-0">
-                    <h2 className="font-semibold">{t("dealerLabel", { nr: e.stand_nr, name: e.display_name })}</h2>
+                    <h2 className="font-semibold">{t("dealerLabel", { nr: standLabel(e.stand_nr), name: e.display_name })}</h2>
                     <p className="text-xs text-cream/70">{e.events?.name} · @{e.profiles?.nickname}</p>
                     <p className="text-xs font-semibold">{t(`teamStatus_${e.status}`)}</p>
                   </div>

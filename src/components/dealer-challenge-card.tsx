@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Charakterbilder aus dem öffentlichen Speicher der App */
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { standLabel } from "@/lib/event-floor-plan";
 import { dealerAvatarUrl, type ChallengeBoard } from "@/lib/dealer-challenge";
 
 /**
@@ -28,7 +29,7 @@ export async function DealerChallengeCard({ board, eventId, signedIn, canApply, 
 
       {total > 0 ? (
         <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5">
-          {board.dealers.map((d) => (
+          {[...board.dealers].sort((a, b) => standLabel(a.stand_nr) - standLabel(b.stand_nr)).map((d) => (
             <li key={d.stand_nr} className={`space-y-1 text-center text-xs ${d.stand_nr === highlight ? "font-bold" : ""}`}>
               <span className={`relative mx-auto block size-16 rounded-full border-4 ${d.done ? "border-brand" : "border-line"}`}>
                 <img src={dealerAvatarUrl(d.avatar)} alt="" loading="lazy"
@@ -37,7 +38,7 @@ export async function DealerChallengeCard({ board, eventId, signedIn, canApply, 
                   <span aria-hidden className="absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full bg-brand text-sm text-on-brand">✓</span>
                 )}
               </span>
-              <span className="block break-words">{t("dealerLabel", { nr: d.stand_nr, name: d.name })}</span>
+              <span className="block break-words">{t("dealerLabel", { nr: standLabel(d.stand_nr), name: d.name })}</span>
               {signedIn && <span className="sr-only">{d.done ? t("collected") : t("open")}</span>}
             </li>
           ))}

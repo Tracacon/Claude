@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FLOOR_AREAS, FLOOR_FOOD_CHILL, FLOOR_BADGES, FLOOR_DEALERS, FLOOR_TABLES, FLOOR_VIEWBOX } from "@/lib/event-floor-plan";
+import { FLOOR_AREAS, FLOOR_FOOD_CHILL, FLOOR_BADGES, FLOOR_DEALERS, FLOOR_TABLES, FLOOR_VIEWBOX, standLabel } from "@/lib/event-floor-plan";
 
 describe("Ausstellerplan New Year Cardshow", () => {
   const [, , width, height] = FLOOR_VIEWBOX.split(" ").map(Number);
@@ -35,5 +36,19 @@ describe("Ausstellerplan New Year Cardshow", () => {
       expect(t.x + t.w).toBeLessThanOrEqual(width);
       expect(t.y + t.h).toBeLessThanOrEqual(height);
     }
+  });
+});
+
+describe("fortlaufende Standnummern", () => {
+  it("nummeriert alle Stände von 1 bis zur Standzahl ohne Lücke und doppelte Nummer", () => {
+    const labels = FLOOR_DEALERS.map((d) => standLabel(d.nr));
+    expect(labels).toEqual(FLOOR_DEALERS.map((_, i) => i + 1));
+    expect(new Set(FLOOR_DEALERS.map((d) => d.nr)).size).toBe(FLOOR_DEALERS.length);
+  });
+
+  it("zeigt im 3D-Rundgang dieselbe Reihenfolge wie der Plan", () => {
+    const file = readFileSync("public/rundgang-das-k/standnummern.v1.js", "utf8");
+    const order = JSON.parse(file.match(/const ORDER = (\[[\d,\s]+\])/)![1]) as number[];
+    expect(order).toEqual(FLOOR_DEALERS.map((d) => d.nr));
   });
 });

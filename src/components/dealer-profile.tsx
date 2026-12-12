@@ -4,7 +4,7 @@ import { DealerOfferForm } from "@/components/dealer-offer-form";
 import { Link } from "@/i18n/navigation";
 import { dealerAvatarUrl, dealerLogoUrl } from "@/lib/dealer-challenge";
 import { DEALER_PRODUCTS, DEALER_TCGS } from "@/lib/event-details";
-import { FLOOR_DEALERS, FLOOR_TABLES } from "@/lib/event-floor-plan";
+import { FLOOR_DEALERS, FLOOR_TABLES, standLabel } from "@/lib/event-floor-plan";
 import { eventDay, eventSheet } from "@/lib/event-format";
 import { hasDasKHallPlan } from "@/lib/event-hall-plan";
 import type { EventSummary } from "@/lib/events";
@@ -171,7 +171,7 @@ export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, lis
                     </span>
                     {stand && (
                       <span className="absolute right-3 top-3 rotate-2 rounded-lg border-2 border-[#120d17] bg-white px-2.5 py-1 font-display text-lg font-black uppercase leading-none text-[#120d17] shadow-[3px_3px_0_#120d17]">
-                        {t("stand", { nr: stand.nr })}
+                        {t("stand", { nr: standLabel(stand.nr) })}
                       </span>
                     )}
                     {c && (
@@ -285,7 +285,7 @@ export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, lis
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{ev.event}</span>
                       <span className="block text-xs text-cream/60">
-                        {[eventDay(when(ev), locale), ev.city, stand ? t("stand", { nr: stand.nr }) : null].filter(Boolean).join(" · ")}
+                        {[eventDay(when(ev), locale), ev.city, stand ? t("stand", { nr: standLabel(stand.nr) }) : null].filter(Boolean).join(" · ")}
                       </span>
                     </span>
                     {isMe && c?.claims != null && <span className="shrink-0 text-xs text-cream/70">🏅 {c.claims}</span>}

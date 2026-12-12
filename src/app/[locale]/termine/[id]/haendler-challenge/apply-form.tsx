@@ -8,6 +8,7 @@ import { ImageCropper } from "@/components/image-cropper";
 import { PhotoSourceSheet } from "@/components/photo-source-sheet";
 import { applyDealerChallenge, type ApplyState } from "@/lib/actions/dealer-challenge";
 import { DEALER_AVATAR_BUCKET, DEALER_TEMPLATE_BUCKET } from "@/lib/dealer-challenge";
+import { standLabel } from "@/lib/event-floor-plan";
 import { canvasToJpeg, loadImage, prepareImage } from "@/lib/image";
 import { createClient } from "@/lib/supabase/client";
 
@@ -96,7 +97,7 @@ export function ApplyForm({ eventId, userId, stands, lockedStand = null, initial
         <div className="space-y-1">
           <span className="font-semibold">{t("stand")}</span>
           <input type="hidden" name="stand" value={lockedStand} />
-          <p>{t("standOption", { nr: lockedStand, name: stands.find((s) => s.nr === lockedStand)?.name ?? "" })}</p>
+          <p>{t("standOption", { nr: standLabel(lockedStand), name: stands.find((s) => s.nr === lockedStand)?.name ?? "" })}</p>
           <p className="hint mt-0">{t("standFromBooking")}</p>
         </div>
       ) : (
@@ -116,7 +117,7 @@ export function ApplyForm({ eventId, userId, stands, lockedStand = null, initial
         >
           <option value="" disabled>{t("standPick")}</option>
           {stands.map((s) => (
-            <option key={s.nr} value={s.nr}>{t("standOption", { nr: s.nr, name: s.name })}</option>
+            <option key={s.nr} value={s.nr}>{t("standOption", { nr: standLabel(s.nr), name: s.name })}</option>
           ))}
         </select>
       </label>
