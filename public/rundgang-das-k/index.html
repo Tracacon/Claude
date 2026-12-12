@@ -7,7 +7,7 @@
   <meta name="description" content="Ein begehbarer 3D-Rundgang im Tracacon-Legetrick-Stil durch das DAS K in Kornwestheim.">
   <title>TRACACON · Messerundgang im DAS K</title>
   <link rel="icon" href="assets/dani.webp">
-  <link rel="stylesheet" href="spiel.v19.css?v=2">
+  <link rel="stylesheet" href="spiel.v19.css?v=3">
   <link rel="stylesheet" href="editor.css?v=8">
   <script defer src="haendler-v15.js"></script>
   <script defer src="grundriss.v18.js"></script>
@@ -17,9 +17,9 @@
   <script defer src="rundgang.v20.js"></script>
   <script defer src="editor.js?v=8"></script>
   <script defer src="lokalmusik.v19.js"></script>
-  <script defer src="zusammen-probe.js?v=6"></script>
+  <script defer src="zusammen-probe.js?v=7"></script>
 <script defer src="spiel.v20.js?v=3"></script>
-<link rel="stylesheet" href="zusammen-probe.css?v=4">
+<link rel="stylesheet" href="zusammen-probe.css?v=5">
 </head>
 <body>
   <header class="topbar">
@@ -94,7 +94,8 @@
           <p id="mode-label" class="eyebrow"><span class="paper-notch"></span> RUNDGANG</p>
           <h2 id="objective-title">Erkunde das DAS K.</h2>
           <p id="objective-text">Lauf durch die Bereiche oder wähle einen Ort auf der Karte.</p>
-          <button id="guide" type="button" class="button guide-button">Karte öffnen</button>
+          <p id="online-count" class="online-count" role="status" hidden><span class="online-dot" aria-hidden="true"></span><span id="online-text"></span></p>
+          <button id="guide" type="button" class="button guide-button" hidden>Karte öffnen</button>
         </div>
         <div class="control-hint">
           <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Laufen <span>·</span> <kbd>Shift</kbd> für Fast</p>
@@ -180,7 +181,7 @@
   </dialog>
   <noscript>Aktiviere JavaScript in deinem Browser, um Mission im DAS K zu spielen.</noscript>
 <aside id="probe-chat" aria-label="Raumchat" hidden>
-<div class="probe-head"><p id="probe-status" role="status"></p><button id="probe-compact" type="button" aria-expanded="false" aria-controls="probe-tools">Chat</button></div>
+<div class="probe-head"><p id="probe-status" role="status"></p><button id="probe-compact" type="button" aria-expanded="false" aria-controls="probe-tools">Schreiben</button><button id="probe-toggle" type="button" aria-pressed="true" aria-label="Chat ein- oder ausblenden">Chat</button></div>
 <div id="probe-retry"></div>
 <ol id="probe-log" aria-live="polite"></ol>
 <div id="probe-tools" hidden>

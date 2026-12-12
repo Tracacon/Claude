@@ -26,6 +26,9 @@
 #probe-report-list{margin:0;padding:0 0 0 1.15rem;max-height:7rem;overflow:auto}
 #probe-peer-list:empty,#probe-retry:empty,#probe-feedback:empty,#probe-own-name:empty,#probe-status:empty{display:none}
 @media(max-width:630px){#probe-chat:not([hidden]){top:60px;right:8px}}
+/* Chat ausgeblendet: nur der Knopf „Chat aus“ bleibt, damit man ihn wieder einschalten kann. */
+#probe-chat.off>:not(.probe-head),#probe-chat.off #probe-compact{display:none}
+#probe-chat.off #probe-toggle{opacity:.75}
 #avatar-dialog{width:min(27rem,calc(100vw - 1rem));max-height:calc(100dvh - 1rem);overflow:auto;border-radius:20px;background:#fff2d6;color:#241829;border:3px solid #241829;padding:1rem;}
 #avatar-dialog::backdrop{background:#211528a6;}#avatar-dialog h2{margin:.2em 0;}#avatar-preview{display:block;width:min(100%,13rem);height:auto;margin:0 auto;border-radius:14px;touch-action:pan-y;}
 #avatar-dialog label{display:block;margin:.35rem 0;}#avatar-angle{width:100%;}#avatar-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.15rem;}

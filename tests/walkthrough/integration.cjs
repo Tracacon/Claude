@@ -121,6 +121,15 @@ for(const id of ["#movement-pad [data-direction=up]","#movement-pad [data-direct
 assert.ok(await b.locator("#probe-log").evaluate(el=>{const r=el.parentElement.getBoundingClientRect();const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height*.7);return !hit.closest("#probe-chat");}),"Chatfläche lässt Berührungen durch");
 // Die Seite scrollt im Rundgang weder im Spiel noch in der App dahinter.
 assert.ok(await b.locator("html").evaluate(el=>el.scrollHeight<=el.clientHeight+1&&getComputedStyle(el).overflowY==="hidden"),"Spiel scrollt nicht");
+// Der Knopf „Chat“ blendet den Chat ganz aus und wieder ein; „Karte öffnen“ unter dem Spiel ist weg.
+await b.locator("#probe-toggle").click();
+assert.equal(await b.locator("#probe-toggle").getAttribute("aria-pressed"),"false");
+assert.ok(!(await b.locator("#probe-log").isVisible())&&!(await b.locator("#probe-compact").isVisible()),"Chat ausgeblendet");
+await b.locator("#probe-toggle").click();
+assert.ok(await b.locator("#probe-compact").isVisible(),"Chat wieder da");
+if(process.env.TOUR_SHOTS)await pages[1].screenshot({path:process.env.TOUR_SHOTS+"/handy.png"});
+assert.ok(!(await b.locator("#guide").isVisible()));
+assert.ok(await b.locator(".notebook").evaluate(el=>el.getBoundingClientRect().height<=64),"Zettel unter dem Spiel ist schmal");
 await openChat(b);
 await b.getByRole("button",{name:nickname+" im Raumchat ansprechen"}).click();
 assert.equal(await b.locator("#probe-message").inputValue(),"@"+nickname+" ");

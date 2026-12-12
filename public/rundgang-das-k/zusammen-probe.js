@@ -52,10 +52,26 @@ window.ZusammenProbe=(()=>{
   document.querySelector("#play-screen .board")?.append(chat);
   function setOpen(open){
     tools.hidden=!open;chat.classList.toggle("open",open);
-    comp.textContent=open?"Schließen":"Chat";comp.setAttribute("aria-expanded",String(open));
+    comp.textContent=open?"Schließen":"Schreiben";comp.setAttribute("aria-expanded",String(open));
     if(open)log.scrollTop=log.scrollHeight;
   }
   comp.onclick=()=>setOpen(tools.hidden);
+  // „Chat“ blendet den ganzen Chat ein oder aus; die Wahl bleibt auf diesem Gerät gespeichert.
+  const toggle=byId("probe-toggle"), onlineBox=byId("online-count"), onlineText=byId("online-text");
+  function setShown(shown){
+    if(!shown)setOpen(false);
+    chat.classList.toggle("off",!shown);toggle.setAttribute("aria-pressed",String(shown));
+    toggle.textContent=shown?"Chat":"Chat aus";
+    try{localStorage.setItem("tc-das-k-chat",shown?"1":"0");}catch{/* optional */}
+  }
+  toggle.onclick=()=>setShown(chat.classList.contains("off"));
+  let chatShown=true;
+  try{chatShown=localStorage.getItem("tc-das-k-chat")!=="0";}catch{/* optional */}
+  setShown(chatShown);
+  function online(count){
+    onlineBox.hidden=count===null;
+    if(count!==null)onlineText.textContent=count+" im Rundgang";
+  }
   // Jeder Gast bekommt aus seiner Kennung eine feste, gut lesbare Schriftfarbe.
   function nameColor(id){
     let hash=0;
@@ -87,7 +103,7 @@ window.ZusammenProbe=(()=>{
   function stop(){
     ++attempt;
     roster="";const old=socket;socket=null;self=null;peers.clear();mapVersion++;muted.clear();
-    chat.hidden=true;connections.replaceChildren();retryBox.replaceChildren();log.replaceChildren();
+    chat.hidden=true;online(null);connections.replaceChildren();retryBox.replaceChildren();log.replaceChildren();
     review.hidden=true;review.replaceChildren();old?.close();
   }
   leave.onclick=()=>window.dispatchEvent(new Event("rundgang-zurueck"));
@@ -108,7 +124,7 @@ window.ZusammenProbe=(()=>{
     reportBtn.hidden=!isAdmin;
   }).catch(()=>{});
   function offline(message){
-    peers.clear();mapVersion++;connections.replaceChildren();input.disabled=true;
+    peers.clear();mapVersion++;connections.replaceChildren();input.disabled=true;online(null);
     status.textContent=message;
     retryBox.replaceChildren(button("Erneut verbinden",join));
   }
@@ -137,7 +153,7 @@ window.ZusammenProbe=(()=>{
           self=p.id; input.disabled=false;
           ownName.textContent="Du bist "+p.name;
         }
-        if(p.type==="count")status.textContent=p.count+" im Rundgang";
+        if(p.type==="count"){status.textContent="";online(p.count);}
         if(p.type==="peer"){
           mapVersion++;
           if(DasK.canStand(p.x,p.z)){
