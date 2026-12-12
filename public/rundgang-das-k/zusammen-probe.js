@@ -1,15 +1,15 @@
 window.ZusammenProbe=(()=>{
-  let socket,self,last=0,access=null,config=null,lastUi=0,positionState=null;
+  let socket,self,last=0,isAdmin=false,lastUi=0,positionState=null, attempt=0, lastPose="", lastPacket=0, sendAt=0, mapVersion=0;
   const peers=new Map(), muted=new Set();
   const byId=id=>document.getElementById(id);
-  const starts=byId("explore"),join=byId("join-probe"), chat=byId("probe-chat"), form=byId("probe-form"), log=byId("probe-log");
+  const chat=byId("probe-chat"), form=byId("probe-form"), log=byId("probe-log");
   const input=byId("probe-message"), status=byId("probe-status"), connections=byId("probe-peer-list");
+  const retryBox=byId("probe-retry"), ownName=byId("probe-own-name"), feedback=byId("probe-feedback");
   const leave=byId("probe-leave"), comp=byId("probe-compact"),tools=byId("probe-tools");
   const reportBtn=byId("probe-reports"),review=byId("probe-report-list");
   const dialog=byId("avatar-dialog"), canvas=byId("avatar-preview"), angle=byId("avatar-angle");
-  const note=byId("avatar-note"), photo=byId("avatar-photo"), photoWrap=byId("avatar-photo-controls"), gen=byId("avatar-generate");
   const asModel=TourAvatar.normalize;
-  let avatar=asModel(null),draft=avatar, generation=0, storageKey="tc-avatar-test-v2:guest";
+  let avatar=asModel(null),draft=avatar, storageKey="tc-das-k-figur-v1";
   function loadAvatar(){
     try { avatar=asModel(JSON.parse(localStorage.getItem(storageKey))); }
     catch { avatar=asModel(null); }
@@ -34,45 +34,18 @@ window.ZusammenProbe=(()=>{
     for(const [k,sel] of Object.entries(selects))sel.value=draft[k];
     glasses.checked=draft.glasses;paintAvatar();
   }
-  byId("avatar-open").onclick=()=>{draft=asModel(avatar);angle.value=0;note.textContent="";paintFields();dialog.showModal();};
+  byId("avatar-open").onclick=()=>{draft=asModel(avatar);angle.value=0;paintFields();dialog.showModal();};
   byId("avatar-confirm").onclick=()=>{
     avatar=asModel(draft);
     try{localStorage.setItem(storageKey,JSON.stringify(avatar));}catch{/* optional */}
     dialog.close();
   };
   byId("avatar-cancel").onclick=()=>dialog.close();
-  dialog.addEventListener("close",()=>{generation++;photo.value="";gen.disabled=false;});
   angle.addEventListener("input",paintAvatar);
   let swipe;
   canvas.addEventListener("pointerdown",e=>{swipe=e.clientX;canvas.setPointerCapture(e.pointerId);});
   canvas.addEventListener("pointermove",e=>{if(swipe===undefined)return;angle.value=(Number(angle.value)+(e.clientX-swipe)*1.5+360)%360;swipe=e.clientX;paintAvatar();});
   for(const ev of ["pointerup","pointercancel"])canvas.addEventListener(ev,()=>{swipe=undefined;});
-  async function shrink(file){
-    if(file.size>15_000_000||!["image/jpeg","image/png","image/webp"].includes(file.type))throw Error();
-    const pic=await createImageBitmap(file);
-    try{
-      const dim=Math.min(1,768/Math.max(pic.width,pic.height)), c=document.createElement("canvas");
-      c.width=Math.max(1,Math.round(pic.width*dim));c.height=Math.max(1,Math.round(pic.height*dim));
-      const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(pic,0,0,c.width,c.height);
-      return await new Promise((ok,no)=>c.toBlob(blob=>blob?ok(blob):no(Error()),"image/jpeg",.74));
-    }finally{pic.close();}
-  }
-  gen.onclick=async()=>{
-    if(!photo.files?.[0]){note.textContent="Wähle zuerst ein eigenes Ganzkörperfoto.";return;}
-    const current=++generation;
-    note.textContent="Die Figur wird vorbereitet …";gen.disabled=true;
-    try{
-      const body=await shrink(photo.files[0]);
-      const r=await fetch("/api/rundgang/figur",{method:"POST",headers:{"Content-Type":"image/jpeg"},body});
-      if(!r.ok)throw Error();
-      const model=await r.json();
-      if(current!==generation)return;
-      draft=asModel({...model,skin:draft.skin});paintFields();
-      note.textContent="Dreh die Figur, ändere Details oder probier ein anderes Foto.";
-    }catch{if(current===generation)note.textContent="Kein Vorschlag verfügbar. Versuche ein anderes Foto oder gestalte die Figur selbst.";}
-    finally{if(current===generation){photo.value="";gen.disabled=false;}}
-  };
-
   function send(type,fields){if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type,...fields}));}
   comp.onclick=()=>{tools.hidden=!tools.hidden;comp.textContent=tools.hidden?"Öffnen":"Einklappen";comp.setAttribute("aria-expanded",String(!tools.hidden));};
   function button(label,action){
@@ -96,15 +69,17 @@ window.ZusammenProbe=(()=>{
     log.scrollTop=log.scrollHeight;
   }
   function stop(){
-    const old=socket;socket=null;self=null;peers.clear();muted.clear();
-    chat.hidden=true;connections.replaceChildren();log.replaceChildren();review.hidden=true;review.replaceChildren();config=null;old?.close();
+    ++attempt;
+    roster="";const old=socket;socket=null;self=null;peers.clear();mapVersion++;muted.clear();
+    chat.hidden=true;connections.replaceChildren();retryBox.replaceChildren();log.replaceChildren();
+    review.hidden=true;review.replaceChildren();old?.close();
   }
-  starts.addEventListener("click",stop);leave.onclick=stop;
+  leave.onclick=()=>window.dispatchEvent(new Event("rundgang-zurueck"));
 
   reportBtn.onclick=async()=>{
-    if(!config||access?.role!=="admin")return;
+    if(!isAdmin)return;
     try{
-      const response=await fetch("/api/rundgang/raum/"+config+"/meldungen",{cache:"no-store"});
+      const response=await fetch("/api/rundgang/raum/besucher-das-k/meldungen",{cache:"no-store"});
       if(!response.ok)throw Error();
       const entries=await response.json();
       review.replaceChildren();
@@ -113,50 +88,74 @@ window.ZusammenProbe=(()=>{
     }catch{status.textContent="Meldungen sind gerade nicht erreichbar.";}
   };
   fetch("/api/rundgang/zugang",{cache:"no-store"}).then(async response=>{
-    if(!response.ok)return;
-    const {id,role,photoEnabled}=await response.json();
-    if(typeof id!=="string"||!["team","admin"].includes(role))return;
-    storageKey="tc-avatar-test-v2:"+id;loadAvatar();
-    access={role};join.hidden=false;photoWrap.hidden=!photoEnabled;
+    if(response.ok)isAdmin=(await response.json()).role==="admin";
+    reportBtn.hidden=!isAdmin;
   }).catch(()=>{});
-  join.onclick=()=>{
-    if(!access||!window.WebSocket)return;
-    const code="team-das-k";
-    starts.click();config=code;chat.hidden=false;
-    reportBtn.hidden=access.role!=="admin";
-    const url=new URL("/api/rundgang/raum/"+code,location.href);
-    url.protocol=location.protocol==="https:"?"wss:":"ws:";
+  function offline(message){
+    peers.clear();mapVersion++;connections.replaceChildren();input.disabled=true;
+    status.textContent=message;
+    retryBox.replaceChildren(button("Erneut verbinden",join));
+  }
+  async function join(){
+    stop();
+    const current=attempt;chat.hidden=false;ownName.textContent="";feedback.textContent="";
     status.textContent="Verbinde …";input.disabled=true;
-    const ws=new WebSocket(url);socket=ws;
-    ws.addEventListener("close",e=>{
-      if(ws!==socket)return;
-      peers.clear();connections.replaceChildren();input.disabled=true;
-      status.textContent=e.code===4001?"Teamraum in einem anderen Tab geöffnet. Hier bist du jetzt im Einzelmodus.":"Nicht verbunden · Einzelmodus. Du kannst den Teamraum erneut öffnen.";
-      const retry=button("Teamraum erneut öffnen",()=>join.click());connections.append(retry);
-    });
-    ws.addEventListener("message",e=>{
-      if(ws!==socket)return;
-      const p=JSON.parse(e.data);
-      if(p.type==="hello"){self=p.id;input.disabled=false;status.textContent="Verbunden · Teamraum";}
-      if(p.type==="count")status.textContent="Verbunden · "+p.count+" im gemeinsamen Rundgang";
-      if(p.type==="peer"){
-        if(DasK.canStand(p.x,p.z)){
-          const old=peers.get(p.id);
-          peers.set(p.id,{...p,renderX:old?.renderX??p.x,renderZ:old?.renderZ??p.z});
-        }else peers.delete(p.id);
-      }
-      if(p.type==="reset")window.dispatchEvent(new CustomEvent("rundgang-position-korrigieren",{detail:p}));
-      if(p.type==="gone"||p.type==="blocked")peers.delete(p.id);
-      if(p.type==="blocked"){muted.add(p.id);hideSender(p.id);status.textContent="Profil in diesem Raum blockiert.";}
-      if(p.type==="chat")renderLine(p);
-      if(p.type==="reported")status.textContent="Nachricht ans Team gemeldet.";
-    });
-  };
-  form.addEventListener("submit",e=>{e.preventDefault();if(!input.value.trim())return;send("chat",{text:input.value});input.value="";});
-  // Position exchange is scheduled independently of WebGL painting.
+    if(matchMedia("(max-width: 600px)").matches&&!tools.hidden)comp.click();
+    try{
+      const guest=await fetch("/api/rundgang/gast",{method:"POST",cache:"no-store"});
+      if(current!==attempt)return;
+      if(guest.status===429){offline("Viele Leute starten gerade. Versuche es in einem Moment erneut.");return;}
+      if(!guest.ok)throw Error();
+      const url=new URL("/api/rundgang/raum/besucher-das-k",location.href);
+      url.protocol=location.protocol==="https:"?"wss:":"ws:";
+      lastPose="";lastPacket=0;sendAt=0;
+      const ws=new WebSocket(url);socket=ws;
+      ws.addEventListener("close",e=>{
+        if(ws!==socket)return;
+        offline(e.code===4001?"Der Rundgang ist in einem anderen Tab geöffnet.":"Nicht verbunden. Du kannst weiterlaufen und es erneut versuchen.");
+      });
+      ws.addEventListener("message",e=>{
+        if(ws!==socket)return;
+        const p=JSON.parse(e.data);
+        if(p.type==="hello"){
+          self=p.id; input.disabled=false;
+          ownName.textContent="Du bist "+p.name;
+        }
+        if(p.type==="count")status.textContent="Verbunden · "+p.count+" im gemeinsamen Rundgang";
+        if(p.type==="peer"){
+          mapVersion++;
+          if(DasK.canStand(p.x,p.z)){
+            const old=peers.get(p.id);
+            peers.set(p.id,{...p,renderX:old?.renderX??p.x,renderZ:old?.renderZ??p.z});
+          }else peers.delete(p.id);
+        }
+        if(p.type==="reset"){
+          window.dispatchEvent(new CustomEvent("rundgang-position-korrigieren",{detail:p}));
+          lastPose="";
+        }
+        if(p.type==="gone"||p.type==="blocked"){peers.delete(p.id);mapVersion++;}
+        if(p.type==="blocked"){muted.add(p.id);hideSender(p.id);feedback.textContent="Gast blockiert.";}
+        if(p.type==="chat")renderLine(p);
+        if(p.type==="reported")feedback.textContent="Nachricht ans Team gemeldet.";
+      });
+    }catch{if(current===attempt)offline("Rundgang gerade nicht online erreichbar.");}
+  }
+  form.addEventListener("submit",e=>{
+    e.preventDefault();
+    if(input.disabled||!input.value.trim())return;
+    if(Date.now()-sendAt<1900){feedback.textContent="Warte kurz, bevor du die nächste Nachricht sendest.";return;}
+    feedback.textContent="";
+    send("chat",{text:input.value});sendAt=Date.now();input.value="";
+  });
   setInterval(()=>{
-    if(socket?.readyState===WebSocket.OPEN&&socket.bufferedAmount<2048&&positionState)send("pose",{...positionState,avatar});
+    if(socket?.readyState!==WebSocket.OPEN||socket.bufferedAmount>=2048||!positionState)return;
+    const packet=JSON.stringify({...positionState,avatar});
+    const now=Date.now();
+    if(packet!==lastPose){
+      socket.send('{"type":"pose",'+packet.slice(1));lastPose=packet;lastPacket=now;
+    }else if(now-lastPacket>20_000){send("ping",{});lastPacket=now;}
   },110);
+  let roster="";
   function tick(position,look,moving){
     positionState={x:position.x,z:position.z,heading:look.yaw,moving};
     const now=performance.now();
@@ -164,16 +163,28 @@ window.ZusammenProbe=(()=>{
     if(!chat.hidden&&now-lastUi>600){
       lastUi=now;
       const peersHere=[...peers.values()];
-      const text=peersHere.map(peer=>{
+      const next=JSON.stringify(peersHere.map(peer=>{
         const area=DasK.regionAt(peer.x,peer.z)?.name??"DAS K";
-        return peer.name+" · "+area+" · "+Math.round(DasK.distance(peer,position)*DasK.metresPerUnit)+" m";
-      }).join(" / ");
-      if(socket?.readyState===WebSocket.OPEN&&connections.textContent!==text)connections.textContent=text;
+        return [peer.id,peer.name,area,Math.round(DasK.distance(peer,position)*DasK.metresPerUnit)];
+      }));
+      if(socket?.readyState===WebSocket.OPEN&&next!==roster&&!connections.contains(document.activeElement)){
+        roster=next;
+        const rows=JSON.parse(next).map(([id,name,area,metres])=>{
+          const row=document.createElement("div");
+          const mention=button(name,()=>{input.value="@"+name+" ";input.focus();});
+          mention.setAttribute("aria-label",name+" im Raumchat ansprechen");
+          const block=button("Blockieren",()=>send("block",{id}));
+          block.setAttribute("aria-label",name+" blockieren");
+          row.append(mention,document.createTextNode(" "+area+" · "+metres+" m "),block);
+          return row;
+        });
+        connections.replaceChildren(...rows);
+      }
     }
     return [...peers.values()].map(p=>{
       p.renderX+=(p.x-p.renderX)*weight;p.renderZ+=(p.z-p.renderZ)*weight;
       return {...p,x:p.renderX,z:p.renderZ};
     });
   }
-  return {tick,stop,avatar:()=>avatar};
+  return {tick,stop,join,mapVersion:()=>mapVersion,visitors:()=>[...peers.values()],avatar:()=>avatar};
 })();

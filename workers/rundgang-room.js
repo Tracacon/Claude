@@ -32,7 +32,8 @@ export class RundgangRaum extends DurableObject {
     const blocks=saved?.expires>Date.now()?saved.users:[];
     const connected=this.peers();
     const previous=connected.find(([,p])=>p.user===user);
-    if(connected.length>=16&&!previous)return quiet(409);
+    const visitor = request.headers.get("X-Tour-Public")==="1";
+    if(connected.length >= (visitor?64:16)&&!previous)return quiet(409);
     if(previous){
       const [old,person]=previous;old.serializeAttachment({...person,replaced:true});
       for(const [sock,seen] of connected)if(sock!==old&&!blocked(seen,person))send(sock,{type:"gone",id:person.id});
@@ -43,7 +44,7 @@ export class RundgangRaum extends DurableObject {
     const pair = new WebSocketPair();
     const [client,server]=Object.values(pair);
     const pose={...hall.spawn,heading:0,moving:false};
-    const p={id:crypto.randomUUID(),user,name:decodeURIComponent(name),pose,avatar:normalize(null),joined:Date.now(),poseAt:Date.now(),chatAt:0,reportAt:0,blockAt:0,blocks,last:[]};
+    const p={id:crypto.randomUUID(),user,visitor,name:decodeURIComponent(name),pose,avatar:normalize(null),joined:Date.now(),poseAt:Date.now(),chatAt:0,reportAt:0,blockAt:0,blocks,last:[]};
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment(p);
     send(server,{type:"hello",id:p.id,name:p.name,avatar:p.avatar});
@@ -62,6 +63,7 @@ export class RundgangRaum extends DurableObject {
     let data;
     try{data=JSON.parse(message);}catch{return;}
     if(!data||typeof data!=="object")return;
+    if(data.type==="ping") return;
     if(data.type==="pose" && now-p.poseAt>=65){
       const {x,z,heading}=data;
       if(![x,z,heading].every(Number.isFinite)||Math.abs(heading)>Math.PI+.001||!hall.canStand(x,z))return;
@@ -74,7 +76,7 @@ export class RundgangRaum extends DurableObject {
       if(data.avatar && typeof data.avatar==="object")p.avatar=normalize(data.avatar);
       ws.serializeAttachment(p);
       for(const [sock,other] of this.peers())if(p.id!==other.id&&!blocked(p,other))send(sock,publicPose(p));
-    }else if(data.type==="chat" && now-p.chatAt>=1150 && typeof data.text==="string"){
+    }else if(data.type==="chat" && now-p.chatAt>=(p.visitor?1800:1150) && typeof data.text==="string"){
       const text=data.text.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g," ").trim().slice(0,180);
       if(!text)return;
       p.chatAt=now;

@@ -30,13 +30,14 @@ const TABLE_COUNT = FLOOR_TABLES.reduce((m, t) => (t.nr ? m.set(t.nr, (m.get(t.n
  * Ausstellerplan mit allen Händlertischen. Händler in der Liste antippen: seine Tische leuchten im Plan auf.
  * Stand im Plan antippen: der Händler wird in der Liste markiert.
  */
-export function EventFloorPlan({ logos, characters = {}, id = "hallenplan", initialStand = null }: {
+export function EventFloorPlan({ logos, characters = {}, id = "hallenplan", initialStand = null, eventId }: {
   logos: FloorLogos;
   /** Stand, der beim Öffnen schon aufleuchtet (z. B. „Mein Stand im Hallenplan“ aus dem Händlerprofil) */
   initialStand?: number | null;
   /** Händler-Challenge: runde Charakterbilder über den Ständen, gesammelte mit Haken */
   characters?: FloorCharacters;
   id?: string;
+  eventId?: string;
 }) {
   const t = useTranslations("FloorPlan");
   const [active, setActive] = useState<number | null>(() => (initialStand && FLOOR_DEALERS.some((d) => d.nr === initialStand) ? initialStand : null));
@@ -69,7 +70,7 @@ export function EventFloorPlan({ logos, characters = {}, id = "hallenplan", init
           <p className="text-sm text-cream/80">{t("hint")}</p>
           <p className="text-xs text-cream/70 sm:hidden">{t("swipe")}</p>
         </div>
-        <EventWalkthroughLink label={t("tour")} />
+        <EventWalkthroughLink label={t("tour")} eventId={eventId} />
       </div>
 
       <div ref={scroller} className="overflow-x-auto rounded-xl border-2 border-ink bg-[#fbf8f3] p-1 sm:p-2">

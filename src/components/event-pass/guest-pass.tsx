@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { EventWalkthroughLink } from "@/components/event-walkthrough-link";
 import { HallPlan } from "@/components/event-pass/hall-plan";
 import { GuestForm, RefreshTicket } from "@/components/event-pass/forms";
 import { preparePass, prepareProbe, registerPass, registerProbe } from "@/lib/event-pass/actions";
 import { myTicket, rounds, serverToken } from "@/lib/event-pass/data";
-import { registerOpen, TEST_PASS_CODE, ticketNumber, WALKTHROUGH_URL } from "@/lib/event-pass/model";
+import { registerOpen, TEST_PASS_CODE, ticketNumber } from "@/lib/event-pass/model";
 import { getMyProfile } from "@/lib/auth";
 import { showEventPriceCheck } from "@/lib/event-pass/scanner";
 import { Link } from "@/i18n/navigation";
@@ -58,7 +59,7 @@ export async function GuestPass({ probe }: { probe?: string } = {}) {
       <section className="grid gap-3 rounded-2xl border-2 border-ink bg-night-2 p-4 sm:p-6">
         <h2 className="text-3xl">{t("whatNext")}</h2>
         <div className="flex flex-wrap gap-3">
-          <a className={secondary} href={WALKTHROUGH_URL} target="_blank" rel="noopener noreferrer">{t("tour")}</a>
+          <EventWalkthroughLink className={secondary} label={t("tour")} />
           {showEventPriceCheck(profile) && <Link className={secondary} href={PRICE_CHECK_HREF}>{t("price")}</Link>}
         </div>
       </section>
