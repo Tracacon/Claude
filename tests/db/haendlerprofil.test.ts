@@ -1,4 +1,4 @@
-// Händlerprofil (Migration 20261214090000_haendlerprofil.sql): Reiter „Händler“ im Profil.
+// Händlerprofil (Migrationen 20261214090000_haendlerprofil.sql und 20261214120000_haendler_shop.sql): Reiter „Händler“ im Profil.
 import { beforeAll, describe, expect, it } from "vitest";
 import { createDb, uid } from "./helpers";
 
@@ -19,6 +19,7 @@ type Overview = {
   odoo_partner_id: number | null;
   shop: { name: string; tcgs: string[] } | null;
   challenge: { status: string; stand_nr: number; avatar: string; claims: number | null } | null;
+  offer?: { tcgs: string[]; products: string[]; note: string | null } | null;
 }[];
 
 const overview = async (viewer: string | null) =>
@@ -90,5 +91,40 @@ describe("Händlerprofil", () => {
     expect(await overview(guest)).toEqual([]);
     expect((await overview(shop)).length).toBe(3);
     await t.db.query("update public.profiles set profile_visibility = 'public' where id = $1", [shop]);
+  });
+
+  it("Händler pflegt Logo, Name, Beschreibung und Sortiment; andere dürfen das nicht", async () => {
+    const save = (user: string, name: string, link: string | null, logo: string | null) =>
+      t.as<{ r: string }>(user, "select public.dealer_profile_save($1, $2, $3, $4, $5, $6) as r",
+        [name, " Seit 2019 dabei ", link, ["onepiece", "pokemon", "quatsch"], ["graded"], logo]).then((r) => r.rows[0].r);
+    expect(await save(guest, "Fake Shop", null, null)).toBe("not_dealer");
+    expect(await save(shop, "", null, null)).toBe("name");
+    expect(await save(shop, "Hooked Cards", "http://unsicher.example", null)).toBe("link");
+    expect(await save(shop, "Hooked Cards", null, uid(5341))).toBe("logo"); // nicht hochgeladen
+    await t.as(shop, "insert into storage.objects (bucket_id, name) values ('haendler-logos', $1)", [`${shop}/${uid(5341)}.jpg`]);
+    await expect(t.as(guest, "insert into storage.objects (bucket_id, name) values ('haendler-logos', $1)", [`${shop}/${uid(5342)}.jpg`])).rejects.toThrow();
+    expect(await save(shop, "Hooked Cards", "https://hooked.example/shop", uid(5341))).toBe("ok");
+    const card = (await t.as<{ v: Record<string, unknown> }>(null, "select public.profile_dealer_shop($1) as v", [shop])).rows[0].v;
+    expect(card).toEqual({ shop_name: "Hooked Cards", about: "Seit 2019 dabei", link_url: "https://hooked.example/shop",
+      logo: `${shop}/${uid(5341)}.jpg`, tcgs: ["pokemon", "onepiece"], products: ["graded"] });
+    // Ohne neues Logo bleibt das alte stehen
+    expect(await save(shop, "Hooked", null, null)).toBe("ok");
+    expect((await t.as<{ v: { logo: string; shop_name: string } }>(guest, "select public.profile_dealer_shop($1) as v", [shop])).rows[0].v)
+      .toMatchObject({ shop_name: "Hooked", logo: `${shop}/${uid(5341)}.jpg` });
+    expect((await t.as<{ v: unknown }>(guest, "select public.profile_dealer_shop($1) as v", [guest])).rows[0].v).toBeNull();
+    await expect(t.as(guest, "select * from public.dealer_profiles")).rejects.toThrow();
+  });
+
+  it("„Das bringe ich mit“ je Messe: nur für eigene Messen, erscheint im Profil", async () => {
+    const offer = (user: string, ev: string, tcgs: string[], note: string) =>
+      t.as<{ r: string }>(user, "select public.dealer_event_offer_save($1, $2, $3, $4) as r", [ev, tcgs, ["sealed"], note]).then((r) => r.rows[0].r);
+    expect(await offer(guest, NEXT, ["pokemon"], "x")).toBe("not_dealer");
+    expect(await offer(shop, NEXT, ["lorcana", "pokemon"], " Messe-Rabatt auf Displays ")).toBe("ok");
+    const next = (await overview(guest)).find((e) => e.event_id === NEXT)!;
+    expect(next.offer).toEqual({ tcgs: ["pokemon", "lorcana"], products: ["sealed"], note: "Messe-Rabatt auf Displays" });
+    expect((await overview(guest)).find((e) => e.event_id === PAST)!.offer).toBeNull();
+    // Alles leer = Eintrag weg
+    expect((await t.as<{ r: string }>(shop, "select public.dealer_event_offer_save($1, '{}', '{}', '') as r", [NEXT])).rows[0].r).toBe("ok");
+    expect((await overview(guest)).find((e) => e.event_id === NEXT)!.offer).toBeNull();
   });
 });

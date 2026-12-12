@@ -8,7 +8,8 @@ import { eventDay } from "@/lib/event-format";
 import { photoUrl, type CollectionItem, type ListingSummary } from "@/lib/marketplace";
 import { BinderShelf } from "@/components/binder/binder-shelf";
 import type { BinderSummary, CollectionMark } from "@/lib/binder-shared";
-import { getDealerOverview, type VisitedEvent } from "@/lib/profiles";
+import { getDealerOverview, getDealerShop, type VisitedEvent } from "@/lib/profiles";
+import { getEvents } from "@/lib/events";
 import { DealerProfile, dealerStand, isUpcoming } from "@/components/dealer-profile";
 import { PostGrid } from "@/components/feed/post-grid";
 import { InstagramIcon } from "@/components/icons";
@@ -163,7 +164,11 @@ export async function ProfileView({
   const tabs: readonly ProfileTab[] = dealer ? DEALER_TABS : PROFILE_TABS;
   const defaultTab: ProfileTab = dealer ? "haendler" : "beitraege";
   const tabHref = (x: ProfileTab) => (x === defaultTab ? basePath : `${basePath}?tab=${x}`);
-  const dealerEvents = dealer ? await getDealerOverview(p.id) : [];
+  const [dealerEvents, dealerShop] = dealer ? await Promise.all([getDealerOverview(p.id), getDealerShop(p.id)]) : [[], null];
+  // Nur für den Händler selbst: weitere Messen, auf denen noch Tische frei sind
+  const bookable = dealer && p.is_me && tab === "haendler"
+    ? (await getEvents(false)).filter((e) => e.tables?.on_sale && e.tables.free > 0 && !dealerEvents.some((d) => d.event_id === e.id)).slice(0, 5)
+    : [];
   const tDealer = dealer ? await getTranslations("DealerProfile") : null;
   const nextEvent = dealerEvents.filter((ev) => isUpcoming(ev)).at(-1) ?? null;
   const nextStand = nextEvent ? dealerStand(nextEvent) : null;
@@ -283,7 +288,7 @@ export async function ProfileView({
           <p className="text-sm text-cream/70">{t("privateText", { nickname: p.nickname })}</p>
         </div>
       ) : tab === "haendler" && dealer ? (
-        <DealerProfile events={dealerEvents} isMe={p.is_me} />
+        <DealerProfile events={dealerEvents} shop={dealerShop} isMe={p.is_me} shopHref={`${basePath}?tab=inserate`} listingCount={p.listing_count} bookable={bookable} />
       ) : tab === "sammlung" ? (
         <BinderShelf
           nickname={p.nickname}

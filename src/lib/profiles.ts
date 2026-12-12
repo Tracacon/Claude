@@ -62,6 +62,10 @@ export type DealerOverviewEvent = {
   venue: string | null;
   city: string | null;
   website_url: string | null;
+  /** Titelbild des Termins (ab SQL 20261214120000) */
+  cover_url?: string | null;
+  /** „Das bringe ich mit“: vom Händler für diese Messe festgelegt */
+  offer?: { tcgs: string[]; products: string[]; note: string | null } | null;
   published: boolean;
   /** Messe noch nicht vorbei (beim Laden berechnet) */
   upcoming: boolean;
@@ -90,4 +94,23 @@ export async function getDealerOverview(profileId: string): Promise<DealerOvervi
   }
   const now = Date.now();
   return ((data ?? []) as Omit<DealerOverviewEvent, "upcoming">[]).map((ev) => ({ ...ev, upcoming: new Date(ev.ends_at).getTime() > now }));
+}
+
+/** Vom Händler selbst gepflegte Shop-Angaben (Logo, Name, Beschreibung, Link, Sortiment) */
+export type DealerShop = {
+  shop_name: string;
+  about: string | null;
+  link_url: string | null;
+  /** Pfad im Speicher „haendler-logos“ */
+  logo: string | null;
+  tcgs: string[];
+  products: string[];
+};
+
+/** Shop-Angaben eines Händlers; null, solange nichts gespeichert ist (oder die SQL-Datei noch fehlt) */
+export async function getDealerShop(profileId: string): Promise<DealerShop | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("profile_dealer_shop", { p_id: profileId });
+  if (error) return null;
+  return (data as DealerShop | null) ?? null;
 }
