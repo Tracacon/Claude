@@ -704,6 +704,8 @@
     "showOnlineText": "Your followers and people you follow see a green dot when you're in the app. If you turn this off, you won't see others' online status either.",
     "showSignup": "Show “New member”",
     "showSignupText": "During your first 14 days you appear in the “New” bar on the home page.",
+    "showWebsiteSignup": "Also appear as a new member on tracacon.de",
+    "showWebsiteSignupText": "Only your nickname appears on the public homepage, during your first 14 days at most and only with a public profile and “New member” enabled. You can turn this off anytime.",
     "sectionProfile": "Profile",
     "sectionProfileHint": "Profile picture, location, about, links",
     "sectionPrivacy": "Privacy",
@@ -922,6 +924,12 @@
     "syncNow": "Check Instagram now",
     "imported": "{count, plural, =0 {No new posts.} one {# new post imported.} other {# new posts imported.}}",
     "pending": "{count, plural, one {# more follows next time.} other {# more follow next time.}}"
+  },
+  "CommunityWelcome": {
+    "title": "New to the community",
+    "join": "Join for free",
+    "discover": "Explore the community",
+    "empty": "Meet collectors to trade with and discover new cards."
   },
   "Activity": {
     "title": "Activity",

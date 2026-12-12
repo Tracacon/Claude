@@ -704,6 +704,8 @@
     "showOnlineText": "Deine Follower und Leute, denen du folgst, sehen einen grünen Punkt, wenn du gerade in der App bist. Schaltest du das aus, siehst du auch den Online-Status der anderen nicht.",
     "showSignup": "„Neu dabei“ zeigen",
     "showSignupText": "In den ersten 14 Tagen erscheinst du im Balken „Neu dabei“ auf der Startseite.",
+    "showWebsiteSignup": "Auch auf tracacon.de als neues Mitglied erscheinen",
+    "showWebsiteSignupText": "Nur dein Nickname wird auf der öffentlichen Homepage gezeigt, höchstens in deinen ersten 14 Tagen und nur bei öffentlichem Profil mit aktivem „Neu dabei“. Du kannst das jederzeit ausschalten.",
     "sectionProfile": "Profil",
     "sectionProfileHint": "Profilbild, Ort, Über mich, Links",
     "sectionPrivacy": "Privatsphäre",
@@ -922,6 +924,12 @@
     "syncNow": "Jetzt bei Instagram nachsehen",
     "imported": "{count, plural, =0 {Keine neuen Beiträge.} one {# neuer Beitrag übernommen.} other {# neue Beiträge übernommen.}}",
     "pending": "{count, plural, one {# weiterer folgt beim nächsten Mal.} other {# weitere folgen beim nächsten Mal.}}"
+  },
+  "CommunityWelcome": {
+    "title": "Neu in der Community",
+    "join": "Kostenlos mitmachen",
+    "discover": "Community entdecken",
+    "empty": "Finde Sammler zum Tauschen und Entdecken neuer Karten."
   },
   "Activity": {
     "title": "Aktivität",

@@ -1,6 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { connection } from "next/server";
 import { FeedList } from "@/components/feed/feed-list";
+import { NewMembersBar } from "@/components/feed/new-members-bar";
 import { EventStrip } from "@/components/feed/event-strip";
 import { OnlineStrip } from "@/components/feed/online-strip";
 import { PushSettings } from "@/components/push-settings";
@@ -10,7 +11,7 @@ import { isSupabaseConfigured } from "@/lib/env";
 import { ensureEventsFresh, getEvents } from "@/lib/events";
 import { FEED_PAGE, getFeed } from "@/lib/feed";
 import { ensureInstagramFresh } from "@/lib/instagram";
-import { getOnlineContacts } from "@/lib/notifications";
+import { getNewMembers, getOnlineContacts } from "@/lib/notifications";
 import { isPushConfigured } from "@/lib/push";
 
 /** Startseite = Feed wie bei Instagram */
@@ -22,7 +23,7 @@ export default async function FeedPage({ params }: PageProps<"/[locale]">) {
   const tHome = await getTranslations("Home");
   const configured = isSupabaseConfigured();
   await Promise.all([ensureEventsFresh(), ensureInstagramFresh()]);
-  const [profile, events, items] = await Promise.all([getMyProfile(), getEvents(false, 12), getFeed()]);
+  const [profile, events, items, newMembers] = await Promise.all([getMyProfile(), getEvents(false, 12), getFeed(), getNewMembers(8)]);
   const loggedIn = Boolean(profile?.nickname);
   const online = loggedIn ? await getOnlineContacts() : [];
   const isTeam = profile?.role === "team" || profile?.role === "admin";
@@ -51,6 +52,8 @@ export default async function FeedPage({ params }: PageProps<"/[locale]">) {
       {profile && !profile.nickname && (
         <Link href="/willkommen" className="card block text-sm text-brand-ink">{tHome("ctaProfile")} →</Link>
       )}
+
+      <NewMembersBar people={newMembers} loggedIn={loggedIn} />
 
       {loggedIn && <PushSettings available={isPushConfigured()} compact />}
 

@@ -42,6 +42,7 @@ const PUBLIC_DEFINER_FUNCTIONS = [
   "profile_posts",
   "search_listings",
   "search_profiles",
+  "website_new_members", // Website: ausschließlich freigegebene Nicknames
 ];
 
 /** Nur für den Server mit geheimem Schlüssel – nie für Besucher oder Mitglieder */
