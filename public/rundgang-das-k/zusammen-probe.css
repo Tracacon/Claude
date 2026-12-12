@@ -1,19 +1,35 @@
-#probe-chat:not([hidden]){display:grid;gap:.45rem;position:fixed;right:.7rem;bottom:.7rem;z-index:20;width:min(22rem,calc(100vw - 1.4rem));padding:.7rem;color:#211523;background:#fff2d6;border:2px solid #211523;border-radius:12px;box-shadow:4px 4px #211523;font:14px system-ui;}
-#probe-chat h2,#probe-chat p{margin:0} #probe-chat input{width:100%;border:1px solid #604969;background:white;color:#211523;font:inherit;}
-#probe-chat button{padding:.2rem .45rem;border:1px solid;border-radius:6px;background:#ffe187;color:#211523;cursor:pointer;}
-#probe-log{overflow:auto;max-height:6rem;margin:0;padding:0;list-style:none;overflow-wrap:anywhere;}
-#probe-form{display:grid;grid-template-columns:1fr auto;align-items:end;gap:.4rem;}
-@media(max-width:600px){#probe-chat:not([hidden]){bottom:auto;top:3.7rem;right:.4rem;width:min(18rem,calc(100vw - .8rem));}#probe-log{max-height:3rem}}
-.probe-head{display:flex;align-items:center;justify-content:space-between;gap:.45rem}.probe-head h2{font-size:1rem;}#probe-tools:not([hidden]){display:grid;gap:.45rem;}#avatar-dialog{width:min(27rem,calc(100vw - 1rem));max-height:calc(100dvh - 1rem);overflow:auto;border-radius:20px;background:#fff2d6;color:#241829;border:3px solid #241829;padding:1rem;}
+/* Raumchat: durchsichtig rechts über dem Bild (wie bei einem Stream). Zugeklappt lässt er jede Berührung
+   zur Steuerung durch; nur der Knopf „Chat“ ist antippbar. Geöffnet wird er zu einem Feld zum Schreiben. */
+#probe-chat:not([hidden]){position:absolute;z-index:4;top:64px;right:9px;bottom:78px;width:min(50%,19rem);display:flex;flex-direction:column;gap:.3rem;min-height:0;pointer-events:none;color:#fff;font:600 13px/1.3 system-ui,sans-serif;-webkit-user-select:none;user-select:none;}
+#probe-chat p{margin:0}
+.probe-head{display:flex;align-items:center;justify-content:flex-end;gap:.45rem;flex:none}
+#probe-status{font-size:11px;text-align:right;text-shadow:0 1px 2px #000,0 0 5px #000}
+#probe-chat button{pointer-events:auto;min-height:36px;padding:0 .7rem;border:1px solid #ffffff59;border-radius:999px;background:#10191eb3;color:#fff;font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}
+#probe-retry{display:flex;justify-content:flex-end;flex:none}
+#probe-log{display:flex;flex-direction:column;justify-content:flex-end;gap:.15rem;flex:0 1 auto;min-height:0;margin:0;padding:0;list-style:none;overflow:hidden;overflow-wrap:anywhere;text-align:left;text-shadow:0 1px 2px #000,0 0 4px #000,0 0 8px #000b}
+#probe-chat:not(.open) #probe-log li.probe-old,#probe-chat:not(.open) .probe-mod{display:none}
+#probe-chat.open:not([hidden]){top:60px;right:8px;bottom:auto;width:min(22rem,calc(100% - 16px));max-height:calc(100% - 68px);padding:.6rem;gap:.45rem;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;border:1px solid #a3e6d55c;border-radius:14px;background:#10191ee0;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#probe-chat.open #probe-log{display:block;flex:none;max-height:8.5rem;overflow:auto;overscroll-behavior:contain;text-shadow:none}
+#probe-chat.open #probe-log li{padding:.12rem 0}
+.probe-mod{display:block;margin:.15rem 0 .3rem}
+.probe-mod button{min-height:30px;padding:0 .5rem;font-size:11px;font-weight:600}
+#probe-tools:not([hidden]){display:grid;gap:.45rem}
+#probe-form{display:grid;grid-template-columns:1fr auto;align-items:end;gap:.4rem}
+#probe-form label{font-size:11px}
+#probe-message{display:block;width:100%;min-height:40px;margin-top:.15rem;padding:0 .6rem;border:1px solid #ffffff59;border-radius:10px;background:#fff;color:#211523;font:16px system-ui,sans-serif;-webkit-user-select:text;user-select:text}
+#probe-form button{min-height:40px;background:#ffe187;border-color:#ffe187;color:#211523}
+.probe-tip{font-size:11px;font-weight:500;opacity:.8}
+#probe-peer-list{max-height:6rem;overflow:auto;overflow-wrap:anywhere;font-weight:500}
+#probe-peer-list div{padding:.12rem 0}
+#probe-peer-list button{min-height:32px}
+.probe-row{display:flex;flex-wrap:wrap;gap:.4rem}
+#probe-report-list{margin:0;padding:0 0 0 1.15rem;max-height:7rem;overflow:auto}
+#probe-peer-list:empty,#probe-retry:empty,#probe-feedback:empty,#probe-own-name:empty,#probe-status:empty{display:none}
+@media(max-width:630px){#probe-chat:not([hidden]){top:60px;right:8px}}
+/* Chat ausgeblendet: nur der Knopf „Chat aus“ bleibt, damit man ihn wieder einschalten kann. */
+#probe-chat.off>:not(.probe-head),#probe-chat.off #probe-compact{display:none}
+#probe-chat.off #probe-toggle{opacity:.75}
+#avatar-dialog{width:min(27rem,calc(100vw - 1rem));max-height:calc(100dvh - 1rem);overflow:auto;border-radius:20px;background:#fff2d6;color:#241829;border:3px solid #241829;padding:1rem;}
 #avatar-dialog::backdrop{background:#211528a6;}#avatar-dialog h2{margin:.2em 0;}#avatar-preview{display:block;width:min(100%,13rem);height:auto;margin:0 auto;border-radius:14px;touch-action:pan-y;}
 #avatar-dialog label{display:block;margin:.35rem 0;}#avatar-angle{width:100%;}#avatar-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.15rem;}
 #avatar-dialog select,#avatar-dialog button{background:#ffe187;color:#211523;border:1px solid #211523;border-radius:5px;padding:.3rem;}
-#probe-report-list{margin:0;padding:0 0 0 1.15rem;max-height:7rem;overflow:auto;}
-#probe-peer-list{max-height:6rem;overflow:auto;overflow-wrap:anywhere}
-#probe-peer-list:empty,#probe-retry:empty,#probe-feedback:empty,#probe-own-name:empty{display:none}
-#probe-message{font-size:16px;min-height:2rem}
-#probe-compact{min-height:2.25rem}
-@media(max-width:600px){
- #probe-chat:not([hidden]){top:auto;bottom:7rem}
- #probe-tools:not([hidden]){max-height:45dvh;overflow:auto}
-}

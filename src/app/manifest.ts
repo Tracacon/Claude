@@ -10,6 +10,9 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
+    // Links zur App landen, wo das Gerät es unterstützt (Chrome am Computer, teils Android), in der
+    // installierten App und dort im schon offenen Fenster. Das iPhone öffnet Links immer in Safari.
+    launch_handler: { client_mode: ["navigate-existing", "auto"] },
     background_color: "#fbf8f3",
     theme_color: "#000000",
     lang: "de",

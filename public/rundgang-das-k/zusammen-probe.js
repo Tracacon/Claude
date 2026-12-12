@@ -47,7 +47,37 @@ window.ZusammenProbe=(()=>{
   canvas.addEventListener("pointermove",e=>{if(swipe===undefined)return;angle.value=(Number(angle.value)+(e.clientX-swipe)*1.5+360)%360;swipe=e.clientX;paintAvatar();});
   for(const ev of ["pointerup","pointercancel"])canvas.addEventListener(ev,()=>{swipe=undefined;});
   function send(type,fields){if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type,...fields}));}
-  comp.onclick=()=>{tools.hidden=!tools.hidden;comp.textContent=tools.hidden?"Öffnen":"Einklappen";comp.setAttribute("aria-expanded",String(!tools.hidden));};
+  // Der Chat liegt wie bei einem Stream durchsichtig rechts über dem Bild und lässt Berührungen durch.
+  // Erst „Chat“ öffnet das Feld zum Schreiben, die Gästeliste und Stumm/Blockieren/Melden.
+  document.querySelector("#play-screen .board")?.append(chat);
+  function setOpen(open){
+    tools.hidden=!open;chat.classList.toggle("open",open);
+    comp.textContent=open?"Schließen":"Schreiben";comp.setAttribute("aria-expanded",String(open));
+    if(open)log.scrollTop=log.scrollHeight;
+  }
+  comp.onclick=()=>setOpen(tools.hidden);
+  // „Chat“ blendet den ganzen Chat ein oder aus; die Wahl bleibt auf diesem Gerät gespeichert.
+  const toggle=byId("probe-toggle"), onlineBox=byId("online-count"), onlineText=byId("online-text");
+  function setShown(shown){
+    if(!shown)setOpen(false);
+    chat.classList.toggle("off",!shown);toggle.setAttribute("aria-pressed",String(shown));
+    toggle.textContent=shown?"Chat":"Chat aus";
+    try{localStorage.setItem("tc-das-k-chat",shown?"1":"0");}catch{/* optional */}
+  }
+  toggle.onclick=()=>setShown(chat.classList.contains("off"));
+  let chatShown=true;
+  try{chatShown=localStorage.getItem("tc-das-k-chat")!=="0";}catch{/* optional */}
+  setShown(chatShown);
+  function online(count){
+    onlineBox.hidden=count===null;
+    if(count!==null)onlineText.textContent=count+" im Rundgang";
+  }
+  // Jeder Gast bekommt aus seiner Kennung eine feste, gut lesbare Schriftfarbe.
+  function nameColor(id){
+    let hash=0;
+    for(const ch of String(id))hash=(hash*31+ch.charCodeAt(0))>>>0;
+    return "hsl("+hash%360+" 90% 72%)";
+  }
   function button(label,action){
     const e=document.createElement("button");e.type="button";e.textContent=label;e.onclick=action;return e;
   }
@@ -55,14 +85,16 @@ window.ZusammenProbe=(()=>{
   function renderLine(p){
     if(muted.has(p.id))return;
     const li=document.createElement("li"),name=document.createElement("b");
-    name.textContent=p.name+": ";
+    name.textContent=p.name+": ";name.style.color=nameColor(p.id);
     li.append(name,document.createTextNode(p.text));
+    setTimeout(()=>li.classList.add("probe-old"),45_000);
     if(p.id!==self){
       const quiet=button("Stumm",()=>{muted.add(p.id);hideSender(p.id);});
       quiet.setAttribute("aria-label",p.name+" stummschalten");
       const block=button("Blockieren",()=>send("block",{id:p.id}));
       const report=button("Melden",()=>send("report",{mid:p.mid}));
-      li.append(" ",quiet," ",block," ",report);
+      const actions=document.createElement("span");actions.className="probe-mod";
+      actions.append(quiet," ",block," ",report);li.append(" ",actions);
     }
     li.dataset.sender=p.id;li.dataset.message=p.mid;log.append(li);
     while(log.children.length>24)log.firstElementChild.remove();
@@ -71,7 +103,7 @@ window.ZusammenProbe=(()=>{
   function stop(){
     ++attempt;
     roster="";const old=socket;socket=null;self=null;peers.clear();mapVersion++;muted.clear();
-    chat.hidden=true;connections.replaceChildren();retryBox.replaceChildren();log.replaceChildren();
+    chat.hidden=true;online(null);connections.replaceChildren();retryBox.replaceChildren();log.replaceChildren();
     review.hidden=true;review.replaceChildren();old?.close();
   }
   leave.onclick=()=>window.dispatchEvent(new Event("rundgang-zurueck"));
@@ -92,7 +124,7 @@ window.ZusammenProbe=(()=>{
     reportBtn.hidden=!isAdmin;
   }).catch(()=>{});
   function offline(message){
-    peers.clear();mapVersion++;connections.replaceChildren();input.disabled=true;
+    peers.clear();mapVersion++;connections.replaceChildren();input.disabled=true;online(null);
     status.textContent=message;
     retryBox.replaceChildren(button("Erneut verbinden",join));
   }
@@ -100,7 +132,7 @@ window.ZusammenProbe=(()=>{
     stop();
     const current=attempt;chat.hidden=false;ownName.textContent="";feedback.textContent="";
     status.textContent="Verbinde …";input.disabled=true;
-    if(matchMedia("(max-width: 600px)").matches&&!tools.hidden)comp.click();
+    setOpen(false);
     try{
       const guest=await fetch("/api/rundgang/gast",{method:"POST",cache:"no-store"});
       if(current!==attempt)return;
@@ -121,7 +153,7 @@ window.ZusammenProbe=(()=>{
           self=p.id; input.disabled=false;
           ownName.textContent="Du bist "+p.name;
         }
-        if(p.type==="count")status.textContent="Verbunden · "+p.count+" im gemeinsamen Rundgang";
+        if(p.type==="count"){status.textContent="";online(p.count);}
         if(p.type==="peer"){
           mapVersion++;
           if(DasK.canStand(p.x,p.z)){
@@ -172,6 +204,7 @@ window.ZusammenProbe=(()=>{
         const rows=JSON.parse(next).map(([id,name,area,metres])=>{
           const row=document.createElement("div");
           const mention=button(name,()=>{input.value="@"+name+" ";input.focus();});
+          mention.style.color=nameColor(id);
           mention.setAttribute("aria-label",name+" im Raumchat ansprechen");
           const block=button("Blockieren",()=>send("block",{id}));
           block.setAttribute("aria-label",name+" blockieren");
