@@ -9,9 +9,9 @@ import { entryProgress, printTime, rollEntrySeconds, type EntryState } from "@/l
 import { useEntryState } from "./use-entry-state";
 import { activateEntrySound, rememberEntryNumber, useEntryWatch } from "./entry-alert";
 
-export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, eventName, eventHref, guestQr }: {
+export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, eventName, eventHref, guestQr, desk }: {
   initial: EntryState | null; statusUrl: string; screen: boolean; rehearsal: boolean;
-  eventId: string; eventName: string; eventHref: string; guestQr?: string | null;
+  desk: boolean; eventId: string; eventName: string; eventHref: string; guestQr?: string | null;
 }) {
   const t = useTranslations("Entry");
   const controls = useTranslations("EventPass");
@@ -20,7 +20,7 @@ export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, e
   const watch = useEntryWatch();
   const [number, setNumber] = useState<string | null>(null);
   const [message, setMessage] = useState("");
-  const input = number ?? (watch?.event === eventId ? String(watch.number) : "");
+  const input = number ?? (watch?.event === eventId && (watch.desk === true) === desk ? String(watch.number) : "");
   const own = /^\d{1,9}$/.test(input) && Number(input) > 0 ? Number(input) : null;
   const mode = offline ? "offline" : !state ? "notStarted" : state.closed ? "closed" : time.stopped ? "stop" : state.hasQueue && !state.calledThrough ? "byNumber" : "open";
   const moving = !!state && !offline && time.stopped;
@@ -30,16 +30,16 @@ export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, e
   const called = !!state && state.calledThrough > 0;
   let call: string | null = null;
   if ((mode === "open" || mode === "byNumber") && state?.hasQueue) {
-    call = called ? t("activeCall", { from: state.lastCallFrom, to: state.calledThrough }) : t("waitCall");
+    call = called ? t(desk ? "deskActiveCall" : "activeCall", { from: state.lastCallFrom, to: state.calledThrough }) : t("waitCall");
   }
   const guestHint = !offline && state && !state.closed && own
-    ? time.stopped ? t("waitPaused") : own <= state.calledThrough ? t("yourTurn") : t("yourWait")
+    ? time.stopped ? t("waitPaused") : own <= state.calledThrough ? t(desk ? "deskYourTurn" : "yourTurn") : t("yourWait")
     : null;
 
   return <section ref={stage} className={screen ? "tc-stage tc-entry tc-entry-screen" : "tc-entry tc-entry-mobile card"} data-mode={mode}>
     <p className="tc-entry-brand">TRACACON{rehearsal && ` · ${t("practiceBadge")}`}</p>
-    <p className="tc-entry-event">{eventName}</p>
-    <h1 className="tc-entry-status" key={mode} aria-live="polite">{t(mode)}</h1>
+    <p className="tc-entry-event">{eventName}{desk && ` · ${t("desk")}`}</p>
+    <h1 className="tc-entry-status" key={mode} aria-live="polite">{t(desk && (mode === "open" || mode === "byNumber" || mode === "stop") ? `deskMode.${mode}` : mode)}</h1>
     {moving && <>
       <p className="tc-entry-caption">{t("estimated")}</p>
       <div className="tc-entry-clock-slot">
@@ -58,14 +58,14 @@ export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, e
         </svg>
         <img className="tc-entry-mascot" src="/tracacon-axolotl.webp" alt="" />
       </div>}
-    {mode === "closed" && <p className="tc-entry-call">{t("closedCopy")}</p>}
+    {mode === "closed" && <p className="tc-entry-call">{t(desk ? "deskClosedCopy" : "closedCopy")}</p>}
     {call && <p className="tc-entry-call" key={state?.calledThrough} aria-live="polite">{call}</p>}
     {!offline && called && state && !state.closed && <p className="tc-entry-caption">
       {!call && `${t("previousBatch", { from: state.lastCallFrom, to: state.calledThrough })} · `}
       {t("calledThrough", { number: state.calledThrough })}
     </p>}
     {offline && <p className="tc-entry-caption">{t("askTeam")}</p>}
-    {screen && urgent && <p className="tc-entry-caption">{t("numberDesk")}</p>}
+    {screen && urgent && <p className="tc-entry-caption">{t(desk ? "deskNumberDesk" : "numberDesk")}</p>}
     {screen && guestQr && <div className="tc-entry-qr"><img src={guestQr} width={110} height={110} alt={t("guestQr")} /><span>{t("guestScan")}</span></div>}
     {!screen && !offline && state && !state.closed && (urgent || state.hasQueue || called) && <div className="space-y-2 text-center">
       <label className="block"><span className="label">{t("myNumber")}</span>
@@ -74,13 +74,13 @@ export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, e
       </label>
       {!rehearsal && <div className="flex flex-wrap justify-center gap-2">
         <button type="button" className="btn-primary" disabled={own === null} onClick={() => {
-          if (own !== null) setMessage(rememberEntryNumber(eventId, own) ? t("watchSaved") : t("watchUnavailable"));
+          if (own !== null) setMessage(rememberEntryNumber(eventId, own, desk) ? t("watchSaved") : t("watchUnavailable"));
         }}>{t("watch")}</button>
         <button type="button" className="btn-ghost" onClick={async () => setMessage(await activateEntrySound() ? t("soundOn") : t("soundOff"))}>{t("sound")}</button>
       </div>}
       {message && <p role="status">{message}</p>}
       {guestHint && <p role="status" className="font-bold">{guestHint}</p>}
-      <p className="text-sm">{t("guestHelp")}</p>
+      <p className="text-sm">{t(desk ? "deskGuestHelp" : "guestHelp")}</p>
     </div>}
     {!screen && <Link className="btn-ghost inline-flex" href={eventHref}>{t("eventLink")}</Link>}
     {screen && <StageDisplay getStage={() => stage.current} copy={{

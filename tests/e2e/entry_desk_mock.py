@@ -1,0 +1,58 @@
+"""Tiny entry fixture for browser wiring; state rules are tested against SQL separately."""
+import sys
+import threading
+from http.server import ThreadingHTTPServer
+
+from mock_supabase import Handler, is_team, now_iso
+
+
+class EntryHandler(Handler):
+    queues = {}
+    lock = threading.Lock()
+
+    def rpc_inner(self, name, data):
+        if name not in ("entry_status_v3", "entry_command_v3", "entry_ticket_ready"):
+            return super().rpc_inner(name, data)
+        team_view = data.get("p_team", False)
+        probe = data.get("p_rehearsal", False)
+        desk = data["p_desk"]
+        user = self.me()
+        if (probe or team_view or name == "entry_command_v3") and (not user or not is_team(user["id"])):
+            return self.send(403, {"code": "42501", "message": "forbidden"})
+        key = (data["p_event"], probe, desk)
+        with self.lock:
+            queue = self.queues.setdefault(key, dict(closed=False, calledThrough=2 if desk else 0,
+                                                    lastCallFrom=1 if desk else 0, revision=1,
+                                                    completed=set(), missing=set(), replacements=0))
+            if name == "entry_ticket_ready":
+                number = data["p_number"]
+                return self.send(200, 1 <= number <= queue["calledThrough"] and not queue["closed"]
+                                 and number not in (queue["completed"] | queue["missing"]))
+            if name == "entry_command_v3":
+                action, number = data["p_action"], data["p_value"]
+                if action == "admit":
+                    queue["completed"].add(number)
+                elif action == "miss":
+                    queue["missing"].add(number)
+                elif action == "call":
+                    assert data["p_revision"] == queue["revision"]
+                    queue["lastCallFrom"] = queue["calledThrough"] + 1
+                    queue["calledThrough"] += number
+                    queue["replacements"] += min(len(queue["missing"]) - queue["replacements"], number)
+                elif action == "close":
+                    queue["closed"] = True
+                else:
+                    return self.send(200, {"error": "invalid"})
+                queue["revision"] += 1
+            state = {k: queue[k] for k in ("closed", "calledThrough", "lastCallFrom", "revision")} | dict(
+                serverNow=now_iso(), stopUntil=None, initialSeconds=0, adjustmentMinutes=0,
+                hasQueue=desk and not queue["closed"])
+            if team_view or name == "entry_command_v3":
+                state |= dict(issued=4 if desk else 0, firstBatch=0, admitted=len(queue["completed"]),
+                              missed=len(queue["missing"]), replacementSlots=len(queue["missing"]) - queue["replacements"],
+                              waitingAtDoor=sorted(set(range(1, queue["calledThrough"] + 1)) - queue["completed"] - queue["missing"]))
+            return self.send(200, {"state": state} if name == "entry_command_v3" else state)
+
+
+if __name__ == "__main__":
+    ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), EntryHandler).serve_forever()

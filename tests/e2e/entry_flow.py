@@ -22,11 +22,14 @@ with sync_playwright() as pw:
         href = event.get_attribute("href")
         event_id = href.rsplit("/", 1)[-1]
         guest_entry = base + f"/de/einlass/{event_id}"
-        status_path = f"**/api/einlass/{event_id}"
+        status_path = re.compile(rf"/api/einlass/{event_id}(?:\?.*)?$")
         state = dict(stopUntil=iso(time.time() + 60 * 60), initialSeconds=3600, adjustmentMinutes=0,
                      revision=1, hasQueue=True, calledThrough=0, lastCallFrom=0)
 
         def reply(route):
+            if "nummer=" in route.request.url:
+                route.fulfill(json={"ready": state["calledThrough"] >= 42 and not state.get("closed", False)})
+                return
             route.fulfill(status=200, content_type="application/json",
                           body=json.dumps({"state": dict(state, serverNow=iso(time.time()))}))
 
