@@ -32,6 +32,8 @@ try:
                     assert route.request.headers["content-type"] == "image/jpeg"
                     assert body.startswith(b"\xff\xd8") and body.endswith(b"\xff\xd9") and len(body) < 350_000
                     attempts.append(len(body))
+                    if len(attempts) == 4:
+                        return route.fulfill(status=429, json={"code": "daily_limit"})
                     if len(attempts) == 1:
                         return route.fulfill(status=422)
                     return route.fulfill(json=generated)
@@ -66,7 +68,12 @@ try:
                 assert page.evaluate("ZusammenProbe.avatar()") == {**generated, "skin": "warm"}
                 page.reload()
                 assert page.evaluate("ZusammenProbe.avatar()") == {**generated, "skin": "warm"}
-                assert len(attempts) == 3
+                page.get_by_role("button", name="Meine Figur").click()
+                dialog.get_by_role("checkbox", name="Ich erlaube die Auswertung", exact=False).check()
+                picker.set_input_files(file)
+                expect(dialog.get_by_role("status")).to_contain_text("Tageslimit")
+                expect(dialog.get_by_label("Frisur")).to_be_enabled()
+                assert len(attempts) == 4
         with browser.new_context() as guest:
             guest.route("**/api/rundgang/figur", lambda route: route.fulfill(status=401))
             page = guest.new_page()
@@ -76,6 +83,16 @@ try:
             expect(dialog.get_by_role("status")).to_contain_text("angemeldet")
             expect(dialog.get_by_role("button", name="Foto auswählen")).to_be_disabled()
             expect(dialog.get_by_label("Frisur")).to_be_enabled()
-        print("Desktop und Mobilansicht: Upload, Fehler, Neuversuch, Drehen, Abbruch, Übernahme, Browser-Speicherung, Gast geprüft.")
+        with browser.new_context() as disabled:
+            disabled.route("**/api/rundgang/figur", lambda route: route.fulfill(status=404))
+            page = disabled.new_page()
+            page.goto(url)
+            with page.expect_response("**/api/rundgang/figur") as answer:
+                page.get_by_role("button", name="Meine Figur").click()
+            assert answer.value.status == 404
+            dialog = page.get_by_role("dialog")
+            expect(dialog.get_by_text("KI-Figur aus eigenem Foto")).to_have_count(0)
+            expect(dialog.get_by_label("Frisur")).to_be_enabled()
+        print("Desktop und Mobilansicht: Upload, Fehler, Neuversuch, Drehen, Abbruch, Übernahme, Browser-Speicherung, Gast, deaktivierter Schalter und Tageslimit geprüft.")
 finally:
     server.shutdown()

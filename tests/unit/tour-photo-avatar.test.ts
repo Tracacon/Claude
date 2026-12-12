@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readPhotoAvatar } from "../../src/lib/tour-photo-avatar";
 
-const f = vi.hoisted(() => ({ profile: vi.fn(), ai: vi.fn(), perUser: vi.fn(), total: vi.fn() }));
+const f = vi.hoisted(() => ({ profile: vi.fn(), ai: vi.fn(), perUser: vi.fn(), total: vi.fn(), daily: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ getMyProfile: f.profile }));
 vi.mock("@opennextjs/cloudflare", () => ({ getCloudflareContext: () => ({ env: {
+  RUNDGANG_FOTO_KONTINGENT: { idFromName: () => "quota", get: () => ({ reserve: f.daily }) },
   AI: { run: f.ai }, RL_RUNDGANG_FOTO: { limit: f.perUser }, RL_RUNDGANG_FOTO_GESAMT: { limit: f.total },
 } }) }));
 import { GET, POST } from "../../src/app/api/rundgang/figur/route";
@@ -23,6 +24,7 @@ beforeEach(() => {
   f.ai.mockResolvedValue({ response: JSON.stringify(model) });
   f.perUser.mockResolvedValue({ success: true });
   f.total.mockResolvedValue({ success: true });
+  f.daily.mockResolvedValue(true);
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.resetAllMocks(); });
 
@@ -53,6 +55,19 @@ describe("Foto-Avatar", () => {
     expect((await POST(upload(app, 350_001))).status).toBe(413);
     f.total.mockResolvedValueOnce({ success: false });
     expect((await POST(upload())).status).toBe(429);
+    expect(f.ai).not.toHaveBeenCalled();
+  });
+  it("berechnet das Tageslimit vor der KI und meldet es getrennt", async () => {
+    f.daily.mockResolvedValueOnce(false);
+    const res = await POST(upload());
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ code: "daily_limit" });
+    expect(f.daily).toHaveBeenCalledWith("mitglied");
+    expect(f.ai).not.toHaveBeenCalled();
+  });
+  it("ruft die KI bei defektem Tageszähler nicht auf", async () => {
+    f.daily.mockRejectedValueOnce(new Error("quota offline"));
+    expect((await POST(upload())).status).toBe(503);
     expect(f.ai).not.toHaveBeenCalled();
   });
   it("bleibt ohne Freigabe und bei schlechter Bildauswertung sicher", async () => {

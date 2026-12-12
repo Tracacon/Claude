@@ -4,8 +4,6 @@ export const TCGS = ["pokemon", "one_piece", "yugioh", "magic", "sports", "riftb
 export const KINDS = ["single", "slab", "sealed", "lot", "bulk", "accessory", "other"] as const;
 /** Bulk: Kiste mit vielen (meist doppelten) Karten zum Stöbern – höchstens so viele Karten als Angabe */
 export const BULK_MAX = 100_000;
-/** Arten, bei denen Vorder- und Rückseite als Foto Pflicht sind. */
-export const KINDS_NEEDING_BOTH_SIDES: readonly string[] = ["single", "slab"];
 export const OFFERS = ["sell", "trade", "sell_or_trade", "gift"] as const;
 /** Angebote mit Preis (Tausch und Verschenken haben keinen) */
 export function offerHasPrice(offer: string) {

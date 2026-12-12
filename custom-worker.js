@@ -2,6 +2,7 @@
 import next from "./.open-next/worker.js";
 import { routeTour } from "./workers/rundgang-entry.js";
 export { RundgangRaum } from "./workers/rundgang-room.js";
+export { RundgangFotoKontingent } from "./workers/rundgang-photo-quota.js";
 
 const handler = {
   async fetch(request, env, ctx) {

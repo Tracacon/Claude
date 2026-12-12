@@ -40,7 +40,7 @@ window.ZusammenProbe=(()=>{
   const photoHint=document.createElement("p"), photoStatus=document.createElement("p");
   const photoConsent=document.createElement("input"), consentLabel=document.createElement("label");
   photoSummary.textContent="KI-Figur aus eigenem Foto";
-  photoHint.textContent="Am besten ein gut beleuchtetes Ganzkörperfoto nur von dir. Die KI schlägt Kleidung, Haare und Brille vor.";
+  photoHint.textContent="Nimm ein gut beleuchtetes Foto nur von dir. Ein Selfie mit sichtbarem Oberteil reicht. Die KI schlägt Kleidung, Haare und Brille vor.";
   photoConsent.type="checkbox";
   consentLabel.append(photoConsent," Ich erlaube die Auswertung meines Fotos durch Cloudflare. TRACACON speichert das Foto nicht.");
   photoStatus.setAttribute("role","status");
@@ -54,6 +54,7 @@ window.ZusammenProbe=(()=>{
   const fromCamera=button("Foto machen",()=>photoCamera.click());
   let photoAvailable=false, photoBusy=false, photoRequest=null, photoSession=0;
   let photoSupport=0;
+  let firstPoseAt=0;
   function enablePhotos(){
     fromFile.disabled=fromCamera.disabled=!photoAvailable||!photoConsent.checked||photoBusy;
     byId("avatar-confirm").disabled=photoBusy;
@@ -65,7 +66,7 @@ window.ZusammenProbe=(()=>{
   photoBox.append(photoSummary,photoHint,consentLabel,fromCamera,fromFile,photoPicker,photoCamera,photoStatus,photoManual);
   photoBox.className="avatar-photo";
   photoBox.open=true;
-  byId("avatar-fields").before(photoBox);
+
   async function resizedJpeg(file){
     if(!file.type.startsWith("image/")||file.size>18_000_000)throw Error("file");
     const url=URL.createObjectURL(file);
@@ -100,6 +101,8 @@ window.ZusammenProbe=(()=>{
       const response=await fetch("/api/rundgang/figur",{method:"POST",body:image,cache:"no-store",signal:request.signal});
       if(!response.ok){
         const messages={401:"Melde dich in der App an, um ein Foto zu nutzen.",403:"Vervollständige zuerst dein App-Profil.",422:"Das Foto war nicht eindeutig. Versuch ein anderes Foto, auf dem du allein gut zu sehen bist.",429:"Gerade wurden viele Figuren erstellt. Warte kurz oder gestalte deine Figur von Hand."};
+        if(response.status===429&&(await response.json().catch(()=>null))?.code==="daily_limit")
+          throw Error("Das Tageslimit für Foto-Figuren ist erreicht. Gestalte deine Figur von Hand oder versuch es morgen erneut.");
         throw Error(messages[response.status]||"Das Foto konnte gerade nicht ausgewertet werden. Versuch es später oder gestalte deine Figur von Hand.");
       }
       const result=await response.json();
@@ -123,15 +126,17 @@ window.ZusammenProbe=(()=>{
   byId("avatar-open").onclick=()=>{
     ++photoSession;
     draft=asModel(avatar);angle.value=0;paintFields();
-    photoAvailable=false;photoConsent.checked=false;photoStatus.textContent="Foto-Funktion wird geprüft …";enablePhotos();
+    photoBox.remove();photoAvailable=false;photoConsent.checked=false;photoStatus.textContent="";enablePhotos();
     dialog.showModal();
     const current=++photoSupport;
     fetch("/api/rundgang/figur",{cache:"no-store"}).then(response=>{
       if(current!==photoSupport||!dialog.open)return;
+      if(response.status===404||(!response.ok&&response.status!==401&&response.status!==403))return;
+      byId("avatar-fields").before(photoBox);
       photoAvailable=response.ok;enablePhotos();
       photoStatus.textContent=response.ok?"":response.status===401?"Für ein Foto musst du in der App angemeldet sein.":
         response.status===403?"Für ein Foto musst du zuerst dein App-Profil vervollständigen.":"Die Foto-Funktion ist gerade nicht verfügbar.";
-    }).catch(()=>{if(current===photoSupport&&dialog.open)photoStatus.textContent="Die Foto-Funktion ist gerade nicht verfügbar.";});
+    }).catch(()=>{/* Ohne bestätigte Verfügbarkeit bleibt nur die Handwahl. */});
   };
   dialog.addEventListener("close",()=>{
     if(dialog.open)return;
@@ -253,7 +258,7 @@ window.ZusammenProbe=(()=>{
         if(ws!==socket)return;
         const p=JSON.parse(e.data);
         if(p.type==="hello"){
-          self=p.id; input.disabled=false;
+          self=p.id; firstPoseAt=Date.now()+80; input.disabled=false;
           ownName.textContent="Du bist "+p.name;
         }
         if(p.type==="count"){status.textContent="";online(p.count);}
@@ -283,7 +288,7 @@ window.ZusammenProbe=(()=>{
     send("chat",{text:input.value});sendAt=Date.now();input.value="";
   });
   setInterval(()=>{
-    if(socket?.readyState!==WebSocket.OPEN||socket.bufferedAmount>=2048||!positionState)return;
+    if(socket?.readyState!==WebSocket.OPEN||socket.bufferedAmount>=2048||!positionState||!self||Date.now()<firstPoseAt)return;
     const packet=JSON.stringify({...positionState,avatar});
     const now=Date.now();
     if(packet!==lastPose){

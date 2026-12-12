@@ -25,8 +25,6 @@ export function bandaiImage(ref: string): string | null {
   return `${m[1] === "en" ? BANDAI_ENGLISH_ORIGIN : BANDAI_JAPAN_ORIGIN}/images/cardlist/card/${m[2]}`;
 }
 
-/** @deprecated Name aus der ersten Fassung, gilt für japanisch und englisch */
-export const bandaiJapanImage = bandaiImage;
 /** Modell für die Fingerabdrücke (Bilder und Fotos müssen dasselbe Modell benutzen) */
 export const EMBEDDING_MODEL = "@cf/google/embeddinggemma-2";
 /** Länge eines Fingerabdrucks */
