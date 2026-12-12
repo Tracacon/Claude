@@ -71,15 +71,16 @@ export const registerSchema = z
   })
   .refine((v) => v.password === v.password2, { path: ["password2"], message: "password_mismatch" });
 
-export const onboardingSchema = z
-  .object({
-    nickname: nicknameSchema,
-    password: passwordSchema,
-    password2: z.string(),
-    confirmAge: z.literal("on", { message: "age_required" }),
-    acceptTerms: z.literal("on", { message: "terms_required" }),
-  })
-  .refine((v) => v.password === v.password2, { path: ["password2"], message: "password_mismatch" });
+export const googleOnboardingSchema = z.object({
+  nickname: nicknameSchema,
+  confirmAge: z.literal("on", { message: "age_required" }),
+  acceptTerms: z.literal("on", { message: "terms_required" }),
+});
+
+export const onboardingSchema = googleOnboardingSchema.extend({
+  password: passwordSchema,
+  password2: z.string(),
+}).refine((v) => v.password === v.password2, { path: ["password2"], message: "password_mismatch" });
 
 /**
  * Instagram-Name aus allem, was Leute eingeben oder einfügen:

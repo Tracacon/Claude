@@ -3,10 +3,7 @@
 import { RedirectType } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
-import { attachPhysicalVisit } from "@/lib/event-pass/physical-visit";
-import { takePendingCheckin } from "@/lib/checkin";
-import { takePendingStationOrReturn } from "@/lib/stations";
-import { takeFlyerPriceCheck } from "@/lib/event-pass/price-entry";
+import { postLoginDestination } from "@/lib/post-login";
 import { mapDbError } from "@/lib/db-errors";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -27,18 +24,9 @@ function isRateLimited(status?: number, code?: string) {
   return status === 429 || code === "over_email_send_rate_limit" || code === "over_request_rate_limit";
 }
 
-/** Nach erfolgreicher Anmeldung: Profil oder Begrüßung, in der Sprache des Profils. */
 async function afterLogin(userId: string, href?: string): Promise<never> {
-  const supabase = await createClient();
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("nickname, locale")
-    .eq("id", userId)
-    .maybeSingle<{ nickname: string | null; locale: "de" | "en" }>();
-  const locale = profile?.locale ?? (await getLocale());
-  if (profile?.nickname) await attachPhysicalVisit(userId).catch(() => undefined);
-  const pending = profile?.nickname ? ((await takePendingCheckin()) ?? (await takePendingStationOrReturn()) ?? (await takeFlyerPriceCheck())) : null;
-  return redirect({ href: pending ?? href ?? (profile?.nickname ? "/profil" : "/willkommen"), locale }, RedirectType.replace);
+  const destination = await postLoginDestination(userId, await getLocale(), href);
+  return redirect(destination, RedirectType.replace);
 }
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "");

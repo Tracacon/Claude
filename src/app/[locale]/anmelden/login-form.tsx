@@ -1,19 +1,20 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { useActionState, type ReactNode } from "react";
 import { FormError } from "@/components/form-error";
 import { Link } from "@/i18n/navigation";
 import { signInWithPassword, type PasswordLoginState } from "@/lib/actions/auth";
 
 /** Klassische Anmeldung mit E-Mail und Passwort. */
-export function LoginForm() {
+export function LoginForm({ google }: { google?: ReactNode }) {
   const t = useTranslations("Login");
   const [state, action, pending] = useActionState<PasswordLoginState, FormData>(signInWithPassword, {});
 
   return (
     <div className="mx-auto max-w-md space-y-4">
       <h1 className="text-2xl font-bold">{t("title")}</h1>
+      {google}
       <form action={action} className="card space-y-4" noValidate>
         <div>
           <label htmlFor="email" className="label">{t("email")}</label>

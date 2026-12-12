@@ -75,6 +75,10 @@
     "sell": "Karte inserieren",
     "ctaRegister": "Registrieren"
   },
+  "GoogleAuth": {
+    "continue": "Mit Google fortfahren",
+    "failed": "Die Google-Anmeldung wurde nicht abgeschlossen. Versuch es noch einmal oder melde dich per E-Mail an. Falls du aus Instagram kommst, öffne die Seite zuerst in Safari oder Chrome."
+  },
   "Login": {
     "title": "Anmelden",
     "email": "E-Mail-Adresse",
@@ -87,6 +91,7 @@
     "hint": "Du bleibst auf diesem Gerät angemeldet, bis du dich abmeldest."
   },
   "Onboarding": {
+    "introGoogle": "Wähle deinen Nickname und bestätige dein Alter und die Regeln. Ein zusätzliches Passwort brauchst du nicht.",
     "title": "Willkommen bei Tracacon",
     "intro": "Noch ein paar Angaben, dann bist du dabei.",
     "nickname": "Nickname",
