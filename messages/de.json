@@ -2065,6 +2065,18 @@
     "fieldAboutPlaceholder": "z. B. Seit 2019 auf Messen unterwegs. Schwerpunkt Pokémon-Einzelkarten und Graded. Ankauf jederzeit!",
     "fieldLink": "Website oder Instagram",
     "fieldLinkHint": "Optional. Erscheint als Link in deinem Händlerprofil.",
-    "backToProfile": "Zurück zum Profil"
+    "backToProfile": "Zurück zum Profil",
+    "hubTitle": "Für Händler",
+    "hubIntro": "Dein Händlerprofil in der Tracacon App: dein Schaufenster für Besucher und deine Übersicht über alle Messen.",
+    "hubPoint1": "Eigenes Logo, Beschreibung und Sortiment",
+    "hubPoint2": "Alle gebuchten und vergangenen Messen mit Stand und Tischen",
+    "hubPoint3": "Für jede Messe einzeln festlegen, was du mitbringst",
+    "hubPoint4": "Dein Shop in der App und die Händler-Challenge",
+    "hubNotDealer": "Dein Konto ist noch kein Händlerkonto. Das Händlerprofil erscheint automatisch, sobald du einen Händlertisch gebucht hast – mit derselben E-Mail-Adresse wie in der App. Hast du mit einer anderen Adresse gebucht, schickt dir das Tracacon-Team einen Einladungslink.",
+    "hubLogin": "Du hast schon einen Tisch gebucht?",
+    "hubLoginButton": "Anmelden",
+    "hubRegister": "Registrieren",
+    "hubLoginHint": "Nimm dieselbe E-Mail-Adresse wie bei deiner Tischbuchung auf tracacon.de. Das Konto der Homepage und das Konto der App sind getrennt.",
+    "hubBookTitle": "Händlertisch buchen"
   }
 }
