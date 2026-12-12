@@ -1,90 +1,57 @@
 "use client";
 
 import { Link, usePathname } from "@/i18n/navigation";
-import { CreateMenu } from "./create-menu";
-import { HomeIcon, MarketIcon, ScanIcon, SearchIcon } from "./icons";
+import { CalendarIcon, HomeIcon, MarketIcon, ScanIcon } from "./icons";
 import { MainSwipe } from "./swipe/main-swipe";
 import { UserMenu, type UserMenuData } from "./user-menu";
 
-type Labels = { home: string; market: string; search: string; priceCheck: string; profile: string; login: string };
-type CreateLabels = Parameters<typeof CreateMenu>[0]["labels"];
+type Labels = { nav: string; home: string; events: string; scan: string; market: string; profile: string; login: string };
 
-/**
- * Leiste am unteren Rand wie bei Instagram, nur Symbole:
- * Feed · Preis-Check (Scanner) · Erstellen (+) · Marktplatz · Profil.
- * Suchen (Lupe), Aktivität (Herz) und Nachrichten stehen oben rechts.
- * Ohne Scanner (nicht angemeldet, Notschalter) steht an zweiter Stelle wie früher Suchen.
- * Zwischen Feed, Marktplatz, Nachrichten und Profil kann man nach links und rechts wischen.
- */
-export function BottomNav({
-  loggedIn,
-  onboarded,
-  menu,
-  labels,
-  createLabels,
-  scanLabels,
-  scanner,
-}: {
+/** Five consistent places. Guests can find the scanner without losing access to search. */
+export function BottomNav({ loggedIn, onboarded, menu, labels, scanHref }: {
   loggedIn: boolean;
   onboarded: boolean;
   menu: UserMenuData | null;
   labels: Labels;
-  createLabels: CreateLabels;
-  scanLabels: Parameters<typeof CreateMenu>[0]["scan"];
-  /** Darf scannen: Preis-Check unten statt Suchen */
-  scanner: boolean;
+  scanHref: string;
 }) {
   const pathname = usePathname();
-  const is = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
-
-  const item = (href: string, Icon: typeof HomeIcon, label: string, active: boolean, badge = 0) => (
+  const is = (href: string) => href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
+  const item = (
+    href: string, Icon: typeof HomeIcon, label: string, active: boolean,
+  ) => (
     <Link
       href={href}
-      aria-label={label}
       aria-current={active ? "page" : undefined}
-      className={`relative flex flex-1 items-center justify-center py-3 ${active ? "text-cream" : "text-cream/75"}`}
+      className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 py-2.5 font-semibold ${active ? "text-cream" : "text-cream/75"}`}
     >
-      <Icon className="size-[26px]" filled={active} />
-      {badge > 0 && (
-        <span className="absolute left-1/2 top-1.5 ml-1.5 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] font-bold leading-4 text-white">
-          {badge}
-        </span>
-      )}
+      <Icon className="size-6" filled={active} />
+      <span className="w-full truncate text-center text-[11px] leading-4">{label}</span>
     </Link>
   );
 
-  // Wischen nur zwischen Bereichen, die man ohne Umweg öffnen kann
   const swipeHrefs = onboarded ? ["/", "/marktplatz", "/nachrichten", "/profil"] : ["/", "/marktplatz"];
-
   return (
     <>
-    <MainSwipe hrefs={swipeHrefs} />
-    <nav
-      aria-label="Navigation"
-      className="theme-dark fixed inset-x-0 bottom-0 z-20 flex border-t-[3px] border-brand bg-bar/95 px-[env(safe-area-inset-left)] pb-[max(env(safe-area-inset-bottom),0.25rem)] backdrop-blur sm:hidden"
-    >
-      {item("/", HomeIcon, labels.home, is("/"))}
-      {scanner
-        ? item("/scannen?modus=preis", ScanIcon, labels.priceCheck, is("/scannen"))
-        : item("/suche", SearchIcon, labels.search, is("/suche"))}
-      {onboarded && (
-        <div className="flex flex-1 items-center justify-center">
-          <CreateMenu labels={createLabels} scan={scanLabels} buttonClassName="flex w-full items-center justify-center py-3 text-cream/75 hover:text-cream" />
-        </div>
-      )}
-      {item("/marktplatz", MarketIcon, labels.market, is("/marktplatz"))}
-      {menu ? (
-        <UserMenu data={menu} variant="bottom" />
-      ) : (
-        <Link
-          href={loggedIn ? "/willkommen" : "/anmelden"}
-          aria-label={loggedIn ? labels.profile : labels.login}
-          className="flex flex-1 items-center justify-center py-3 text-cream/75"
-        >
-          <span aria-hidden className="size-[26px] rounded-full border-2 border-current" />
-        </Link>
-      )}
-    </nav>
+      <MainSwipe hrefs={swipeHrefs} />
+      <nav aria-label={labels.nav} className="theme-dark fixed inset-x-0 bottom-0 z-20 flex border-t-[3px] border-brand bg-bar/95 px-[env(safe-area-inset-left)] pb-[max(env(safe-area-inset-bottom),0.25rem)] backdrop-blur sm:hidden">
+        {item("/", HomeIcon, labels.home, is("/"))}
+        {item("/termine", CalendarIcon, labels.events, is("/termine"))}
+        {item(scanHref, ScanIcon, labels.scan, is("/scannen"))}
+        {item("/marktplatz", MarketIcon, labels.market, is("/marktplatz"))}
+        {menu ? (
+          <UserMenu data={menu} variant="bottom" bottomLabel={labels.profile} />
+        ) : (
+          <Link
+            href={loggedIn ? "/willkommen" : "/anmelden"}
+            aria-label={loggedIn ? labels.profile : labels.login}
+            className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 py-2.5 font-semibold text-cream/75"
+          >
+            <span aria-hidden className="size-6 rounded-full border-2 border-current" />
+            <span className="text-[11px] leading-4">{labels.profile}</span>
+          </Link>
+        )}
+      </nav>
     </>
   );
 }
