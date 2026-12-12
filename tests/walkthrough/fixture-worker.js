@@ -25,7 +25,22 @@ const handler = {
         return Response.json({id:ch.repeat(8)+"-01cc-49d2-b8cc-3601186a9019",nickname:who==="a"?"Dani Probe":who==="b"?"Mika Probe":"Toni Probe",role:who==="a"?"admin":"team",photoEnabled:true});
       }
       if (path === "/event") return new Response('<a href="/event/rundgang">Messe in 3D erkunden</a>',{headers:{"Content-Type":"text/html"}});
-      if (path === "/event/rundgang") return new Response('<meta name="viewport" content="width=device-width, initial-scale=1"><iframe title="Gemeinsamer 3D-Rundgang" src="/rundgang-das-k/index.html" style="width:100%;height:90vh;border:0"></iframe>',{headers:{"Content-Type":"text/html"}});
+      if (path === "/event/rundgang") return new Response('<meta name="viewport" content="width=device-width, initial-scale=1"><iframe title="Gemeinsamer 3D-Rundgang" src="/rundgang-das-k/index.html?termin=11111111-1111-4111-8111-111111111111&sprache=de" style="width:100%;height:90vh;border:0"></iframe>',{headers:{"Content-Type":"text/html"}});
+      // Händlerstände wie aus der App: Stand 33 mit Shop, Logo und Charakter, Stand 19 ohne Konto, Stand 30 mit anderer Tischzahl.
+      if(path==="/api/rundgang/staende"){
+        if(new URL(inner.url).searchParams.get("termin")!=="11111111-1111-4111-8111-111111111111")return new Response(null,{status:404});
+        return Response.json({staende:[
+          {nr:33,name:"Game-Shop",tische:7,logos:["/api/rundgang/standbild?b=fehlt","/api/rundgang/standbild?b=logo"],figur:"/api/rundgang/standbild?b=figur",shop:{nickname:"Game Shop",name:"Game-Shop",angebote:12}},
+          {nr:19,name:"7-Eleven Games",tische:6,logos:[],figur:null,shop:null},
+          {nr:30,name:"Pokémago & DOCA CARDS",tische:5,logos:[],figur:null,shop:{nickname:"Doca",name:null,angebote:0}},
+        ]});
+      }
+      if(path==="/api/rundgang/standbild"){
+        const picture=TOUR_FIXTURE_ASSETS["/rundgang-das-k/assets/dani.webp"];
+        if(new URL(inner.url).searchParams.get("b")==="fehlt"||!picture)return new Response(null,{status:404});
+        return new Response(Uint8Array.from(atob(picture.payload),c=>c.charCodeAt(0)),{headers:{"Content-Type":picture.mime}});
+      }
+      if(path.startsWith("/de/u/"))return new Response("<h1>Shop in der App</h1>",{headers:{"Content-Type":"text/html"}});
       if(path==="/api/rundgang/figur")return Response.json({shirt:"koralle",hair:"schwarz",style:"kappe",glasses:true});
       const asset=TOUR_FIXTURE_ASSETS[path];
       if(!asset)return new Response(null,{status:404});

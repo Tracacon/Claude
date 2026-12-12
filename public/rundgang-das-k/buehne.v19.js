@@ -641,6 +641,11 @@ window.PaperStage = (() => {
           ctx.strokeStyle="#ffe09a91";
           ctx.lineWidth=1.3;ctx.stroke();
         }
+        if(s.stand){
+          globalThis.Staende?.marker(ctx,s,x,y,rad*(active||close?1:.82),active||close,state.overview);
+          if((active||close)&&!state.overview)label(ctx,x,y-rad-14,s.name,{size:11,bg:"#172e31f2",fg:active?"#ffdf9a":"#f2ebd8"});
+          continue;
+        }
         ctx.save();
         ctx.translate(x,y);
         ctx.rotate(Math.PI/4);
@@ -777,6 +782,11 @@ window.PaperStage = (() => {
     for(const s of stations.filter(s=>s.map!==false||targets.includes(s.id))){
       const [x,y]=coordinate(s.x,s.z);
       const hot=targets.includes(s.id);
+      if(s.stand){
+        globalThis.Staende?.marker(ctx,s,x,y,hot?13:9,hot,true);
+        marks.push({x,y,s});
+        continue;
+      }
       ctx.beginPath();ctx.arc(x,y,hot?15:11,0,Math.PI*2);
       ctx.fillStyle=hot?"#ffdd8f":s.dealer?"#deb2ee":markerColours[s.tone];ctx.fill();
       ctx.strokeStyle="#1d3938";ctx.lineWidth=2;ctx.stroke();
