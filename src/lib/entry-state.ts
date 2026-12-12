@@ -9,6 +9,9 @@ export type EntryState = {
   calledThrough: number;
   lastCallFrom: number;
   closed?: boolean;
+  cashManaged?: boolean;
+  cashCurrent?: number | null;
+  paidCalling?: number[];
   firstBatch?: number;
   missed?: number;
   replacementSlots?: number;
