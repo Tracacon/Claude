@@ -1,0 +1,54 @@
+/** Kasse für die Tageskasse (Migration 20261218090000_kasse.sql). Die Datenbank rechnet; hier stehen nur Typen und Anzeige. */
+
+export type KasseItem = { key: string; label: string; age: string; cents: number };
+export type KasseTier = { key: string; label: string; from: string; items: KasseItem[] };
+export type KasseSale = {
+  number: number; totalCents: number; persons: number; method: "bar" | "karte"; tier: string; voided: boolean;
+  at: string; cashier: string | null; lines: { label: string; age: string; qty: number; unitCents: number }[] | null;
+};
+export type KasseState = {
+  serverNow: string; berlinTime: string; rehearsal: boolean; isAdmin: boolean; pricesConfirmed: boolean; open: boolean;
+  tier: { key: string; label: string; from: string } | null; nextTier: { label: string; from: string } | null;
+  items: KasseItem[]; next: number; recent: KasseSale[];
+};
+export type KasseReport = {
+  sales: number; persons: number; totalCents: number; lastNumber: number; numbersMissing: number;
+  byMethod: { method: string; sales: number; totalCents: number }[];
+  byTier: { tier: string; sales: number; totalCents: number }[];
+  byItem: { label: string; age: string; unitCents: number; qty: number }[];
+  byCashier: { cashier: string; sales: number; totalCents: number }[];
+  voided: { number: number; totalCents: number; reason: string; at: string; by: string | null; cashier: string | null }[];
+  deskQueue: { issued: number; admitted: number; missed: number } | null;
+};
+
+/**
+ * Vorbelegung aus den Preisen auf der Homepage tracacon.de (gelesen am 12.12.2026). Nur ein Vorschlag:
+ * Admins prüfen die Preise je Event und bestätigen sie, erst dann öffnet die echte Kasse.
+ */
+export const HOMEPAGE_PRICES: KasseTier[] = [
+  { key: "early", label: "Early Access", from: "10:00", items: [
+    { key: "adult", label: "Erwachsene", age: "ab 18 Jahren", cents: 2490 },
+    { key: "youth", label: "Jugendliche", age: "12–17 Jahre", cents: 1490 },
+    { key: "kid", label: "Kinder", age: "0–11 Jahre", cents: 990 }] },
+  { key: "regular", label: "Regulär", from: "11:00", items: [
+    { key: "adult", label: "Erwachsene", age: "ab 18 Jahren", cents: 1490 },
+    { key: "youth", label: "Jugendliche", age: "12–17 Jahre", cents: 490 },
+    { key: "kid", label: "Kinder", age: "0–11 Jahre", cents: 100 }] },
+  { key: "late", label: "Late Access", from: "14:00", items: [
+    { key: "adult", label: "Erwachsene", age: "ab 18 Jahren", cents: 790 },
+    { key: "youth", label: "Jugendliche", age: "12–17 Jahre", cents: 490 },
+    { key: "kid", label: "Kinder", age: "0–11 Jahre", cents: 100 }] },
+];
+
+export function euro(cents: number, locale = "de") {
+  return new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(cents / 100);
+}
+
+/** „14,90“ oder „14.90“ → 1490; ungültig → null. */
+export function parseEuro(text: string): number | null {
+  const m = /^\s*(\d{1,4})(?:[.,](\d{1,2}))?\s*$/.exec(text);
+  if (!m) return null;
+  return Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
+}
+
+export const KASSE_ERRORS = ["stale", "tier_changed", "prices_unconfirmed", "inactive", "invalid", "invalid_item", "no_prices", "unavailable", "forbidden"] as const;
