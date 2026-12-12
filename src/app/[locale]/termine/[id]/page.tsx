@@ -1,5 +1,4 @@
 /* eslint-disable @next/next/no-img-element -- Titelbild kommt direkt von tracacon.de */
-import NextLink from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -153,7 +152,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
       {planLabel && <EventFloorPlan logos={floorLogos(dealers)} characters={floorCharacters(board)} initialStand={typeof sp.stand === "string" && /^\d{1,3}$/.test(sp.stand) ? Number(sp.stand) : null} />}
       {planLabel && isTeam && process.env.RUNDGANG_TEST === "1" && (
         <section className="card">
-          <NextLink className="btn-ghost" href="/rundgang-das-k/index.html" prefetch={false}>{t("tourTeamTest")}</NextLink>
+          <Link className="btn-ghost" href={`/termine/${e.id}/rundgang`}>{t("tourTeam")}</Link>
         </section>
       )}
 

@@ -1,10 +1,10 @@
 window.ZusammenProbe=(()=>{
-  let socket,self,last=0,access=null,config=null;
+  let socket,self,last=0,access=null,config=null,lastUi=0,positionState=null;
   const peers=new Map(), muted=new Set();
   const byId=id=>document.getElementById(id);
   const starts=byId("explore"),join=byId("join-probe"), chat=byId("probe-chat"), form=byId("probe-form"), log=byId("probe-log");
-  const input=byId("probe-message"), status=byId("probe-status"), share=byId("probe-share");
-  const leave=byId("probe-leave"), copy=byId("probe-copy"), comp=byId("probe-compact"),tools=byId("probe-tools");
+  const input=byId("probe-message"), status=byId("probe-status"), connections=byId("probe-peer-list");
+  const leave=byId("probe-leave"), comp=byId("probe-compact"),tools=byId("probe-tools");
   const reportBtn=byId("probe-reports"),review=byId("probe-report-list");
   const dialog=byId("avatar-dialog"), canvas=byId("avatar-preview"), angle=byId("avatar-angle");
   const note=byId("avatar-note"), photo=byId("avatar-photo"), photoWrap=byId("avatar-photo-controls"), gen=byId("avatar-generate");
@@ -97,10 +97,10 @@ window.ZusammenProbe=(()=>{
   }
   function stop(){
     const old=socket;socket=null;self=null;peers.clear();muted.clear();
-    chat.hidden=true;log.replaceChildren();review.hidden=true;review.replaceChildren();config=null;old?.close();
+    chat.hidden=true;connections.replaceChildren();log.replaceChildren();review.hidden=true;review.replaceChildren();config=null;old?.close();
   }
   starts.addEventListener("click",stop);leave.onclick=stop;
-  copy.onclick=async()=>{try{await navigator.clipboard.writeText(share.value);copy.textContent="Kopiert";}catch{share.select();}};
+
   reportBtn.onclick=async()=>{
     if(!config||access?.role!=="admin")return;
     try{
@@ -121,23 +121,24 @@ window.ZusammenProbe=(()=>{
   }).catch(()=>{});
   join.onclick=()=>{
     if(!access||!window.WebSocket)return;
-    let code=new URLSearchParams(location.search).get("runde");
-    if(!/^[a-f\d]{24}$/.test(code??"")){
-      code=[...crypto.getRandomValues(new Uint8Array(12))].map(n=>n.toString(16).padStart(2,"0")).join("");
-      const url=new URL(location.href);url.searchParams.set("runde",code);history.replaceState(null,"",url);
-    }
-    starts.click();config=code;chat.hidden=false;share.value=location.href;
+    const code="team-das-k";
+    starts.click();config=code;chat.hidden=false;
     reportBtn.hidden=access.role!=="admin";
     const url=new URL("/api/rundgang/raum/"+code,location.href);
     url.protocol=location.protocol==="https:"?"wss:":"ws:";
     status.textContent="Verbinde …";input.disabled=true;
     const ws=new WebSocket(url);socket=ws;
-    ws.addEventListener("close",()=>{if(ws!==socket)return;peers.clear();input.disabled=true;status.textContent="Kein Zugang oder Verbindung getrennt. Du kannst allein weiterlaufen.";});
+    ws.addEventListener("close",e=>{
+      if(ws!==socket)return;
+      peers.clear();connections.replaceChildren();input.disabled=true;
+      status.textContent=e.code===4001?"Teamraum in einem anderen Tab geöffnet. Hier bist du jetzt im Einzelmodus.":"Nicht verbunden · Einzelmodus. Du kannst den Teamraum erneut öffnen.";
+      const retry=button("Teamraum erneut öffnen",()=>join.click());connections.append(retry);
+    });
     ws.addEventListener("message",e=>{
       if(ws!==socket)return;
       const p=JSON.parse(e.data);
-      if(p.type==="hello"){self=p.id;input.disabled=false;}
-      if(p.type==="count")status.textContent=p.count+" im gemeinsamen Rundgang";
+      if(p.type==="hello"){self=p.id;input.disabled=false;status.textContent="Verbunden · Teamraum";}
+      if(p.type==="count")status.textContent="Verbunden · "+p.count+" im gemeinsamen Rundgang";
       if(p.type==="peer"){
         if(DasK.canStand(p.x,p.z)){
           const old=peers.get(p.id);
@@ -152,13 +153,25 @@ window.ZusammenProbe=(()=>{
     });
   };
   form.addEventListener("submit",e=>{e.preventDefault();if(!input.value.trim())return;send("chat",{text:input.value});input.value="";});
+  // Position exchange is scheduled independently of WebGL painting.
+  setInterval(()=>{
+    if(socket?.readyState===WebSocket.OPEN&&socket.bufferedAmount<2048&&positionState)send("pose",{...positionState,avatar});
+  },110);
   function tick(position,look,moving){
+    positionState={x:position.x,z:position.z,heading:look.yaw,moving};
     const now=performance.now();
-    if(socket?.readyState===WebSocket.OPEN&&now-last>95){
-      last=now;send("pose",{x:position.x,z:position.z,heading:look.yaw,moving,avatar});
+    const weight=1-Math.exp(-Math.min(now-(last||now),120)/86);last=now;
+    if(!chat.hidden&&now-lastUi>600){
+      lastUi=now;
+      const peersHere=[...peers.values()];
+      const text=peersHere.map(peer=>{
+        const area=DasK.regionAt(peer.x,peer.z)?.name??"DAS K";
+        return peer.name+" · "+area+" · "+Math.round(DasK.distance(peer,position)*DasK.metresPerUnit)+" m";
+      }).join(" / ");
+      if(socket?.readyState===WebSocket.OPEN&&connections.textContent!==text)connections.textContent=text;
     }
     return [...peers.values()].map(p=>{
-      p.renderX+=(p.x-p.renderX)*.26;p.renderZ+=(p.z-p.renderZ)*.26;
+      p.renderX+=(p.x-p.renderX)*weight;p.renderZ+=(p.z-p.renderZ)*weight;
       return {...p,x:p.renderX,z:p.renderZ};
     });
   }

@@ -748,7 +748,10 @@
     "coverHint": "Bild in den Rahmen schieben · mit zwei Fingern zoomen und drehen"
   },
   "Events": {
-    "tourTeamTest": "Gemeinsamen Rundgang testen · nur Team",
+    "tourTeam": "Team-Rundgang öffnen",
+    "tourTeamHeading": "Team-Rundgang im DAS K",
+    "tourTeamDescription": "Mit deinem App-Konto im gemeinsamen Raum treffen, bewegen und chatten.",
+    "tourTeamBack": "Zurück zum Event",
     "title": "Termine",
     "intro": "Trade Night Shows und Messen von Tracacon. Sieh vorab, wer welche Karten mitbringt.",
     "empty": "Gerade sind keine Termine geplant. Schau bald wieder vorbei.",

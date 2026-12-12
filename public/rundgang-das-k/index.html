@@ -12,14 +12,14 @@
   <script defer src="haendler-v15.js"></script>
   <script defer src="grundriss.v18.js"></script>
   <script defer src="figuren.v20.js"></script>
-  <script defer src="buehne.v19.js"></script>
+  <script defer src="buehne.v19.js?v=2"></script>
   <script defer src="avatar-shape.js"></script>
   <script defer src="rundgang.v20.js"></script>
   <script defer src="editor.js?v=8"></script>
   <script defer src="lokalmusik.v19.js"></script>
-  <script defer src="zusammen-probe.js"></script>
-<script defer src="spiel.v20.js"></script>
-<link rel="stylesheet" href="zusammen-probe.css">
+  <script defer src="zusammen-probe.js?v=3"></script>
+<script defer src="spiel.v20.js?v=2"></script>
+<link rel="stylesheet" href="zusammen-probe.css?v=2">
 </head>
 <body>
   <header class="topbar">
@@ -45,7 +45,7 @@
         <p class="intro">Schau dir die New Year Cardshow in Kornwestheim schon vor der Messe an. Erkunde die Händlergänge und die Trade Area in deinem Tempo. Vielleicht flitzt Dani an dir vorbei.</p>
         <div class="launch-actions">
           <button id="explore" type="button" class="button primary">Rundgang starten</button>
-<button id="join-probe" hidden type="button" class="button">Gemeinsam erkunden · Team-Test</button>
+<button id="join-probe" hidden type="button" class="button">Teamraum betreten</button>
           <button id="avatar-open" type="button" class="button quiet">Meine Figur</button>
           <button id="challenge-launch" type="button" class="button quiet">Händler-Challenge ausprobieren</button>
           <a class="button quiet" href="https://www.tracacon.de/event/new-year-cardshow-stuttgart-03-01-2027-9/register">Messeinfos &amp; Tickets</a>
@@ -178,11 +178,12 @@
     <div id="panel-body"></div>
   </dialog>
   <noscript>Aktiviere JavaScript in deinem Browser, um Mission im DAS K zu spielen.</noscript>
-<aside id="probe-chat" aria-label="Chat in deiner Nähe" hidden>
-<div class="probe-head"><h2>Chat in deiner Nähe</h2><button id="probe-compact" type="button" aria-expanded="true" aria-controls="probe-tools">Einklappen</button></div><p id="probe-status" role="status"></p>
+<aside id="probe-chat" aria-label="Chat im Testraum" hidden>
+<div class="probe-head"><h2>Chat im Testraum</h2><button id="probe-compact" type="button" aria-expanded="true" aria-controls="probe-tools">Einklappen</button></div><p id="probe-status" role="status"></p>
 <div id="probe-tools">
-<label>Einladungslink für den Testraum<input id="probe-share" readonly></label>
-<div><button id="probe-copy" type="button">Link kopieren</button> <button id="probe-leave" type="button">Online-Modus verlassen</button></div>
+<p>Nur für angemeldete Teammitglieder. Du kannst im ganzen Raum chatten.</p>
+<div id="probe-peer-list"></div>
+<div><button id="probe-leave" type="button">Online-Modus verlassen</button></div>
 <ol id="probe-log" aria-live="polite"></ol>
 <form id="probe-form"><label>Nachricht<input id="probe-message" maxlength="180" required></label> <button>Senden</button></form></div>
 <button id="probe-reports" type="button" hidden>Team-Meldungen anzeigen</button>
