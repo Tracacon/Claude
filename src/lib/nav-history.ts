@@ -127,17 +127,6 @@ export function writeTrail(trail: string[], pos: number) {
   } catch {}
 }
 
-/** Zahl der App-Seiten vor der aktuellen (für „nach dem Speichern zurück“). */
-export function navDepth() {
-  return Math.max(0, readTrail().pos);
-}
-
-/** Die App-Seite direkt vor der aktuellen (Pfad ohne Suchteil). */
-export function prevPath() {
-  const { trail, pos } = readTrail();
-  return pos > 0 ? strip(trail[pos - 1]) : null;
-}
-
 /**
  * Eine Seite kann festlegen, wohin Zurück führt (z. B. Inserat bearbeiten → zurück zum Binder).
  * Gilt nur, solange man auf dieser Seite ist.

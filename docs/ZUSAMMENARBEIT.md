@@ -14,15 +14,13 @@ Zwei KIs ändern nie gleichzeitig dieselben Dateien. Ist ein Bereich belegt: Dan
 | Bereich | Wer | Pull Request | Stand |
 | --- | --- | --- | --- |
 | Kartenscanner, Kartenkatalog (`src/lib/card-*`, `scripts/katalog`, `scripts/scanner-messung`, `src/components/scan`) | Claude | – | frei für Absprache |
-| Japanische Pokémon-Karten aus pokemon-card.com | ChatGPT | #93 (Entwurf) | von Claude geprüft, Punkte offen |
-| Japanische One-Piece-Karten aus Bandais Katalog | ChatGPT | #91 (Entwurf) | offen |
-| DAS-K-Rundgang in der App | ChatGPT | dieser PR | Gemeinsamer Besucherraum und bestehender 3D-Einstieg |
-| Händlerstände im DAS-K-Rundgang (`public/rundgang-das-k/staende.v1.js`, kleine Anschlüsse in Grundriss, Bühne, Rundgang, Spiel; `src/lib/tour-stands*`, `/api/rundgang/staende`, `/api/rundgang/standbild`) | Claude | dieser PR | Auftrag von Daniel; Tische und Probe-Challenge unverändert |
-| Gemeinsame Anmeldung, Google und Begrüßung | ChatGPT | dieser PR | E-Mail unverändert; App und Homepage nutzen denselben Einstieg |
+| DAS-K-Rundgang in der App | ChatGPT | #168, #169 (übernommen) | Gemeinsamer Besucherraum und bestehender 3D-Einstieg |
+| Händlerstände im DAS-K-Rundgang (`public/rundgang-das-k/staende.v1.js`, kleine Anschlüsse in Grundriss, Bühne, Rundgang, Spiel; `src/lib/tour-stands*`, `/api/rundgang/staende`, `/api/rundgang/standbild`) | Claude | #172 (übernommen) | Auftrag von Daniel; Tische und Probe-Challenge unverändert |
+| Gemeinsame Anmeldung, Google und Begrüßung | ChatGPT | #171 (übernommen) | E-Mail unverändert; App und Homepage nutzen denselben Einstieg |
 | Beiträge des Kontos „tracacon.de“ (`beitraege/`, `scripts/beitrag`) | Claude | – | eingerichtet |
-| Vollständiger Kartenkatalog (japanische Pokémon offiziell, One Piece englisch offiziell, englische Lücken) | Claude | #103 | zur Übernahme |
 
-Ältere Pull Requests (Stand 8. Dezember): #45 (Foto-Zuschnitt) und #56 (Zurück wie Instagram, Gesten) übernommen.
+Ältere Pull Requests (Stand 12. Dezember): #45 (Foto-Zuschnitt), #56 (Zurück wie Instagram, Gesten), #91 und #93 (japanische Karten)
+sowie #103 (vollständiger Kartenkatalog) übernommen.
 #54 (Botschutz) und #57 (unsichtbare Schrift) geschlossen, siehe Kommentare dort.
 
 ## 2. Gegenseitig prüfen
