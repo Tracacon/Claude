@@ -6,12 +6,31 @@ import { requireRole } from "@/lib/auth";
 import { getEvents } from "@/lib/events";
 import { FLOOR_DEALERS } from "@/lib/event-floor-plan";
 import { createClient } from "@/lib/supabase/server";
+import { decideDealer } from "@/lib/actions/dealer-accounts";
 import { InviteForm } from "./invite-form";
 
+type Status = "pending" | "approved" | "rejected";
 type Accounts = {
-  bookings: { name: string; nickname: string | null; odoo_partner_id?: number | null }[];
+  bookings: { name: string; nickname: string | null; odoo_partner_id?: number | null; user_id?: string | null; status?: Status | null }[];
   invites: { code: string; name: string; nickname: string | null; created_at: string }[];
+  approvals?: { user_id: string; name: string; nickname: string | null; status: Status; source: "request" | "booking" | "invite" }[];
 };
+type Pending = {
+  user_id: string; event_id: string; event: string; nickname: string | null;
+  name: string; note: string | null; created_at: string; booking: string | null;
+};
+
+/** Knopf fürs Team: freigeben, ablehnen oder Freigabe zurücknehmen */
+function Decide({ user, event, approve, label }: { user: string; event: string; approve: boolean; label: string }) {
+  return (
+    <form action={decideDealer}>
+      <input type="hidden" name="user" value={user} />
+      <input type="hidden" name="event" value={event} />
+      <input type="hidden" name="approve" value={approve ? "1" : "0"} />
+      <button className={approve ? "btn-primary" : "btn-ghost"}>{label}</button>
+    </form>
+  );
+}
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/team/haendler">): Promise<Metadata> {
   const { locale } = await params;
@@ -29,7 +48,7 @@ async function appOrigin() {
   return `${proto}://${host}`;
 }
 
-/** Team: Händler je Messe (aus den Tischbuchungen in Odoo), wer schon ein App-Konto hat, Einladungslinks */
+/** Team: offene Anträge freigeben, Händler je Messe (Tischbuchungen aus Odoo als Hinweis), Einladungslinks */
 export default async function TeamDealerAccountsPage({ params }: PageProps<"/[locale]/team/haendler">) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -38,6 +57,9 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
   const supabase = await createClient();
   const events = await getEvents(false, 10);
   const origin = await appOrigin();
+  const { data: pendingData, error: pendingError } = await supabase.rpc("team_dealer_requests");
+  if (pendingError) console.error("team_dealer_requests", pendingError.message);
+  const pending = Array.isArray(pendingData) ? (pendingData as Pending[]) : [];
   const rows = await Promise.all(events.map(async (e) => {
     const { data, error } = await supabase.rpc("team_dealer_accounts", { p_event: e.id });
     if (error) console.error("team_dealer_accounts", error.message);
@@ -51,6 +73,27 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
         <p className="text-sm text-cream/70">{t("teamIntro")}</p>
         <Link href="/team/haendler-challenge" className="link text-sm">{t("toChallengeTeam")}</Link>
       </div>
+      <section className="card space-y-3 border-sun">
+        <h2 className="font-semibold">{t("pendingTitle")} ({pending.length})</h2>
+        {pending.length === 0 && <p className="text-sm text-cream/70">{t("pendingEmpty")}</p>}
+        <ul className="space-y-3">
+          {pending.map((r) => (
+            <li key={`${r.user_id}-${r.event_id}`} className="space-y-1 rounded-xl border border-cream/20 p-2 text-sm">
+              <p className="font-semibold">
+                {r.name}
+                {r.nickname && <> · <Link href={`/u/${r.nickname}`} className="link">@{r.nickname}</Link></>}
+              </p>
+              <p className="text-xs text-cream/70">{r.event}</p>
+              <p className="text-xs">{r.booking ? `✅ ${t("pendingBooking", { name: r.booking })}` : `⚠️ ${t("pendingNoBooking")}`}</p>
+              {r.note && <p className="break-words text-cream/85">„{r.note}“</p>}
+              <div className="flex flex-wrap gap-2 pt-1">
+                <Decide user={r.user_id} event={r.event_id} approve label={t("approve")} />
+                <Decide user={r.user_id} event={r.event_id} approve={false} label={t("reject")} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
       {rows.length === 0 && <p className="card text-sm text-cream/70">{t("noEvents")}</p>}
       {rows.map(({ e, a }) => {
         const linked = a.bookings.filter((b) => b.nickname).length;
@@ -61,13 +104,15 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
             {a.bookings.length > 0 && (
               <ul className="grid gap-1 text-sm sm:grid-cols-2">
                 {a.bookings.map((b) => (
-                  <li key={b.name} className="flex items-center gap-2">
-                    <span aria-hidden>{b.nickname ? "✅" : "⬜"}</span>
+                  <li key={b.name} className="flex flex-wrap items-center gap-2">
+                    <span aria-hidden>{b.status === "approved" ? "✅" : b.nickname ? "🟡" : "⬜"}</span>
                     <span className="min-w-0 flex-1 break-words">
                       {b.name}
                       {standOf(b.odoo_partner_id) && <span className="text-xs text-cream/60"> · {t("standShort", { nr: standOf(b.odoo_partner_id)! })}</span>}
                     </span>
                     {b.nickname && <Link href={`/u/${b.nickname}`} className="link text-xs">@{b.nickname}</Link>}
+                    {b.nickname && <span className="text-xs text-cream/60">{t(`status_${b.status ?? "none"}`)}</span>}
+                    {b.user_id && !b.status && <Decide user={b.user_id} event={e.id} approve label={t("approve")} />}
                   </li>
                 ))}
               </ul>
@@ -85,6 +130,24 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
                       ) : (
                         <span className="break-all text-xs text-cream/60">{`${origin}/${locale}/haendler/einladung/${i.code}`}</span>
                       )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {(a.approvals?.length ?? 0) > 0 && (
+              <div className="space-y-1">
+                <h3 className="text-sm font-semibold">{t("approvalsTitle")}</h3>
+                <ul className="space-y-1 text-sm">
+                  {a.approvals!.map((x) => (
+                    <li key={x.user_id} className="flex flex-wrap items-center gap-2">
+                      <span aria-hidden>{x.status === "approved" ? "✅" : "✖️"}</span>
+                      <span className="min-w-0 flex-1 break-words">
+                        {x.name}
+                        <span className="text-xs text-cream/60"> · {t(`status_${x.status}`)} · {t(`source_${x.source}`)}</span>
+                      </span>
+                      {x.nickname && <Link href={`/u/${x.nickname}`} className="link text-xs">@{x.nickname}</Link>}
+                      <Decide user={x.user_id} event={e.id} approve={x.status !== "approved"} label={x.status === "approved" ? t("revoke") : t("approve")} />
                     </li>
                   ))}
                 </ul>

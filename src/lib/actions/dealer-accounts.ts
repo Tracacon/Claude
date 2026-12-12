@@ -44,3 +44,37 @@ export async function redeemDealerInvite(fd: FormData) {
   const event = (info as { event_id?: string } | null)?.event_id;
   return redirect({ href: event ? `/termine/${event}/haendler-challenge` : "/profil", locale });
 }
+
+export type DealerRequestState = { ok?: boolean; error?: "name" | "note" | "event" | "approved" | "rejected" | "generic" };
+
+/** Mitglied: „Händler werden“ für eine Messe beantragen. Händler ist man erst nach der Freigabe durch das Team. */
+export async function requestDealer(_prev: DealerRequestState, fd: FormData): Promise<DealerRequestState> {
+  await requireProfile();
+  const event = text(fd, "event");
+  const name = text(fd, "name").slice(0, 60);
+  const note = text(fd, "note").slice(0, 300);
+  if (!name) return { error: "name" };
+  if (!UUID_PATTERN.test(event)) return { error: "event" };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("dealer_request", { p_event: event, p_name: name, p_note: note });
+  if (error) console.error("dealer_request", error.message);
+  revalidatePath("/[locale]/haendler", "page");
+  revalidatePath("/[locale]/team/haendler", "page");
+  if (data === "ok") return { ok: true };
+  return { error: data === "name" || data === "note" || data === "event" || data === "approved" || data === "rejected" ? data : "generic" };
+}
+
+/** Team: Händler freigeben, ablehnen oder eine Freigabe zurücknehmen */
+export async function decideDealer(fd: FormData) {
+  await requireRole("team", "admin");
+  const user = text(fd, "user");
+  const event = text(fd, "event");
+  const approve = text(fd, "approve") === "1";
+  if (!UUID_PATTERN.test(user) || !UUID_PATTERN.test(event)) return;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("team_dealer_decide", { p_user: user, p_event: event, p_approve: approve });
+  if (error || data !== "ok") console.error("team_dealer_decide", error?.message ?? data);
+  revalidatePath("/[locale]/team/haendler", "page");
+  revalidatePath("/[locale]/haendler", "page");
+  revalidatePath("/[locale]/profil", "page");
+}
