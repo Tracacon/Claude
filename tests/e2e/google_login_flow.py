@@ -10,7 +10,7 @@ chrome = os.environ.get("CHROME_PATH", "/usr/bin/chromium")
 google = "Mit Google fortfahren"
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=chrome, args=["--no-sandbox"])
+    browser = pw.chromium.launch(executable_path=chrome, args=["--no-sandbox", "--disable-gpu"])
     mobile = {"viewport": {"width": 390, "height": 844}, "locale": "de-DE"}
 
     with browser.new_context(**mobile) as context:
@@ -44,9 +44,9 @@ with sync_playwright() as pw:
         page.goto(f"{base}/de/anmelden")
         page.get_by_role("link", name=google).click()
         expect(page).to_have_url(re.compile(r"/de/profil$"))
-        expect(page.get_by_text("GoogleSammler", exact=True).first).to_be_visible()
-        page.goto(f"{base}/de/verwaltung")
-        expect(page).not_to_have_url(re.compile(r"/de/verwaltung$"))
+        expect(page.get_by_role("heading", name="GoogleSammler", exact=True)).to_be_visible()
+        page.goto(f"{base}/de/admin")
+        expect(page).not_to_have_url(re.compile(r"/de/admin$"))
 
     # Vorhandenes Passwort-Konto behält Profil und ID. Die Kontozuordnung ist
     # hier nachgebildet; echte Provider-Zuordnung zusätzlich in Staging prüfen.
@@ -75,6 +75,6 @@ with sync_playwright() as pw:
         page.goto(f"{base}/de/anmelden")
         page.get_by_role("link", name=google).click()
         expect(page).to_have_url(re.compile(r"/de/profil$"))
-        expect(page.get_by_text("Stammgast", exact=True).first).to_be_visible()
+        expect(page.get_by_role("heading", name="Stammgast", exact=True)).to_be_visible()
 
     print("Google: Aktivierung, PKCE, Wiederanmeldung, Rolle und Preischeck-Rückweg geprüft")
