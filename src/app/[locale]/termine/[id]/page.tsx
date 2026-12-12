@@ -11,6 +11,7 @@ import { eventDay, eventSheet, eventWhen } from "@/lib/event-format";
 import { ensureEventsFresh, getEvent, getEventListings, type EventDetail } from "@/lib/events";
 import { PAGE_SIZE } from "@/lib/marketplace";
 import { eventJsonLd, eventSearchEnabled, publicEventUrl, safeJsonLd } from "@/lib/event-search";
+import { readEntry } from "@/lib/entry-data";
 import { BrandText } from "@/components/brand-text";
 import { EventDealers } from "@/components/event-dealers";
 import { EventFloorPlan } from "@/components/event-floor-plan";
@@ -92,6 +93,9 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
   const calendarEvent = { name: e.name, starts_at: e.starts_at, ends_at: e.ends_at, venue: e.venue, address: e.address, url: e.website_url ?? "" };
   const canonical = await eventCanonical(e, locale);
   const schema = canonical ? eventJsonLd(e, canonical, searchDescription(e, locale), details.cover_url) : null;
+  const now = Date.now();
+  const entryWindow = e.published && now >= Date.parse(e.starts_at) - 4 * 3600000 && now <= Date.parse(e.ends_at) + 4 * 3600000;
+  const entryLabel = entryWindow && await readEntry(id).catch(() => null) ? (await getTranslations("Entry"))("guest") : null;
 
   return (
     <div className="space-y-6">
@@ -143,6 +147,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
             </a>
           )}
           {planLabel && <a href="#hallenplan" className="btn-ghost">{planLabel}</a>}
+          {entryLabel && <Link href={`/einlass/${id}`} className="btn-ghost">🚪 {entryLabel}</Link>}
           {!e.is_past && (
             <>
               <a href={`/${locale}/termine/${e.id}/kalender`} className="btn-ghost">📅 {t("calendarIcs")}</a>
