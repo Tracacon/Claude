@@ -33,3 +33,8 @@
 #avatar-dialog::backdrop{background:#211528a6;}#avatar-dialog h2{margin:.2em 0;}#avatar-preview{display:block;width:min(100%,13rem);height:auto;margin:0 auto;border-radius:14px;touch-action:pan-y;}
 #avatar-dialog label{display:block;margin:.35rem 0;}#avatar-angle{width:100%;}#avatar-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.15rem;}
 #avatar-dialog select,#avatar-dialog button{background:#ffe187;color:#211523;border:1px solid #211523;border-radius:5px;padding:.3rem;}
+.avatar-photo{margin:.75rem 0;padding:.65rem .75rem;border:1px solid #8a6380;border-radius:.75rem;background:#fff9e9;font-size:.9rem;line-height:1.35;}
+.avatar-photo summary{font-weight:750;cursor:pointer;}
+.avatar-photo p{margin:.4rem 0;}
+#avatar-dialog .avatar-photo button{min-height:44px;margin-right:.45rem;padding-inline:.6rem;}
+#avatar-dialog button:disabled{opacity:.55;cursor:not-allowed;}

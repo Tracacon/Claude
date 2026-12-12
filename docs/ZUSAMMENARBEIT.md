@@ -19,6 +19,7 @@ Zwei KIs ändern nie gleichzeitig dieselben Dateien. Ist ein Bereich belegt: Dan
 | DAS-K-Rundgang in der App | ChatGPT | dieser PR | Gemeinsamer Besucherraum und bestehender 3D-Einstieg |
 | Händlerstände im DAS-K-Rundgang (`public/rundgang-das-k/staende.v1.js`, kleine Anschlüsse in Grundriss, Bühne, Rundgang, Spiel; `src/lib/tour-stands*`, `/api/rundgang/staende`, `/api/rundgang/standbild`) | Claude | dieser PR | Auftrag von Daniel; Tische und Probe-Challenge unverändert |
 | Gemeinsame Anmeldung, Google und Begrüßung | ChatGPT | dieser PR | E-Mail unverändert; App und Homepage nutzen denselben Einstieg |
+| Foto-Avatar im Rundgang | ChatGPT | dieser PR | Eigene Spielerfigur; keine Änderung an Händlerständen oder Shop |
 | Beiträge des Kontos „tracacon.de“ (`beitraege/`, `scripts/beitrag`) | Claude | – | eingerichtet |
 | Vollständiger Kartenkatalog (japanische Pokémon offiziell, One Piece englisch offiziell, englische Lücken) | Claude | #103 | zur Übernahme |
 

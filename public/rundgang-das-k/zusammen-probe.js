@@ -34,8 +34,111 @@ window.ZusammenProbe=(()=>{
     for(const [k,sel] of Object.entries(selects))sel.value=draft[k];
     glasses.checked=draft.glasses;paintAvatar();
   }
-  byId("avatar-open").onclick=()=>{draft=asModel(avatar);angle.value=0;paintFields();dialog.showModal();};
+  // Eigenes Foto ist optional. Nur die bestätigten Farb-/Formwerte verlassen
+  // die lokale Vorschau in Richtung des Mehrspielerraums, nie das Foto.
+  const photoBox=document.createElement("details"), photoSummary=document.createElement("summary");
+  const photoHint=document.createElement("p"), photoStatus=document.createElement("p");
+  const photoConsent=document.createElement("input"), consentLabel=document.createElement("label");
+  photoSummary.textContent="KI-Figur aus eigenem Foto";
+  photoHint.textContent="Am besten ein gut beleuchtetes Ganzkörperfoto nur von dir. Die KI schlägt Kleidung, Haare und Brille vor.";
+  photoConsent.type="checkbox";
+  consentLabel.append(photoConsent," Ich erlaube die Auswertung meines Fotos durch Cloudflare. TRACACON speichert das Foto nicht.");
+  photoStatus.setAttribute("role","status");
+  photoStatus.setAttribute("aria-live","polite");
+  const photoManual=document.createElement("p");
+  photoManual.textContent="Oder stell deine Figur unten von Hand zusammen. Hautfarbe wählst du selbst.";
+  const photoPicker=document.createElement("input"), photoCamera=document.createElement("input");
+  for(const picker of [photoPicker,photoCamera]){picker.type="file";picker.accept="image/*";picker.hidden=true;}
+  photoCamera.setAttribute("capture","user");
+  const fromFile=button("Foto auswählen",()=>photoPicker.click());
+  const fromCamera=button("Foto machen",()=>photoCamera.click());
+  let photoAvailable=false, photoBusy=false, photoRequest=null, photoSession=0;
+  let photoSupport=0;
+  function enablePhotos(){
+    fromFile.disabled=fromCamera.disabled=!photoAvailable||!photoConsent.checked||photoBusy;
+    byId("avatar-confirm").disabled=photoBusy;
+  }
+  photoConsent.onchange=()=>{
+    if(!photoConsent.checked&&photoRequest)photoRequest.abort();
+    enablePhotos();
+  };
+  photoBox.append(photoSummary,photoHint,consentLabel,fromCamera,fromFile,photoPicker,photoCamera,photoStatus,photoManual);
+  photoBox.className="avatar-photo";
+  photoBox.open=true;
+  byId("avatar-fields").before(photoBox);
+  async function resizedJpeg(file){
+    if(!file.type.startsWith("image/")||file.size>18_000_000)throw Error("file");
+    const url=URL.createObjectURL(file);
+    try{
+      const img=new Image();
+      img.src=url;await img.decode();
+      if(img.naturalWidth<80||img.naturalHeight<80||img.naturalWidth*img.naturalHeight>65_000_000)throw Error("decode");
+      const factor=Math.min(1,768/Math.max(img.naturalWidth,img.naturalHeight));
+      const surface=document.createElement("canvas");
+      surface.width=Math.max(1,Math.round(img.naturalWidth*factor));
+      surface.height=Math.max(1,Math.round(img.naturalHeight*factor));
+      const draw=surface.getContext("2d",{alpha:false});
+      if(!draw)throw Error("canvas");
+      draw.fillStyle="#fff";draw.fillRect(0,0,surface.width,surface.height);
+      draw.drawImage(img,0,0,surface.width,surface.height);
+      // Neu kodieren: keine EXIF-Daten, kein Dateiname oder ursprüngliches Bild hochladen.
+      for(const quality of [.84,.65,.46]){
+        const blob=await new Promise(resolve=>surface.toBlob(resolve,"image/jpeg",quality));
+        if(blob?.type==="image/jpeg"&&blob.size>200&&blob.size<=350_000)return blob;
+      }
+      throw Error("encoding");
+    }finally{URL.revokeObjectURL(url);}
+  }
+  async function createPhotoDraft(file){
+    if(!file||!photoAvailable||!photoConsent.checked||photoBusy||!dialog.open)return;
+    const generation=photoSession, request=new AbortController();
+    photoRequest=request;photoBusy=true;enablePhotos();
+    photoStatus.textContent="Deine Figur wird erstellt …";
+    try{
+      const image=await resizedJpeg(file);
+      if(request.signal.aborted||generation!==photoSession)return;
+      const response=await fetch("/api/rundgang/figur",{method:"POST",body:image,cache:"no-store",signal:request.signal});
+      if(!response.ok){
+        const messages={401:"Melde dich in der App an, um ein Foto zu nutzen.",403:"Vervollständige zuerst dein App-Profil.",422:"Das Foto war nicht eindeutig. Versuch ein anderes Foto, auf dem du allein gut zu sehen bist.",429:"Gerade wurden viele Figuren erstellt. Warte kurz oder gestalte deine Figur von Hand."};
+        throw Error(messages[response.status]||"Das Foto konnte gerade nicht ausgewertet werden. Versuch es später oder gestalte deine Figur von Hand.");
+      }
+      const result=await response.json();
+      if(request.signal.aborted||generation!==photoSession||!dialog.open)return;
+      const {shirt,hair,style,glasses}=result;
+      draft=asModel({...draft,shirt,hair,style,glasses});paintFields();
+      photoStatus.textContent="Vorschau bereit. Du kannst sie anpassen, ein anderes Foto nehmen oder die Figur übernehmen.";
+    }catch(error){
+      if(request.signal.aborted||generation!==photoSession)return;
+      photoStatus.textContent=["file","decode","canvas","encoding"].includes(error.message) ?
+        "Das Bild lässt sich nicht verwenden. Nimm ein anderes Foto oder wähle ein JPEG oder PNG." :
+        error.name==="EncodingError" ? "Das Bild konnte nicht geöffnet werden. Versuch es mit einem JPEG oder PNG." :
+        error instanceof TypeError ? "Die Auswertung ist gerade nicht erreichbar. Deine bisherige Figur bleibt." : error.message;
+    }finally{
+      if(photoRequest===request){photoRequest=null;photoBusy=false;enablePhotos();}
+    }
+  }
+  for(const picker of [photoPicker,photoCamera])picker.onchange=()=>{
+    const file=picker.files?.[0];picker.value="";void createPhotoDraft(file);
+  };
+  byId("avatar-open").onclick=()=>{
+    ++photoSession;
+    draft=asModel(avatar);angle.value=0;paintFields();
+    photoAvailable=false;photoConsent.checked=false;photoStatus.textContent="Foto-Funktion wird geprüft …";enablePhotos();
+    dialog.showModal();
+    const current=++photoSupport;
+    fetch("/api/rundgang/figur",{cache:"no-store"}).then(response=>{
+      if(current!==photoSupport||!dialog.open)return;
+      photoAvailable=response.ok;enablePhotos();
+      photoStatus.textContent=response.ok?"":response.status===401?"Für ein Foto musst du in der App angemeldet sein.":
+        response.status===403?"Für ein Foto musst du zuerst dein App-Profil vervollständigen.":"Die Foto-Funktion ist gerade nicht verfügbar.";
+    }).catch(()=>{if(current===photoSupport&&dialog.open)photoStatus.textContent="Die Foto-Funktion ist gerade nicht verfügbar.";});
+  };
+  dialog.addEventListener("close",()=>{
+    if(dialog.open)return;
+    ++photoSession;++photoSupport;photoRequest?.abort();photoRequest=null;photoBusy=false;enablePhotos();
+  });
   byId("avatar-confirm").onclick=()=>{
+    if(photoBusy)return;
     avatar=asModel(draft);
     try{localStorage.setItem(storageKey,JSON.stringify(avatar));}catch{/* optional */}
     dialog.close();
