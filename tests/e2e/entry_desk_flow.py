@@ -21,7 +21,8 @@ with sync_playwright() as pw:
         team.get_by_role("button", name="Konto aktivieren").click()
         expect(team).to_have_url(re.compile(r"/de/profil$"))
 
-        team.goto(base + "/de/team/einlass")
+        team.wait_for_load_state("networkidle")
+        team.goto(base + "/de/team/einlass", wait_until="domcontentloaded")
         event = team.get_by_role("heading", name="Messe Kornwestheim").locator("..")
         event.get_by_role("link", name="Echter Einlass").click()
         expect(team.get_by_text("0 vergeben", exact=False)).to_be_visible(timeout=15000)
