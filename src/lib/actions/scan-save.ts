@@ -9,10 +9,11 @@ import { CARD_ID_PATTERN, getCardInfo } from "@/lib/cards";
 import { mapDbError } from "@/lib/db-errors";
 import { CARD_LANGUAGES, CONDITIONS, UUID_PATTERN, VARIANTS, type CardInfo } from "@/lib/marketplace";
 import { createClient } from "@/lib/supabase/server";
+import { MAX_SCAN_BATCH, arrangeBinderCopies } from "@/lib/scan-binder-placement";
 
 /** Höchstens so viele Karten auf einmal speichern */
 const MAX_SAVE = 300;
-const CHUNK = 100;
+const CHUNK = MAX_SCAN_BATCH;
 
 const cardSchema = z.object({
   id: z.string().regex(CARD_ID_PATTERN),
@@ -27,6 +28,7 @@ const cardSchema = z.object({
 
 const saveSchema = z.object({
   binder: z.string().regex(UUID_PATTERN).nullable(),
+  separateCopies: z.boolean().optional(),
   cards: z.array(cardSchema).min(1).max(MAX_SAVE),
 });
 
@@ -53,7 +55,7 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (x: T) => Promise<R
  * Gleiche Karten in gleicher Sprache, Variante und Zustand werden zusammengefasst (Anzahl),
  * außer sie sollen in ein bestimmtes Fach.
  */
-export async function saveScannedCards(input: { binder: string | null; cards: ScannedCardInput[] }): Promise<SaveScannedResult> {
+export async function saveScannedCards(input: { binder: string | null; cards: ScannedCardInput[]; separateCopies?: boolean }): Promise<SaveScannedResult> {
   const profile = await getMyProfile();
   if (!profile?.nickname) return { error: "not_authenticated" };
   const parsed = saveSchema.safeParse(input);
@@ -61,7 +63,11 @@ export async function saveScannedCards(input: { binder: string | null; cards: Sc
     const conditionMissing = parsed.error.issues.some((i) => i.path.at(-1) === "condition");
     return { error: conditionMissing ? "condition_required" : "generic" };
   }
-  const { binder, cards } = parsed.data;
+  const { binder, cards, separateCopies } = parsed.data;
+  const spread = !!(binder && separateCopies);
+  if (spread && cards.reduce((sum, card) => sum + card.quantity, 0) > MAX_SCAN_BATCH) {
+    return { error: "scan_spread_limit" };
+  }
 
   // Zusammenfassen
   const merged: typeof cards = [];
@@ -86,9 +92,10 @@ export async function saveScannedCards(input: { binder: string | null; cards: Sc
     pocket: c.pocket,
   }));
 
+  const placement = arrangeBinderCopies(rows, spread);
   const supabase = await createClient();
-  for (let i = 0; i < rows.length; i += CHUNK) {
-    const { error } = await supabase.rpc("add_scanned_cards", { p_binder: binder, p_cards: rows.slice(i, i + CHUNK) });
+  for (let i = 0; i < placement.length; i += CHUNK) {
+    const { error } = await supabase.rpc("add_scanned_cards", { p_binder: binder, p_cards: placement.slice(i, i + CHUNK) });
     if (error) return { error: mapDbError(error) };
   }
 
