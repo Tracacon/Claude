@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     ".open-next/**",
     ".wrangler/**",
+    // Historische Standalone-Spielassets aus der veröffentlichten, separaten Sites-Version.
+    "public/rundgang-das-k/{buehne.v19,editor,figuren.v20,grundriss.v18,haendler-v15,lokalmusik.v19,rundgang.v20,spiel.v20}.js",
   ]),
 ]);
 
