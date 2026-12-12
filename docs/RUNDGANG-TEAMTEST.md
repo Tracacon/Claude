@@ -1,12 +1,8 @@
-# DAS K: Rundgang mit echten App-Teamkonten
-
-In der Tracacon-App „Termine → New Year Cardshow → Hallenplan → Team-Rundgang öffnen“ auswählen. Die Halle läuft eingebettet in der App. Alle Mitglieder mit der App-Rolle Team oder Admin betreten denselben Raum. Einladungslinks und besondere Testkonten sind nicht nötig. Normale Mitglieder und Gäste behalten den bisherigen Solo-Rundgang; Team-Ansichten, die bewusst als normaler Besucher simulieren, bleiben ausgeschlossen.
-
-Die Anzeige unterscheidet „Verbinde …“, „Verbunden · N im gemeinsamen Rundgang“ und einen getrennten Einzelmodus. Ein erneuter Beitritt desselben Kontos ersetzt den alten Tab, statt den Spieler unbemerkt allein weiterlaufen zu lassen. Im Raum schreiben Teammitglieder überall miteinander und sehen Namen, Entfernung und Position in der Übersicht. Moderation und Blockieren bleiben auf den Teamraum begrenzt.
-
-## Freigabe und Rückweg
-
-- Der reguläre App-Worker bekommt die Cloudflare-SQLite-Durable-Object-Migration für den Raum. Kein Supabase-SQL. Teamrollen folgen dem vorhandenen App-Profil, keine manuell gepflegte Kontoliste.
-- `RUNDGANG_TEST=1` startet den Teamraum. `RUNDGANG_TEST=0` im App-Worker ist der Abschalter. Bereits offene Verbindungen können bis zur erneuten Anmeldung bestehen. `RUNDGANG_FOTO_TEST` bleibt unset/aus; hier keine KI-Fotoverarbeitung. Hier kein Sprachchat und keine öffentliche Mehrspielerfreigabe.
-- Normaler Einzelrundgang auf Sites, EVENTIM, Messepass, Check-in und Gewinnspiel bleiben getrennt. Nachrichten werden für die Zustellung nur flüchtig verarbeitet; gemeldete Nachrichten und Raumsperren bleiben begrenzt im Teamraum. Raumkapazität: 16 unterschiedliche Konten.
-- Nach dem Cloudflare-Build zwei Zugriffstests: Gäste und reguläre Mitglieder dürfen weder Teamroute, HTML noch WebSocket nutzen. Drei vorhandene Teamprofile öffnen die App und prüfen Raumzahl, Bewegung, Chat und erneuten Beitritt nach Tabwechsel. Die Ordner-Integration unter `tests/walkthrough` simuliert dieselben drei Rollen; sie benutzt weder Produktionssitzungen noch Testfotos.
+# DAS K: gemeinsamer 3D-Rundgang
+- In der App unter Termine → New Year Cardshow → Hallenplan → „Messe in 3D erkunden“. Derselbe Einstieg steht am Messepass. App bleibt der Rahmen; der alte externe Einzelrundgang wird nicht mehr von diesen Knöpfen geöffnet.
+- „Gemeinsam starten“ öffnet den Besucherraum ohne Anmeldung. Alle bekommen einen zufälligen Gastnamen (auch angemeldete Mitglieder); keine App-Profile, echten Namen, Fotos, Mikrofon oder Kameraaufnahme. „Kamera“ ändert nur die Ansicht im Spiel.
+- Gäste bewegen sich in Echtzeit, sind in der Karte markiert und über die Gästeliste im Raumchat ansprechbar. Das ist öffentlicher Raumchat, keine private Nachricht. Das Team kann gemeldete Nachrichten ansehen; Gäste können stumm schalten, blockieren und melden.
+- Signiertes Spiel-Cookie: 24 Stunden, nur für diese App. Es verbindet Tabs desselben Browsers; der neueste Tab übernimmt. Positionen gelten nur während der Verbindung. Meldungen und Sperren verfallen nach sieben Tagen; keine allgemeine Chat-Historie.
+- Höchstens 64 gleichzeitig verbundene Gäste in diesem Raum. Vor einer größeren Bewerbung Last und Moderationsablauf prüfen.
+- Der Cloudflare-Worker nutzt die vorhandene Bindung `RUNDGANG_RAUM`, die neue Begrenzung `RL_RUNDGANG_JOIN` und leitet einen nur für den Rundgang verwendeten Cookie-Schlüssel aus dem vorhandenen Supabase-Servergeheimnis ab. Kein SQL, keine neuen App-Konten. `RUNDGANG_TEST=0` schaltet den Rundgangserver ab.
+- Prüfen: mit getrennten Browserprofilen ohne gespeicherten Test-Link über den Hallenplan starten; einer läuft, die anderen prüfen 3D und Karte; einen Gast über die Liste ansprechen. Mit iPhone-Größe zusätzlich Karte und Kamera öffnen und den Chat ein-/ausklappen.

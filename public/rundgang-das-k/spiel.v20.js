@@ -278,7 +278,7 @@
     scene.focus({preventScroll:true});
     lastFrame=0;
     if(!animationId)animationId=requestAnimationFrame(frame);
-    announce("Freier Rundgang gestartet.");
+    announce("Rundgang gestartet.");
     stride=.33;
     unlockAudio();
     cue("welcome");
@@ -295,6 +295,7 @@
     ui.toolbar.hidden=true;
     ui.explore.focus({preventScroll:true});
   }
+  window.addEventListener("rundgang-zurueck",goToTitle);
   function openEditor(){
     if(!editorEnabled)return;
     if(panel.open)closePanel();
@@ -395,7 +396,7 @@
     const viewport={zoom:1,x:DasK.extent.x/2,z:DasK.extent.z/2};
     let drawing,dragging=null;
     const redraw=()=>{
-      drawing=PaperStage.drawMap(map,game.position,[],viewport);
+      drawing=PaperStage.drawMap(map,game.position,[],viewport,ZusammenProbe.visitors());
       Object.assign(viewport,drawing.center);
       map.classList.toggle("zoomed",viewport.zoom>1);
       smaller.disabled=viewport.zoom<=1;
@@ -432,6 +433,13 @@
     layout.append(mapWrap,list);
     ui["panel-body"].append(layout);
     redraw();
+    let seen=ZusammenProbe.mapVersion();
+    const update=setInterval(()=>{
+      if(!panel.open||!map.isConnected){clearInterval(update);return;}
+      const version=ZusammenProbe.mapVersion();
+      if(version!==seen){seen=version;redraw();}
+    },200);
+
     map.addEventListener("pointerdown",event=>{
       if(event.button!==0||dragging)return;
       dragging={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false};
@@ -751,8 +759,8 @@
   }
   const editorEnabled=new URLSearchParams(location.search).get("editor")==="1";
   ui["editor-open"].hidden=!editorEnabled;
-  ui.explore.addEventListener("click",start);
-  ui["challenge-launch"].addEventListener("click",()=>{start();showChallenge();});
+  ui.explore.addEventListener("click",()=>{start();ZusammenProbe.join();});
+  ui["challenge-launch"].addEventListener("click",()=>{start();ZusammenProbe.join();showChallenge();});
   ui["challenge-button"].addEventListener("click",showChallenge);
   paintCollection();
   ui["editor-open"].addEventListener("click",openEditor);

@@ -16,66 +16,77 @@ for(const file of fs.readdirSync(path.join(root,"public/rundgang-das-k"),{recurs
 }
 const built=await build({entryPoints:[path.join(__dirname,"fixture-worker.js")],bundle:true,format:"esm",external:["cloudflare:workers"],define:{TOUR_FIXTURE_ASSETS:JSON.stringify(assets)},write:false});
 const settings={modules:true,script:built.outputFiles[0].text,compatibilityDate:"2026-07-30",durableObjects:{RUNDGANG_RAUM:{className:"RundgangRaum",useSQLite:true}}};
-const mf=new Miniflare((convertV4MiniflareOptions??(x=>x))({...settings,name:"tour-on",bindings:{RUNDGANG_TEST:"1",ROOM_CHAT:"1"}}));
+const mf=new Miniflare((convertV4MiniflareOptions??(x=>x))({...settings,name:"tour-on",bindings:{RUNDGANG_TEST:"1",ROOM_CHAT:"1",SUPABASE_SECRET_KEY:"fixture-signing-material"}}));
 const off=new Miniflare((convertV4MiniflareOptions??(x=>x))({...settings,name:"tour-off",bindings:{}}));
 let browser;
 try{
 const origin=(await mf.ready).origin;
 const offAddr=(await off.ready).origin;
-const room="/api/rundgang/raum/"+"team-das-k";
+const room="/api/rundgang/raum/besucher-das-k", guest="/api/rundgang/gast";
 assert.equal((await fetch(offAddr+room)).status,404);
 assert.equal((await fetch(origin+room,{headers:{Origin:"https://anders.example"}})).status,403);
 assert.equal((await fetch(origin+room,{headers:{Origin:origin}})).status,426);
+assert.equal((await fetch(origin+guest,{method:"POST",headers:{Origin:"https://anders.example"}})).status,403);
 assert.equal((await fetch(origin+room+"/meldungen",{headers:{Cookie:"tour-fixture=b"}})).status,403);
+assert.equal((await fetch(origin+room+"/meldungen")).status,401);
+const issued=await fetch(origin+guest,{method:"POST",headers:{Origin:origin}});
+assert.equal(issued.status,200);
+const cookie=issued.headers.get("set-cookie");
+assert.match(cookie,/Secure; HttpOnly; SameSite=Strict/);
+const invalid=cookie.split(";")[0].replace(/[a-f]$/,c=>c==="a"?"b":"a")+"0";
+const verify=await fetch(origin+guest,{method:"POST",headers:{Origin:origin,Cookie:invalid}});
+assert.notEqual((await verify.json()).id,(await issued.json()).id);
 browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined,args:["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
-const aCtx=await browser.newContext({viewport:{width:1280,height:840}}),bCtx=await browser.newContext(devices["Pixel 7"]),guest=await browser.newContext();
+const aCtx=await browser.newContext({viewport:{width:1280,height:840}}),bCtx=await browser.newContext(devices["iPhone 13"]),cCtx=await browser.newContext();
 await aCtx.addCookies([{name:"tour-fixture",value:"a",url:origin}]);
-await bCtx.addCookies([{name:"tour-fixture",value:"b",url:origin}]);
-const a=await aCtx.newPage(),b=await bCtx.newPage(),g=await guest.newPage(),errors=[];
-for(const p of [a,b,g]){
- p.on("pageerror",e=>errors.push(String(e)));
- await p.addInitScript(()=>{
-   window.tags=[];const paint=CanvasRenderingContext2D.prototype.fillText;
-   CanvasRenderingContext2D.prototype.fillText=function(text,...args){if(text==="Dani Probe"||text==="Mika Probe")window.tags.push(text);return paint.call(this,text,...args);};
- });
+await bCtx.addCookies([{name:"tour-fixture",value:"member",url:origin}]);
+const pages=await Promise.all([aCtx,bCtx,cCtx].map(c=>c.newPage())), errors=[], incoming=[[],[],[]];
+async function start(p){
+  await p.goto(origin+"/event");
+  await p.getByRole("link",{name:"Messe in 3D erkunden"}).click();
+  const game=p.frameLocator("iframe");
+  await game.getByRole("button",{name:"Gemeinsam starten"}).click();
+  return game;
 }
-const cCtx=await browser.newContext({viewport:{width:950,height:720}});
-await cCtx.addCookies([{name:"tour-fixture",value:"c",url:origin}]);
-const c=await cCtx.newPage();
-c.on("pageerror",e=>errors.push(String(e)));
-const own=await aCtx.newPage();
-own.on("pageerror",e=>errors.push(String(e)));
-const start=origin+"/rundgang-das-k/index.html";
-const blocked=await g.goto(start);assert.equal(blocked.status(),401);
-const member=await guest.newPage();
-await guest.addCookies([{name:"tour-fixture",value:"member",url:origin}]);
-assert.equal((await member.goto(start)).status(),403);
-const incoming=[[],[],[]];
-for(const [i,p] of [a,b,c].entries()){
- p.on("websocket",ws=>ws.on("framereceived",f=>{
-   try {const packet=JSON.parse(f.payload.toString());if(packet.type==="peer")incoming[i].push(packet);}catch{/* irrelevant frame */}
- }));
- await p.goto(start);
- await p.locator("#join-probe").click();
+for(const [i,p] of pages.entries()){
+  p.on("pageerror",e=>errors.push(String(e)));
+  p.on("websocket",ws=>ws.on("framereceived",f=>{
+    try{incoming[i].push(JSON.parse(f.payload.toString()));}catch{/* irrelevant frame */}
+  }));
 }
-for(const p of [a,b,c])await p.getByText("Verbunden · 3 im gemeinsamen Rundgang").waitFor();
-await a.locator("#walk-input").focus();await a.keyboard.down("w");
-await a.waitForTimeout(1400);await a.keyboard.up("w");
-await a.waitForTimeout(400);
+const [a,b,c]=await Promise.all(pages.map(start));
+const population=game=>game.getByText("Verbunden · 3 im gemeinsamen Rundgang");
+for(const game of [a,b,c])await population(game).waitFor();
+const nickname=(await a.locator("#probe-own-name").textContent()).slice("Du bist ".length);
+assert.match(nickname,/^Gast [A-F0-9]{6}$/);
+await a.locator("#walk-input").focus();await pages[0].keyboard.down("w");
+await pages[0].waitForTimeout(1400);await pages[0].keyboard.up("w");
+await pages[0].waitForTimeout(400);
 for(const i of [1,2]){
- const subject=incoming[i].filter(p=>p.name==="Dani Probe");
+ const subject=incoming[i].filter(p=>p.type==="peer"&&p.name===nickname);
  assert.ok(new Set(subject.map(p=>p.z.toFixed(3))).size>=4,"both peers observe motion");
 }
-await a.locator("#probe-message").fill("Testnachricht an drei Teamkonten");
-await a.locator("#probe-form button").click();
-for(const p of [b,c])await p.getByText("Testnachricht an drei Teamkonten",{exact:false}).waitFor();
-await own.goto(start);await own.locator("#join-probe").click();
-for(const p of [own,b,c])await p.getByText("Verbunden · 3 im gemeinsamen Rundgang").waitFor();
-await a.getByText("Teamraum in einem anderen Tab geöffnet.",{exact:false}).waitFor();
-await own.reload();await own.locator("#join-probe").click();
-for(const p of [own,b,c])await p.getByText("Verbunden · 3 im gemeinsamen Rundgang").waitFor();
+await b.locator("#camera-mode").click();
+assert.equal(await b.locator("#camera-mode").getAttribute("aria-pressed"),"true");
+await b.locator("#map-button").click();
+await b.locator("#route-map").waitFor();
+await b.locator("#panel-close").click();
+if(await b.locator("#probe-compact").getAttribute("aria-expanded")==="false")await b.locator("#probe-compact").click();
+await b.getByRole("button",{name:nickname+" im Raumchat ansprechen"}).click();
+assert.equal(await b.locator("#probe-message").inputValue(),"@"+nickname+" ");
+await b.locator("#probe-message").fill("@"+nickname+" Hallo im DAS K");
+await b.locator("#probe-form button").click();
+for(const game of [a,c])await game.getByText("Hallo im DAS K",{exact:false}).waitFor();
+await c.getByRole("button",{name:"Melden",exact:true}).click();
+await c.getByText("Nachricht ans Team gemeldet.").waitFor();
+await a.locator("#probe-reports").click();
+await a.locator("#probe-report-list").getByText("Hallo im DAS K",{exact:false}).waitFor();
+const own=await aCtx.newPage();
+const latest=await start(own);
+for(const game of [latest,b,c])await population(game).waitFor();
+await a.getByText("Der Rundgang ist in einem anderen Tab geöffnet.").waitFor();
 assert.deepEqual(errors,[]);
-console.log("OK: Gast und normales Mitglied ausgesperrt; drei unabhängige Teamkonten; beidseitige Bewegung, gemeinsamer Chat, Tabübernahme und Neuladen ohne Doppelzählung.");
+console.log("OK: bestehender 3D-Einstieg im App-Rahmen; Gast, Mitglied und Admin im selben Raum; Bewegung, Kamera, Karte, Ansprechen, Chat, Meldung und Tabübernahme.");
 } finally {
   await browser?.close();
   await Promise.all([mf.dispose(),off.dispose()]);

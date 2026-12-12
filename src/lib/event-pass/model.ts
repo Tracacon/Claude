@@ -1,5 +1,4 @@
 export const EVENT_SLUG = "das-k";
-export const WALKTHROUGH_URL = "https://tracacon-mission-im-das-k.tracacon-7458.chatgpt.site";
 export const PASS_COOKIE = "tc_event_pass";
 export type Bucket = "early" | "late";
 export type Round = {

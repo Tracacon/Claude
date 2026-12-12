@@ -21,6 +21,7 @@
   "vectorize": [{ "binding": "KARTEN", "index_name": "tracacon-karten" }],
   // Bremse gegen zu viele Anfragen pro Minute (siehe src/lib/rate-limit.ts)
   "ratelimits": [
+    { "name": "RL_RUNDGANG_JOIN", "namespace_id": "1107", "simple": { "limit": 35, "period": 60 } },
     { "name": "RL_USER_READ", "namespace_id": "1101", "simple": { "limit": 1200, "period": 60 } },
     { "name": "RL_USER_WRITE", "namespace_id": "1102", "simple": { "limit": 60, "period": 60 } },
     { "name": "RL_ANON_READ", "namespace_id": "1103", "simple": { "limit": 1200, "period": 60 } },

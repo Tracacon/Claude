@@ -9,3 +9,11 @@
 #avatar-dialog label{display:block;margin:.35rem 0;}#avatar-angle{width:100%;}#avatar-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.15rem;}
 #avatar-dialog select,#avatar-dialog button{background:#ffe187;color:#211523;border:1px solid #211523;border-radius:5px;padding:.3rem;}
 #probe-report-list{margin:0;padding:0 0 0 1.15rem;max-height:7rem;overflow:auto;}
+#probe-peer-list{max-height:6rem;overflow:auto;overflow-wrap:anywhere}
+#probe-peer-list:empty,#probe-retry:empty,#probe-feedback:empty,#probe-own-name:empty{display:none}
+#probe-message{font-size:16px;min-height:2rem}
+#probe-compact{min-height:2.25rem}
+@media(max-width:600px){
+ #probe-chat:not([hidden]){top:auto;bottom:7rem}
+ #probe-tools:not([hidden]){max-height:45dvh;overflow:auto}
+}

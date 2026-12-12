@@ -683,7 +683,7 @@ window.PaperStage = (() => {
     return { render,pick };
   }
 
-  function drawMap(canvas,position,targets,viewport){
+  function drawMap(canvas,position,targets,viewport,visitors=[]){
     const width=1120, height=800;
     canvas.width=width;
     canvas.height=height;
@@ -786,6 +786,12 @@ window.PaperStage = (() => {
       }
       marks.push({x,y,s});
     }
+    for(const guest of visitors){
+      const [x,y]=coordinate(guest.x,guest.z);
+      ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.fillStyle="#a5f3ed";ctx.fill();
+      ctx.strokeStyle="#163333";ctx.lineWidth=2;ctx.stroke();
+      label(ctx,x,y-22,guest.name,{size:17,pad:5,bg:"#19393a",fg:"#a5f3ed",border:"#a5f3ed"});
+    }
     const [x,y]=coordinate(position.x,position.z);
     ctx.beginPath();ctx.arc(x,y,12,0,Math.PI*2);ctx.fillStyle="#ff8abb";ctx.fill();
     ctx.strokeStyle="#ffefd7";ctx.lineWidth=3;ctx.stroke();
@@ -796,6 +802,7 @@ window.PaperStage = (() => {
     ctx.fillStyle="#f8efdc";ctx.fillText("Du bist hier",53,775);
     ctx.fillStyle="#b7c1bd";ctx.fillRect(221,765,20,20);
     ctx.fillStyle="#f8efdc";ctx.fillText("Nur für Händler",253,775);
+    ctx.fillStyle="#a5f3ed";ctx.fillText("● Gäste online",460,775);
     const bar=10*scale/DasK.metresPerUnit,edge=width-35,start=edge-bar;
     line(ctx,[[start,785],[start,776],[edge,776],[edge,785]],"#f9e3b2",2);
     ctx.textAlign="center";ctx.font="700 18px system-ui";
