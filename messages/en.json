@@ -1015,11 +1015,17 @@
     "inApp": "You're in the Instagram, Facebook or TikTok browser, where the app can't be installed. Tap ⋯ at the top right and choose “Open in browser” – then you'll see the instructions.",
     "inAppTitle": "Opened from Instagram & co.?",
     "pageTitle": "Tracacon App on your phone",
-    "pageText": "Here's how to put the app on your home screen.",
+    "pageText": "Put the app on your home screen. It then opens without the browser bar.",
     "yourDevice": "How it works on your phone",
     "desktop": "You're on a computer. Scan the QR code with your phone or open this page there – instructions for iPhone and Android are below.",
     "installed": "The app is already installed on this device. 🎉",
-    "continue": "Continue to the app"
+    "continue": "Continue to the app",
+    "continueBrowser": "Continue in the browser without installing",
+    "otherDevices": "Instructions for other devices",
+    "installedTitle": "The app is installed on this phone",
+    "openFromIcon": "Open it from the Tracacon icon on your home screen. It then runs without the browser bar.",
+    "alreadyTitle": "Already installed?",
+    "alreadyIos": "Then tap the Tracacon icon on your home screen. The iPhone does not let a website open the installed app by itself, which is why you ended up here in Safari."
   },
   "Privacy": {
     "title": "Privacy policy",
