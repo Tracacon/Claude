@@ -370,3 +370,13 @@ export function googleCalendarUrl(e: { name: string; starts_at: string; ends_at:
   });
   return `https://calendar.google.com/calendar/render?${q.toString()}`;
 }
+
+/** Odoo-Produkt „Ausstellertisch (Event)“: nur Tickets dieses Produkts sind Händlertische */
+export const TABLE_PRODUCT_ID = 65;
+
+/** Gilt eine Odoo-Anmeldung als gebuchter Händlertisch? Im Zweifel nein. */
+export function isTableBooking(reg: { event_ticket_id?: unknown; sale_status?: unknown }, tableTicketIds: Set<number>) {
+  const t = reg.event_ticket_id;
+  const ticket = Array.isArray(t) && typeof t[0] === "number" ? t[0] : typeof t === "number" ? t : null;
+  return ticket !== null && tableTicketIds.has(ticket) && reg.sale_status === "sold";
+}
