@@ -1,6 +1,6 @@
 // QR-Etiketten und Verkaufsliste (Migration 20261215120000_haendler_etiketten.sql)
 import { beforeAll, describe, expect, it } from "vitest";
-import { createDb, uid } from "./helpers";
+import { approveBookedDealers, createDb, uid } from "./helpers";
 
 let t: Awaited<ReturnType<typeof createDb>>;
 const EVENT = uid(6101);
@@ -54,6 +54,7 @@ beforeAll(async () => {
   } finally {
     await t.db.exec("reset role");
   }
+  await approveBookedDealers(t.db);
   box = await create(shop, { title: "Display Karmesin", price_cents: 15000 });
   boosters = await create(shop, { title: "Booster Purpur", price_cents: 500, quantity: 3 });
   foreign = await create(other, { title: "Fremde Box", price_cents: 9900 });

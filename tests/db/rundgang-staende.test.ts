@@ -1,6 +1,6 @@
 // Händlerstände im 3D-Rundgang (Migration 20261215090000_rundgang_staende.sql).
 import { beforeAll, describe, expect, it } from "vitest";
-import { createDb, uid } from "./helpers";
+import { approveBookedDealers, createDb, uid } from "./helpers";
 
 let t: Awaited<ReturnType<typeof createDb>>;
 const EVENT = uid(6101);
@@ -37,6 +37,7 @@ beforeAll(async () => {
     await t.db.exec("reset role");
   }
   await t.db.query("insert into public.dealer_invites (code, event_id, name, used_by) values ('abc123abc123abc123', $1, 'Slabline', $2)", [EVENT, invited]);
+  await approveBookedDealers(t.db);
   await t.db.query(
     `insert into public.dealer_challenge_entries (event_id, user_id, stand_nr, display_name, avatar_id, template_id, status)
      values ($1, $2, 21, 'Slabline', $3, $4, 'approved')`,
