@@ -381,26 +381,13 @@ export function isTableBooking(reg: { event_ticket_id?: unknown; sale_status?: u
   return ticket !== null && tableTicketIds.has(ticket) && reg.sale_status === "sold";
 }
 
-/** Odoo-Stichwort „Händler freigegeben“ (crm.tag) am Verkaufsauftrag: Freigabe von Hand, auch ohne gebuchte Zahlung */
-export const DEALER_RELEASE_TAG_ID = 1;
-
-export type OdooTableOrder = { amount_total?: unknown; invoice_ids?: unknown; tag_ids?: unknown };
-export type OdooInvoice = { id: number; move_type?: unknown; state?: unknown; payment_state?: unknown; amount_total?: unknown };
+/** Odoo-Feld am Verkaufsauftrag: Haken „Händler freigegeben“. Das Team setzt ihn von Hand, nachdem der Tisch bezahlt ist. */
+export const DEALER_RELEASE_FIELD = "x_haendler_freigegeben";
 
 /**
- * Ist der Tisch bezahlt oder von Hand freigegeben? Im Zweifel nein.
- * Bezahlt = es gibt gebuchte Rechnungen zum Auftrag, alle davon sind bezahlt und sie decken den Auftragsbetrag.
- * Entwürfe und stornierte Rechnungen zählen nicht. Gleiche Regel wie im Händler-Block der Homepage (Odoo-Ansicht 9303).
+ * Ist der Händler für den Termin freigegeben? Nur wenn am Verkaufsauftrag des Tisches der Haken gesetzt ist.
+ * Eine gebuchte Zahlung allein reicht nicht. Im Zweifel nein. Gleiche Regel wie im Händler-Block der Homepage (Odoo-Ansicht 9303).
  */
-export function isTablePaid(order: OdooTableOrder | undefined, invoices: Map<number, OdooInvoice>) {
-  if (!order) return false;
-  if (Array.isArray(order.tag_ids) && order.tag_ids.includes(DEALER_RELEASE_TAG_ID)) return true;
-  const ids = Array.isArray(order.invoice_ids) ? order.invoice_ids : [];
-  const posted = ids
-    .map((id) => invoices.get(id as number))
-    .filter((m): m is OdooInvoice => !!m && m.move_type === "out_invoice" && m.state === "posted");
-  if (!posted.length) return false;
-  if (posted.some((m) => m.payment_state !== "paid" && m.payment_state !== "in_payment")) return false;
-  const sum = posted.reduce((s, m) => s + (typeof m.amount_total === "number" ? m.amount_total : 0), 0);
-  return typeof order.amount_total === "number" && sum + 0.01 >= order.amount_total;
+export function isDealerReleased(order: Record<string, unknown> | undefined) {
+  return !!order && order[DEALER_RELEASE_FIELD] === true;
 }

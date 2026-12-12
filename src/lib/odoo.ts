@@ -6,9 +6,8 @@ import {
   dealerBookings,
   dealerTables,
   isTableBooking,
-  isTablePaid,
-  type OdooInvoice,
-  type OdooTableOrder,
+  DEALER_RELEASE_FIELD,
+  isDealerReleased,
   TABLE_PRODUCT_ID,
   type DealerBooking,
   parseDescription,
@@ -280,9 +279,10 @@ const m2oId = (v: Many2oneId | undefined) => (Array.isArray(v) ? v[0] : typeof v
 
 /** Händler (Tischbuchungen + Händlerprofile) und Händlertische für mehrere Termine auf einmal */
 async function fetchDealerExtras(call: Caller, eventIds: number[], publicUrl: string) {
-  // Regel: Als Händler eines Termins zählt nur, wer für genau diesen Termin einen Tisch gebucht und bezahlt hat.
+  // Regel: Als Händler eines Termins zählt nur, wer für genau diesen Termin einen Tisch gebucht hat
+  // und vom Team freigegeben wurde.
   // Tisch = Ticket mit dem Odoo-Produkt „Ausstellertisch (Event)“, gebucht = bestätigter Verkaufsauftrag,
-  // bezahlt = Rechnungen des Auftrags bezahlt oder Stichwort „Händler freigegeben“ am Auftrag (Freigabe von Hand).
+  // freigegeben = Haken „Händler freigegeben“ am Verkaufsauftrag (setzt das Team von Hand nach Zahlungseingang).
   const ticketsRaw = (await call("event.event.ticket", "search_read", {
     domain: [["event_id", "in", eventIds]],
     fields: ["event_id", "product_id", "seats_max", "seats_available", "sale_available", "is_sold_out"],
@@ -300,26 +300,16 @@ async function fetchDealerExtras(call: Caller, eventIds: number[], publicUrl: st
   })) as RegRaw[]).filter((r) => isTableBooking(r, tableTicketIds));
 
   const orderIds = [...new Set(bookedRaw.map((r) => m2oId(r.sale_order_id)).filter((id): id is number => id !== null))];
-  const orders = new Map<number, OdooTableOrder>();
-  const invoices = new Map<number, OdooInvoice>();
+  const orders = new Map<number, Record<string, unknown>>();
   if (orderIds.length) {
     const rows = (await call("sale.order", "search_read", {
       domain: [["id", "in", orderIds]],
-      fields: ["amount_total", "invoice_ids", "tag_ids"],
+      fields: [DEALER_RELEASE_FIELD],
       limit: 5000,
-    })) as (OdooTableOrder & { id: number })[];
+    })) as (Record<string, unknown> & { id: number })[];
     for (const o of rows) orders.set(o.id, o);
-    const invoiceIds = [...new Set(rows.flatMap((o) => (Array.isArray(o.invoice_ids) ? (o.invoice_ids as number[]) : [])))];
-    if (invoiceIds.length) {
-      const moves = (await call("account.move", "search_read", {
-        domain: [["id", "in", invoiceIds]],
-        fields: ["move_type", "state", "payment_state", "amount_total"],
-        limit: 10000,
-      })) as OdooInvoice[];
-      for (const m of moves) invoices.set(m.id, m);
-    }
   }
-  const regsRaw = bookedRaw.filter((r) => isTablePaid(orders.get(m2oId(r.sale_order_id) ?? -1), invoices));
+  const regsRaw = bookedRaw.filter((r) => isDealerReleased(orders.get(m2oId(r.sale_order_id) ?? -1)));
   const regs: OdooRegistration[] = regsRaw.map((r) => ({
     id: r.id,
     event_id: m2oId(r.event_id) ?? 0,
