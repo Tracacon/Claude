@@ -29,10 +29,10 @@ export async function tourGuest(request, env) {
   return await crypto.subtle.verify("HMAC",key,bytes,encoder.encode(id+"."+exp)) ? id : null;
 }
 
-export async function limitedGuestNetwork(request, env) {
+async function limitedGuestNetwork(request, env) {
   const ip = request.headers.get("CF-Connecting-IP");
-  if (!ip || !env.RL_RUNDGANG_JOIN) return false;
-  return !(await env.RL_RUNDGANG_JOIN.limit({key:ip})).success;
+  if (!ip || !env.RL_RUNDGANG_ISSUE) return false;
+  return !(await env.RL_RUNDGANG_ISSUE.limit({key:ip})).success;
 }
 
 export async function issueTourGuest(request, env) {

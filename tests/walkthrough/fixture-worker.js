@@ -2,9 +2,20 @@
 import {routeTour} from "../../workers/rundgang-entry.js";
 export {RundgangRaum} from "../../workers/rundgang-room.js";
 
+// Lokale Zähler mit denselben Grenzen wie der produktive Worker, ohne Cloudflare-Konto.
+const limiter = max => {
+  const keys = new Map();
+  return { async limit({key}) {
+    const next = (keys.get(key) ?? 0) + 1;
+    keys.set(key,next);
+    return {success:next <= max};
+  } };
+};
+const issue = limiter(90), connect = limiter(12);
+
 const handler = {
   fetch(req,env){
-    return routeTour(req,env,async inner=>{
+    return routeTour(req,env.TOUR_BURST ? {...env,RL_RUNDGANG_ISSUE:issue,RL_RUNDGANG_CONNECT:connect} : env,async inner=>{
       const path=new URL(inner.url).pathname;
       if(path==="/api/rundgang/zugang"){
         const who=/(?:^|; ?)tour-fixture=(a|b|c|member)(?:;|$)/.exec(inner.headers.get("Cookie")??"")?.[1];

@@ -1,4 +1,4 @@
-import { issueTourGuest, limitedGuestNetwork, tourGuest } from "./rundgang-guest.js";
+import { issueTourGuest, tourGuest } from "./rundgang-guest.js";
 
 const room = /^\/api\/rundgang\/raum\/(besucher-das-k|team-das-k|[0-9a-f]{24})(\/meldungen)?$/;
 const privateHeaders = { "Cache-Control": "private, no-store" };
@@ -25,7 +25,8 @@ export async function routeTour(request, env, app) {
   if (publicRoom && !reports) {
     id = await tourGuest(request,env);
     if (!id) return stop(401);
-    if (await limitedGuestNetwork(request,env)) return stop(429);
+    // A verified guest reconnects independently of everyone on the same Wi-Fi.
+    if (env.RL_RUNDGANG_CONNECT && !(await env.RL_RUNDGANG_CONNECT.limit({key:id})).success) return stop(429);
     safeName = "Gast " + id.slice(0,6).toUpperCase();
   } else {
     const cookie = request.headers.get("Cookie");

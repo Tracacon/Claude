@@ -18,6 +18,7 @@ const built=await build({entryPoints:[path.join(__dirname,"fixture-worker.js")],
 const settings={modules:true,script:built.outputFiles[0].text,compatibilityDate:"2026-07-30",durableObjects:{RUNDGANG_RAUM:{className:"RundgangRaum",useSQLite:true}}};
 const mf=new Miniflare((convertV4MiniflareOptions??(x=>x))({...settings,name:"tour-on",bindings:{RUNDGANG_TEST:"1",ROOM_CHAT:"1",SUPABASE_SECRET_KEY:"fixture-signing-material"}}));
 const off=new Miniflare((convertV4MiniflareOptions??(x=>x))({...settings,name:"tour-off",bindings:{}}));
+const burst = new Miniflare((convertV4MiniflareOptions??(x=>x))({...settings,name:"tour-burst",bindings:{RUNDGANG_TEST:"1",ROOM_CHAT:"1",SUPABASE_SECRET_KEY:"fixture-signing-material",TOUR_BURST:"1"}}));
 let browser;
 try{
 const origin=(await mf.ready).origin;
@@ -36,6 +37,44 @@ assert.match(cookie,/Secure; HttpOnly; SameSite=Strict/);
 const invalid=cookie.split(";")[0].replace(/[a-f]$/,c=>c==="a"?"b":"a")+"0";
 const verify=await fetch(origin+guest,{method:"POST",headers:{Origin:origin,Cookie:invalid}});
 assert.notEqual((await verify.json()).id,(await issued.json()).id);
+// Alle 64 Plätze bekommen im gleichen Netz ein Cookie und einen eigenen WebSocket.
+const burstOrigin=(await burst.ready).origin;
+const shared={"CF-Connecting-IP":"192.0.2.1",Origin:burstOrigin};
+async function issueFromSharedNetwork(cookie){
+  return burst.dispatchFetch(burstOrigin+guest,{method:"POST",headers:{...shared,...(cookie?{Cookie:cookie}:{})}});
+}
+async function connectFromSharedNetwork(cookie){
+  return burst.dispatchFetch(burstOrigin+room,{headers:{...shared,Cookie:cookie,Upgrade:"websocket"}});
+}
+const burstGuests=await Promise.all(Array.from({length:64},()=>issueFromSharedNetwork()));
+const cookies=burstGuests.map(r=>{
+  assert.equal(r.status,200);
+  return r.headers.get("set-cookie").split(";")[0];
+});
+const sockets=[];
+for(const cookie of cookies){
+  const res=await connectFromSharedNetwork(cookie);
+  assert.equal(res.status,101);
+  res.webSocket.accept();
+  res.webSocket.addEventListener("message",()=>{});
+  sockets.push(res.webSocket);
+}
+const extras=await Promise.all(Array.from({length:26},()=>issueFromSharedNetwork()));
+assert.ok(extras.every(r=>r.status===200));
+assert.equal((await issueFromSharedNetwork()).status,429);
+const capacity=await connectFromSharedNetwork(extras[0].headers.get("set-cookie").split(";")[0]);
+assert.equal(capacity.status,409);
+assert.equal((await issueFromSharedNetwork(cookies[0])).status,200);
+for(let attempt=0;attempt<11;attempt++){
+  const reconnected=await connectFromSharedNetwork(cookies[0]);
+  assert.equal(reconnected.status,101,"verified guest reconnects while IP budget is exhausted");
+  reconnected.webSocket.accept();
+  reconnected.webSocket.addEventListener("message",()=>{});
+  sockets.push(reconnected.webSocket);
+}
+assert.equal((await connectFromSharedNetwork(cookies[0])).status,429);
+for(const ws of sockets) { try{ws.close(1000);}catch{/* replaced */} }
+console.log("OK: 64 Gäste aus demselben Netz, getrennte Ausgabe-/Verbindungsgrenzen und Wiederbeitritt bei vollem Raum.");
 browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined,args:["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 const aCtx=await browser.newContext({viewport:{width:1280,height:840}}),bCtx=await browser.newContext(devices["iPhone 13"]),cCtx=await browser.newContext();
 await aCtx.addCookies([{name:"tour-fixture",value:"a",url:origin}]);
@@ -89,7 +128,7 @@ assert.deepEqual(errors,[]);
 console.log("OK: bestehender 3D-Einstieg im App-Rahmen; Gast, Mitglied und Admin im selben Raum; Bewegung, Kamera, Karte, Ansprechen, Chat, Meldung und Tabübernahme.");
 } finally {
   await browser?.close();
-  await Promise.all([mf.dispose(),off.dispose()]);
+  await Promise.all([mf.dispose(),off.dispose(),burst.dispose()]);
   require("node:fs").rmSync(temp,{recursive:true,force:true});
 }
 })().catch(err=>{console.error(err);process.exit(1);});

@@ -103,8 +103,9 @@ window.ZusammenProbe=(()=>{
     if(matchMedia("(max-width: 600px)").matches&&!tools.hidden)comp.click();
     try{
       const guest=await fetch("/api/rundgang/gast",{method:"POST",cache:"no-store"});
-      if(!guest.ok)throw Error();
       if(current!==attempt)return;
+      if(guest.status===429){offline("Viele Leute starten gerade. Versuche es in einem Moment erneut.");return;}
+      if(!guest.ok)throw Error();
       const url=new URL("/api/rundgang/raum/besucher-das-k",location.href);
       url.protocol=location.protocol==="https:"?"wss:":"ws:";
       lastPose="";lastPacket=0;sendAt=0;
