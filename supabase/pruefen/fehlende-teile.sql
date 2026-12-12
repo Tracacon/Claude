@@ -260,7 +260,11 @@ from (values
 ('20261214120000','t','dealer_event_offers',''),
 ('20261214120000','f','dealer_profile_save',''),
 ('20261214120000','f','dealer_event_offer_save',''),
-('20261214120000','f','profile_dealer_shop','')
+('20261214120000','f','profile_dealer_shop',''),
+('20261215110000','t','website_signup_consents',''),
+('20261215110000','f','my_website_signup',''),
+('20261215110000','f','set_website_signup',''),
+('20261215110000','f','website_new_members','')
 ) as x(m, k, o, c)
 where case k
   when 't' then to_regclass('public.' || o) is null

@@ -102,9 +102,9 @@ describe("Online-Status", () => {
 });
 
 describe("Neu dabei", () => {
-  it("zeigt neue Mitglieder, außer sie möchten das nicht", async () => {
+  it("zeigt neue Mitglieder nur mit öffentlichem Profil und aktiver Sichtbarkeit", async () => {
     let r = await t.as<{ nickname: string }>(null, "select nickname from public.new_members()");
-    expect(r.rows.map((x) => x.nickname).sort()).toEqual(["Ana", "Ben", "Cem", "Dan"]);
+    expect(r.rows.map((x) => x.nickname).sort()).toEqual(["Ana", "Ben", "Dan"]);
     await t.as(dan, "select public.update_presence_settings(true, false)");
     r = await t.as<{ nickname: string }>(null, "select nickname from public.new_members()");
     expect(r.rows.map((x) => x.nickname)).not.toContain("Dan");

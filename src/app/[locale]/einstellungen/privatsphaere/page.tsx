@@ -3,10 +3,12 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PushSettings } from "@/components/push-settings";
 import { canUseScanner, requireProfile } from "@/lib/auth";
 import { getScanLearning } from "@/lib/actions/scan-learning";
+import { getWebsiteSignupChoice } from "@/lib/website-community";
 import { isPushConfigured } from "@/lib/push";
 import { PresenceForm } from "../presence-form";
 import { PrivacyForm } from "../privacy-form";
 import { ScanLearningForm } from "../scan-learning-form";
+import { WebsiteWelcomeForm } from "../website-welcome-form";
 import { SectionTitle } from "../section-title";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/einstellungen/privatsphaere">): Promise<Metadata> {
@@ -22,13 +24,14 @@ export default async function PrivacySettingsPage({ params }: PageProps<"/[local
   const t = await getTranslations("Settings");
   const tP = await getTranslations("Push");
   // Schalter nur für alle, die den Scanner benutzen können (oder schon zugestimmt haben, damit sie widerrufen können)
-  const learning = await getScanLearning();
+  const [learning, websiteSignup] = await Promise.all([getScanLearning(), getWebsiteSignupChoice()]);
   return (
     <div className="space-y-5">
       <SectionTitle title={t("sectionPrivacy")} back={t("backToSettings")} />
       <p className="text-sm text-cream/70">{t("autoSaveNote")}</p>
       <PrivacyForm visibility={profile.profile_visibility} approval={profile.follow_approval} />
       <PresenceForm showOnline={profile.show_online !== false} showSignup={profile.show_signup !== false} />
+      {websiteSignup !== null && <WebsiteWelcomeForm allowed={websiteSignup} />}
       {(canUseScanner(profile) || learning === true) && <ScanLearningForm allowed={learning === true} />}
       <section className="card space-y-3">
         <div>

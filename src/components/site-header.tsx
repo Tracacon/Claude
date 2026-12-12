@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { canUseScanner } from "@/lib/auth";
-import { getNewMembers, touchPresence } from "@/lib/notifications";
+import { touchPresence } from "@/lib/notifications";
 import { getUserMenu } from "@/lib/user-menu-data";
 import { BackButton } from "./back-button";
 import { BottomNav } from "./bottom-nav";
@@ -12,7 +12,6 @@ import { HeartIcon, MessageIcon, SearchIcon } from "./icons";
 import { LanguageSwitch } from "./language-switch";
 import { ThemeToggle } from "./theme-toggle";
 import { PresencePing } from "./presence-ping";
-import { NewMembersBar } from "./feed/new-members-bar";
 import { UserMenu } from "./user-menu";
 
 const LOGO_URL = "https://www.tracacon.de/web/image/website/1/logo/TRACACON"; // Dateiname der Bildadresse bei Odoo, wird nicht angezeigt
@@ -20,7 +19,7 @@ const LOGO_URL = "https://www.tracacon.de/web/image/website/1/logo/TRACACON"; //
 export async function SiteHeader() {
   const t = await getTranslations("Nav");
   const { profile, onboarded, isTeam, reports, unread, activity, menu } = await getUserMenu();
-  const [newMembers] = await Promise.all([getNewMembers(50), onboarded ? touchPresence() : undefined]);
+  if (onboarded) await touchPresence();
   const createLabels = {
     create: t("create"),
     post: t("createPost"),
@@ -139,7 +138,6 @@ export async function SiteHeader() {
             </span>
           </nav>
         </div>
-        <NewMembersBar people={newMembers} />
       </header>
       {onboarded && <PresencePing />}
       <BottomNav
