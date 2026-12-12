@@ -1,0 +1,110 @@
+-- Tracacon App: Team kann die App „als Händler ansehen“.
+-- Im SQL Editor von Supabase ausführen (nach 20261214120000_haendler_shop.sql). Darf auch mehrmals laufen.
+--
+-- Team und Admins können in der App die Ansicht wechseln (Team, Händler, Besucher). In der Händler-Ansicht
+-- sehen sie ihr eigenes Profil mit Beispiel-Messen als Händlerprofil und können alles ausprobieren:
+-- Logo und Shop-Angaben speichern, „Das bringe ich mit“ je Messe festlegen. Dafür dürfen Team-Konten diese
+-- Angaben auch ohne Tischbuchung speichern. Andere sehen davon nichts: Ein Team-Konto ohne Tischbuchung
+-- bekommt weder das Abzeichen „Händler“ noch ein öffentliches Händlerprofil.
+
+create or replace function public.dealer_profile_save(
+  p_shop_name text, p_about text, p_link text, p_tcgs text[], p_products text[], p_logo uuid, p_remove_logo boolean default false
+)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_name text := trim(coalesce(p_shop_name, ''));
+  v_about text := nullif(trim(coalesce(p_about, '')), '');
+  v_link text := nullif(trim(coalesce(p_link, '')), '');
+begin
+  if v_user is null then
+    raise exception 'not_authenticated' using errcode = '28000';
+  end if;
+  if not exists (select 1 from public._dealer_events(v_user)) and not public.is_team() then return 'not_dealer'; end if;
+  if length(v_name) not between 1 and 60 then return 'name'; end if;
+  if length(v_about) > 300 then return 'about'; end if;
+  if v_link is not null and (v_link !~* '^https://[^\s]+$' or length(v_link) > 200) then return 'link'; end if;
+  if p_logo is not null and not exists (
+       select 1 from storage.objects o where o.bucket_id = 'haendler-logos' and o.name = v_user || '/' || p_logo || '.jpg') then
+    return 'logo';
+  end if;
+  insert into public.dealer_profiles as d (user_id, shop_name, about, link_url, logo_id, tcgs, products)
+  values (v_user, v_name, v_about, v_link, case when p_remove_logo then null else p_logo end,
+          public._dealer_clean_tags(p_tcgs, array['pokemon','onepiece','lorcana','magic','yugioh','dragonball','digimon','riftbound','cyberpunk']),
+          public._dealer_clean_tags(p_products, array['singles','sealed','graded']))
+  on conflict (user_id) do update
+    set shop_name = excluded.shop_name, about = excluded.about, link_url = excluded.link_url,
+        logo_id = case when p_remove_logo then null else coalesce(excluded.logo_id, d.logo_id) end,
+        tcgs = excluded.tcgs, products = excluded.products, updated_at = now();
+  return 'ok';
+end;
+$$;
+
+create or replace function public.dealer_event_offer_save(p_event uuid, p_tcgs text[], p_products text[], p_note text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_note text := nullif(trim(coalesce(p_note, '')), '');
+  v_tcgs text[] := public._dealer_clean_tags(p_tcgs, array['pokemon','onepiece','lorcana','magic','yugioh','dragonball','digimon','riftbound','cyberpunk']);
+  v_products text[] := public._dealer_clean_tags(p_products, array['singles','sealed','graded']);
+begin
+  if v_user is null then
+    raise exception 'not_authenticated' using errcode = '28000';
+  end if;
+  if not public.is_dealer_for(p_event)
+     and not (public.is_team() and exists (select 1 from public.events e where e.id = p_event)) then
+    return 'not_dealer';
+  end if;
+  if length(v_note) > 300 then return 'note'; end if;
+  if v_note is null and cardinality(v_tcgs) = 0 and cardinality(v_products) = 0 then
+    delete from public.dealer_event_offers where event_id = p_event and user_id = v_user;
+    return 'ok';
+  end if;
+  insert into public.dealer_event_offers (event_id, user_id, tcgs, products, note)
+  values (p_event, v_user, v_tcgs, v_products, v_note)
+  on conflict (event_id, user_id) do update
+    set tcgs = excluded.tcgs, products = excluded.products, note = excluded.note, updated_at = now();
+  return 'ok';
+end;
+$$;
+
+-- Shop-Angaben: bei Team-Konten ohne Tischbuchung nur für das Konto selbst lesbar
+create or replace function public.profile_dealer_shop(p_id uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object('shop_name', d.shop_name, 'about', d.about, 'link_url', d.link_url,
+                            'logo', case when d.logo_id is not null then d.user_id || '/' || d.logo_id || '.jpg' end,
+                            'tcgs', to_jsonb(d.tcgs), 'products', to_jsonb(d.products))
+    from public.dealer_profiles d
+   where d.user_id = p_id and public.can_view_profile(p_id)
+     and (exists (select 1 from public._dealer_events(p_id))
+          or (p_id = auth.uid() and public.is_team()));
+$$;
+
+-- Eigene „Das bringe ich mit“-Einträge (für die Händler-Ansicht des Teams): { event_id: { tcgs, products, note } }
+create or replace function public.my_dealer_offers()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(jsonb_object_agg(o.event_id, jsonb_build_object('tcgs', to_jsonb(o.tcgs), 'products', to_jsonb(o.products), 'note', o.note)), '{}'::jsonb)
+    from public.dealer_event_offers o
+   where o.user_id = auth.uid();
+$$;
+
+revoke all on function public.my_dealer_offers() from public, anon;
+grant execute on function public.my_dealer_offers() to authenticated;

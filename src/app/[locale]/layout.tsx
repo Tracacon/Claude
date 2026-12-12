@@ -11,6 +11,7 @@ import "@fontsource-variable/nunito";
 import "@fontsource/barlow-condensed/latin-700.css";
 import "@fontsource/barlow-condensed/latin-800.css";
 import { parseTheme, THEME_COLOR, THEME_COOKIE } from "@/lib/theme";
+import { ViewBanner } from "@/components/view-banner";
 import "../globals.css";
 
 
@@ -59,6 +60,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
       <body className="flex min-h-full flex-col">
         <NextIntlClientProvider timeZone="Europe/Berlin">
           <SiteHeader />
+          <ViewBanner />
           <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-[calc(env(safe-area-inset-bottom)+6rem)] pt-6 sm:pb-10 sm:pt-10">{children}</main>
           <SiteFooter />
           <InstallBanner />

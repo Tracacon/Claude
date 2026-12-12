@@ -260,7 +260,8 @@ from (values
 ('20261214120000','t','dealer_event_offers',''),
 ('20261214120000','f','dealer_profile_save',''),
 ('20261214120000','f','dealer_event_offer_save',''),
-('20261214120000','f','profile_dealer_shop','')
+('20261214120000','f','profile_dealer_shop',''),
+('20261214150000','f','my_dealer_offers','')
 ) as x(m, k, o, c)
 where case k
   when 't' then to_regclass('public.' || o) is null

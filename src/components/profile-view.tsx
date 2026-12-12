@@ -10,6 +10,8 @@ import { BinderShelf } from "@/components/binder/binder-shelf";
 import type { BinderSummary, CollectionMark } from "@/lib/binder-shared";
 import { getDealerOverview, getDealerShop, type VisitedEvent } from "@/lib/profiles";
 import { getEvents } from "@/lib/events";
+import { getMyProfile } from "@/lib/auth";
+import { getMyDealerOverview } from "@/lib/dealer-demo";
 import { DealerProfile, dealerStand, isUpcoming } from "@/components/dealer-profile";
 import { PostGrid } from "@/components/feed/post-grid";
 import { InstagramIcon } from "@/components/icons";
@@ -99,7 +101,7 @@ function TabIcon({ tab }: { tab: ProfileTab }) {
  * darunter Inserate als Bildraster oder Abzeichen.
  */
 export async function ProfileView({
-  profile: p,
+  profile: shown,
   listings,
   collection = [],
   binders = [],
@@ -136,6 +138,10 @@ export async function ProfileView({
   /** Highlights (Binder als runde Kreise) */
   highlights?: Highlight[];
 }) {
+  // Team sieht das eigene Profil „als Händler“ oder „als Besucher“: ohne Team-Schild, als Händler mit Beispiel-Messen
+  const me = shown.is_me ? await getMyProfile() : null;
+  const view = me?.view ?? null;
+  const p: PublicProfile = view ? { ...shown, role: "member", badges: shown.badges.filter((b) => b !== "team") } : shown;
   const t = await getTranslations("Social");
   const tRoles = await getTranslations("Roles");
   const tBadges = await getTranslations("Badges");
@@ -160,11 +166,16 @@ export async function ProfileView({
   };
 
   // Händlerprofil: Händler mit Tischbuchung auf tracacon.de (oder Einladung des Teams)
-  const dealer = isDealerProfile(p);
+  const dealer = isDealerProfile(p) || view === "haendler";
   const tabs: readonly ProfileTab[] = dealer ? DEALER_TABS : PROFILE_TABS;
   const defaultTab: ProfileTab = dealer ? "haendler" : "beitraege";
   const tabHref = (x: ProfileTab) => (x === defaultTab ? basePath : `${basePath}?tab=${x}`);
-  const [dealerEvents, dealerShop] = dealer ? await Promise.all([getDealerOverview(p.id), getDealerShop(p.id)]) : [[], null];
+  const [{ events: dealerEvents, demo: dealerDemo }, dealerShop] = dealer
+    ? await Promise.all([
+        me ? getMyDealerOverview(me) : getDealerOverview(p.id).then((events) => ({ events, demo: false })),
+        getDealerShop(p.id),
+      ])
+    : [{ events: [], demo: false }, null];
   // Nur für den Händler selbst: weitere Messen, auf denen noch Tische frei sind
   const bookable = dealer && p.is_me && tab === "haendler"
     ? (await getEvents(false)).filter((e) => e.tables?.on_sale && e.tables.free > 0 && !dealerEvents.some((d) => d.event_id === e.id)).slice(0, 5)
@@ -288,7 +299,7 @@ export async function ProfileView({
           <p className="text-sm text-cream/70">{t("privateText", { nickname: p.nickname })}</p>
         </div>
       ) : tab === "haendler" && dealer ? (
-        <DealerProfile events={dealerEvents} shop={dealerShop} isMe={p.is_me} shopHref={`${basePath}?tab=inserate`} listingCount={p.listing_count} bookable={bookable} />
+        <DealerProfile events={dealerEvents} shop={dealerShop} demo={dealerDemo} isMe={p.is_me} shopHref={`${basePath}?tab=inserate`} listingCount={p.listing_count} bookable={bookable} />
       ) : tab === "sammlung" ? (
         <BinderShelf
           nickname={p.nickname}

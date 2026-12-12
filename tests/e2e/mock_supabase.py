@@ -673,12 +673,15 @@ class Handler(BaseHTTPRequestHandler):
                                            ("regular_3", 3 <= visits(p["id"]) < 10)) if ok]})
         if name == "profile_dealer_shop":
             p = profiles.get(data["p_id"])
-            return self.send(200, dealer_shops.get(p["id"]) if p and is_dealer(p) and can_view(uid, p["id"]) else None)
+            ok = p and can_view(uid, p["id"]) and (is_dealer(p) or (p["id"] == uid and is_team(uid)))
+            return self.send(200, dealer_shops.get(p["id"]) if ok else None)
+        if name == "my_dealer_offers":
+            return self.send(200, {ev: o for (ev, u), o in dealer_offers.items() if u == uid})
         if name in ("dealer_profile_save", "dealer_event_offer_save"):
             p = profiles.get(uid)
             if not p:
                 return self.send(401, {"code": "28000", "message": "not_authenticated"})
-            if not is_dealer(p):
+            if not is_dealer(p) and not is_team(uid):
                 return self.send(200, "not_dealer")
             tcgs = [k for k in DEALER_TCG_KEYS if k in (data.get("p_tcgs") or [])]
             products = [k for k in DEALER_PRODUCT_KEYS if k in (data.get("p_products") or [])]
@@ -759,7 +762,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(401, {"code": "42501", "message": "permission denied for function " + name})
             return self.service_rpc(name, data)
         if name in ("search_listings", "get_listing", "get_profile", "profile_listings", "list_follows", "profile_dealer_overview",
-                    "profile_dealer_shop", "dealer_profile_save", "dealer_event_offer_save"):
+                    "profile_dealer_shop", "dealer_profile_save", "dealer_event_offer_save", "my_dealer_offers"):
             return self.public_rpc(name, data)
         if name == "listing_like_state":
             me = self.me()
