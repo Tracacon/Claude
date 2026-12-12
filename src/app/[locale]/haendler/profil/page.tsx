@@ -6,7 +6,7 @@ import { requireProfile } from "@/lib/auth";
 import { dealerLogoUrl } from "@/lib/dealer-challenge";
 import { DEALER_PRODUCTS } from "@/lib/event-details";
 import { getMyDealerOverview } from "@/lib/dealer-demo";
-import { getDealerShop } from "@/lib/profiles";
+import { getDealerShop, getMyDealerPlace } from "@/lib/profiles";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/haendler/profil">): Promise<Metadata> {
   const { locale } = await params;
@@ -20,7 +20,7 @@ export default async function DealerShopEditPage({ params }: PageProps<"/[locale
   setRequestLocale(locale);
   const me = await requireProfile();
   const t = await getTranslations("DealerProfile");
-  const [shop, { events }] = await Promise.all([getDealerShop(me.id), getMyDealerOverview(me)]);
+  const [shop, { events }, place] = await Promise.all([getDealerShop(me.id), getMyDealerOverview(me), getMyDealerPlace()]);
   // Vorbelegung beim ersten Mal: Angaben aus dem Händlerprofil auf tracacon.de bzw. der Tischbuchung
   const odoo = events.find((ev) => ev.shop)?.shop ?? null;
   const productKeys = DEALER_PRODUCTS.map((p) => p.key) as readonly string[];
@@ -42,6 +42,8 @@ export default async function DealerShopEditPage({ params }: PageProps<"/[locale
             shopName: shop?.shop_name ?? odoo?.name ?? events[0].name.slice(0, 60),
             about: shop?.about ?? "",
             link: shop?.link_url ?? odoo?.link_url ?? "",
+            city: place.city,
+            address: place.address,
             tcgs: shop?.tcgs ?? odoo?.tcgs ?? [],
             products: shop?.products ?? (odoo?.products ?? []).filter((k) => productKeys.includes(k)),
             logoUrl: shop?.logo ? dealerLogoUrl(shop.logo) : null,

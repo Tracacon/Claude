@@ -279,7 +279,9 @@
     "labels_already_sold": "Dieses Inserat ist schon abgebucht.",
     "labels_invalid_quantity": "So viele Stück sind nicht mehr im Inserat.",
     "labels_price": "Bitte gib einen gültigen Betrag ein, z. B. 12,50.",
-    "labels_generic": "Das hat nicht geklappt. Bitte versuch es noch einmal."
+    "labels_generic": "Das hat nicht geklappt. Bitte versuch es noch einmal.",
+    "shop_city": "Der Ort darf höchstens 60 Zeichen lang sein.",
+    "shop_address": "Die Adresse darf höchstens 120 Zeichen lang sein."
   },
   "Tcg": {
     "pokemon": "Pokémon",
@@ -1912,13 +1914,11 @@
   "FloorPlan": {
     "title": "Hallenplan & Händler",
     "hint": "Alle Händlertische der New Year Cardshow im DAS K. Start am Eingang unten links.",
-    "alt": "Ausstellerplan des DAS K mit allen Händlertischen und Standnummern. Die Händlerliste steht unter dem Plan.",
+    "alt": "Ausstellerplan des DAS K mit allen Händlertischen, Logos und Standnummern. Die Händlerleiste steht unter dem Plan.",
     "showConnection": "Durchgang im Plan zeigen",
     "foodChill": "Vom Restaurant (Drinks & Food) kommst du direkt in die Chill Area.",
     "tour": "Messe in 3D erkunden",
-    "tapHint": "Tipp auf einen Händler oder eine Standnummer, dann leuchten seine Tische im Plan.",
-    "selected": "Stand {nr} · {name} · {count, plural, one {# Tisch} other {# Tische}}",
-    "tables": "{count, plural, one {# Tisch} other {# Tische}}",
+    "tapHint": "Tipp auf einen Stand oder wisch durch die Händler. Dann leuchten seine Tische auf und du siehst, was er mitbringt.",
     "area_wc": "WC",
     "area_coat": "Garderobe",
     "area_trade": "Trade Area",
@@ -1928,7 +1928,16 @@
     "marker_exit": "Ausgang",
     "marker_cashDesk": "Tageskasse",
     "swipe": "Plan seitlich wischen, um alles zu sehen.",
-    "freeTable": "Freier Tisch"
+    "freeTable": "Freier Tisch",
+    "stripLabel": "Händler dieser Messe",
+    "standLine": "Stand {nr} · {count, plural, one {# Tisch} other {# Tische}}",
+    "infoBrings": "Bringt mit",
+    "infoFrom": "Kommt aus",
+    "infoShop": "Shop",
+    "infoLink": "Web",
+    "infoEmpty": "Dieser Händler hat noch nichts über sich eingetragen.",
+    "toShop": "{count, plural, =0 {Zum Shop in der App} one {Zum Shop in der App (# Inserat)} other {Zum Shop in der App (# Inserate)}}",
+    "nextStand": "Nächster Stand"
   },
   "DealerChallenge": {
     "kicker": "Sonderaktion",
@@ -2130,7 +2139,12 @@
     "hubRegister": "Registrieren",
     "hubLoginHint": "Nimm am besten dieselbe E-Mail-Adresse wie bei deiner Tischbuchung auf tracacon.de. Danach beantragst du hier das Händlerprofil, und das Tracacon-Team schaltet dich frei. Das Konto der Homepage und das Konto der App sind getrennt.",
     "hubBookTitle": "Händlertisch buchen",
-    "demoHint": "Händler-Ansicht fürs Team: Die Messen hier sind Beispiele aus den echten Terminen. Du kannst alles ausprobieren, Logo und „Das bringe ich mit“ werden gespeichert. Andere sehen davon nichts."
+    "demoHint": "Händler-Ansicht fürs Team: Die Messen hier sind Beispiele aus den echten Terminen. Du kannst alles ausprobieren, Logo und „Das bringe ich mit“ werden gespeichert. Andere sehen davon nichts.",
+    "fieldCity": "Woher kommst du?",
+    "fieldCityPlaceholder": "z. B. Stuttgart",
+    "fieldAddress": "Adresse deines Shops",
+    "fieldAddressPlaceholder": "z. B. Musterstraße 1, 70173 Stuttgart",
+    "fieldPlaceHint": "Beides freiwillig. Erscheint bei deinem Stand im Hallenplan."
   },
   "ViewMode": {
     "banner_haendler": "Du siehst die App gerade als Händler (mit Beispiel-Messen).",

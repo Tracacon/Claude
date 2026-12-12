@@ -4,6 +4,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { EventWalkthroughLink } from "./event-walkthrough-link";
+import { Link } from "@/i18n/navigation";
+import { dealerLogoUrl } from "@/lib/dealer-challenge";
+import type { StandInfo } from "@/lib/stand-infos";
 import type { FloorLogos } from "@/lib/event-floor-dealers";
 import type { FloorCharacters } from "@/lib/dealer-challenge";
 import {
@@ -27,11 +30,14 @@ const FIRST_BADGE = FLOOR_BADGES.filter(([nr], i) => FLOOR_BADGES.findIndex(([n]
 const TABLE_COUNT = FLOOR_TABLES.reduce((m, t) => (t.nr ? m.set(t.nr, (m.get(t.nr) ?? 0) + 1) : m), new Map<number, number>());
 
 /**
- * Ausstellerplan mit allen Händlertischen. Händler in der Liste antippen: seine Tische leuchten im Plan auf.
- * Stand im Plan antippen: der Händler wird in der Liste markiert.
+ * Ausstellerplan mit allen Händlertischen. Jeder Stand trägt auf seinen eigenen Tischen ein rundes Schild mit
+ * Logo und Standnummer (die Laufwege bleiben frei). Darunter die Händlerleiste zum Durchwischen: Händler antippen,
+ * seine Tische leuchten auf und der Kasten zeigt, was er mitbringt. Stand im Plan antippen wählt denselben Händler.
  */
-export function EventFloorPlan({ logos, characters = {}, id = "hallenplan", initialStand = null, eventId }: {
+export function EventFloorPlan({ logos, infos = {}, characters = {}, id = "hallenplan", initialStand = null, eventId }: {
   logos: FloorLogos;
+  /** Eigene Angaben der Händler je Standnummer (Händlerleiste) */
+  infos?: Record<number, StandInfo>;
   /** Stand, der beim Öffnen schon aufleuchtet (z. B. „Mein Stand im Hallenplan“ aus dem Händlerprofil) */
   initialStand?: number | null;
   /** Händler-Challenge: runde Charakterbilder über den Ständen, gesammelte mit Haken */
@@ -40,6 +46,7 @@ export function EventFloorPlan({ logos, characters = {}, id = "hallenplan", init
   eventId?: string;
 }) {
   const t = useTranslations("FloorPlan");
+  const tD = useTranslations("DealerProfile");
   const [active, setActive] = useState<number | null>(() => (initialStand && FLOOR_DEALERS.some((d) => d.nr === initialStand) ? initialStand : null));
   const toggle = (nr: number) => setActive((cur) => (cur === nr ? null : nr));
   const activeDealer = FLOOR_DEALERS.find((d) => d.nr === active);
@@ -48,8 +55,26 @@ export function EventFloorPlan({ logos, characters = {}, id = "hallenplan", init
     .map(group => group.find(src => !unavailable.has(src))).filter((src): src is string => Boolean(src));
   const hideBroken = (src: string) => setUnavailable(prev => prev.has(src) ? prev : new Set(prev).add(src));
   const bgFor = (nr: number) => nr === 9 || nr === 31 ? "#19121f" : "#fbf8f3";
-  const activeLogos = active === null ? [] : sourcesFor(active);
+  /** Bilder eines Stands, das selbst hochgeladene Logo zuerst */
+  const logosFor = (nr: number) => {
+    const own = infos[nr]?.logo ? dealerLogoUrl(infos[nr].logo!) : null;
+    return own && !unavailable.has(own) ? [own, ...sourcesFor(nr)] : sourcesFor(nr);
+  };
+  const activeInfo = active === null ? null : infos[active] ?? null;
   const scroller = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  const next = () => setActive((cur) => {
+    const i = FLOOR_DEALERS.findIndex((d) => d.nr === cur);
+    return FLOOR_DEALERS[(i + 1) % FLOOR_DEALERS.length].nr;
+  });
+
+  // Händlerleiste: den gewählten Händler in die Mitte schieben (nur die Leiste, nicht die Seite)
+  useEffect(() => {
+    const el = strip.current;
+    const chip = active === null ? null : el?.querySelector<HTMLElement>(`[data-stand-chip="${active}"]`);
+    if (!el || !chip) return;
+    el.scrollTo({ left: chip.offsetLeft - (el.clientWidth - chip.offsetWidth) / 2, behavior: "smooth" });
+  }, [active]);
 
   // Am Handy ist der Plan breiter als der Bildschirm: zu den Tischen des gewählten Händlers schieben
   useEffect(() => {
@@ -128,13 +153,28 @@ export function EventFloorPlan({ logos, characters = {}, id = "hallenplan", init
               </rect>
             );
           })}
-          {FLOOR_BADGES.map(([nr, x, y]) => {
+          {FLOOR_BADGES.map(([nr, x, y], i) => {
             const on = nr === active;
+            const logo = logosFor(nr)[0];
+            const clip = `${id}-schild-${i}`;
             return (
-              <g key={`${nr}-${x}`} transform={`translate(${x} ${y})`} className="cursor-pointer" onClick={() => toggle(nr)}>
-                <rect x="-11" y="-8" width="22" height="16" rx="5" fill={on ? "#ffd23f" : "#fff"} stroke="#120d17" strokeWidth={on ? 2 : 1.2} />
-                <text textAnchor="middle" dominantBaseline="central" fill="#120d17" fontSize="10.5" fontWeight="900" fontFamily="system-ui, sans-serif">{nr}</text>
-                {sourcesFor(nr).length > 0 && !on && <circle cx="10" cy="-7" r="3" fill="#298a79" stroke="#fff" strokeWidth="1" />}
+              <g key={`${nr}-${x}`} transform={`translate(${x} ${y})`} className="cursor-pointer" onClick={() => toggle(nr)}
+                data-stand-schild={nr} opacity={active !== null && !on ? 0.6 : 1}>
+                <circle r={on ? 14 : 11} fill={logo ? bgFor(nr) : on ? "#ffd23f" : "#fff"} stroke={on ? "#ffd23f" : "#120d17"} strokeWidth={on ? 3.5 : 1.3} />
+                {logo ? (
+                  <>
+                    <clipPath id={clip}><circle r={on ? 12.5 : 10} /></clipPath>
+                    <image href={logo} x={on ? -12.5 : -10} y={on ? -12.5 : -10} width={on ? 25 : 20} height={on ? 25 : 20}
+                      clipPath={`url(#${clip})`} preserveAspectRatio="xMidYMid meet" onError={() => hideBroken(logo)} />
+                    <g transform={`translate(${on ? 11 : 9} ${on ? -11 : -9})`}>
+                      <circle r="6.5" fill="#120d17" stroke="#fff" strokeWidth="0.8" />
+                      <text textAnchor="middle" dominantBaseline="central" fill="#fff" fontSize="7.5" fontWeight="900" fontFamily="system-ui, sans-serif">{nr}</text>
+                    </g>
+                  </>
+                ) : (
+                  <text textAnchor="middle" dominantBaseline="central" fill="#120d17" fontSize="10.5" fontWeight="900" fontFamily="system-ui, sans-serif">{nr}</text>
+                )}
+                <title>{`${nr} · ${FLOOR_DEALERS.find((d) => d.nr === nr)?.name ?? ""}`}</title>
               </g>
             );
           })}
@@ -156,19 +196,6 @@ export function EventFloorPlan({ logos, characters = {}, id = "hallenplan", init
               </g>
             );
           })}
-          {activeLogos.length > 0 && FLOOR_BADGES.filter(([nr]) => nr === active).map(([nr, x, y]) => {
-            const width = activeLogos.length * 52 + 2;
-            return (
-              <g key={`${nr}-logo-${x}`}
-                transform={`translate(${Math.min(FLOOR_WIDTH - width - 4, Math.max(4, x - width / 2))} ${y - 66})`}
-                data-stand-logo={nr} pointerEvents="none" aria-hidden="true">
-                <rect width={width} height="52" rx="8" fill={bgFor(nr)} stroke="#120d17" strokeWidth="1.5" />
-                {activeLogos.map((src, i) => (
-                  <image key={src} href={src} x={i * 52 + 4} y="4" width="46" height="44" onError={() => hideBroken(src)} />
-                ))}
-              </g>
-            );
-          })}
         </svg>
       </div>
 
@@ -186,41 +213,82 @@ export function EventFloorPlan({ logos, characters = {}, id = "hallenplan", init
           {t("showConnection")}
         </button>
       </div>
-      <p aria-live="polite" className="min-h-6 text-sm font-bold">
-        {activeDealer ? t("selected", { nr: activeDealer.nr, name: activeDealer.name, count: TABLE_COUNT.get(activeDealer.nr) ?? 0 }) : t("tapHint")}
-      </p>
-
-      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <div ref={strip} role="list" aria-label={t("stripLabel")}
+        className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6">
         {FLOOR_DEALERS.map((d) => {
           const on = d.nr === active;
-          const logos = sourcesFor(d.nr);
+          const logo = logosFor(d.nr)[0];
           return (
-            <li key={d.nr}>
+            <div key={d.nr} role="listitem" className="shrink-0 snap-center">
               <button
                 type="button"
+                data-stand-chip={d.nr}
                 aria-pressed={on}
                 onClick={() => toggle(d.nr)}
-                className={`flex min-h-12 w-full items-center gap-2 rounded-lg border-2 px-2 py-1.5 text-left text-sm font-bold transition ${on ? "border-ink bg-sun text-[#120d17]" : "border-line bg-night-2 hover:border-brand/60"}`}
+                className={`flex min-h-11 items-center gap-2 rounded-full border-2 py-1 pl-1 pr-3 text-left text-sm font-bold transition ${on ? "border-ink bg-sun text-[#120d17]" : "border-line bg-night-2 hover:border-brand/60"}`}
               >
-                <span className="grid h-6 min-w-8 place-items-center rounded-md bg-brand px-1 text-xs font-black text-on-brand">{d.nr}</span>
-                {logos.map(src => (
-                  <span key={src} className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-md"
-                    style={{ backgroundColor: bgFor(d.nr) }}>
-                    <img src={src} className="size-full object-contain p-0.5" loading="lazy"
-                      onError={() => hideBroken(src)} alt="" />
+                {logo ? (
+                  <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full border border-ink" style={{ backgroundColor: bgFor(d.nr) }}>
+                    <img src={logo} className="size-full object-contain" loading="lazy" onError={() => hideBroken(logo)} alt="" />
                   </span>
-                ))}
-                {characters[d.nr] && (
-                  <img src={characters[d.nr].src} alt="" loading="lazy"
-                    className={`size-8 shrink-0 rounded-full border-2 object-cover ${characters[d.nr].done ? "border-brand" : "border-line"}`} />
-                )}
-                <span className="min-w-0 flex-1 break-words">{d.name}</span>
-                <span className="shrink-0 text-xs font-semibold opacity-70">{t("tables", { count: TABLE_COUNT.get(d.nr) ?? 0 })}</span>
+                ) : characters[d.nr] ? (
+                  <img src={characters[d.nr].src} alt="" loading="lazy" className="size-8 shrink-0 rounded-full border border-ink object-cover" />
+                ) : null}
+                <span className="grid h-6 min-w-7 place-items-center rounded-md bg-brand px-1 text-xs font-black text-on-brand">{d.nr}</span>
+                <span className="whitespace-nowrap">{d.name}</span>
               </button>
-            </li>
+            </div>
           );
         })}
-      </ul>
+      </div>
+
+      <div aria-live="polite">
+        {activeDealer ? (
+          <div className="space-y-3 rounded-2xl border-[3px] border-ink bg-night-2 p-4 shadow-pop" data-stand-karte={activeDealer.nr}>
+            <div className="flex items-center gap-3">
+              {logosFor(activeDealer.nr).slice(0, 2).map((src) => (
+                <span key={src} className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-ink" style={{ backgroundColor: bgFor(activeDealer.nr) }}>
+                  <img src={src} className="size-full object-contain" onError={() => hideBroken(src)} alt="" />
+                </span>
+              ))}
+              <div className="min-w-0">
+                <h3 className="break-words text-xl font-bold normal-case">{activeDealer.name}</h3>
+                <p className="text-sm text-cream/75">
+                  {t("standLine", { nr: activeDealer.nr, count: TABLE_COUNT.get(activeDealer.nr) ?? 0 })}
+                  {activeInfo?.shopName && activeInfo.shopName.toLowerCase() !== activeDealer.name.toLowerCase() ? ` · ${activeInfo.shopName}` : ""}
+                </p>
+              </div>
+            </div>
+            {activeInfo && (activeInfo.tcgs.length > 0 || activeInfo.products.length > 0) && (
+              <div className="flex flex-wrap gap-1.5">
+                {activeInfo.tcgs.map((x) => <span key={x} className="rounded-lg bg-brand px-2 py-0.5 text-xs font-bold text-on-brand">{x}</span>)}
+                {activeInfo.products.map((x) => <span key={x} className="rounded-lg bg-sun px-2 py-0.5 text-xs font-bold text-[#120d17]">{tD(`product_${x}` as "product_singles")}</span>)}
+              </div>
+            )}
+            {activeInfo?.about && <p className="whitespace-pre-line break-words text-sm text-cream/90">{activeInfo.about}</p>}
+            {activeInfo && (activeInfo.note || activeInfo.city || activeInfo.address || activeInfo.link) ? (
+              <dl className="grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-1.5 text-sm">
+                {activeInfo.note && (<><dt className="text-cream/60">{t("infoBrings")}</dt><dd className="whitespace-pre-line break-words">{activeInfo.note}</dd></>)}
+                {activeInfo.city && (<><dt className="text-cream/60">{t("infoFrom")}</dt><dd className="break-words">{activeInfo.city}</dd></>)}
+                {activeInfo.address && (<><dt className="text-cream/60">{t("infoShop")}</dt><dd className="break-words">{activeInfo.address}</dd></>)}
+                {activeInfo.link && (<><dt className="text-cream/60">{t("infoLink")}</dt><dd className="break-all"><a href={activeInfo.link.href} target="_blank" rel="noopener noreferrer nofollow" className="link">{activeInfo.link.label}</a></dd></>)}
+              </dl>
+            ) : !activeInfo ? (
+              <p className="text-sm text-cream/70">{t("infoEmpty")}</p>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              {activeInfo?.shop && (
+                <Link href={{ pathname: `/u/${activeInfo.shop.nickname}`, query: { tab: "inserate" } }} className="btn-primary flex-1 whitespace-nowrap">
+                  {t("toShop", { count: activeInfo.shop.listings })}
+                </Link>
+              )}
+              <button type="button" className="btn-ghost flex-1 whitespace-nowrap" onClick={next}>{t("nextStand")} ›</button>
+            </div>
+          </div>
+        ) : (
+          <p className="min-h-6 text-sm font-bold">{t("tapHint")}</p>
+        )}
+      </div>
     </section>
   );
 }

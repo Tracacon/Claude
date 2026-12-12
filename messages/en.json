@@ -279,7 +279,9 @@
     "labels_already_sold": "This listing has already been checked out.",
     "labels_invalid_quantity": "The listing does not have that many pieces left.",
     "labels_price": "Please enter a valid amount, e.g. 12.50.",
-    "labels_generic": "That did not work. Please try again."
+    "labels_generic": "That did not work. Please try again.",
+    "shop_city": "The town may be at most 60 characters long.",
+    "shop_address": "The address may be at most 120 characters long."
   },
   "Tcg": {
     "pokemon": "Pokémon",
@@ -1916,9 +1918,7 @@
     "showConnection": "Show connection on the map",
     "foodChill": "You can walk directly from Drinks & Food to the Chill Area.",
     "tour": "Explore the show in 3D",
-    "tapHint": "Tap a dealer or a booth number to highlight their tables on the plan.",
-    "selected": "Booth {nr} · {name} · {count, plural, one {# table} other {# tables}}",
-    "tables": "{count, plural, one {# table} other {# tables}}",
+    "tapHint": "Tap a stand or swipe through the dealers. Their tables light up and you see what they bring.",
     "area_wc": "WC",
     "area_coat": "Cloakroom",
     "area_trade": "Trade Area",
@@ -1928,7 +1928,16 @@
     "marker_exit": "Exit",
     "marker_cashDesk": "Box office",
     "swipe": "Swipe the plan sideways to see everything.",
-    "freeTable": "Free table"
+    "freeTable": "Free table",
+    "stripLabel": "Dealers at this show",
+    "standLine": "Stand {nr} · {count, plural, one {# table} other {# tables}}",
+    "infoBrings": "Brings",
+    "infoFrom": "Based in",
+    "infoShop": "Shop",
+    "infoLink": "Web",
+    "infoEmpty": "This dealer has not added any details yet.",
+    "toShop": "{count, plural, =0 {Open shop in the app} one {Open shop in the app (# listing)} other {Open shop in the app (# listings)}}",
+    "nextStand": "Next stand"
   },
   "DealerChallenge": {
     "kicker": "Special event",
@@ -2130,7 +2139,12 @@
     "hubRegister": "Register",
     "hubLoginHint": "Ideally use the same e-mail address as for your table booking on tracacon.de. Then request the dealer profile here and the Tracacon team will approve you. The homepage account and the app account are separate.",
     "hubBookTitle": "Book a dealer table",
-    "demoHint": "Dealer view for the team: the shows here are samples taken from real dates. You can try everything, logo and “What I bring” are saved. Nobody else sees any of this."
+    "demoHint": "Dealer view for the team: the shows here are samples taken from real dates. You can try everything, logo and “What I bring” are saved. Nobody else sees any of this.",
+    "fieldCity": "Where are you from?",
+    "fieldCityPlaceholder": "e.g. Stuttgart",
+    "fieldAddress": "Your shop's address",
+    "fieldAddressPlaceholder": "e.g. Musterstraße 1, 70173 Stuttgart",
+    "fieldPlaceHint": "Both optional. Shown at your stand in the floor plan."
   },
   "ViewMode": {
     "banner_haendler": "You are viewing the app as a dealer (with sample shows).",
