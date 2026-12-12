@@ -5,6 +5,11 @@ export const DEALER_AVATAR_BUCKET = "haendler-challenge";
 /** Unbeschnittenes Originalbild als Vorlage für die Legetrick-Charaktere, nur Händler selbst und Team */
 export const DEALER_TEMPLATE_BUCKET = "haendler-vorlagen";
 
+/** Logo im Händlerprofil, öffentlich lesbar (zufälliger Dateiname) */
+export const DEALER_LOGO_BUCKET = "haendler-logos";
+export const dealerLogoUrl = (path: string) =>
+  `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${DEALER_LOGO_BUCKET}/${path}`;
+
 export const dealerAvatarUrl = (path: string) =>
   `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${DEALER_AVATAR_BUCKET}/${path}`;
 

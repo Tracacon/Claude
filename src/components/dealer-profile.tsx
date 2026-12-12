@@ -1,12 +1,14 @@
-/* eslint-disable @next/next/no-img-element -- Charakterbilder kommen direkt aus Supabase Storage */
+/* eslint-disable @next/next/no-img-element -- Logos, Charakter- und Titelbilder kommen direkt aus Supabase Storage bzw. von tracacon.de */
 import { getLocale, getTranslations } from "next-intl/server";
+import { DealerOfferForm } from "@/components/dealer-offer-form";
 import { Link } from "@/i18n/navigation";
-import { dealerAvatarUrl } from "@/lib/dealer-challenge";
-import { DEALER_PRODUCTS, DEALER_TCGS, type Dealer } from "@/lib/event-details";
+import { dealerAvatarUrl, dealerLogoUrl } from "@/lib/dealer-challenge";
+import { DEALER_PRODUCTS, DEALER_TCGS } from "@/lib/event-details";
 import { FLOOR_DEALERS, FLOOR_TABLES } from "@/lib/event-floor-plan";
 import { eventDay, eventSheet } from "@/lib/event-format";
 import { hasDasKHallPlan } from "@/lib/event-hall-plan";
-import type { DealerOverviewEvent } from "@/lib/profiles";
+import type { EventSummary } from "@/lib/events";
+import type { DealerOverviewEvent, DealerShop } from "@/lib/profiles";
 
 /** Stand und Tische gibt es nur für Termine mit Hallenplan (bisher DAS K, New Year Cardshow). */
 export function dealerStand(ev: DealerOverviewEvent): { nr: number; tables: number } | null {
@@ -18,131 +20,203 @@ export function dealerStand(ev: DealerOverviewEvent): { nr: number; tables: numb
 
 export const isUpcoming = (ev: DealerOverviewEvent) => ev.upcoming;
 
-/** Neuestes öffentliches Händlerprofil von tracacon.de (Sortiment, Link) */
-function latestShop(events: DealerOverviewEvent[]): Dealer | null {
-  return events.find((ev) => ev.shop)?.shop ?? null;
-}
-
 const TCG_LABEL = new Map<string, string>(DEALER_TCGS.map((x) => [x.key, x.label]));
+const PRODUCT_KEYS = DEALER_PRODUCTS.map((p) => p.key) as readonly string[];
 
 /**
- * Reiter „Händler“ im Profil: Steckbrief, kommende Messen mit Stand und Tischen, vergangene Messen,
- * Händler-Challenge. Status der Anmeldung und Abzeichen-Zahl sieht nur der Händler selbst.
+ * Was Besucher vom Shop sehen: zuerst das, was der Händler in der App selbst eingetragen hat,
+ * sonst sein öffentliches Händlerprofil von tracacon.de (nur mit Zustimmung vorhanden).
  */
-export async function DealerProfile({ events, isMe }: { events: DealerOverviewEvent[]; isMe: boolean }) {
+function shopCard(events: DealerOverviewEvent[], own: DealerShop | null) {
+  const odoo = events.find((ev) => ev.shop)?.shop ?? null;
+  const odooTcgs = odoo ? [...odoo.tcgs.map((k) => TCG_LABEL.get(k) ?? k), ...(odoo.other ? [odoo.other] : [])] : [];
+  return {
+    name: own?.shop_name ?? odoo?.name ?? events[0]?.name ?? null,
+    about: own?.about ?? null,
+    logo: own?.logo ? dealerLogoUrl(own.logo) : odoo?.logo_url ?? null,
+    link: own?.link_url ?? odoo?.link_url ?? null,
+    linkLabel: own?.link_url ? null : odoo?.link_label ?? null,
+    tcgs: own && own.tcgs.length ? own.tcgs.map((k) => TCG_LABEL.get(k) ?? k) : odooTcgs,
+    products: (own && own.products.length ? own.products : odoo?.products ?? []).filter((k) => PRODUCT_KEYS.includes(k)),
+  };
+}
+
+const prettyLink = (url: string) => url.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
+
+/**
+ * Reiter „Händler“ im Profil: Schaufenster mit Logo, kommende Messen mit Stand, Tischen und „Das bringe ich mit“,
+ * vergangene Messen, Händler-Challenge. Bearbeiten, Challenge-Status und Abzeichen-Zahl sieht nur der Händler selbst.
+ */
+export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, listingCount, bookable = [] }: {
+  events: DealerOverviewEvent[];
+  shop: DealerShop | null;
+  isMe: boolean;
+  /** Reiter „Inserate“ dieses Profils = Shop des Händlers in der App */
+  shopHref: string;
+  listingCount: number;
+  /** Nur für den Händler selbst: weitere Messen, auf denen noch Tische frei sind */
+  bookable?: EventSummary[];
+}) {
   const t = await getTranslations("DealerProfile");
   const locale = await getLocale();
   const upcoming = events.filter(isUpcoming).reverse(); // nächste zuerst
   const past = events.filter((ev) => !isUpcoming(ev));
-  const shop = latestShop(events);
-  const shopName = shop?.name ?? events[0]?.name ?? null;
+  const shop = shopCard(events, ownShop);
   const visitors = events.reduce((s, ev) => s + (ev.challenge?.claims ?? 0), 0);
-  const challengeCount = events.filter((ev) => ev.challenge?.status === "approved").length;
-  const tcgs = shop ? shop.tcgs.map((k) => TCG_LABEL.get(k) ?? k) : [];
-  if (shop?.other) tcgs.push(shop.other);
-  const products = shop ? DEALER_PRODUCTS.filter((p) => shop.products.includes(p.key)) : [];
+  const cover = upcoming.find((ev) => ev.cover_url)?.cover_url ?? null;
+  const when = (ev: { starts_at: string; ends_at: string }) => ({ starts_at: ev.starts_at, ends_at: ev.ends_at, timezone: null });
 
-  const stat = (value: number, label: string) => (
-    <div className="flex-1 rounded-xl bg-tint/5 px-2 py-2 text-center">
-      <span className="block text-lg font-bold leading-tight">{value}</span>
+  const chips = (tcgs: string[], products: string[]) => (
+    <ul className="flex flex-wrap gap-1.5">
+      {tcgs.map((x) => (
+        <li key={x} className="rounded-full border-2 border-[#120d17] bg-brand px-2.5 py-0.5 text-xs font-bold text-[#120d17]">{x}</li>
+      ))}
+      {products.map((k) => (
+        <li key={k} className="rounded-full border-2 border-[#120d17] bg-sun px-2.5 py-0.5 text-xs font-bold text-[#120d17]">{t(`product_${k}`)}</li>
+      ))}
+    </ul>
+  );
+
+  const stat = (icon: string, value: number, label: string) => (
+    <div className="flex-1 rounded-xl border-2 border-ink bg-night-2 px-2 py-2 text-center">
+      <span className="block font-display text-2xl font-black leading-none"><span aria-hidden className="mr-1 text-lg">{icon}</span>{value}</span>
       <span className="text-xs text-cream/70">{label}</span>
     </div>
   );
 
   return (
-    <div className="space-y-5">
-      {/* Steckbrief */}
-      <section className="card space-y-3" aria-labelledby="haendler-steckbrief">
-        <div className="flex items-start gap-3">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-sun/20 text-2xl" aria-hidden>🏪</span>
-          <div className="min-w-0 flex-1">
-            <h2 id="haendler-steckbrief" className="truncate text-lg font-bold normal-case">{shopName ?? t("title")}</h2>
-            <p className="text-sm text-cream/70">{t("subtitle")}</p>
-          </div>
+    <div className="space-y-6">
+      {/* Schaufenster */}
+      <section className="card overflow-hidden p-0 sm:p-0" aria-labelledby="haendler-schaufenster">
+        <div className="relative h-28 border-b-[3px] border-[#120d17] bg-[linear-gradient(115deg,var(--color-brand)_0%,var(--color-brand)_45%,var(--color-sun)_45%,var(--color-sun)_100%)]">
+          {cover && <img src={cover} alt="" aria-hidden className="absolute inset-0 size-full object-cover opacity-60 mix-blend-multiply" loading="lazy" />}
+          <span className="kicker absolute right-3 top-3 -rotate-2">🏪 {t("badge")}</span>
         </div>
-        <div className="flex gap-2">
-          {stat(events.length, t("statEvents", { count: events.length }))}
-          {stat(upcoming.length, t("statUpcoming"))}
-          {stat(challengeCount, t("statChallenge"))}
-        </div>
-        {(tcgs.length > 0 || products.length > 0) && (
-          <div className="space-y-1.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-cream/60">{t("assortment")}</h3>
-            <ul className="flex flex-wrap gap-1.5">
-              {tcgs.map((x) => (
-                <li key={x} className="rounded-full bg-brand/15 px-2.5 py-1 text-xs font-semibold text-brand-ink">{x}</li>
-              ))}
-              {products.map((p) => (
-                <li key={p.key} className="rounded-full border border-line px-2.5 py-1 text-xs">{t(`product_${p.key}`)}</li>
-              ))}
-            </ul>
+        <div className="space-y-4 px-4 pb-4 sm:px-6 sm:pb-6">
+          <div className="-mt-12 flex items-end gap-3">
+            <span className="relative grid size-24 shrink-0 place-items-center overflow-hidden rounded-2xl border-[3px] border-[#120d17] bg-white text-4xl shadow-[4px_4px_0_#120d17]">
+              {shop.logo ? <img src={shop.logo} alt={t("logoAlt", { name: shop.name ?? "" })} className="size-full object-cover" /> : <span aria-hidden>🏪</span>}
+            </span>
+            <div className="min-w-0 flex-1 pb-1">
+              <h2 id="haendler-schaufenster" className="truncate font-display text-3xl font-black uppercase leading-none">{shop.name ?? t("title")}</h2>
+              <p className="text-sm text-cream/70">{t("subtitle")}</p>
+            </div>
           </div>
-        )}
-        {shop?.link_url && (
-          <a href={shop.link_url} target="_blank" rel="noopener noreferrer nofollow ugc" className="inline-flex max-w-full items-center gap-1 text-sm font-semibold underline decoration-brand decoration-2 underline-offset-4 hover:text-brand-ink">
-            <span aria-hidden>🔗</span>
-            <span className="truncate">{shop.link_label || shop.link_url.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "")}</span>
-          </a>
-        )}
-        {isMe && (
-          <p className="rounded-lg bg-tint/5 p-2.5 text-xs text-cream/75">
-            {visitors > 0 ? `${t("visitorsMe", { count: visitors })} ` : ""}
-            {t("sourceHint")}
-          </p>
-        )}
+
+          {shop.about && <p className="whitespace-pre-line text-[15px]">{shop.about}</p>}
+          {(shop.tcgs.length > 0 || shop.products.length > 0) && chips(shop.tcgs, shop.products)}
+          {shop.link && (
+            <a href={shop.link} target="_blank" rel="noopener noreferrer nofollow ugc" className="inline-flex max-w-full items-center gap-1 text-sm font-semibold underline decoration-brand decoration-2 underline-offset-4 hover:text-brand-ink">
+              <span aria-hidden>🔗</span>
+              <span className="truncate">{shop.linkLabel || prettyLink(shop.link)}</span>
+            </a>
+          )}
+
+          <div className="flex gap-2">
+            {stat("🎪", events.length, t("statEvents", { count: events.length }))}
+            {stat("📅", upcoming.length, t("statUpcoming"))}
+            {stat("🛍️", listingCount, t("statListings", { count: listingCount }))}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Link href={shopHref} className="btn-primary flex-1 whitespace-nowrap">🛍️ {isMe ? t("myShop") : t("toShop")}</Link>
+            {isMe && <Link href="/haendler/profil" className="btn-ghost flex-1 whitespace-nowrap">✏️ {t("editShop")}</Link>}
+          </div>
+          {isMe && !ownShop && <p className="rounded-lg border-2 border-dashed border-sun bg-sun/10 p-2.5 text-sm">{t("setupHint")}</p>}
+          {isMe && visitors > 0 && <p className="text-sm text-cream/75">🏅 {t("visitorsMe", { count: visitors })}</p>}
+        </div>
       </section>
 
       {/* Kommende Messen */}
       <section className="space-y-3" aria-labelledby="haendler-kommend">
-        <h2 id="haendler-kommend" className="font-semibold">{t("upcomingTitle")}</h2>
+        <div>
+          <span className="kicker">{t("upcomingKicker")}</span>
+          <h2 id="haendler-kommend" className="text-xl font-bold">{t("upcomingTitle")}</h2>
+        </div>
         {upcoming.length === 0 ? (
           <p className="card text-sm text-cream/70">{isMe ? t("upcomingEmptyMe") : t("upcomingEmpty")}</p>
         ) : (
-          <ul className="space-y-3">
+          <ul className="space-y-4">
             {upcoming.map((ev) => {
               const stand = dealerStand(ev);
-              const sheet = eventSheet({ starts_at: ev.starts_at, ends_at: ev.ends_at, timezone: null }, locale);
+              const sheet = eventSheet(when(ev), locale);
               const where = [ev.venue, ev.city].filter(Boolean).join(", ");
               const c = ev.challenge;
+              const offer = ev.offer ?? null;
+              const offerTcgs = (offer?.tcgs ?? []).map((k) => TCG_LABEL.get(k) ?? k);
+              const offerProducts = (offer?.products ?? []).filter((k) => PRODUCT_KEYS.includes(k));
+              const hasOffer = Boolean(offer && (offerTcgs.length || offerProducts.length || offer.note));
               return (
-                <li key={ev.event_id} className="card space-y-3">
-                  <div className="flex gap-3">
-                    <span aria-hidden className="flex w-14 shrink-0 flex-col items-center self-start rounded-xl border-2 border-[#120d17] bg-brand py-1.5 font-display text-on-brand">
+                <li key={ev.event_id} className="card overflow-hidden p-0 sm:p-0">
+                  <div className="relative h-24 border-b-[3px] border-[#120d17] bg-brand">
+                    {ev.cover_url && <img src={ev.cover_url} alt="" aria-hidden className="absolute inset-0 size-full object-cover" loading="lazy" />}
+                    <span aria-hidden className="absolute bottom-0 left-4 flex w-14 translate-y-1/3 flex-col items-center rounded-xl border-2 border-[#120d17] bg-sun py-1.5 font-display text-[#120d17] shadow-[3px_3px_0_#120d17]">
                       <span className="text-xs font-bold uppercase">{sheet.month}</span>
                       <span className="text-2xl font-black leading-none">{sheet.day}</span>
                     </span>
-                    <div className="min-w-0 flex-1">
-                      <Link href={`/termine/${ev.event_id}`} className="font-bold hover:underline">{ev.event}</Link>
-                      <p className="text-sm text-cream/70">{eventDay({ starts_at: ev.starts_at, ends_at: ev.ends_at, timezone: null }, locale)}</p>
-                      {where && <p className="truncate text-sm text-cream/70">📍 {where}</p>}
-                    </div>
+                    {stand && (
+                      <span className="absolute right-3 top-3 rotate-2 rounded-lg border-2 border-[#120d17] bg-white px-2.5 py-1 font-display text-lg font-black uppercase leading-none text-[#120d17] shadow-[3px_3px_0_#120d17]">
+                        {t("stand", { nr: stand.nr })}
+                      </span>
+                    )}
                     {c && (
-                      <img src={dealerAvatarUrl(c.avatar)} alt={t("characterAlt", { name: c.display_name })} className="size-14 shrink-0 rounded-full border-2 border-sun object-cover" loading="lazy" />
+                      <img src={dealerAvatarUrl(c.avatar)} alt={t("characterAlt", { name: c.display_name })} className="absolute bottom-0 right-4 size-16 translate-y-1/3 rounded-full border-[3px] border-[#120d17] bg-white object-cover" loading="lazy" />
                     )}
                   </div>
-                  <div className="flex flex-wrap gap-1.5 text-xs">
-                    {stand && <span className="rounded-full bg-sun/20 px-2.5 py-1 font-semibold">{t("stand", { nr: stand.nr })}</span>}
-                    {stand && stand.tables > 0 && <span className="rounded-full bg-tint/10 px-2.5 py-1">{t("tables", { count: stand.tables })}</span>}
-                    <span className="rounded-full bg-tint/10 px-2.5 py-1">{t("exhibitsAs", { name: ev.name })}</span>
-                    {c?.status === "approved" && <span className="rounded-full bg-brand/15 px-2.5 py-1 font-semibold text-brand-ink">🏅 {t("challengeOn")}</span>}
-                  </div>
-                  {isMe && hasDasKHallPlan(ev) && (
-                    <p className="text-sm">
-                      {c ? t(`challenge_${c.status}`) : t("challengeNone")}
-                      {c?.claims != null && c.status === "approved" && ` ${t("claims", { count: c.claims })}`}
-                    </p>
-                  )}
-                  <div className="flex flex-wrap gap-2">
-                    {stand ? (
-                      <Link href={`/termine/${ev.event_id}?stand=${stand.nr}#hallenplan`} className="btn-primary flex-1">{isMe ? t("myStand") : t("toStand")}</Link>
-                    ) : (
-                      <Link href={`/termine/${ev.event_id}`} className="btn-primary flex-1">{t("toEvent")}</Link>
+                  <div className="space-y-3 px-4 pb-4 pt-7 sm:px-6 sm:pb-6">
+                    <div>
+                      <Link href={`/termine/${ev.event_id}`} className="font-display text-2xl font-black uppercase leading-tight hover:underline">{ev.event}</Link>
+                      <p className="text-sm text-cream/75">{eventDay(when(ev), locale)}{where && ` · 📍 ${where}`}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 text-xs">
+                      {stand && stand.tables > 0 && <span className="rounded-full bg-tint/10 px-2.5 py-1 font-semibold">🪑 {t("tables", { count: stand.tables })}</span>}
+                      <span className="rounded-full bg-tint/10 px-2.5 py-1">{t("exhibitsAs", { name: ev.name })}</span>
+                      {c?.status === "approved" && <span className="rounded-full bg-brand/15 px-2.5 py-1 font-semibold text-brand-ink">🏅 {t("challengeOn")}</span>}
+                    </div>
+
+                    {(hasOffer || isMe) && (
+                      <div className="space-y-2 rounded-xl border-2 border-dashed border-ink/40 p-3">
+                        <h3 className="font-display text-base font-extrabold uppercase tracking-wide">🎒 {isMe ? t("offerTitleMe") : t("offerTitle")}</h3>
+                        {hasOffer ? (
+                          <>
+                            {chips(offerTcgs, offerProducts)}
+                            {offer?.note && <p className="whitespace-pre-line text-sm">{offer.note}</p>}
+                          </>
+                        ) : (
+                          <p className="text-sm text-cream/70">{t("offerEmptyMe")}</p>
+                        )}
+                        {isMe && (
+                          <details className="group">
+                            <summary className="cursor-pointer list-none text-sm font-semibold underline decoration-brand decoration-2 underline-offset-4 [&::-webkit-details-marker]:hidden">
+                              ✏️ {t("offerEdit")}
+                            </summary>
+                            <DealerOfferForm
+                              eventId={ev.event_id}
+                              initial={{ tcgs: offer?.tcgs ?? ownShop?.tcgs ?? [], products: offer?.products ?? ownShop?.products ?? [], note: offer?.note ?? "" }}
+                            />
+                          </details>
+                        )}
+                      </div>
                     )}
+
                     {isMe && hasDasKHallPlan(ev) && (
-                      <Link href={`/termine/${ev.event_id}/haendler-challenge`} className="btn-ghost flex-1">
-                        {c ? t("challengeEdit") : t("challengeJoin")}
-                      </Link>
+                      <p className="text-sm">
+                        {c ? t(`challenge_${c.status}`) : t("challengeNone")}
+                        {c?.claims != null && c.status === "approved" && ` ${t("claims", { count: c.claims })}`}
+                      </p>
                     )}
+                    <div className="flex flex-wrap gap-2">
+                      {stand ? (
+                        <Link href={`/termine/${ev.event_id}?stand=${stand.nr}#hallenplan`} className="btn-primary flex-1">{isMe ? t("myStand") : t("toStand")}</Link>
+                      ) : (
+                        <Link href={`/termine/${ev.event_id}`} className="btn-primary flex-1">{t("toEvent")}</Link>
+                      )}
+                      {isMe && hasDasKHallPlan(ev) && (
+                        <Link href={`/termine/${ev.event_id}/haendler-challenge`} className="btn-ghost flex-1">
+                          {c ? t("challengeEdit") : t("challengeJoin")}
+                        </Link>
+                      )}
+                    </div>
                   </div>
                 </li>
               );
@@ -151,9 +225,33 @@ export async function DealerProfile({ events, isMe }: { events: DealerOverviewEv
         )}
       </section>
 
+      {/* Nur für den Händler: weitere Messen mit freien Tischen */}
+      {isMe && bookable.length > 0 && (
+        <section className="space-y-3" aria-labelledby="haendler-buchen">
+          <div>
+            <span className="kicker">{t("bookKicker")}</span>
+            <h2 id="haendler-buchen" className="text-xl font-bold">{t("bookTitle")}</h2>
+            <p className="text-sm text-cream/70">{t("bookHint")}</p>
+          </div>
+          <ul className="space-y-2">
+            {bookable.map((e) => (
+              <li key={e.id} className="card flex flex-wrap items-center gap-3">
+                <span className="min-w-0 flex-1 basis-40">
+                  <span className="block truncate font-semibold">{e.name}</span>
+                  <span className="block text-xs text-cream/60">
+                    {[eventDay(e, locale), e.city, e.tables ? t("tablesFree", { count: e.tables.free }) : null].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                <Link href={`/termine/${e.id}#haendler`} className="btn-primary">{t("book")}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* Vergangene Messen */}
       <section className="space-y-3" aria-labelledby="haendler-vergangen">
-        <h2 id="haendler-vergangen" className="font-semibold">{t("pastTitle")}</h2>
+        <h2 id="haendler-vergangen" className="text-xl font-bold">{t("pastTitle")}</h2>
         {past.length === 0 ? (
           <p className="card text-sm text-cream/70">{t("pastEmpty")}</p>
         ) : (
@@ -167,16 +265,12 @@ export async function DealerProfile({ events, isMe }: { events: DealerOverviewEv
                     {c ? (
                       <img src={dealerAvatarUrl(c.avatar)} alt="" className="size-10 shrink-0 rounded-full object-cover" loading="lazy" />
                     ) : (
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-tint/10 text-lg" aria-hidden>🎟️</span>
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sun/30 text-lg" aria-hidden>🎪</span>
                     )}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{ev.event}</span>
                       <span className="block text-xs text-cream/60">
-                        {[
-                          eventDay({ starts_at: ev.starts_at, ends_at: ev.ends_at, timezone: null }, locale),
-                          ev.city,
-                          stand ? t("stand", { nr: stand.nr }) : null,
-                        ].filter(Boolean).join(" · ")}
+                        {[eventDay(when(ev), locale), ev.city, stand ? t("stand", { nr: stand.nr }) : null].filter(Boolean).join(" · ")}
                       </span>
                     </span>
                     {isMe && c?.claims != null && <span className="shrink-0 text-xs text-cream/70">🏅 {c.claims}</span>}

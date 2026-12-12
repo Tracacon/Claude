@@ -33,7 +33,7 @@ messages: list[dict] = []
 blocks: set[tuple[str, str]] = set()
 
 
-PUBLIC_BUCKETS = ("listing-photos", "avatars", "post-photos")
+PUBLIC_BUCKETS = ("listing-photos", "avatars", "post-photos", "haendler-logos")
 posts: dict[str, dict] = {}
 post_photos: dict[str, dict] = {}  # foto_id -> {post_id, position}
 post_likes: set[tuple[str, str]] = set()  # (post_id, user_id)
@@ -189,6 +189,12 @@ def is_dealer(p):
     return any(u["id"] == p["id"] and u["email"].startswith("haendler@") for u in users.values())
 
 
+dealer_shops: dict[str, dict] = {}  # user_id -> wie public.dealer_profiles
+dealer_offers: dict[tuple[str, str], dict] = {}  # (event_id, user_id) -> „Das bringe ich mit“
+DEALER_TCG_KEYS = ["pokemon", "onepiece", "lorcana", "magic", "yugioh", "dragonball", "digimon", "riftbound", "cyberpunk"]
+DEALER_PRODUCT_KEYS = ["singles", "sealed", "graded"]
+
+
 def dealer_overview(p, own):
     """Beispieldaten für den Reiter „Händler“ (wie public.profile_dealer_overview)."""
     now = time.time()
@@ -207,6 +213,9 @@ def dealer_overview(p, own):
          "venue": None, "city": "Ludwigsburg", "website_url": None, "published": True, "name": "Hooked Cards", "odoo_partner_id": None,
          "shop": None, "challenge": None},
     ]
+    for r in rows:
+        r["cover_url"] = None
+        r["offer"] = dealer_offers.get((r["event_id"], p["id"]))
     return rows
 
 
@@ -233,7 +242,7 @@ def sign_token(bucket, path):
 def can_write(u, bucket, path):
     if not u:
         return False
-    if bucket in ("listing-photos", "avatars", "post-photos"):
+    if bucket in ("listing-photos", "avatars", "post-photos", "haendler-logos"):
         return path.startswith(u["id"] + "/")
     if bucket == "chat-photos":
         c = conversations.get(path.split("/", 1)[0])
@@ -662,6 +671,37 @@ class Handler(BaseHTTPRequestHandler):
                 "badges": [b for b, ok in (("team", p["role"] in ("team", "admin")), ("dealer", is_dealer(p)), ("founder", True),
                                            ("first_listing", any(l["owner_id"] == p["id"] for l in listings.values())),
                                            ("regular_3", 3 <= visits(p["id"]) < 10)) if ok]})
+        if name == "profile_dealer_shop":
+            p = profiles.get(data["p_id"])
+            return self.send(200, dealer_shops.get(p["id"]) if p and is_dealer(p) and can_view(uid, p["id"]) else None)
+        if name in ("dealer_profile_save", "dealer_event_offer_save"):
+            p = profiles.get(uid)
+            if not p:
+                return self.send(401, {"code": "28000", "message": "not_authenticated"})
+            if not is_dealer(p):
+                return self.send(200, "not_dealer")
+            tcgs = [k for k in DEALER_TCG_KEYS if k in (data.get("p_tcgs") or [])]
+            products = [k for k in DEALER_PRODUCT_KEYS if k in (data.get("p_products") or [])]
+            if name == "dealer_event_offer_save":
+                note = (data.get("p_note") or "").strip() or None
+                if not (tcgs or products or note):
+                    dealer_offers.pop((data["p_event"], uid), None)
+                else:
+                    dealer_offers[(data["p_event"], uid)] = {"tcgs": tcgs, "products": products, "note": note}
+                return self.send(200, "ok")
+            shop_name = (data.get("p_shop_name") or "").strip()
+            if not 1 <= len(shop_name) <= 60:
+                return self.send(200, "name")
+            link = (data.get("p_link") or "").strip() or None
+            if link and not link.startswith("https://"):
+                return self.send(200, "link")
+            old = dealer_shops.get(uid) or {}
+            logo = f"{uid}/{data['p_logo']}.jpg" if data.get("p_logo") else (None if data.get("p_remove_logo") else old.get("logo"))
+            if data.get("p_logo") and f"haendler-logos/{logo}" not in files:
+                return self.send(200, "logo")
+            dealer_shops[uid] = {"shop_name": shop_name, "about": (data.get("p_about") or "").strip() or None, "link_url": link,
+                                 "logo": logo, "tcgs": tcgs, "products": products}
+            return self.send(200, "ok")
         if name == "profile_dealer_overview":
             p = profiles.get(data["p_id"])
             if not p or not is_dealer(p) or not can_view(uid, p["id"]):
@@ -718,7 +758,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get("Authorization", "") != f"Bearer {SERVICE_KEY}":
                 return self.send(401, {"code": "42501", "message": "permission denied for function " + name})
             return self.service_rpc(name, data)
-        if name in ("search_listings", "get_listing", "get_profile", "profile_listings", "list_follows", "profile_dealer_overview"):
+        if name in ("search_listings", "get_listing", "get_profile", "profile_listings", "list_follows", "profile_dealer_overview",
+                    "profile_dealer_shop", "dealer_profile_save", "dealer_event_offer_save"):
             return self.public_rpc(name, data)
         if name == "listing_like_state":
             me = self.me()
