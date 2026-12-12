@@ -1,11 +1,11 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- Maskottchen und QR sind lokale Assets */
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { StageDisplay } from "@/components/event-pass/stage-display";
-import { printTime, type EntryState } from "@/lib/entry-state";
+import { entryProgress, printTime, rollEntrySeconds, type EntryState } from "@/lib/entry-state";
 import { useEntryState } from "./use-entry-state";
 import { activateEntrySound, rememberEntryNumber, useEntryWatch } from "./entry-alert";
 
@@ -17,33 +17,15 @@ export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, e
   const controls = useTranslations("EventPass");
   const { state, offline, time } = useEntryState(initial, statusUrl, screen ? 2300 : 6500);
   const stage = useRef<HTMLElement>(null);
-  const firstRevision = useRef<number | null>(null);
-  const [change, setChange] = useState<{ revision: number; minutes: number } | null>(null);
   const watch = useEntryWatch();
   const [number, setNumber] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const input = number ?? (watch?.event === eventId ? String(watch.number) : "");
   const own = /^\d{1,9}$/.test(input) && Number(input) > 0 ? Number(input) : null;
-  const revision = state?.revision;
-  const mins = state?.adjustmentMinutes;
-
-  useEffect(() => {
-    if (offline || revision === undefined) return;
-    if (firstRevision.current === null) {
-      firstRevision.current = revision;
-      return;
-    }
-    if (firstRevision.current === revision) return;
-    firstRevision.current = revision;
-    if (!mins) return;
-    // Ein einmaliges Signal; kein erneuter Dauereffekt bei weiteren Polls.
-    const show = setTimeout(() => setChange({ revision, minutes: mins }), 0);
-    const hide = setTimeout(() => setChange(null), 4200);
-    return () => { clearTimeout(show); clearTimeout(hide); };
-  }, [offline, revision, mins]);
-
   const mode = offline ? "offline" : !state ? "notStarted" : time.stopped ? "stop" : state.hasQueue ? "byNumber" : "open";
   const moving = !!state && !offline && time.stopped;
+  const { seconds, change } = useRollingTimer(moving, time.seconds, state);
+  const { progress, hue } = entryProgress(seconds, state?.initialSeconds ?? 0);
   const urgent = mode === "stop";
   const called = !!state && state.calledThrough > 0;
   let call: string | null = null;
@@ -60,16 +42,22 @@ export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, e
     <h1 className="tc-entry-status" key={mode} aria-live="polite">{t(mode)}</h1>
     {moving && <>
       <p className="tc-entry-caption">{t("estimated")}</p>
-      <p className="tc-entry-clock" data-testid="entry-timer" role="timer" style={{ "--entry-hue": time.hue } as CSSProperties}>{printTime(time.seconds)}</p>
-      <div className="tc-entry-track" aria-hidden="true" style={{ "--entry-progress": `${time.progress * 100}%` } as CSSProperties}>
-        <span className="tc-entry-track-fill" />
-        <img className="tc-entry-mascot" src="/tracacon-axolotl.webp" alt="" />
-        <span className="tc-entry-door">▣</span>
+      <div className="tc-entry-clock-slot">
+        <p className={change !== null ? "tc-entry-clock tc-entry-clock-adjusting" : "tc-entry-clock"}
+          data-testid="entry-timer" role="timer" style={{ "--entry-hue": hue } as CSSProperties}>{printTime(seconds)}</p>
+        {change !== null && <span key={state.revision} className={`tc-entry-delta ${change < 0 ? "tc-entry-delta-short" : "tc-entry-delta-long"}`} role="status">
+          {change < 0 ? "−" : "+"}{Math.abs(change)} {t("min")}
+        </span>}
       </div>
     </>}
-    {change && !offline && change.revision === revision && <div key={change.revision} className={`tc-entry-delta ${change.minutes < 0 ? "tc-entry-delta-short" : "tc-entry-delta-long"}`} role="status">
-      {change.minutes < 0 ? "−" : "+"}{Math.abs(change.minutes)} {t("min")}
-    </div>}
+    {!offline && state?.stopUntil && <div className="tc-entry-track" aria-hidden="true" data-finished={seconds === 0}
+        style={{ "--entry-progress": `${progress * 100}%` } as CSSProperties}>
+        <span className="tc-entry-track-rail"><span className="tc-entry-track-fill" /></span>
+        <svg className="tc-entry-door" viewBox="0 0 32 36" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 33h24M7 33V4h18v29M11 33V8l10 3v19l-10 3zM17.5 20h.1" />
+        </svg>
+        <img className="tc-entry-mascot" src="/tracacon-axolotl.webp" alt="" />
+      </div>}
     {call && <p className="tc-entry-call" key={state?.calledThrough} aria-live="polite">{call}</p>}
     {!offline && called && state && <p className="tc-entry-caption">
       {!call && `${t("previousBatch", { from: state.lastCallFrom, to: state.calledThrough })} · `}
@@ -100,4 +88,54 @@ export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, e
       screen: controls("stageScreen"), main: controls("stageMainScreen"), exitHint: controls("stageExitHint"),
     }} />}
   </section>;
+}
+
+function useRollingTimer(active: boolean, actualSeconds: number, state: EntryState | null) {
+  const revision = state?.revision;
+  const end = state?.stopUntil;
+  const minutes = state?.adjustmentMinutes;
+  const [animation, setAnimation] = useState<{ revision: number; end: string; seconds: number } | null>(null);
+  const previous = useRef<{ revision: number | undefined; end: string | null | undefined; active: boolean }>({
+    revision: undefined, end: undefined, active: false,
+  });
+  const visible = useRef(actualSeconds);
+  const actual = useRef(actualSeconds);
+
+  useLayoutEffect(() => { actual.current = actualSeconds; }, [actualSeconds]);
+  useLayoutEffect(() => {
+    const before = previous.current;
+    previous.current = { revision, end, active };
+    if (!active || !before.active || revision === undefined || !end || !before.end ||
+        revision === before.revision || end === before.end || !minutes) {
+      setAnimation(null);
+      return;
+    }
+
+    const target = { revision, end };
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const from = reduced ? actual.current : visible.current;
+    const start = performance.now();
+    const hold = reduced ? 0 : 510;
+    const duration = reduced ? 0 : 1360;
+    // Freeze the displayed digits before paint; otherwise the next poll flashes the target time first.
+    setAnimation({ ...target, seconds: from });
+    let frame = 0;
+    function tick(now: number) {
+      const elapsed = now - start;
+      if (elapsed < hold + duration || reduced && elapsed < 950) {
+        const seconds = reduced ? actual.current : rollEntrySeconds(from, actual.current, (elapsed - hold) / duration);
+        setAnimation({ ...target, seconds });
+        frame = requestAnimationFrame(tick);
+      } else {
+        setAnimation(null);
+      }
+    }
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [active, revision, end, minutes]);
+
+  const showing = active && animation !== null && animation.revision === revision && animation.end === end;
+  const seconds = showing ? animation.seconds : actualSeconds;
+  useLayoutEffect(() => { visible.current = seconds; }, [seconds]);
+  return { seconds, change: showing ? (minutes ?? null) : null };
 }

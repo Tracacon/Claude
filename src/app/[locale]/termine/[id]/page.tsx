@@ -93,6 +93,8 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
   const calendarEvent = { name: e.name, starts_at: e.starts_at, ends_at: e.ends_at, venue: e.venue, address: e.address, url: e.website_url ?? "" };
   const canonical = await eventCanonical(e, locale);
   const schema = canonical ? eventJsonLd(e, canonical, searchDescription(e, locale), details.cover_url) : null;
+  // This async server route checks the current request time, not the client render clock.
+  // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
   const entryWindow = e.published && now >= Date.parse(e.starts_at) - 4 * 3600000 && now <= Date.parse(e.ends_at) + 4 * 3600000;
   const entryLabel = entryWindow && await readEntry(id).catch(() => null) ? (await getTranslations("Entry"))("guest") : null;
