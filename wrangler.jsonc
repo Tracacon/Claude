@@ -12,8 +12,8 @@
     "not_found_handling": "none",
     "run_worker_first": ["/rundgang-das-k/*"]
   },
-  "durable_objects": { "bindings": [{ "name": "RUNDGANG_RAUM", "class_name": "RundgangRaum" }] },
-  "migrations": [{ "tag": "rundgang-team-v1", "new_sqlite_classes": ["RundgangRaum"] }],
+  "durable_objects": { "bindings": [{ "name": "RUNDGANG_RAUM", "class_name": "RundgangRaum" }, { "name": "RUNDGANG_FOTO_KONTINGENT", "class_name": "RundgangFotoKontingent" }] },
+  "migrations": [{ "tag": "rundgang-team-v1", "new_sqlite_classes": ["RundgangRaum"] }, { "tag": "rundgang-foto-quota-v1", "new_sqlite_classes": ["RundgangFotoKontingent"] }],
   "observability": { "enabled": true },
   // Bilderkennung von Cloudflare für den KI-Kartenscanner (täglich eine kostenlose Menge)
   "ai": { "binding": "AI" },
@@ -21,6 +21,8 @@
   "vectorize": [{ "binding": "KARTEN", "index_name": "tracacon-karten" }],
   // Bremse gegen zu viele Anfragen pro Minute (siehe src/lib/rate-limit.ts)
   "ratelimits": [
+    { "name": "RL_RUNDGANG_FOTO", "namespace_id": "1106", "simple": { "limit": 4, "period": 60 } },
+    { "name": "RL_RUNDGANG_FOTO_GESAMT", "namespace_id": "1109", "simple": { "limit": 30, "period": 60 } },
     { "name": "RL_RUNDGANG_ISSUE", "namespace_id": "1107", "simple": { "limit": 90, "period": 60 } },
     { "name": "RL_RUNDGANG_CONNECT", "namespace_id": "1108", "simple": { "limit": 12, "period": 60 } },
     { "name": "RL_USER_READ", "namespace_id": "1101", "simple": { "limit": 1200, "period": 60 } },
@@ -48,9 +50,12 @@
     "staging": {
       "name": "tracacon-app-staging",
       "preview_urls": false,
-      "durable_objects": { "bindings": [{ "name": "RUNDGANG_RAUM", "class_name": "RundgangRaum" }] },
-      "migrations": [{ "tag": "rundgang-team-v1", "new_sqlite_classes": ["RundgangRaum"] }],
-      "ratelimits": [{ "name": "RL_RUNDGANG_FOTO", "namespace_id": "1106", "simple": { "limit": 4, "period": 60 } }],
+      "durable_objects": { "bindings": [{ "name": "RUNDGANG_RAUM", "class_name": "RundgangRaum" }, { "name": "RUNDGANG_FOTO_KONTINGENT", "class_name": "RundgangFotoKontingent" }] },
+      "migrations": [{ "tag": "rundgang-team-v1", "new_sqlite_classes": ["RundgangRaum"] }, { "tag": "rundgang-foto-quota-v1", "new_sqlite_classes": ["RundgangFotoKontingent"] }],
+      "ratelimits": [
+        { "name": "RL_RUNDGANG_FOTO", "namespace_id": "1110", "simple": { "limit": 4, "period": 60 } },
+        { "name": "RL_RUNDGANG_FOTO_GESAMT", "namespace_id": "1111", "simple": { "limit": 30, "period": 60 } }
+      ],
       "ai": { "binding": "AI" },
       "vectorize": [{ "binding": "KARTEN", "index_name": "tracacon-karten" }]
     }

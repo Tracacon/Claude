@@ -80,10 +80,26 @@ const aCtx=await browser.newContext({viewport:{width:1280,height:840}}),bCtx=awa
 await aCtx.addCookies([{name:"tour-fixture",value:"a",url:origin}]);
 await bCtx.addCookies([{name:"tour-fixture",value:"member",url:origin}]);
 const pages=await Promise.all([aCtx,bCtx,cCtx].map(c=>c.newPage())), errors=[], incoming=[[],[],[]];
-async function start(p){
+async function start(p, withAvatar=false){
   await p.goto(origin+"/event");
   await p.getByRole("link",{name:"Messe in 3D erkunden"}).click();
   const game=p.frameLocator("iframe");
+  if(withAvatar){
+    await game.getByRole("button",{name:"Meine Figur"}).click();
+    const dialog=game.getByRole("dialog",{name:"Meine Legetrick-Figur"});
+    await dialog.getByRole("checkbox",{name:/Ich erlaube die Auswertung/}).check();
+    const encoded=await p.frames()[1].evaluate(()=>{
+      const photo=document.createElement("canvas");
+      photo.width=120;photo.height=160;
+      photo.getContext("2d").fillRect(0,0,120,160);
+      return photo.toDataURL("image/jpeg").split(",")[1];
+    });
+    await dialog.locator('input[type=file]:not([capture])').setInputFiles({
+      name:"Testfoto.jpg",mimeType:"image/jpeg",buffer:Buffer.from(encoded,"base64"),
+    });
+    await dialog.getByText("Vorschau bereit.",{exact:false}).waitFor();
+    await dialog.getByRole("button",{name:"Figur übernehmen"}).click();
+  }
   await game.getByRole("button",{name:"Gemeinsam starten"}).click();
   return game;
 }
@@ -93,9 +109,20 @@ for(const [i,p] of pages.entries()){
     try{incoming[i].push(JSON.parse(f.payload.toString()));}catch{/* irrelevant frame */}
   }));
 }
-const [a,b,c]=await Promise.all(pages.map(start));
+const [a,b,c]=await Promise.all(pages.map((page,i)=>start(page,i===1)));
 const population=game=>game.getByText("3 im Rundgang",{exact:true});
 for(const game of [a,b,c])await population(game).waitFor();
+const avatarName=(await b.locator("#probe-own-name").textContent()).slice("Du bist ".length);
+for(const i of [0,2]){
+  const deadline=Date.now()+5000;
+  let received;
+  while(Date.now()<deadline&&!received){
+    received=incoming[i].find(p=>p.type==="peer"&&p.name===avatarName&&p.avatar?.shirt==="koralle");
+    if(!received) await pages[i].waitForTimeout(70);
+  }
+  assert.deepEqual(received?.avatar,{shirt:"koralle",hair:"schwarz",style:"kappe",skin:"sand",glasses:true},
+    "beide anderen Teilnehmer erhalten nur die bestätigten Figurenmerkmale");
+}
 const nickname=(await a.locator("#probe-own-name").textContent()).slice("Du bist ".length);
 assert.match(nickname,/^Gast [A-F0-9]{6}$/);
 await a.locator("#walk-input").focus();await pages[0].keyboard.down("w");
