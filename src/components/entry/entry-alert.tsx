@@ -80,7 +80,7 @@ function EntryCall({ event, number }: Watch) {
   const { state, offline, time } = useEntryState(null, `/api/einlass/${event}`, 6500);
   const dialog = useRef<HTMLDialogElement>(null);
   const notified = useRef(false);
-  const ready = !!state?.hasQueue && state.calledThrough >= number && !offline && !time.stopped;
+  const ready = !!state?.hasQueue && state.calledThrough >= number && !state.closed && !offline && !time.stopped;
   const marker = `tracacon.entry.announced.${event}:${number}`;
 
   useEffect(() => {

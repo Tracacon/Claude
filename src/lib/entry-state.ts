@@ -8,11 +8,13 @@ export type EntryState = {
   hasQueue: boolean;
   calledThrough: number;
   lastCallFrom: number;
+  closed?: boolean;
+  firstBatch?: number;
   issued?: number;
   admitted?: number;
 };
 
-export const entryActions = ["stop", "open", "adjust", "issue", "call", "admit"] as const;
+export const entryActions = ["stop", "open", "adjust", "issue", "call", "admit", "plan", "close"] as const;
 export type EntryAction = typeof entryActions[number];
 export type EntryResult = { error: string } | { state: EntryState | null; number?: number | null };
 export const ENTRY_MAX_CALL = 500;

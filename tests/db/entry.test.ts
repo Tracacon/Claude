@@ -63,3 +63,53 @@ it("verschiebt die laufende Schätzung und ruft nach Ablauf ohne Lücken auf", a
   expect(await act("admit", 1, 6)).toEqual({ error: "already_admitted" });
   expect(await status(null, false, false)).toMatchObject({ calledThrough: 0 });
 });
+
+it("ruft beim Ablauf genau einmal 1–50 auf, gibt danach 51–70 frei und kann schließen", async () => {
+  const planned = uid(944);
+  await t.db.query(
+    "insert into public.events (id,odoo_id,name,starts_at,ends_at,published) values ($1,944,'Automatischer Einlass',now()-interval '1 hour',now()+interval '1 hour',true)",
+    [planned],
+  );
+  async function command(action: string, value: number | null, revision: number, first: number | null = null, request: string | null = null) {
+    return (await t.as<{ result: Result }>(team, "select public.entry_command_v2($1,false,$2,$3,$4,$5,$6) as result",
+      [planned, action, value, revision, request, first])).rows[0].result;
+  }
+  async function get(user: string | null = null, teamView = false) {
+    return (await t.as<{ state: Record<string, unknown> | null }>(user, "select public.entry_status($1,false,$2) as state",
+      [planned, teamView])).rows[0].state;
+  }
+  const elapsed = () => t.db.query("update public.entry_queues set stop_until = now()-interval '1 second' where event_id=$1", [planned]);
+
+  await expect(t.as(member, "select public.entry_command_v2($1,false,'close',null,0,null,null)", [planned])).rejects.toThrow(/forbidden/);
+  expect(await command("stop", 45, 0, 501)).toEqual({ error: "invalid" });
+  expect((await command("stop", 45, 0, 50)).state).toMatchObject({ firstBatch: 50, calledThrough: 0 });
+  for (let i = 1; i <= 74; i++) expect((await command("issue", null, 1, null, uid(2000 + i))).number).toBe(i);
+  expect(await get()).toMatchObject({ calledThrough: 0, closed: false });
+  expect(await get()).not.toHaveProperty("firstBatch");
+  await elapsed();
+
+  // A stale staff button may not accidentally call a second group on top of the timed one.
+  expect(await command("call", 20, 1)).toEqual({ error: "updated" });
+  expect(await get()).toMatchObject({ lastCallFrom: 1, calledThrough: 50, revision: 2 });
+  expect(await get()).toMatchObject({ lastCallFrom: 1, calledThrough: 50, revision: 2 });
+  expect((await command("call", 20, 2)).state).toMatchObject({ lastCallFrom: 51, calledThrough: 70, revision: 3 });
+
+  expect((await command("stop", 10, 3, 10)).state).toMatchObject({ firstBatch: 10, revision: 4 });
+  expect((await command("plan", 2, 4)).state).toMatchObject({ firstBatch: 2, revision: 5 });
+  expect((await command("open", null, 5)).state).toMatchObject({ firstBatch: 0, lastCallFrom: 71, calledThrough: 72, revision: 7 });
+
+  expect((await command("stop", 10, 7, 100)).state).toMatchObject({ firstBatch: 100, revision: 8 });
+  await elapsed();
+  expect(await get()).toMatchObject({ lastCallFrom: 73, calledThrough: 74, revision: 9 }); // never call unissued numbers
+  expect(await get(team, true)).toMatchObject({ firstBatch: 0, issued: 74 });
+
+  expect((await command("stop", 10, 9, 50)).state).toMatchObject({ firstBatch: 50, revision: 10 });
+  expect((await command("issue", null, 10, null, uid(2090))).number).toBe(75);
+  expect((await command("close", null, 9)).state).toMatchObject({ closed: true, firstBatch: 0, stopUntil: null, revision: 11 });
+  expect(await command("call", 1, 11)).toEqual({ error: "closed" });
+  expect(await command("admit", 12, 11)).toEqual({ error: "closed" });
+  expect(await command("issue", null, 11, null, uid(2091))).toEqual({ error: "closed" });
+  expect((await t.as<{ result: Result }>(team, "select public.entry_command($1,false,'call',1,11,null) as result", [planned])).rows[0].result).toEqual({ error: "closed" });
+  expect(await get()).toMatchObject({ closed: true, calledThrough: 74, stopUntil: null });
+  expect((await command("open", null, 11)).state).toMatchObject({ closed: false, firstBatch: 0, calledThrough: 74, issued: 75 });
+});
