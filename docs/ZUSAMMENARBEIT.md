@@ -16,6 +16,7 @@ Zwei KIs ändern nie gleichzeitig dieselben Dateien. Ist ein Bereich belegt: Dan
 | Kartenscanner, Kartenkatalog (`src/lib/card-*`, `scripts/katalog`, `scripts/scanner-messung`, `src/components/scan`) | Claude | – | frei für Absprache |
 | Japanische Pokémon-Karten aus pokemon-card.com | ChatGPT | #93 (Entwurf) | von Claude geprüft, Punkte offen |
 | Japanische One-Piece-Karten aus Bandais Katalog | ChatGPT | #91 (Entwurf) | offen |
+| DAS-K-Rundgang, abgeschirmter Mehrspieler-Test | ChatGPT | dieser PR | Teamtest, keine Live-Freigabe |
 | Beiträge des Kontos „tracacon.de“ (`beitraege/`, `scripts/beitrag`) | Claude | – | eingerichtet |
 | Vollständiger Kartenkatalog (japanische Pokémon offiziell, One Piece englisch offiziell, englische Lücken) | Claude | #103 | zur Übernahme |
 
