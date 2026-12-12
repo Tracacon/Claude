@@ -10,6 +10,8 @@ import type { MiniProfile } from "@/lib/notifications";
  * Laufschrift "Neu dabei" plus aufklappbare Liste.
  * Tippen auf den Balken öffnet bzw. schließt die Liste darunter (kein Seitenwechsel).
  * In der Liste führt jeder Eintrag zum Profil.
+ * Rechts im Balken: Knopf "App" im gleichen Stil, führt zur Seite /app (App aufs Handy holen).
+ * In der installierten App wird er ausgeblendet.
  */
 export function NewMembersTicker({
   people,
@@ -17,7 +19,7 @@ export function NewMembersTicker({
   welcome,
 }: {
   people: MiniProfile[];
-  labels: { badge: string; title: string; open: string; close: string; joined: string; count: string };
+  labels: { badge: string; title: string; open: string; close: string; joined: string; count: string; app: string; appHint: string };
   /** "Willkommen, @name!" je Person (gleiche Reihenfolge) */
   welcome: string[];
 }) {
@@ -25,6 +27,15 @@ export function NewMembersTicker({
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+
+  // In der installierten App braucht es den Knopf "App" nicht
+  const [installed, setInstalled] = useState(false);
+  useEffect(() => {
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- erst im Browser bekannt
+    if (standalone) setInstalled(true);
+  }, []);
 
   // Bei Seitenwechsel schließen
   const [lastPath, setLastPath] = useState(pathname);
@@ -58,13 +69,14 @@ export function NewMembersTicker({
   return (
     <div ref={box} className="relative">
       <section aria-label={labels.title} className="border-t border-line bg-night-2/95">
+        <div className="mx-auto flex h-8 w-full max-w-5xl items-stretch">
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-controls="neu-dabei-liste"
           aria-label={open ? labels.close : labels.open}
-          className="mx-auto flex h-8 w-full max-w-5xl items-center text-left"
+          className="flex h-full min-w-0 flex-1 items-center text-left"
         >
           <span className="flex h-full shrink-0 items-center gap-1 bg-brand/15 px-3 text-[11px] font-bold uppercase tracking-wide text-brand-ink">
             {labels.badge}
@@ -87,6 +99,21 @@ export function NewMembersTicker({
             </span>
           </span>
         </button>
+        {!installed && pathname !== "/app" && (
+          <Link
+            href="/app"
+            aria-label={labels.appHint}
+            title={labels.appHint}
+            className="flex h-full shrink-0 items-center gap-1 bg-brand/15 px-3 text-[11px] font-bold uppercase tracking-wide text-brand-ink hover:bg-brand/25"
+          >
+            <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
+              <path d="M11 18h2" />
+            </svg>
+            {labels.app}
+          </Link>
+        )}
+        </div>
       </section>
 
       {open && (

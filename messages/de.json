@@ -943,6 +943,8 @@
     "welcome": "Willkommen, @{nickname}!",
     "newMembersOpen": "Liste der neuen Mitglieder öffnen",
     "newMembersClose": "Liste schließen",
+    "newMembersApp": "Zur App",
+    "newMembersAppHint": "Tracacon App aufs Handy holen",
     "newMembersJoined": "beigetreten",
     "newMembersCount": "{count, plural, =1 {1 neues Mitglied} other {# neue Mitglieder}} in den letzten 14 Tagen",
     "searchMatch": "Neu zu deinem Suchauftrag „{query}“: „{title}“ von <b>{nickname}</b>",
