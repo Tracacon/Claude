@@ -1013,11 +1013,17 @@
     "inApp": "Du bist gerade im Browser von Instagram, Facebook oder TikTok. Dort lässt sich die App nicht installieren. Tippe oben rechts auf ⋯ und wähle „Im Browser öffnen“ – dann erscheint die Anleitung.",
     "inAppTitle": "Link aus Instagram & Co. geöffnet?",
     "pageTitle": "Tracacon App aufs Handy",
-    "pageText": "So legst du die App als Symbol auf deinen Startbildschirm.",
+    "pageText": "Lege die App als Symbol auf deinen Startbildschirm. Dann öffnet sie sich ohne Browserleiste.",
     "yourDevice": "So geht's auf deinem Handy",
     "desktop": "Du bist gerade am Computer. Scanne den QR-Code mit dem Handy oder öffne diese Seite dort – die Anleitung für iPhone und Android steht unten.",
     "installed": "Die App ist auf diesem Gerät schon installiert. 🎉",
-    "continue": "Weiter zur App"
+    "continue": "Weiter zur App",
+    "continueBrowser": "Ohne Installation im Browser weiter",
+    "otherDevices": "Anleitung für andere Geräte",
+    "installedTitle": "Die App ist auf diesem Handy installiert",
+    "openFromIcon": "Öffne sie über das Tracacon-Symbol auf deinem Startbildschirm. Dann läuft sie ohne Browserleiste.",
+    "alreadyTitle": "Schon installiert?",
+    "alreadyIos": "Dann tippe auf deinem Home-Bildschirm auf das Tracacon-Symbol. Das iPhone lässt nicht zu, dass eine Internetseite die installierte App von selbst öffnet, deshalb bist du hier in Safari gelandet."
   },
   "Privacy": {
     "title": "Datenschutzerklärung",
