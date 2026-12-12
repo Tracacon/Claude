@@ -5,6 +5,8 @@ import {
   coverUrl,
   dealerBookings,
   dealerTables,
+  isTableBooking,
+  TABLE_PRODUCT_ID,
   type DealerBooking,
   parseDescription,
   type EventDetails,
@@ -275,12 +277,23 @@ const m2oId = (v: Many2oneId | undefined) => (Array.isArray(v) ? v[0] : typeof v
 
 /** Händler (Tischbuchungen + Händlerprofile) und Händlertische für mehrere Termine auf einmal */
 async function fetchDealerExtras(call: Caller, eventIds: number[], publicUrl: string) {
-  const regsRaw = (await call("event.registration", "search_read", {
+  // Regel: Als Händler eines Termins zählt nur, wer für genau diesen Termin einen Tisch gebucht hat.
+  // Tisch = Ticket mit dem Odoo-Produkt „Ausstellertisch (Event)“, gebucht = bestätigter Verkaufsauftrag.
+  const ticketsRaw = (await call("event.event.ticket", "search_read", {
+    domain: [["event_id", "in", eventIds]],
+    fields: ["event_id", "product_id", "seats_max", "seats_available", "sale_available", "is_sold_out"],
+    limit: 1000,
+  })) as { id: number; event_id: Many2oneId; product_id?: Many2oneId; seats_max?: unknown; seats_available?: unknown; sale_available?: unknown; is_sold_out?: unknown }[];
+  const tickets = ticketsRaw.filter((t) => m2oId(t.product_id) === TABLE_PRODUCT_ID);
+  const tableTicketIds = new Set(tickets.map((t) => t.id));
+
+  const regsRaw = ((await call("event.registration", "search_read", {
     domain: [["event_id", "in", eventIds], ["state", "in", ["open", "done"]], ["email", "!=", false]],
-    fields: ["event_id", "email", "company_name", "partner_id"],
+    fields: ["event_id", "email", "company_name", "partner_id", "event_ticket_id", "sale_status"],
     order: "id asc",
     limit: 5000,
-  })) as (Record<string, unknown> & { id: number; event_id: Many2oneId; partner_id?: Many2oneId })[];
+  })) as (Record<string, unknown> & { id: number; event_id: Many2oneId; partner_id?: Many2oneId; event_ticket_id?: Many2oneId })[])
+    .filter((r) => isTableBooking(r, tableTicketIds));
   const regs: OdooRegistration[] = regsRaw.map((r) => ({
     id: r.id,
     event_id: m2oId(r.event_id) ?? 0,
@@ -325,12 +338,6 @@ async function fetchDealerExtras(call: Caller, eventIds: number[], publicUrl: st
     })) as { id: number; res_id: number }[];
     for (const a of atts) logoIds.set(a.res_id, a.id);
   }
-
-  const tickets = (await call("event.event.ticket", "search_read", {
-    domain: [["event_id", "in", eventIds]],
-    fields: ["event_id", "seats_max", "seats_available", "sale_available", "is_sold_out"],
-    limit: 1000,
-  })) as { event_id: Many2oneId; seats_max?: unknown; seats_available?: unknown; sale_available?: unknown; is_sold_out?: unknown }[];
 
   const result = new Map<number, Pick<EventDetails, "dealers" | "tables"> & { bookings: DealerBooking[] }>();
   for (const id of eventIds) {
