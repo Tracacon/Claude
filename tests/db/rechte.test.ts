@@ -24,6 +24,7 @@ const PUBLIC_DEFINER_FUNCTIONS = [
   "get_profile",
   "is_blocked_between",
   "is_team",
+  "label_lookup",
   "list_events",
   "list_follows",
   "listing_interest_state",

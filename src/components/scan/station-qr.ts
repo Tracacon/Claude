@@ -8,7 +8,7 @@ const QR_TICK_MS = 700;
 /** Breite des verkleinerten Bilds für die QR-Suche */
 const QR_WIDTH = 640;
 
-type Detector = (c: HTMLCanvasElement) => Promise<string[]>;
+export type Detector = (c: HTMLCanvasElement) => Promise<string[]>;
 
 type BarcodeDetectorLike = { detect: (src: CanvasImageSource) => Promise<{ rawValue: string }[]> };
 type BarcodeDetectorCtor = {
@@ -17,7 +17,7 @@ type BarcodeDetectorCtor = {
 };
 
 /** Eingebaute QR-Erkennung des Browsers (Android/Chrome), sonst jsQR (iPhone/Safari, Firefox) */
-async function makeDetector(): Promise<Detector> {
+export async function makeQrDetector(): Promise<Detector> {
   const Native = (globalThis as { BarcodeDetector?: BarcodeDetectorCtor }).BarcodeDetector;
   if (Native) {
     try {
@@ -69,7 +69,7 @@ export function useStationQr({ video, active, busy, onStation }: {
       if (stop || running || !v || v.readyState < 2 || !v.videoWidth || isBusy.current()) return;
       running = true;
       try {
-        detector ??= await makeDetector();
+        detector ??= await makeQrDetector();
         const scale = Math.min(1, QR_WIDTH / v.videoWidth);
         canvas.width = Math.round(v.videoWidth * scale);
         canvas.height = Math.round(v.videoHeight * scale);
