@@ -9,6 +9,7 @@ import { cardPricesMany, saveScannedCards } from "@/lib/actions/scan-save";
 import { pricesFor, type CardPrices } from "@/lib/card-prices-shared";
 import type { ScanHit } from "@/lib/card-scan";
 import { CARD_LANGUAGES, CONDITIONS, VARIANTS } from "@/lib/marketplace";
+import { MAX_SCAN_BATCH } from "@/lib/scan-binder-placement";
 import type { MyBinder } from "@/lib/binders";
 import { ScanSpeed } from "./scan-speed";
 import { QUICK_LANGUAGES, QUICK_VARIANTS, type ScanItem, type ScanStack } from "./scan-types";
@@ -44,6 +45,7 @@ export function ScanReview({
   const [prices, setPrices] = useState<Record<string, CardPrices | null>>({});
   const [error, setError] = useState<string | undefined>();
   const [pending, startTransition] = useTransition();
+  const [separateCopies, setSeparateCopies] = useState(false);
   const { items } = stack;
 
   const hitOf = (it: ScanItem): ScanHit | null => (it.picked >= 0 ? (it.hits[it.picked] ?? null) : null);
@@ -74,6 +76,9 @@ export function ScanReview({
   const allLanguage = items.every((it) => it.language === items[0]?.language) ? (items[0]?.language ?? "") : "";
   const allVariant = items.every((it) => it.variant === items[0]?.variant) ? (items[0]?.variant ?? "") : "";
   const count = items.reduce((n, it) => n + it.quantity, 0);
+  const choosePlacement = !!stack.binder && items.some((it) => it.quantity > 1);
+  const spread = choosePlacement && separateCopies;
+  const spreadTooLarge = spread && count > MAX_SCAN_BATCH;
 
   const trendOf = (it: ScanItem) => {
     const h = hitOf(it);
@@ -95,6 +100,7 @@ export function ScanReview({
     startTransition(async () => {
       const r = await saveScannedCards({
         binder: stack.binder,
+        separateCopies: spread,
         cards: items.map((it) => ({
           id: hitOf(it)!.id,
           language: it.language as never,
@@ -133,6 +139,18 @@ export function ScanReview({
             {binders.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
         </div>
+        {choosePlacement && (
+          <div>
+            <label htmlFor="scan-binder-placement" className="label">{t("binderPlacement")}</label>
+            <select id="scan-binder-placement" className={select} value={separateCopies ? "separate" : "stack"}
+              onChange={(e) => setSeparateCopies(e.target.value === "separate")}>
+              <option value="stack">{t("binderStack")}</option>
+              <option value="separate">{t("binderSeparate")}</option>
+            </select>
+            <p className="hint mt-1">{spread ? t("binderSeparateHint") : t("binderStackHint")}</p>
+            {spreadTooLarge && <p className="error mt-1" role="alert">{t("binderSpreadLimit", { max: MAX_SCAN_BATCH })}</p>}
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label htmlFor="scan-all-condition" className="label">{t("allCondition")}</label>
@@ -292,7 +310,7 @@ export function ScanReview({
             <button
               type="button"
               onClick={save}
-              disabled={pending || items.length === 0 || unknown.length > 0 || noCondition.length > 0}
+              disabled={pending || items.length === 0 || unknown.length > 0 || noCondition.length > 0 || spreadTooLarge}
               className="btn btn-primary flex-1"
             >
               {pending ? t("saving") : t("save", { count })}

@@ -61,6 +61,8 @@ ig_enabled = {"on": False}  # nur im Instagram-Test eingeschaltet
 saved_searches: dict[str, dict] = {}  # Suchaufträge
 card_scans: dict[str, int] = {}  # Kartenscanner: Scans pro Mitglied
 scanned_saves: list[dict] = []  # Scan-Modus: gemeinsam gespeicherte Karten
+SCAN_BINDER = {"id": "00000000-0000-4000-8000-00000000b001", "name": "Scan-Testbinder",
+               "color": "red", "visibility": "private", "effect": "none", "cover_image": None}
 notes: list[dict] = []  # Benachrichtigungen "search_match" und "follow_request"
 
 
@@ -806,6 +808,16 @@ class Handler(BaseHTTPRequestHandler):
         if name in ("search_listings", "get_listing", "get_profile", "profile_listings", "list_follows", "profile_dealer_overview",
                     "profile_dealer_shop", "dealer_profile_save", "dealer_event_offer_save", "my_dealer_offers", "label_lookup"):
             return self.public_rpc(name, data)
+        if name in ("my_binders", "profile_binders", "profile_collection"):
+            me = self.me()
+            if not me or me["email"] != "scan@example.com":
+                return self.send(200, [])
+            if name != "my_binders" and data.get("p_nickname") != profiles[me["id"]]["nickname"]:
+                return self.send(200, [])
+            rows = [l for l in listings.values() if l["owner_id"] == me["id"] and l.get("binder_id") == SCAN_BINDER["id"]]
+            if name == "profile_collection":
+                return self.send(200, [{**l, "cover_photo_id": None} for l in rows])
+            return self.send(200, [{**SCAN_BINDER, "card_count": len(rows)}])
         if name == "listing_like_state":
             me = self.me()
             uid = me["id"] if me else None
@@ -1023,6 +1035,11 @@ class Handler(BaseHTTPRequestHandler):
                 for k in ("card_ref", "card_name", "card_name_en", "card_set", "card_number", "card_rarity", "card_image", "variant"):
                     l[k] = c.get(k) or None
                 l["quantity"] = c.get("quantity") or 1
+                if data.get("p_binder") == SCAN_BINDER["id"] and u["email"] == "scan@example.com":
+                    used = {l["pocket"] for l in listings.values() if l.get("binder_id") == SCAN_BINDER["id"] and l["owner_id"] == u["id"]}
+                    pocket = c.get("pocket")
+                    l["binder_id"] = SCAN_BINDER["id"]
+                    l["pocket"] = pocket if pocket is not None and pocket not in used else next(n for n in range(9000) if n not in used)
                 listings[lid] = l
                 ids.append(lid)
             scanned_saves.append({"binder": data.get("p_binder"), "cards": data["p_cards"]})
