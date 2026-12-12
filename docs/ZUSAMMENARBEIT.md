@@ -18,6 +18,7 @@ Zwei KIs ändern nie gleichzeitig dieselben Dateien. Ist ein Bereich belegt: Dan
 | Händlerstände im DAS-K-Rundgang (`public/rundgang-das-k/staende.v1.js`, kleine Anschlüsse in Grundriss, Bühne, Rundgang, Spiel; `src/lib/tour-stands*`, `/api/rundgang/staende`, `/api/rundgang/standbild`) | Claude | #172 (übernommen) | Auftrag von Daniel; Tische und Probe-Challenge unverändert |
 | Gemeinsame Anmeldung, Google und Begrüßung | ChatGPT | #171 (übernommen) | E-Mail unverändert; App und Homepage nutzen denselben Einstieg |
 | Beiträge des Kontos „tracacon.de“ (`beitraege/`, `scripts/beitrag`) | Claude | – | eingerichtet |
+| QR-Etiketten für Händler, Verkauf scannen, Verkaufsliste (`src/components/labels`, `src/lib/labels*`, `/haendler/etiketten`, `/haendler/verkauf`, `/haendler/verkaeufe`, `/e/<code>`) | Claude | dieser PR | Schritt 1 zur Übernahme; Schritt 2 (Einkaufspreis, Export) folgt |
 
 Ältere Pull Requests (Stand 12. Dezember): #45 (Foto-Zuschnitt), #56 (Zurück wie Instagram, Gesten), #91 und #93 (japanische Karten)
 sowie #103 (vollständiger Kartenkatalog) übernommen.

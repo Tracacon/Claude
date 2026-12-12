@@ -164,6 +164,7 @@ globalThis.DasK = (() => {
   // One physical tabletop per coloured rectangle in Daniel's marked stage plan.
   // Registration anchors are the entrance edge, Festsaal doors, and the hall/chill threshold.
   // Values: explicit table ID, tint, centre x/z, width/depth, optional stand group/label.
+  // Stand je Tisch wie im Ausstellerplan der App (src/lib/event-floor-plan.ts, FLOOR_TABLES); ein Test vergleicht beide.
   const tablePlan = [
     [1,"rose",31.762,2.295,0.872,0.329,3,true],
     [2,"violet",23.327,2.312,0.872,0.329,17,false],
@@ -175,8 +176,6 @@ globalThis.DasK = (() => {
     [8,"violet",28.903,2.312,0.872,0.329,5,false],
     [9,"violet",29.851,2.312,0.872,0.329,5,true],
     [10,"rose",30.806,2.312,0.888,0.329,3,false],
-    [11,"rose",1.458,2.6,0.914,0.324,33,false],
-    [12,"rose",2.452,2.6,0.914,0.324,33,false],
     [13,"rose",34.036,2.954,0.303,0.928,24,false],
     [14,"violet",10.023,2.954,0.914,0.323,7,true],
     [15,"rose",1.458,2.996,0.914,0.306,33,false],
@@ -247,8 +246,8 @@ globalThis.DasK = (() => {
     [80,"rose",25.491,8.373,0.872,0.303,30,false],
     [81,"violet",31.928,8.904,0.287,0.829,11,false],
     [82,"violet",30.001,8.965,0.287,0.828,14,false],
-    [83,"violet",24.243,8.98,0.303,0.828,36,false],
-    [84,"violet",26.146,9.01,0.287,0.828,null,false],
+    [83,"violet",24.243,8.98,0.303,0.828,30,false],
+    [84,"violet",26.146,9.01,0.287,0.828,30,false],
     [85,"rose",6.411,9.197,0.914,0.273,35,false],
     [86,"rose",7.405,9.197,0.914,0.273,35,false],
     [87,"rose",8.399,9.197,0.914,0.273,35,true],
@@ -262,7 +261,7 @@ globalThis.DasK = (() => {
     [95,"mint",20.956,9.378,0.881,0.243,null,false],
     [96,"violet",31.928,9.782,0.287,0.783,11,true],
     [97,"rose",24.243,9.823,0.303,0.774,36,true],
-    [98,"violet",26.146,9.877,0.287,0.761,null,false],
+    [98,"violet",26.146,9.877,0.287,0.761,30,false],
     [99,"violet",28.389,10.1,0.888,0.219,29,false],
     [100,"rose",29.345,10.1,0.872,0.219,13,true],
     [101,"mint",31.928,10.643,0.287,0.825,null,false],

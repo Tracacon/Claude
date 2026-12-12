@@ -53,14 +53,12 @@ describe("Händlerstände im 3D-Rundgang", () => {
     expect(standImageSource(`l.${A}.${B}`, undefined)).toBeNull();
   });
 
-  it("Rundgang und Ausstellerplan haben dieselben Standnummern; abweichende Tischzahlen sind bekannt", () => {
+  it("Rundgang und Ausstellerplan haben je Stand dieselbe Tischzahl und gleich viele freie Tische", () => {
     const game = readFileSync("public/rundgang-das-k/grundriss.v18.js", "utf8");
     const rows = [...game.matchAll(/^\s*\[\d+,"\w+",[\d.]+,[\d.]+,[\d.]+,[\d.]+,(null|\d+),(?:true|false)\],?$/gm)];
     const count = new Map<number, number>();
     for (const [, nr] of rows) if (nr !== "null") count.set(Number(nr), (count.get(Number(nr)) ?? 0) + 1);
-    expect([...count.keys()].sort((a, b) => a - b)).toEqual(FLOOR_DEALERS.map((d) => d.nr));
-    const differs = tourStands([], null, []).filter((s) => count.get(s.nr) !== s.tische).map((s) => s.nr);
-    // Bei diesen Ständen zeigt der Rundgang keine Tischzahl, bis geklärt ist, welcher Plan stimmt.
-    expect(differs).toEqual([30, 33, 36]);
+    expect(Object.fromEntries(count)).toEqual(Object.fromEntries(tourStands([], null, []).map((s) => [s.nr, s.tische])));
+    expect(rows.filter(([, nr]) => nr === "null")).toHaveLength(FLOOR_TABLES.filter((t) => t.nr === null).length);
   });
 });

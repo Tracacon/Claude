@@ -26,11 +26,11 @@ const handler = {
       }
       if (path === "/event") return new Response('<a href="/event/rundgang">Messe in 3D erkunden</a>',{headers:{"Content-Type":"text/html"}});
       if (path === "/event/rundgang") return new Response('<meta name="viewport" content="width=device-width, initial-scale=1"><iframe title="Gemeinsamer 3D-Rundgang" src="/rundgang-das-k/index.html?termin=11111111-1111-4111-8111-111111111111&sprache=de" style="width:100%;height:90vh;border:0"></iframe>',{headers:{"Content-Type":"text/html"}});
-      // Händlerstände wie aus der App: Stand 33 mit Shop, Logo und Charakter, Stand 19 ohne Konto, Stand 30 mit anderer Tischzahl.
+      // Händlerstände wie aus der App: Stand 33 mit Shop, Logo und Charakter, Stand 19 ohne Konto, Stand 30 mit Konto ohne Inserate.
       if(path==="/api/rundgang/staende"){
         if(new URL(inner.url).searchParams.get("termin")!=="11111111-1111-4111-8111-111111111111")return new Response(null,{status:404});
         return Response.json({staende:[
-          {nr:33,name:"Game-Shop",tische:7,logos:["/api/rundgang/standbild?b=fehlt","/api/rundgang/standbild?b=logo"],figur:"/api/rundgang/standbild?b=figur",shop:{nickname:"Game Shop",name:"Game-Shop",angebote:12}},
+          {nr:33,name:"Game-Shop",tische:5,logos:["/api/rundgang/standbild?b=fehlt","/api/rundgang/standbild?b=logo"],figur:"/api/rundgang/standbild?b=figur",shop:{nickname:"Game Shop",name:"Game-Shop",angebote:12}},
           {nr:19,name:"7-Eleven Games",tische:6,logos:[],figur:null,shop:null},
           {nr:30,name:"Pokémago & DOCA CARDS",tische:5,logos:[],figur:null,shop:{nickname:"Doca",name:null,angebote:0}},
         ]});
