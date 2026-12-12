@@ -5,6 +5,7 @@ import {
   coverUrl,
   dealerBookings,
   dealerTables,
+  EVENTS_WITHOUT_OWN_DETAILS_RULE,
   isTableBooking,
   DEALER_RELEASE_FIELD,
   isDealerReleased,
@@ -359,7 +360,7 @@ async function fetchDealerExtras(call: Caller, eventIds: number[], publicUrl: st
   for (const id of eventIds) {
     result.set(id, {
       bookings: dealerBookings(regs.filter((r) => r.event_id === id), profiles),
-      dealers: buildDealers(regs.filter((r) => r.event_id === id), answers, profiles, logoIds, publicUrl),
+      dealers: buildDealers(regs.filter((r) => r.event_id === id), answers, profiles, logoIds, publicUrl, !EVENTS_WITHOUT_OWN_DETAILS_RULE.includes(id)),
       tables: dealerTables(tickets.filter((t) => m2oId(t.event_id) === id)),
     });
   }

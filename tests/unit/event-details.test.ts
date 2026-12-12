@@ -120,6 +120,19 @@ describe("Händler", () => {
     expect(dealers[0].link_url).toBe("https://www.instagram.com/nurbuchung");
     expect(JSON.stringify(dealers)).not.toMatch(/@example\.com/);
   });
+
+  // Auftrag 12.12.: Außer in Stuttgart bleibt nur, wer für genau diesen Termin angegeben hat, was er mitbringt.
+  it("mit Pflicht zu eigenen Angaben bleibt nur, wer bei der Buchung etwas angegeben hat", () => {
+    const strict = buildDealers(regs, answers, profiles, new Map(), SITE, true);
+    expect(strict.map((d) => d.name)).toEqual(["PlugFromJapan"]);
+  });
+
+  it("bei mehreren Tischen zählt die Buchung mit den Angaben", () => {
+    const two = [...regs, { id: 6, event_id: 9, email: "plug@example.com", company_name: "Plug" }];
+    const strict = buildDealers(two, answers, profiles, new Map(), SITE, true);
+    expect(strict.map((d) => d.name)).toEqual(["PlugFromJapan"]);
+    expect(strict[0].tcgs).toEqual(["riftbound"]);
+  });
 });
 
 describe("Händlertische und Kalender", () => {
