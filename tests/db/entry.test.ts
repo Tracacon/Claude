@@ -113,3 +113,47 @@ it("ruft beim Ablauf genau einmal 1–50 auf, gibt danach 51–70 frei und kann 
   expect(await get()).toMatchObject({ closed: true, calledThrough: 74, stopUntil: null });
   expect((await command("open", null, 11)).state).toMatchObject({ closed: false, firstBatch: 0, calledThrough: 74, issued: 75 });
 });
+
+it("trennt Tageskasse und Einlass und besetzt einen fehlenden Platz nur einmal nach", async () => {
+  const lanes = uid(945);
+  await t.db.query(
+    "insert into public.events (id,odoo_id,name,starts_at,ends_at,published) values ($1,945,'Zwei Schlangen',now()-interval '1 hour',now()+interval '1 hour',true)",
+    [lanes],
+  );
+  async function command(desk: boolean, action: string, value: number | null, revision: number, request: string | null = null) {
+    return (await t.as<{ result: Result }>(team, "select public.entry_command_v3($1,false,$2,$3,$4,$5,0,$6) as result",
+      [lanes, action, value, revision, request, desk])).rows[0].result;
+  }
+  async function get(desk: boolean, internal = false) {
+    return (await t.as<{ state: Record<string, unknown> | null }>(internal ? team : null, "select public.entry_status_v3($1,false,$2,$3) as state",
+      [lanes, internal, desk])).rows[0].state;
+  }
+  async function ready(desk: boolean, number: number) {
+    return (await t.as<{ ready: boolean }>(null, "select public.entry_ticket_ready($1,$2,$3) as ready", [lanes, desk, number])).rows[0].ready;
+  }
+  await expect(t.as(member, "select public.entry_command_v3($1,false,'miss',1,0,null,null,true)", [lanes])).rejects.toThrow(/forbidden/);
+  for (const desk of [false, true]) {
+    expect((await command(desk, "stop", 45, 0)).state).toMatchObject({ issued: 0 });
+    for (let i = 1; i <= 4; i++) expect((await command(desk, "issue", null, 1, uid(2150 + i))).number).toBe(i);
+    expect((await command(desk, "open", null, 1)).state).toMatchObject({ revision: 2 });
+  }
+  expect((await command(true, "call", 2, 2)).state).toMatchObject({ calledThrough: 2, waitingAtDoor: [1, 2] });
+  expect(await get(false)).toMatchObject({ calledThrough: 0 });
+  for (const key of ["missed", "replacementSlots", "waitingAtDoor"]) expect(await get(true)).not.toHaveProperty(key);
+  expect(await ready(true, 1)).toBe(true);
+  expect(await ready(false, 1)).toBe(false);
+  expect((await command(true, "admit", 2, 3)).state).toMatchObject({ admitted: 1, waitingAtDoor: [1] });
+  expect(await ready(true, 2)).toBe(false);
+  expect(await command(true, "miss", 2, 3)).toEqual({ error: "already_resolved" });
+  expect((await command(true, "miss", 1, 3)).state).toMatchObject({ missed: 1, replacementSlots: 1, waitingAtDoor: [] });
+  expect(await ready(true, 1)).toBe(false);
+  expect(await command(true, "admit", 1, 4)).toEqual({ error: "already_missed" });
+  expect((await command(true, "unmiss", 1, 4)).state).toMatchObject({ missed: 0, replacementSlots: 0 });
+  expect((await command(true, "miss", 1, 5)).state).toMatchObject({ replacementSlots: 1 });
+  expect((await command(true, "call", 1, 6)).state).toMatchObject({ calledThrough: 3, lastCallFrom: 3, replacementSlots: 0, waitingAtDoor: [3] });
+  expect(await command(true, "unmiss", 1, 7)).toEqual({ error: "cannot_unmiss" });
+  expect(await ready(true, 3)).toBe(true);
+  expect((await command(true, "close", null, 7)).state).toMatchObject({ closed: true });
+  expect(await ready(true, 3)).toBe(false);
+  expect(await get(false, true)).toMatchObject({ closed: false, admitted: 0, missed: 0, calledThrough: 0 });
+});

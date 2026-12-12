@@ -10,11 +10,14 @@ export type EntryState = {
   lastCallFrom: number;
   closed?: boolean;
   firstBatch?: number;
+  missed?: number;
+  replacementSlots?: number;
+  waitingAtDoor?: number[];
   issued?: number;
   admitted?: number;
 };
 
-export const entryActions = ["stop", "open", "adjust", "issue", "call", "admit", "plan", "close"] as const;
+export const entryActions = ["stop", "open", "adjust", "issue", "call", "admit", "plan", "close", "miss", "unmiss"] as const;
 export type EntryAction = typeof entryActions[number];
 export type EntryResult = { error: string } | { state: EntryState | null; number?: number | null };
 export const ENTRY_MAX_CALL = 500;
@@ -44,4 +47,12 @@ export function printTime(seconds: number) {
   const m = Math.floor(seconds / 60) % 60;
   const s = seconds % 60;
   return h ? `${fmt(h)}:${fmt(m)}:${fmt(s)}` : `${fmt(m)}:${fmt(s)}`;
+}
+
+export function entryApiUrl(event: string, desk: boolean, number?: number) {
+  const params = new URLSearchParams();
+  if (desk) params.set("tageskasse", "1");
+  if (number !== undefined) params.set("nummer", String(number));
+  const query = params.toString();
+  return `/api/einlass/${event}${query ? `?${query}` : ""}`;
 }

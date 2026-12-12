@@ -9,3 +9,10 @@
 5. Sind Netzwerk oder Monitor weg, keine zweite digitale Nummernfolge beginnen. Ein Teammitglied übernimmt die zuletzt bestätigte Nummernliste, Papier/Ansage verwenden und die digitale Ausgabe bis zum Abgleich stehen lassen. Vor dem Event mit zwei Teamgeräten, einem Gastgerät und echtem HDMI-Bildschirm testen. Im Hallen-WLAN mit vielen gleichzeitig wartenden Geräten prüfen: Der Status ist anonym und wird kurz am Rand zwischengespeichert, Änderungen können auf Handys einige Sekunden später ankommen. Eine Person entscheidet die Hallenfreigabe; der Timer allein prüft weder Kapazität noch Tickets.
 
 Nach der Grundmigration `20261217100000_einlass_warteschlange.sql` das Update `20261217110000_einlass_erste_gruppe.sql` vor dem Merge anwenden. Keine Änderung an bestehenden Gewinnspiel-, Händler- oder Ticketdaten.
+
+### Tageskasse und Abhaken
+Unter **Profil → Team → Einlasssteuerung → Event** wählt ihr oben **Einlass** oder **Tageskasse**. Beide starten bei Nummer 1, haben getrennte Proben, QR-Codes, Timer, Kontingente und Beameransichten. Ein Kauf oder der tatsächliche Einlass wird erst am Schalter bestätigt. Den Tageskassen-QR nicht als Einlass-QR aushängen.
+
+Unter **Noch offen** eine bereits aufgerufene Nummer antippen oder eingeben. Nach Ticketprüfung **Als eingelassen markieren**, an der Tageskasse nach dem Bezahlen **Ticket verkauft**. Falls jemand nicht mehr kommt: **Nicht erschienen**. Die Zahl der noch nachzubesetzenden Plätze erscheint darunter; **Anzahl fürs Nachrücken übernehmen** füllt die nächste Gruppe vor. Nach dem Aufruf sinkt der Zähler. Eine als nicht erschienen markierte Nummer nur vor dem nächsten Aufruf wieder aktivieren, damit kein Platz doppelt belegt wird.
+
+Zusätzliche Migration vor dem Update: `20261217120000_einlass_tageskasse.sql`. Die vorhandenen Nummern bleiben in der Schlange **Einlass**.

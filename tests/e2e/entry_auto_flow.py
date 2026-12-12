@@ -22,12 +22,15 @@ with sync_playwright() as pw:
         event = monitor.get_by_role("link", name=re.compile("Messe Kornwestheim")).first.get_attribute("href")
         event_id = event.rsplit("/", 1)[-1]
         entrance = base + f"/de/einlass/{event_id}"
-        status_path = f"**/api/einlass/{event_id}"
+        status_path = re.compile(rf"/api/einlass/{event_id}(?:\?.*)?$")
         deadline = time.time() + 120
         state = dict(stopUntil=iso(deadline), initialSeconds=120, adjustmentMinutes=0, revision=1,
                      closed=False, hasQueue=True, calledThrough=0, lastCallFrom=0)
 
         def reply(route):
+            if "nummer=" in route.request.url:
+                route.fulfill(json={"ready": state["calledThrough"] >= 42 and not state.get("closed", False)})
+                return
             if not state["closed"] and state["revision"] == 2 and time.time() >= deadline:
                 state.update(revision=3, calledThrough=50, lastCallFrom=1)
             route.fulfill(status=200, content_type="application/json",

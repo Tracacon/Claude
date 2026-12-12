@@ -97,7 +97,9 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
   const entryWindow = e.published && now >= Date.parse(e.starts_at) - 4 * 3600000 && now <= Date.parse(e.ends_at) + 4 * 3600000;
-  const entryLabel = entryWindow && await readEntry(id).catch(() => null) ? (await getTranslations("Entry"))("guest") : null;
+  const [entryStatus, deskStatus] = entryWindow
+    ? await Promise.all([readEntry(id).catch(() => null), readEntry(id, false, false, true).catch(() => null)]) : [null, null];
+  const entryLabels = entryStatus || deskStatus ? await getTranslations("Entry") : null;
 
   return (
     <div className="space-y-6">
@@ -149,7 +151,8 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
             </a>
           )}
           {planLabel && <a href="#hallenplan" className="btn-ghost">{planLabel}</a>}
-          {entryLabel && <Link href={`/einlass/${id}`} className="btn-ghost">🚪 {entryLabel}</Link>}
+          {entryStatus && entryLabels && <Link href={`/einlass/${id}`} className="btn-ghost">🚪 {entryLabels("guest")}</Link>}
+          {deskStatus && entryLabels && <Link href={`/einlass/${id}?tageskasse=1`} className="btn-ghost">{entryLabels("deskGuest")}</Link>}
           {!e.is_past && (
             <>
               <a href={`/${locale}/termine/${e.id}/kalender`} className="btn-ghost">📅 {t("calendarIcs")}</a>
