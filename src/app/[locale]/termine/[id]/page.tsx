@@ -173,7 +173,6 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
               <span className="kicker">{t("dealersKicker")}</span>
               <h2 className="text-xl font-bold">{t("dealersTitle")}</h2>
             </div>
-            {dealers.length > 0 && <span className="text-sm text-cream/60">{t("dealersCount", { count: dealers.length })}</span>}
           </div>
           {tables && tables.total > 0 && !e.is_past && (
             <p className="flex flex-wrap items-center gap-3 text-sm">
