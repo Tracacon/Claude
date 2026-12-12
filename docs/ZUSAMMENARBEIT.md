@@ -17,6 +17,7 @@ Zwei KIs ändern nie gleichzeitig dieselben Dateien. Ist ein Bereich belegt: Dan
 | Japanische Pokémon-Karten aus pokemon-card.com | ChatGPT | #93 (Entwurf) | von Claude geprüft, Punkte offen |
 | Japanische One-Piece-Karten aus Bandais Katalog | ChatGPT | #91 (Entwurf) | offen |
 | DAS-K-Rundgang in der App | ChatGPT | dieser PR | Gemeinsamer Besucherraum und bestehender 3D-Einstieg |
+| Gemeinsame Anmeldung, Google und Begrüßung | ChatGPT | dieser PR | E-Mail unverändert; App und Homepage nutzen denselben Einstieg |
 | Beiträge des Kontos „tracacon.de“ (`beitraege/`, `scripts/beitrag`) | Claude | – | eingerichtet |
 | Vollständiger Kartenkatalog (japanische Pokémon offiziell, One Piece englisch offiziell, englische Lücken) | Claude | #103 | zur Übernahme |
 

@@ -16,13 +16,14 @@ import sys
 import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlencode, urlparse
 
 SECRET = b"test-secret"
 CODE = "123456"
 users: dict[str, dict] = {}  # email -> user
 profiles: dict[str, dict] = {}  # id -> profile
 sent_codes: list[str] = []
+google_codes: dict[str, tuple[str, str]] = {}
 listings: dict[str, dict] = {}  # id -> listing
 photos: dict[str, dict] = {}  # id -> {listing_id, owner_id, position}
 reports: dict[str, dict] = {}
@@ -411,6 +412,18 @@ class Handler(BaseHTTPRequestHandler):
     # --- Auth -------------------------------------------------------------
     def do_GET(self):
         url = urlparse(self.path)
+        if url.path == "/auth/v1/authorize":
+            q = parse_qs(url.query)
+            redirect, challenge = q["redirect_to"][0], q["code_challenge"][0]
+            assert urlparse(redirect).hostname == "127.0.0.1"
+            assert q["provider"] == ["google"] and q["code_challenge_method"] == ["s256"]
+            code = uuid.uuid4().hex
+            google_codes[code] = (q.get("test_account", ["google-new@example.test"])[0], challenge)
+            self.send_response(303)
+            self.send_header("Location", redirect + "?" + urlencode({"code": code}))
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if url.path == "/auth/v1/user":
             u = self.me()
             return self.send(200, {k: v for k, v in u.items() if k != "password"}) if u else self.send(401, {"error_code": "bad_jwt", "code": "bad_jwt", "msg": "invalid"})
@@ -550,6 +563,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(403, {"error_code": "otp_expired", "code": "otp_expired", "msg": "Token has expired or is invalid"})
             user["confirmed"] = True
             return self.send(200, self.session(self.public_user(user)))
+        if url.path == "/auth/v1/token" and "grant_type=pkce" in (url.query or ""):
+            entry = google_codes.pop(data.get("auth_code", ""), None)
+            verifier = data.get("code_verifier", "")
+            digest = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+            if not entry or not verifier or entry[1] != digest:
+                return self.send(400, {"code": "bad_code_verifier", "message": "invalid"})
+            email = entry[0]
+            if email not in users:
+                self.create_user(email, {}, confirmed=True)
+                users[email]["app_metadata"]["provider"] = "google"
+                profiles[users[email]["id"]]["role"] = "member"
+            return self.send(200, self.session(self.public_user(users[email])))
         if url.path == "/auth/v1/token" and "grant_type=password" in (url.query or ""):
             user = users.get(data.get("email", "").lower())
             if not user or not user.get("password") or user["password"] != data.get("password"):

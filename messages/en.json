@@ -75,6 +75,10 @@
     "sell": "List a card",
     "ctaRegister": "Sign up"
   },
+  "GoogleAuth": {
+    "continue": "Continue with Google",
+    "failed": "Google sign-in wasn’t completed. Try again or sign in with email. If you came from Instagram, open this page in Safari or Chrome first."
+  },
   "Login": {
     "title": "Sign in",
     "email": "Email address",
@@ -87,6 +91,7 @@
     "hint": "You stay signed in on this device until you sign out."
   },
   "Onboarding": {
+    "introGoogle": "Choose your nickname and confirm your age and the rules. You do not need a separate password.",
     "title": "Welcome to Tracacon",
     "intro": "Just a few details and you're in.",
     "nickname": "Nickname",
