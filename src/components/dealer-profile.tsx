@@ -60,6 +60,7 @@ export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, lis
   bookable?: EventSummary[];
 }) {
   const t = await getTranslations("DealerProfile");
+  const tLabels = await getTranslations("Labels");
   const locale = await getLocale();
   const upcoming = events.filter(isUpcoming).reverse(); // nächste zuerst
   const past = events.filter((ev) => !isUpcoming(ev));
@@ -125,6 +126,17 @@ export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, lis
             <Link href={shopHref} className="btn-primary flex-1 whitespace-nowrap">🛍️ {isMe ? t("myShop") : t("toShop")}</Link>
             {isMe && <Link href="/haendler/profil" className="btn-ghost flex-1 whitespace-nowrap">✏️ {t("editShop")}</Link>}
           </div>
+          {isMe && (
+            <div className="space-y-2 rounded-xl border-2 border-ink bg-night-3/50 p-3" data-testid="stand-werkzeuge">
+              <p className="font-bold">🏷️ {tLabels("toolsTitle")}</p>
+              <p className="text-sm text-cream/75">{tLabels("toolsIntro")}</p>
+              <div className="flex flex-wrap gap-2">
+                <Link href="/haendler/verkauf" className="btn-primary flex-1 whitespace-nowrap">📷 {tLabels("toolScan")}</Link>
+                <Link href="/haendler/etiketten" className="btn-ghost flex-1 whitespace-nowrap">🏷️ {tLabels("toolLabels")}</Link>
+                <Link href="/haendler/verkaeufe" className="btn-ghost flex-1 whitespace-nowrap">🧾 {tLabels("toolSales")}</Link>
+              </div>
+            </div>
+          )}
           {isMe && !ownShop && <p className="rounded-lg border-2 border-dashed border-sun bg-sun/10 p-2.5 text-sm">{t("setupHint")}</p>}
           {isMe && visitors > 0 && <p className="text-sm text-cream/75">🏅 {t("visitorsMe", { count: visitors })}</p>}
         </div>

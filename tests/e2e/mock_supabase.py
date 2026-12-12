@@ -27,6 +27,8 @@ sent_codes: list[str] = []
 google_codes: dict[str, tuple[str, str]] = {}
 listings: dict[str, dict] = {}  # id -> listing
 photos: dict[str, dict] = {}  # id -> {listing_id, owner_id, position}
+listing_labels: dict[str, str] = {}  # listing_id -> code (QR-Etikett)
+dealer_sales: dict[str, dict] = {}  # id -> Abbuchung
 reports: dict[str, dict] = {}
 feedback: dict[str, dict] = {}  # Kummerkasten
 files: dict[str, bytes] = {}  # storage path -> bytes
@@ -320,6 +322,8 @@ def apply_payload(l, p):
              card_language=p.get("card_language"), grading=p.get("grading"), city=p.get("city"),
              handover_event=bool(p.get("handover_event")), handover_pickup=bool(p.get("handover_pickup")),
              handover_shipping=bool(p.get("handover_shipping")), updated_at=now_iso())
+    if p.get("quantity"):
+        l["quantity"] = min(max(int(p["quantity"]), 1), 999)
 
 
 def b64(data: bytes) -> str:
@@ -670,6 +674,16 @@ class Handler(BaseHTTPRequestHandler):
     def public_rpc(self, name, data):
         me = self.me()
         uid = me["id"] if me else None
+        if name == "label_lookup":
+            lid = next((i for i, c in listing_labels.items() if c == (data.get("p_code") or "").strip().lower()), None)
+            l = listings.get(lid)
+            if not l:
+                return self.send(200, None)
+            if l["owner_id"] == uid:
+                return self.send(200, {"mine": True, "listing_id": l["id"], "title": l["title"], "tcg": l["tcg"], "kind": l["kind"],
+                                       "offer": l["offer"], "price_cents": l["price_cents"], "quantity": l.get("quantity") or 1,
+                                       "status": l["status"], "cover_photo_id": (listing_photos(l["id"]) or [None])[0]})
+            return self.send(200, {"mine": False, "listing_id": l["id"] if l["status"] in ("active", "reserved") else None})
         if name == "get_listing":
             l = listings.get(data["p_id"])
             if not l or not visible(l, uid):
@@ -790,7 +804,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(401, {"code": "42501", "message": "permission denied for function " + name})
             return self.service_rpc(name, data)
         if name in ("search_listings", "get_listing", "get_profile", "profile_listings", "list_follows", "profile_dealer_overview",
-                    "profile_dealer_shop", "dealer_profile_save", "dealer_event_offer_save", "my_dealer_offers"):
+                    "profile_dealer_shop", "dealer_profile_save", "dealer_event_offer_save", "my_dealer_offers", "label_lookup"):
             return self.public_rpc(name, data)
         if name == "listing_like_state":
             me = self.me()
@@ -1146,6 +1160,73 @@ class Handler(BaseHTTPRequestHandler):
                 photos.pop(pid)
             listings.pop(l["id"])
             return self.send(200, gone)
+        # QR-Etiketten und Verkaufsliste (Migration 20261215120000_haendler_etiketten.sql); Händler = hier Team/Admin
+        if name == "my_label_items":
+            if me["role"] not in ("team", "admin"):
+                return self.send(200, None)
+            rows = [{"id": l["id"], "title": l["title"], "tcg": l["tcg"], "kind": l["kind"], "offer": l["offer"],
+                     "price_cents": l["price_cents"], "quantity": l.get("quantity") or 1, "created_at": l["created_at"],
+                     "code": listing_labels.get(l["id"]), "cover_photo_id": (listing_photos(l["id"]) or [None])[0]}
+                    for l in sorted(listings.values(), key=lambda x: x["created_at"], reverse=True)
+                    if l["owner_id"] == u["id"] and l["status"] in ("active", "reserved")]
+            return self.send(200, rows)
+        if name == "make_labels":
+            if me["role"] not in ("team", "admin"):
+                raise RpcError(403, "42501", "not_dealer")
+            out = []
+            for lid in data.get("p_ids") or []:
+                l = listings.get(lid)
+                if l and l["owner_id"] == u["id"]:
+                    if lid not in listing_labels and l["status"] in ("active", "reserved"):
+                        listing_labels[lid] = uuid.uuid4().hex[:12]
+                    if lid in listing_labels:
+                        out.append({"id": lid, "code": listing_labels[lid]})
+            return self.send(200, out)
+        if name == "label_sell":
+            lid = next((i for i, c in listing_labels.items() if c == (data.get("p_code") or "").strip().lower()), None)
+            l = listings.get(lid)
+            if not l or l["owner_id"] != u["id"]:
+                raise RpcError(404, "P0002", "not_found")
+            if data.get("p_outcome") not in ("sold", "traded"):
+                raise RpcError(400, "22023", "invalid_action")
+            if l["status"] not in ("active", "reserved"):
+                raise RpcError(400, "22023", "already_sold")
+            have, n = l.get("quantity") or 1, data.get("p_quantity") or 0
+            if not 1 <= n <= have:
+                raise RpcError(400, "22023", "invalid_quantity")
+            left = have - n
+            sale = {"id": str(uuid.uuid4()), "owner_id": u["id"], "listing_id": lid, "title": l["title"], "tcg": l["tcg"], "kind": l["kind"],
+                    "outcome": data["p_outcome"], "quantity": n, "list_price_cents": l["price_cents"], "price_cents": data.get("p_price_cents"),
+                    "prev_status": l["status"] if left == 0 else None, "sold_at": now_iso(), "event_id": None, "event": None}
+            dealer_sales[sale["id"]] = sale
+            if left == 0:
+                l["status"] = "done"
+            else:
+                l["quantity"] = left
+            return self.send(200, {"sale_id": sale["id"], "left": left})
+        if name == "my_sales":
+            rows = [{**{k: v for k, v in x.items() if k not in ("owner_id", "listing_id", "prev_status")}, "listing_exists": x["listing_id"] in listings}
+                    for x in sorted(dealer_sales.values(), key=lambda x: x["sold_at"], reverse=True) if x["owner_id"] == u["id"]]
+            return self.send(200, rows)
+        if name == "sale_set_price":
+            x = dealer_sales.get(data["p_id"])
+            if not x or x["owner_id"] != u["id"]:
+                raise RpcError(404, "P0002", "not_found")
+            x["price_cents"] = data.get("p_price_cents")
+            return self.send(204)
+        if name == "sale_undo":
+            x = dealer_sales.get(data["p_id"])
+            if not x or x["owner_id"] != u["id"]:
+                raise RpcError(404, "P0002", "not_found")
+            dealer_sales.pop(x["id"])
+            l = listings.get(x["listing_id"])
+            if l and x["prev_status"] and l["status"] == "done":
+                l["status"] = x["prev_status"]
+                return self.send(200, "restored")
+            if l and not x["prev_status"] and l["status"] in ("active", "reserved"):
+                l["quantity"] = min((l.get("quantity") or 1) + x["quantity"], 999)
+                return self.send(200, "restored")
+            return self.send(200, "removed")
         if name == "my_listings":
             rows = [{"id": l["id"], "title": l["title"], "tcg": l["tcg"], "offer": l["offer"], "price_cents": l["price_cents"],
                      "status": l["status"], "removed_reason": l["removed_reason"], "created_at": l["created_at"],
