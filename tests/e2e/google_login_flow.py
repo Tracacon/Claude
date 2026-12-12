@@ -2,7 +2,6 @@
 import os
 import re
 import sys
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from playwright.sync_api import expect, sync_playwright
 
 base = sys.argv[1]
@@ -65,12 +64,7 @@ with sync_playwright() as pw:
         expect(page).to_have_url(re.compile(r"/de/profil$"))
 
     with browser.new_context(**mobile) as context:
-        def choose_existing_account(route):
-            url = urlsplit(route.request.url)
-            query = parse_qsl(url.query) + [("test_account", "stammgast@example.test")]
-            route.continue_(url=urlunsplit(url._replace(query=urlencode(query))))
-
-        context.route("**/auth/v1/authorize?*", choose_existing_account)
+        context.add_cookies([{"name": "tc_oauth_test_account", "value": "stammgast@example.test", "url": base}])
         page = context.new_page()
         page.goto(f"{base}/de/anmelden")
         page.get_by_role("link", name=google).click()

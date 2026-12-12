@@ -15,6 +15,7 @@ import json
 import sys
 import time
 import uuid
+from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlencode, urlparse
 
@@ -418,7 +419,9 @@ class Handler(BaseHTTPRequestHandler):
             assert urlparse(redirect).hostname == "127.0.0.1"
             assert q["provider"] == ["google"] and q["code_challenge_method"] == ["s256"]
             code = uuid.uuid4().hex
-            google_codes[code] = (q.get("test_account", ["google-new@example.test"])[0], challenge)
+            fixture = SimpleCookie(self.headers.get("Cookie", "")).get("tc_oauth_test_account")
+            email = fixture.value if fixture else "google-new@example.test"
+            google_codes[code] = (email, challenge)
             self.send_response(303)
             self.send_header("Location", redirect + "?" + urlencode({"code": code}))
             self.send_header("Content-Length", "0")
