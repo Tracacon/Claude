@@ -5,6 +5,7 @@ export const STATION_CODE_PATTERN = /^[a-z0-9]{8,24}$/;
 export const RETURN_TARGETS = {
   preis: "/scannen?modus=preis",
   messepass: "/messepass",
+  haendler: "/haendler",
 } as const;
 export type ReturnTarget = keyof typeof RETURN_TARGETS;
 export const isReturnTarget = (x: string): x is ReturnTarget => Object.hasOwn(RETURN_TARGETS, x);
