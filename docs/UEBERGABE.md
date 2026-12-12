@@ -4,7 +4,7 @@ Diese Datei ist für jede KI oder Person, die an der Tracacon App weiterarbeitet
 gemeinsam: Spielregeln in [`docs/ZUSAMMENARBEIT.md`](ZUSAMMENARBEIT.md). Zuerst lesen, dann
 [`README.md`](../README.md) (Funktionen, Einrichtung) und für den Kartenscanner [`docs/SCANNER.md`](SCANNER.md).
 
-Stand: 8. Dezember 2026.
+Stand: 12. Dezember 2026.
 
 ## 1. Für wen gebaut wird
 
@@ -52,10 +52,10 @@ Stand: 8. Dezember 2026.
   geprüfte Funktionen.
 - **next-intl:** Alle Texte stehen in `messages/de.json` und `messages/en.json`. **Beide Dateien müssen dieselben
   Schlüssel haben** (ein Test prüft das). Adressen immer mit Sprachkürzel: `/de/…`, `/en/…`.
-- **Tailwind CSS 4**, Kritzel-Design wie tracacon.de. Tag- und Nachtmodus. Handy zuerst, Bedienung wie Instagram: unten Feed, Suchen, „+“, Marktplatz, Profil; oben Herz (Aktivität) und Nachrichten.
+- **Tailwind CSS 4**, Kritzel-Design wie tracacon.de. Tag- und Nachtmodus. Handy zuerst, Bedienung wie Instagram: unten Feed, Preis-Check (Scanner), „+“, Marktplatz, Profil; oben Suchen (Lupe), Herz (Aktivität) und Nachrichten.
 - **Node 22** mit TypeScript direkt ausführbar (Skripte unter `scripts/` importieren `.ts`-Dateien).
 
-Ordner: siehe `README.md`, Abschnitt „Ordner“. Datenbankschema: `supabase/migrations/` (35 Dateien, der Reihe nach).
+Ordner: siehe `README.md`, Abschnitt „Ordner“. Datenbankschema: `supabase/migrations/` (der Reihe nach, Zeitstempel im Namen).
 
 ## 4. Prüfen, bevor etwas übergeben wird
 

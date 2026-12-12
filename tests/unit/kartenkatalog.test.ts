@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { bandaiJapanImage, catalogId, catalogMetadata, isPocketRef, isPocketSet, normalizeVector, topMatches, type CatalogCard } from "@/lib/card-catalog";
+import { bandaiImage, catalogId, catalogMetadata, isPocketRef, isPocketSet, normalizeVector, topMatches, type CatalogCard } from "@/lib/card-catalog";
 import { DESC_H, DESC_W, cardDescriptor, decodeDescriptor, encodeDescriptor, fineCompare, standardize } from "@/lib/card-match";
 import { parseBandaiJapanList } from "../../scripts/katalog/bandai-japan";
 import { CARD_GRAY_HEIGHT, PHOTO_GRAY_HEIGHT, distortImage, distortion, grayOf, normalizeImage, seededRandom } from "../../scripts/katalog/bild";
@@ -78,7 +78,7 @@ describe("Quellen", () => {
     expect(parseBandaiJapanList(html, "550101").every((card) => card.lang === "ja")).toBe(true);
     expect(() => parseBandaiJapanList(html, "550102")).toThrow("Liste 550102 fehlt");
     expect(() => parseBandaiJapanList(html + entry("../fremd.png"), "550101")).toThrow("unvollständiger Karteneintrag");
-    expect(bandaiJapanImage("optcg:OP01-001")).toBeNull();
+    expect(bandaiImage("optcg:OP01-001")).toBeNull();
   });
 
   it("Pokémon (TCGdex): Nummer wie auf der Karte, großes Bild, Karten ohne Bild übersprungen", () => {

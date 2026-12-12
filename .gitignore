@@ -50,3 +50,6 @@ wrangler.local.jsonc
 
 # Zwischenspeicher des Kartenkatalogs (scripts/katalog)
 /.katalog/
+
+# Python-Zwischenspeicher der Browsertests
+__pycache__/
