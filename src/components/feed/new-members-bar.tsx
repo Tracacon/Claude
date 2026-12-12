@@ -19,6 +19,8 @@ export async function NewMembersBar({ people }: { people: MiniProfile[] }) {
         close: t("newMembersClose"),
         joined: t("newMembersJoined"),
         count: t("newMembersCount", { count: people.length }),
+        app: t("newMembersApp"),
+        appHint: t("newMembersAppHint"),
       }}
       welcome={people.map((p) => t("welcome", { nickname: p.nickname }))}
     />
