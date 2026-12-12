@@ -47,7 +47,21 @@ window.ZusammenProbe=(()=>{
   canvas.addEventListener("pointermove",e=>{if(swipe===undefined)return;angle.value=(Number(angle.value)+(e.clientX-swipe)*1.5+360)%360;swipe=e.clientX;paintAvatar();});
   for(const ev of ["pointerup","pointercancel"])canvas.addEventListener(ev,()=>{swipe=undefined;});
   function send(type,fields){if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type,...fields}));}
-  comp.onclick=()=>{tools.hidden=!tools.hidden;comp.textContent=tools.hidden?"Öffnen":"Einklappen";comp.setAttribute("aria-expanded",String(!tools.hidden));};
+  // Der Chat liegt wie bei einem Stream durchsichtig rechts über dem Bild und lässt Berührungen durch.
+  // Erst „Chat“ öffnet das Feld zum Schreiben, die Gästeliste und Stumm/Blockieren/Melden.
+  document.querySelector("#play-screen .board")?.append(chat);
+  function setOpen(open){
+    tools.hidden=!open;chat.classList.toggle("open",open);
+    comp.textContent=open?"Schließen":"Chat";comp.setAttribute("aria-expanded",String(open));
+    if(open)log.scrollTop=log.scrollHeight;
+  }
+  comp.onclick=()=>setOpen(tools.hidden);
+  // Jeder Gast bekommt aus seiner Kennung eine feste, gut lesbare Schriftfarbe.
+  function nameColor(id){
+    let hash=0;
+    for(const ch of String(id))hash=(hash*31+ch.charCodeAt(0))>>>0;
+    return "hsl("+hash%360+" 90% 72%)";
+  }
   function button(label,action){
     const e=document.createElement("button");e.type="button";e.textContent=label;e.onclick=action;return e;
   }
@@ -55,14 +69,16 @@ window.ZusammenProbe=(()=>{
   function renderLine(p){
     if(muted.has(p.id))return;
     const li=document.createElement("li"),name=document.createElement("b");
-    name.textContent=p.name+": ";
+    name.textContent=p.name+": ";name.style.color=nameColor(p.id);
     li.append(name,document.createTextNode(p.text));
+    setTimeout(()=>li.classList.add("probe-old"),45_000);
     if(p.id!==self){
       const quiet=button("Stumm",()=>{muted.add(p.id);hideSender(p.id);});
       quiet.setAttribute("aria-label",p.name+" stummschalten");
       const block=button("Blockieren",()=>send("block",{id:p.id}));
       const report=button("Melden",()=>send("report",{mid:p.mid}));
-      li.append(" ",quiet," ",block," ",report);
+      const actions=document.createElement("span");actions.className="probe-mod";
+      actions.append(quiet," ",block," ",report);li.append(" ",actions);
     }
     li.dataset.sender=p.id;li.dataset.message=p.mid;log.append(li);
     while(log.children.length>24)log.firstElementChild.remove();
@@ -100,7 +116,7 @@ window.ZusammenProbe=(()=>{
     stop();
     const current=attempt;chat.hidden=false;ownName.textContent="";feedback.textContent="";
     status.textContent="Verbinde …";input.disabled=true;
-    if(matchMedia("(max-width: 600px)").matches&&!tools.hidden)comp.click();
+    setOpen(false);
     try{
       const guest=await fetch("/api/rundgang/gast",{method:"POST",cache:"no-store"});
       if(current!==attempt)return;
@@ -121,7 +137,7 @@ window.ZusammenProbe=(()=>{
           self=p.id; input.disabled=false;
           ownName.textContent="Du bist "+p.name;
         }
-        if(p.type==="count")status.textContent="Verbunden · "+p.count+" im gemeinsamen Rundgang";
+        if(p.type==="count")status.textContent=p.count+" im Rundgang";
         if(p.type==="peer"){
           mapVersion++;
           if(DasK.canStand(p.x,p.z)){
@@ -172,6 +188,7 @@ window.ZusammenProbe=(()=>{
         const rows=JSON.parse(next).map(([id,name,area,metres])=>{
           const row=document.createElement("div");
           const mention=button(name,()=>{input.value="@"+name+" ";input.focus();});
+          mention.style.color=nameColor(id);
           mention.setAttribute("aria-label",name+" im Raumchat ansprechen");
           const block=button("Blockieren",()=>send("block",{id}));
           block.setAttribute("aria-label",name+" blockieren");

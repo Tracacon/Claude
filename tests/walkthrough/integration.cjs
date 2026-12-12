@@ -94,7 +94,7 @@ for(const [i,p] of pages.entries()){
   }));
 }
 const [a,b,c]=await Promise.all(pages.map(start));
-const population=game=>game.getByText("Verbunden · 3 im gemeinsamen Rundgang");
+const population=game=>game.getByText("3 im Rundgang",{exact:true});
 for(const game of [a,b,c])await population(game).waitFor();
 const nickname=(await a.locator("#probe-own-name").textContent()).slice("Du bist ".length);
 assert.match(nickname,/^Gast [A-F0-9]{6}$/);
@@ -110,14 +110,28 @@ assert.equal(await b.locator("#camera-mode").getAttribute("aria-pressed"),"true"
 await b.locator("#map-button").click();
 await b.locator("#route-map").waitFor();
 await b.locator("#panel-close").click();
-if(await b.locator("#probe-compact").getAttribute("aria-expanded")==="false")await b.locator("#probe-compact").click();
+// Handy: Der zugeklappte Chat liegt durchsichtig über dem Bild und lässt Steuerung und Umsehen frei.
+const openChat=async game=>{if(await game.locator("#probe-compact").getAttribute("aria-expanded")==="false")await game.locator("#probe-compact").click();};
+assert.equal(await b.locator("#probe-compact").getAttribute("aria-expanded"),"false");
+assert.equal(await b.locator("#probe-chat").evaluate(el=>getComputedStyle(el).pointerEvents),"none");
+assert.equal(await b.locator("#probe-chat").evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(0, 0, 0, 0)");
+for(const id of ["#movement-pad [data-direction=up]","#movement-pad [data-direction=right]","#camera-mode","#fast-button","#zoom-button","#map-button"]){
+  assert.ok(await b.locator(id).evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),id+" bleibt antippbar");
+}
+assert.ok(await b.locator("#probe-log").evaluate(el=>{const r=el.parentElement.getBoundingClientRect();const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height*.7);return !hit.closest("#probe-chat");}),"Chatfläche lässt Berührungen durch");
+// Die Seite scrollt im Rundgang weder im Spiel noch in der App dahinter.
+assert.ok(await b.locator("html").evaluate(el=>el.scrollHeight<=el.clientHeight+1&&getComputedStyle(el).overflowY==="hidden"),"Spiel scrollt nicht");
+await openChat(b);
 await b.getByRole("button",{name:nickname+" im Raumchat ansprechen"}).click();
 assert.equal(await b.locator("#probe-message").inputValue(),"@"+nickname+" ");
 await b.locator("#probe-message").fill("@"+nickname+" Hallo im DAS K");
 await b.locator("#probe-form button").click();
 for(const game of [a,c])await game.getByText("Hallo im DAS K",{exact:false}).waitFor();
+assert.match(await a.locator("#probe-log b").first().evaluate(el=>el.style.color),/^hsl|^rgb/);
+await openChat(c);
 await c.getByRole("button",{name:"Melden",exact:true}).click();
 await c.getByText("Nachricht ans Team gemeldet.").waitFor();
+await openChat(a);
 await a.locator("#probe-reports").click();
 await a.locator("#probe-report-list").getByText("Hallo im DAS K",{exact:false}).waitFor();
 const own=await aCtx.newPage();

@@ -796,3 +796,18 @@ dialog:has(.map-layout) { width: min(96vw, 1150px); }
 
 .music-status { color: #b7c8c0; font-size: .88rem; margin: 0 0 10px; }
 .rundgang-menu-grid [hidden] { display: none; }
+
+/* Im laufenden Rundgang gehören alle Fingergesten dem Spiel: nichts scrollt, zoomt oder federt mit. */
+html { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+html:has(#play-screen:not([hidden])), html:has(#play-screen:not([hidden])) body { height: 100%; overflow: hidden; }
+#play-screen { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#play-screen button { touch-action: manipulation; }
+#play-screen #movement-pad, #play-screen #movement-pad button { touch-action: none; }
+@media (max-width: 1080px), (pointer: coarse) {
+  .play-layout { min-height: 0; grid-template-rows: minmax(0,1fr) auto; }
+}
+/* Handy quer: der Hinweiszettel weicht, damit das Bild Platz hat. */
+@media (max-height: 480px) and (max-width: 1080px), (max-height: 480px) and (pointer: coarse) {
+  .play-layout { grid-template-rows: minmax(0,1fr); padding: 6px; }
+  .play-layout .notebook { display: none; }
+}
