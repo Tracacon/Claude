@@ -19,7 +19,10 @@ export default async function SaleScanPage({ params }: PageProps<"/[locale]/haen
   return (
     <div className="mx-auto max-w-md space-y-4">
       <Link href="/profil" className="text-sm underline">← {t("backToProfile")}</Link>
-      <h1 className="text-2xl font-bold">{t("scanTitle")}</h1>
+      <header className="space-y-2">
+        <h1 className="text-2xl font-bold">{t("scanTitle")}</h1>
+        <p className="text-sm text-cream/85">{t("scanIntro")}</p>
+      </header>
       <LabelCamera />
       <div className="flex flex-wrap gap-2">
         <Link href="/haendler/verkaeufe" className="btn-ghost flex-1 whitespace-nowrap">🧾 {t("toSales")}</Link>

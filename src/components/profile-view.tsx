@@ -276,20 +276,24 @@ export async function ProfileView({
         {p.can_view && <ProfileHighlights nickname={p.nickname} highlights={highlights} isMe={p.is_me} />}
       </header>
 
-      <TabSwipe hrefs={tabs.map(tabHref)} current={tabs.indexOf(tab)} className="space-y-5">
-      <nav className="flex border-b border-line" aria-label={t("sections")}>
-        {tabs.map((x) => (
-          <Link
-            key={x}
-            href={tabHref(x)}
-            aria-current={tab === x ? "page" : undefined}
-            aria-label={x === "haendler" ? tDealer!("tab") : x === "beitraege" ? t("posts") : x === "sammlung" ? t("collection") : x === "inserate" ? `${t("listings")} (${p.listing_count})` : t("badges")}
-            title={x === "haendler" ? tDealer!("tab") : x === "beitraege" ? t("posts") : x === "sammlung" ? t("collection") : x === "inserate" ? t("listings") : t("badges")}
-            className={`flex flex-1 justify-center border-b-2 py-2.5 ${tab === x ? "border-cream text-cream" : "border-transparent text-cream/50 hover:text-cream/80"}`}
-          >
-            <TabIcon tab={x} />
-          </Link>
-        ))}
+      <TabSwipe hrefs={tabs.map(tabHref)} current={tabs.indexOf(tab)} className="min-h-[calc(100svh-8rem)] space-y-5">
+      <nav id="profil-inhalt" className="flex scroll-mt-24 border-b border-line" aria-label={t("sections")}>
+        {tabs.map((x) => {
+          const label = x === "haendler" ? tDealer!("tab") : x === "beitraege" ? t("posts") : x === "sammlung" ? t("collection") : x === "inserate" ? t("listings") : t("badges");
+          return (
+            <Link
+              key={x}
+              href={tabHref(x)}
+              scroll={false}
+              aria-current={tab === x ? "page" : undefined}
+              aria-label={x === "inserate" ? `${label} (${p.listing_count})` : label}
+              className={`flex min-w-0 flex-1 flex-col items-center gap-1 border-b-2 py-2 text-[0.625rem] font-semibold leading-tight sm:text-xs ${tab === x ? "border-cream text-cream" : "border-transparent text-cream/70 hover:text-cream"}`}
+            >
+              <TabIcon tab={x} />
+              <span>{label}</span>
+            </Link>
+          );
+        })}
       </nav>
 
       {!p.can_view ? (
@@ -299,7 +303,7 @@ export async function ProfileView({
           <p className="text-sm text-cream/70">{t("privateText", { nickname: p.nickname })}</p>
         </div>
       ) : tab === "haendler" && dealer ? (
-        <DealerProfile events={dealerEvents} shop={dealerShop} demo={dealerDemo} isMe={p.is_me} shopHref={`${basePath}?tab=inserate`} listingCount={p.listing_count} bookable={bookable} />
+        <DealerProfile events={dealerEvents} shop={dealerShop} demo={dealerDemo} isMe={p.is_me} shopHref={`${tabHref("inserate")}#profil-inhalt`} listingCount={p.listing_count} bookable={bookable} />
       ) : tab === "sammlung" ? (
         <BinderShelf
           nickname={p.nickname}

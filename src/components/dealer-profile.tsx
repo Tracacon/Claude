@@ -80,11 +80,11 @@ export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, lis
     </ul>
   );
 
-  const stat = (icon: string, value: number, label: string) => (
-    <div className="flex-1 rounded-xl border-2 border-ink bg-night-2 px-2 py-2 text-center">
+  const stat = (icon: string, value: number, label: string, href: string) => (
+    <Link href={href} className="min-w-0 flex-1 rounded-xl border-2 border-ink bg-night-2 px-1 py-2 text-center hover:border-brand hover:bg-night-3 focus-visible:outline-2 focus-visible:outline-brand">
       <span className="block font-display text-2xl font-black leading-none"><span aria-hidden className="mr-1 text-lg">{icon}</span>{value}</span>
-      <span className="text-xs text-cream/70">{label}</span>
-    </div>
+      <span className="block text-xs leading-tight text-cream/85">{label}</span>
+    </Link>
   );
 
   return (
@@ -117,9 +117,9 @@ export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, lis
           )}
 
           <div className="flex gap-2">
-            {stat("🎪", events.length, t("statEvents", { count: events.length }))}
-            {stat("📅", upcoming.length, t("statUpcoming"))}
-            {stat("🛍️", listingCount, t("statListings", { count: listingCount }))}
+            {stat("🎪", past.length, t("pastTitle"), "#haendler-vergangen")}
+            {stat("📅", upcoming.length, t("upcomingTitle"), "#haendler-kommend")}
+            {stat("🛍️", listingCount, t("statListings", { count: listingCount }), shopHref)}
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -146,7 +146,7 @@ export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, lis
       <section className="space-y-3" aria-labelledby="haendler-kommend">
         <div>
           <span className="kicker">{t("upcomingKicker")}</span>
-          <h2 id="haendler-kommend" className="text-xl font-bold">{t("upcomingTitle")}</h2>
+          <h2 id="haendler-kommend" className="scroll-mt-24 text-xl font-bold">{t("upcomingTitle")}</h2>
         </div>
         {upcoming.length === 0 ? (
           <p className="card text-sm text-cream/70">{isMe ? t("upcomingEmptyMe") : t("upcomingEmpty")}</p>
@@ -266,7 +266,7 @@ export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, lis
 
       {/* Vergangene Messen */}
       <section className="space-y-3" aria-labelledby="haendler-vergangen">
-        <h2 id="haendler-vergangen" className="text-xl font-bold">{t("pastTitle")}</h2>
+        <h2 id="haendler-vergangen" className="scroll-mt-24 text-xl font-bold">{t("pastTitle")}</h2>
         {past.length === 0 ? (
           <p className="card text-sm text-cream/70">{t("pastEmpty")}</p>
         ) : (

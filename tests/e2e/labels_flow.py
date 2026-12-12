@@ -1,6 +1,6 @@
 # QR-Etiketten: Etiketten erstellen (Vorschau, PDF), Etikett mit der Kamera scannen, abbuchen, Verkaufsliste, Rückgängig.
 # Aufruf wie die anderen Flows (siehe README.md): python3 tests/e2e/labels_flow.py http://127.0.0.1:3005 ./screenshots
-# Der erste Nutzer des Testservers ist Admin und darf deshalb Etiketten nutzen (sonst nur Händler mit Tischbuchung).
+# Der Testserver erkennt haendler@ als Konto mit Tischbuchung.
 # Die Kamera bekommt ein Video mit dem echten QR-Code des Etiketts (braucht Pillow und das Paket qrcode aus node_modules).
 import json, os, re, subprocess, sys, tempfile
 from PIL import Image
@@ -10,7 +10,7 @@ BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:3005"
 OUT = sys.argv[2] if len(sys.argv) > 2 else "screenshots"
 os.makedirs(OUT, exist_ok=True)
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
-MOBILE = {"viewport": {"width": 390, "height": 844}, "locale": "de-DE"}
+MOBILE = {"viewport": {"width": 390, "height": 844}, "locale": "de-DE", "is_mobile": True, "has_touch": True}
 
 
 def qr_video(url: str, path: str):
@@ -42,11 +42,11 @@ def listing(page, title, price, quantity=None):
 
 
 with sync_playwright() as p:
-    b = p.chromium.launch(args=["--no-sandbox"])
+    b = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
     ctx = b.new_context(**MOBILE)
     a = ctx.new_page()
     a.goto(f"{BASE}/de/registrieren")
-    a.get_by_label("E-Mail-Adresse").fill("shop@example.com")
+    a.get_by_label("E-Mail-Adresse").fill("haendler@example.com")
     a.get_by_label("Nickname").fill("hooked")
     a.get_by_label("Passwort", exact=True).fill("Sammeln-2026!")
     a.get_by_label("Passwort wiederholen").fill("Sammeln-2026!")
@@ -63,6 +63,36 @@ with sync_playwright() as p:
 
     listing(a, "Display Karmesin", "150")
     listing(a, "Booster Purpur", "5", 3)
+
+    # --- Reiterposition, Händler-Ziele und Scanner-Einstieg --------------------
+    a.goto(f"{BASE}/de/profil")
+    nav = a.locator("#profil-inhalt")
+    expect(nav.get_by_text("Sammlung", exact=True)).to_be_visible()
+    assert a.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    nav.evaluate("(el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - 128)")
+    before = nav.evaluate("(el) => el.getBoundingClientRect().top")
+    assert abs(before - 128) < 3, before
+    for target in ["Beiträge", "Sammlung", "Inserate", "Abzeichen", "Shop"]:
+        button = nav.get_by_role("link", name=re.compile(target))
+        button.click()
+        expect(button).to_have_attribute("aria-current", "page")
+        after = nav.evaluate("(el) => el.getBoundingClientRect().top")
+        assert abs(before - after) < 4, (target, before, after)
+    for label, fragment in [
+        ("Kommende Messen", "#haendler-kommend"),
+        ("Vergangene Messen", "#haendler-vergangen"),
+    ]:
+        a.get_by_role("link", name=re.compile(label)).click()
+        expect(a).to_have_url(re.compile(fragment + "$"))
+        expect(a.locator(fragment)).to_be_in_viewport()
+    a.get_by_role("link", name=re.compile(r"^2 Inserate$")).click()
+    expect(a).to_have_url(re.compile(r"tab=inserate#profil-inhalt$"))
+    expect(a.get_by_role("link", name=re.compile("Display Karmesin"))).to_be_visible()
+    a.goto(f"{BASE}/de/profil")
+    a.get_by_role("link", name=re.compile("Produktetikett scannen")).click()
+    expect(a.get_by_role("heading", name="Produktetikett scannen")).to_be_visible()
+    expect(a.get_by_text("Die Kamera erkennt ihn automatisch.", exact=False)).to_be_in_viewport()
+    expect(a.get_by_role("link", name=re.compile("Etiketten drucken"))).to_have_attribute("href", "/de/haendler/etiketten")
 
     # --- Etiketten erstellen -------------------------------------------------
     a.goto(f"{BASE}/de/haendler/etiketten")
@@ -112,7 +142,7 @@ with sync_playwright() as p:
     # --- Händler scannt das Etikett mit der Kamera und bucht ab ---------------
     video = os.path.join(tempfile.mkdtemp(), "etikett.y4m")
     qr_video(booster_url, video)
-    b = p.chromium.launch(args=["--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream",
+    b = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream",
                                 f"--use-file-for-fake-video-capture={video}"])
     ctx = b.new_context(**MOBILE, storage_state=state, permissions=["camera"])
     s = ctx.new_page()
