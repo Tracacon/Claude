@@ -14,7 +14,7 @@ export default async function SharedTourPage({params}: PageProps<"/[locale]/term
   return (
     <section>
       <h1 className="sr-only">{t("tourSharedHeading")}</h1>
-      <TourFrame title={t("tourSharedHeading")} backHref={`/termine/${id}#hallenplan`} backLabel={t("tourSharedBack")} />
+      <TourFrame title={t("tourSharedHeading")} backHref={`/termine/${id}#hallenplan`} backLabel={t("tourSharedBack")} eventId={event.id} locale={locale} />
     </section>
   );
 }

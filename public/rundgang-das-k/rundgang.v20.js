@@ -861,9 +861,11 @@ window.DasKRundgang = (() => {
       for(const station of space.stations){
         const active=state.targets.includes(station.id), near=state.near===station.id;
         const reach=distance(state.position,station)*scale;
-        if(reach>(station.map===false&&!active?4.8:active?27:13.6))continue;
+        if(reach>(station.map===false&&!active?4.8:active?27:station.stand?9.5:13.6))continue;
         if(!visibleFloor(state.position,station))continue;
-        const at=project(station.x,1.9+viewHeight(station.x,station.z),station.z);
+        // Das Schild eines Händlerstands schwebt über dem Tisch, nicht über dem Besucherplatz davor.
+        const at=station.stand?project(station.stand.sign.x,1.62,station.stand.sign.z)
+          :project(station.x,1.9+viewHeight(station.x,station.z),station.z);
         if(!at||at.x<13||at.x>camera.w-13||at.y<58||at.y>camera.h-65)continue;
         visible.push({station,at,active,near});
       }
@@ -871,7 +873,10 @@ window.DasKRundgang = (() => {
       for(const {station,at,active,near} of visible){
         if(picks.some(item=>Math.hypot(at.x-item.x,at.y-item.y)<26))continue;
         const size=active||near?17:12;
-        picks.push({station,x:at.x,y:at.y,r:size+8});
+        const radius=station.stand?(active||near?24:at.depth<5.2?18:12):size;
+        picks.push({station,x:at.x,y:at.y,r:radius+8});
+        if(station.stand)Staende.marker(ink,station,at.x,at.y,radius,active||near);
+        else{
         ink.save();
         ink.translate(at.x,at.y);
         ink.rotate(Math.PI/4);
@@ -887,12 +892,13 @@ window.DasKRundgang = (() => {
         ink.font="850 "+(size+1)+"px system-ui";
         ink.fillStyle="#233e37";
         ink.fillText(station.symbol,at.x,at.y+.6);
+        }
         if(active||near||at.depth<5.2){
           const label=station.name;
           ink.font="750 13px system-ui";
           const measure=ink.measureText(label).width+14;
           const x=Math.min(camera.w-measure/2-5,Math.max(measure/2+5,at.x));
-          const y=at.y-size-17;
+          const y=at.y-radius-17;
           ink.beginPath();
           ink.roundRect(x-measure/2,y-10,measure,20,5);
           ink.fillStyle="#172a27f3";

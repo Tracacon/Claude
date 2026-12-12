@@ -148,9 +148,9 @@
     game.look.pitch+= (defaultLook.pitch-game.look.pitch)*weight;
   }
   function faceStage(station){
-    if(isWalking()&&(station?.id==="stage"||station?.dealer)){
+    if(isWalking()&&(station?.id==="stage"||station?.dealer||station?.stand)){
       game.look.yaw=station.id==="stage"&&DasK.surfaceHeight(game.position.x,game.position.z)>1.35
-        ?Math.PI+(DasK.stage.angle??0)*Math.PI/180:pointOfView(station.actor??DasK.stage);
+        ?Math.PI+(DasK.stage.angle??0)*Math.PI/180:pointOfView(station.actor??station.stand?.sign??DasK.stage);
       game.look.pitch=defaultLook.pitch;
     }
   }
@@ -323,7 +323,7 @@
       toast("Dieser Bereich ist für Händler reserviert.");
       return;
     }
-    if(distance(game.position,target)<.89&&target.id&&(!target.dealer||DasK.clearLine(game.position,target))){
+    if(distance(game.position,target)<.89&&target.id&&(!(target.dealer||target.stand)||DasK.clearLine(game.position,target))){
       clearCourse();
       faceStage(target);
       if(interactWhenClose)showStation(target);
@@ -422,13 +422,22 @@
     const list=node("div","map-list");
     const choose=station=>{
       closePanel();
-      guideTo(station,!!station.dealer);
+      guideTo(station,!!(station.dealer||station.stand));
     };
-    for(const s of stations){
+    for(const s of stations.filter(s=>!s.stand)){
       const btn=node("button",s.dealer?"challenge-map-stop":null,s.dealer?"★ "+s.mapLabel:s.mapLabel);
       btn.type="button";
       btn.addEventListener("click",()=>choose(s));
       list.append(btn);
+    }
+    if(Staende.stations.length){
+      list.append(node("h3","map-list-heading","Händlerstände"));
+      for(const s of Staende.stations){
+        const btn=node("button","stand-map-stop",s.mapLabel);
+        btn.type="button";
+        btn.addEventListener("click",()=>choose(s));
+        list.append(btn);
+      }
     }
     layout.append(mapWrap,list);
     ui["panel-body"].append(layout);
@@ -576,8 +585,26 @@
     }),button("Weiter erkunden",closePanel,"quiet"));
   }
 
+  function showStand(station){
+    const arrived=distance(station,game.position)<=1.05&&DasK.clearLine(game.position,station);
+    if(!arrived){guideTo(station,true);return;}
+    faceStage(station);
+    const stand=station.stand;
+    const tables=Staende.tables(stand);
+    openPanel("Händlerstand "+stand.number+(tables?" · "+tables:""),stand.name??"Stand "+stand.number,{text:Staende.text(stand)});
+    ui["panel-body"].append(Staende.pictures(stand));
+    const shop=Staende.shopLink(stand);
+    if(!shop){actions(button("Weiter erkunden",closePanel));return;}
+    const link=node("a","button primary",shop.label);
+    link.href=shop.href;
+    // Der Rundgang läuft in einem Rahmen der App: Der Shop öffnet sich in der App selbst.
+    link.target="_top";
+    actions(link,button("Weiter erkunden",closePanel,"quiet"));
+  }
+
   function showStation(station){
     if(station.dealer){showDealer(station);return;}
+    if(station.stand){showStand(station);return;}
     openPanel("DAS K · Rundgang",station.name,{text:station.info});
     actions(button("Weiter erkunden",closePanel));
   }
@@ -649,8 +676,8 @@
         if(walking&&!drag?.moved)lookToward(path[0],dt);
         followRoute(dt*3.35*speedFactor/metresPerUnit);
       }
-      const close=stations.filter(station=>distance(station,game.position)<=1.05&&(!station.dealer||DasK.clearLine(game.position,station)))
-        .sort((a,b)=>distance(a,game.position)-distance(b,game.position))[0];
+      const close=stations.filter(station=>distance(station,game.position)<=1.05&&(!(station.dealer||station.stand)||DasK.clearLine(game.position,station)))
+        .sort((a,b)=>Number(!!a.dealer)-Number(!!b.dealer)||distance(a,game.position)-distance(b,game.position))[0];
       if(close!==near){
         near=close;
         ui.interact.hidden=!near;

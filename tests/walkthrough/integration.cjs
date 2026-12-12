@@ -105,6 +105,27 @@ for(const i of [1,2]){
  const subject=incoming[i].filter(p=>p.type==="peer"&&p.name===nickname);
  assert.ok(new Set(subject.map(p=>p.z.toFixed(3))).size>=4,"both peers observe motion");
 }
+// Händlerstände: alle 40 Stände stehen in der Karte; mit Daten aus der App tragen sie den Händlernamen.
+await c.locator("#map-button").click();
+await c.locator("#route-map").waitFor();
+assert.equal(await c.locator(".stand-map-stop").count(),40);
+assert.equal(await c.getByRole("button",{name:"Stand 12",exact:true}).count(),1,"Stand ohne Daten bleibt neutral");
+// Ein Klick auf den Stand führt hin und öffnet das Infofenster mit Logo, Charakter und dem Weg in den Shop.
+await c.getByRole("button",{name:"Stand 33 · Game-Shop"}).click();
+await c.locator("#fast-button").click();
+await c.getByRole("heading",{name:"Game-Shop"}).waitFor({timeout:60000});
+assert.equal(await c.locator("#panel-kicker").textContent(),"Händlerstand 33 · 7 Tische");
+assert.match(await c.locator(".panel-copy").textContent(),/seine 12 Angebote/);
+await c.locator(".stand-figure").waitFor();
+assert.ok(await c.locator(".stand-logo").evaluate(el=>el.complete&&el.naturalWidth>0&&el.src.endsWith("b=logo")),"Ersatzlogo wird geladen, wenn das erste fehlt");
+const shopLink=c.getByRole("link",{name:"Shop in der App öffnen"});
+assert.equal(await shopLink.getAttribute("href"),"/de/u/Game%20Shop?tab=inserate");
+assert.equal(await shopLink.getAttribute("target"),"_top");
+await c.locator("#panel-close").click();
+assert.equal(await c.locator("#interact").textContent(),"EStand 33 · Game-Shop ansehen");
+// Stand mit abweichender Tischzahl zeigt keine Zahl; Konto ohne Inserate führt ins Händlerprofil.
+const stand30=await pages[2].frames()[1].evaluate(()=>{const s=Staende.stations.find(s=>s.stand.number===30).stand;return [Staende.tables(s),Staende.shopLink(s).label,Staende.shopLink(s).href];});
+assert.deepEqual(stand30,["","Händlerprofil öffnen","/de/u/Doca"]);
 await b.locator("#camera-mode").click();
 assert.equal(await b.locator("#camera-mode").getAttribute("aria-pressed"),"true");
 await b.locator("#map-button").click();

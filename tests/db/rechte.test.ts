@@ -15,6 +15,7 @@ const PUBLIC_DEFINER_FUNCTIONS = [
   "can_view_profile",
   "dealer_challenge_board", // Händler-Challenge: freigegebene Händler im Hallenplan (öffentlich)
   "event_listings",
+  "event_stand_shops",
   "event_sync_state",
   "explore_posts",
   "feed",

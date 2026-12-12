@@ -444,6 +444,25 @@ globalThis.DasK = (() => {
       stations.push({id:dealer.id,name:"Stand "+dealer.number,mapLabel:"Stand "+dealer.number+" · Probe",symbol:"★",
         tone:"mint",info:dealer.info,x,z,dealer,actor:{x:actorX,z:actorZ}});
     }
+    // Echte Händlerstände: ein Punkt je Standnummer auf der Besucherseite, bevorzugt am Tisch mit dem Nummernschild.
+    const booths=props.filter(p=>p.kind==="booth"&&p.number!=null);
+    for(const number of [...new Set(booths.map(p=>p.number))].sort((a,b)=>a-b)){
+      const tables=booths.filter(p=>p.number===number);
+      let spot=null;
+      for(const table of [...tables.filter(p=>p.labelNumber),...tables.filter(p=>!p.labelNumber)]){
+        const alongX=table.w<table.d;
+        const depth=alongX?table.w:table.d;
+        spot=[1,-1].map(side=>{
+          const [x,z]=objectPoint(table,alongX?side*(depth/2+.63):0,alongX?0:side*(depth/2+.63));
+          const [bx,bz]=objectPoint(table,alongX?-side*(depth/2+.37):0,alongX?0:-side*(depth/2+.37));
+          return {x,z,free:!restrictedAt(x,z)&&navigation.canStand(x,z),staff:!!restrictedAt(bx,bz),table};
+        }).filter(side=>side.free).sort((a,b)=>Number(b.staff)-Number(a.staff))[0];
+        if(spot)break;
+      }
+      if(!spot)continue;
+      stations.push({id:"stand-"+number,name:"Stand "+number,mapLabel:"Stand "+number,symbol:String(number),tone:"mint",info:"",
+        x:spot.x,z:spot.z,stand:{number,tables:tables.length,sign:{x:spot.table.x,z:spot.table.z}}});
+    }
     const walls=resolveWalls(regions,partitions,cloakroom,navigation.regionAt,wallChanges);
     return {regions,props,stations,stageDeck,stage,cloakroom,partitions,extent,walls,dealerZones,restrictedAt,
       entryCurve:{...entryCurve,material:"concrete",...wallChanges["entry-curve"]},...navigation};
