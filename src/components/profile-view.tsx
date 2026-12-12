@@ -5,6 +5,7 @@ import { FollowButton } from "@/components/follow-button";
 import { PriceTag } from "@/components/listing-card";
 import { Link } from "@/i18n/navigation";
 import { eventDay } from "@/lib/event-format";
+import { standLabel } from "@/lib/event-floor-plan";
 import { photoUrl, type CollectionItem, type ListingSummary } from "@/lib/marketplace";
 import { BinderShelf } from "@/components/binder/binder-shelf";
 import type { BinderSummary, CollectionMark } from "@/lib/binder-shared";
@@ -208,7 +209,7 @@ export async function ProfileView({
           </div>
           {tDealer && nextEvent && (
             <Link href={nextStand ? `/termine/${nextEvent.event_id}?stand=${nextStand.nr}#hallenplan` : `/termine/${nextEvent.event_id}`} className="block text-sm font-semibold underline decoration-brand decoration-2 underline-offset-4 hover:text-brand-ink">
-              {nextStand ? tDealer("nextWithStand", { event: nextEvent.event, nr: nextStand.nr }) : tDealer("next", { event: nextEvent.event })}
+              {nextStand ? tDealer("nextWithStand", { event: nextEvent.event, nr: standLabel(nextStand.nr) }) : tDealer("next", { event: nextEvent.event })}
             </Link>
           )}
           {p.can_view && p.bio && <p className="whitespace-pre-line text-[15px]">{p.bio}</p>}

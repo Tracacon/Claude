@@ -8,6 +8,7 @@ window.Staende = (() => {
   const stations = DasK.stations.filter(station => station.stand);
   const images = new Map();
   let version = 0;
+  const label = nr => (globalThis.StandNr ? globalThis.StandNr.label(nr) : nr);
 
   function image(src) {
     if (!src) return null;
@@ -58,7 +59,7 @@ window.Staende = (() => {
       ctx.lineWidth = plain ? 1.5 : 2; ctx.strokeStyle = ring; ctx.stroke();
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.font = "850 " + Math.round(r * .95) + "px system-ui";
-      ctx.fillStyle = "#233e37"; ctx.fillText(String(stand.number), x, y + .5);
+      ctx.fillStyle = "#233e37"; ctx.fillText(String(label(stand.number)), x, y + .5);
     }
     if (sign && figure) disc(ctx, figure, x + r * .78, y + r * .62, r * .58, ring, true);
   }
@@ -98,8 +99,8 @@ window.Staende = (() => {
     };
     const logos = stand.logos ?? [];
     // Der erste Eintrag kann das selbst hochgeladene Logo sein, die folgenden sind Ersatz oder ein zweiter Händler.
-    add(logos, "stand-logo", "Logo von " + (stand.name ?? "Stand " + stand.number));
-    if (stand.figur) add([stand.figur], "stand-figure", "Charakter von " + (stand.name ?? "Stand " + stand.number));
+    add(logos, "stand-logo", "Logo von " + (stand.name ?? "Stand " + label(stand.number)));
+    if (stand.figur) add([stand.figur], "stand-figure", "Charakter von " + (stand.name ?? "Stand " + label(stand.number)));
     return row;
   }
 
@@ -122,12 +123,12 @@ window.Staende = (() => {
         const shop = entry.shop;
         stand.shop = shop && typeof shop.nickname === "string" && shop.nickname
           ? { nickname: shop.nickname, angebote: Number.isInteger(shop.angebote) && shop.angebote > 0 ? shop.angebote : 0 } : null;
-        station.name = "Stand " + stand.number + " · " + stand.name;
+        station.name = "Stand " + label(stand.number) + " · " + stand.name;
         station.mapLabel = station.name;
       }
       version++;
     } catch { /* Ohne Verbindung zur App bleiben die Stände neutral. */ }
   }
   load();
-  return { stations, marker, tables, text, shopLink, pictures, version: () => version };
+  return { stations, label, marker, tables, text, shopLink, pictures, version: () => version };
 })();

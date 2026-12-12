@@ -288,7 +288,7 @@ window.PaperStage = (() => {
         }
         if(p.number&&p.labelNumber!==false) {
           const [sx,sy]=project(x,z+d*.33,height+.018);
-          label(ctx,sx,sy,String(p.number),{size:7,pad:2,bg:"#eee4cb",fg:"#24302c",border:"#526358"});
+          label(ctx,sx,sy,String(globalThis.StandNr?globalThis.StandNr.label(p.number):p.number),{size:7,pad:2,bg:"#eee4cb",fg:"#24302c",border:"#526358"});
         }
         break;
       }

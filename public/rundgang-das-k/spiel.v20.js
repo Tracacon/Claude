@@ -591,7 +591,7 @@
     faceStage(station);
     const stand=station.stand;
     const tables=Staende.tables(stand);
-    openPanel("Händlerstand "+stand.number+(tables?" · "+tables:""),stand.name??"Stand "+stand.number,{text:Staende.text(stand)});
+    openPanel("Händlerstand "+Staende.label(stand.number)+(tables?" · "+tables:""),stand.name??"Stand "+Staende.label(stand.number),{text:Staende.text(stand)});
     ui["panel-body"].append(Staende.pictures(stand));
     const shop=Staende.shopLink(stand);
     if(!shop){actions(button("Weiter erkunden",closePanel));return;}

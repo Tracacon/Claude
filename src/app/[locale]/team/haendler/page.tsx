@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { requireRole } from "@/lib/auth";
 import { getEvents } from "@/lib/events";
-import { FLOOR_DEALERS } from "@/lib/event-floor-plan";
+import { FLOOR_DEALERS, standLabel } from "@/lib/event-floor-plan";
 import { createClient } from "@/lib/supabase/server";
 import { decideDealer } from "@/lib/actions/dealer-accounts";
 import { InviteForm } from "./invite-form";
@@ -108,7 +108,7 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
                     <span aria-hidden>{b.status === "approved" ? "✅" : b.nickname ? "🟡" : "⬜"}</span>
                     <span className="min-w-0 flex-1 break-words">
                       {b.name}
-                      {standOf(b.odoo_partner_id) && <span className="text-xs text-cream/60"> · {t("standShort", { nr: standOf(b.odoo_partner_id)! })}</span>}
+                      {standOf(b.odoo_partner_id) && <span className="text-xs text-cream/60"> · {t("standShort", { nr: standLabel(standOf(b.odoo_partner_id)!) })}</span>}
                     </span>
                     {b.nickname && <Link href={`/u/${b.nickname}`} className="link text-xs">@{b.nickname}</Link>}
                     {b.nickname && <span className="text-xs text-cream/60">{t(`status_${b.status ?? "none"}`)}</span>}

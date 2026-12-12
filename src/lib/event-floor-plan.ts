@@ -34,49 +34,59 @@ export const FLOOR_MARKERS = [
   { key: "cashDesk", x: 180.5, y: 342.6, fill: "#120d17" },
 ] as const;
 
-/** odoo = Kontakt-ID (res.partner) der Tischbuchung in Odoo, aus Tracacons Händlerliste (Zeile = Standnummer) abgeglichen. Fehlt, wo keine Buchung eindeutig passt. */
+/** Reihenfolge = fortlaufende Standnummer 1…40 (siehe unten). odoo = Kontakt-ID (res.partner) der Tischbuchung in Odoo, aus Tracacons Händlerliste (Zeile = Standnummer) abgeglichen. Fehlt, wo keine Buchung eindeutig passt. */
 export const FLOOR_DEALERS: { nr: number; name: string; odoo?: number }[] = [
+  { nr: 33, name: "Game-Shop", odoo: 326 },
+  { nr: 19, name: "7-Eleven Games", odoo: 82 },
+  { nr: 35, name: "Strongvision" },
+  { nr: 34, name: "About Mew", odoo: 67 },
   { nr: 2, name: "Alexander Ro.", odoo: 87 },
-  { nr: 3, name: "Hooked Cards", odoo: 260 },
+  { nr: 7, name: "Tayfun", odoo: 283 },
+  { nr: 18, name: "Reiskanzler" },
+  { nr: 31, name: "CardToon" },
+  { nr: 9, name: "Schwaben TCG", odoo: 317 },
+  { nr: 40, name: "Atelier Love Murrat", odoo: 371 },
+  { nr: 6, name: "Nick3Corners" },
+  { nr: 17, name: "Theodoros Pa.", odoo: 279 },
   { nr: 4, name: "Robin Gi.", odoo: 305 },
   { nr: 5, name: "Dejan", odoo: 25 },
-  { nr: 6, name: "Nick3Corners" },
-  { nr: 7, name: "Tayfun", odoo: 283 },
-  { nr: 8, name: "Pascal Be." },
-  { nr: 9, name: "Schwaben TCG", odoo: 317 },
+  { nr: 3, name: "Hooked Cards", odoo: 260 },
+  { nr: 24, name: "Verleihnix", odoo: 19 },
   { nr: 10, name: "Tobis Pokémon Shop", odoo: 75 },
-  { nr: 11, name: "Theo Ge.", odoo: 68 },
+  { nr: 37, name: "Dream Cards", odoo: 311 },
+  { nr: 21, name: "Slabline", odoo: 324 },
+  { nr: 27, name: "Nick Kö.", odoo: 277 },
   { nr: 12, name: "RoCollector", odoo: 284 },
-  { nr: 13, name: "Emre Er.", odoo: 59 },
+  { nr: 8, name: "Pascal Be." },
+  { nr: 11, name: "Theo Ge.", odoo: 68 },
   { nr: 14, name: "Pierre Kü.", odoo: 270 },
+  { nr: 13, name: "Emre Er.", odoo: 59 },
+  { nr: 29, name: "BeNguyen", odoo: 288 },
+  { nr: 25, name: "Poke J J J", odoo: 290 },
+  { nr: 30, name: "Pokémago & DOCA CARDS", odoo: 393 },
+  { nr: 36, name: "Hey, Tze!", odoo: 286 },
   { nr: 15, name: "ZensMansion", odoo: 247 },
   { nr: 16, name: "Daniel Sw.", odoo: 299 },
-  { nr: 17, name: "Theodoros Pa.", odoo: 279 },
-  { nr: 18, name: "Reiskanzler" },
-  { nr: 19, name: "7-Eleven Games", odoo: 82 },
-  { nr: 20, name: "Michael Be.", odoo: 349 },
-  { nr: 21, name: "Slabline", odoo: 324 },
-  { nr: 22, name: "Tims Pokéladen", odoo: 390 },
   { nr: 23, name: "Devid De.", odoo: 58 },
-  { nr: 24, name: "Verleihnix", odoo: 19 },
-  { nr: 25, name: "Poke J J J", odoo: 290 },
   { nr: 26, name: "Ignazio Ba.", odoo: 50 },
-  { nr: 27, name: "Nick Kö.", odoo: 277 },
   { nr: 28, name: "CardStorage", odoo: 281 },
-  { nr: 29, name: "BeNguyen", odoo: 288 },
-  { nr: 30, name: "Pokémago & DOCA CARDS", odoo: 393 },
-  { nr: 31, name: "CardToon" },
-  { nr: 32, name: "Luke", odoo: 73 },
-  { nr: 33, name: "Game-Shop", odoo: 326 },
-  { nr: 34, name: "About Mew", odoo: 67 },
-  { nr: 35, name: "Strongvision" },
-  { nr: 36, name: "Hey, Tze!", odoo: 286 },
-  { nr: 37, name: "Dream Cards", odoo: 311 },
-  { nr: 38, name: "Mirco La.", odoo: 310 },
   { nr: 39, name: "Manuel Ha.", odoo: 267 },
-  { nr: 40, name: "Atelier Love Murrat", odoo: 371 },
+  { nr: 32, name: "Luke", odoo: 73 },
+  { nr: 38, name: "Mirco La.", odoo: 310 },
   { nr: 41, name: "Patriks Trödelladen", odoo: 320 },
+  { nr: 20, name: "Michael Be.", odoo: 349 },
+  { nr: 22, name: "Tims Pokéladen", odoo: 390 },
 ];
+
+/**
+ * Fortlaufende Standnummern im Plan, in der App und im 3D-Rundgang: Weg vom Eingang durch die Halle.
+ * Die „interne Nummer“ (nr, Zeile in Tracacons Händlerliste) bleibt der feste Schlüssel für Buchung, Konten und
+ * Datenbank. Gezeigt wird überall standLabel(nr). Reihenfolge = Reihenfolge von FLOOR_DEALERS.
+ */
+export const FLOOR_STAND_ORDER: readonly number[] = FLOOR_DEALERS.map((d) => d.nr);
+const LABELS = new Map(FLOOR_STAND_ORDER.map((nr, i) => [nr, i + 1]));
+/** Auf Schildern, Listen und Karten gezeigte Standnummer zur internen Nummer */
+export const standLabel = (nr: number): number => LABELS.get(nr) ?? nr;
 
 /** Standnummer-Schilder: [Nummer, x, y] */
 export const FLOOR_BADGES: [number, number, number][] = [[2, 301.7, 211.6], [3, 930.9, 72.9], [4, 832, 72.9], [5, 874.1, 72.4], [6, 574.1, 94.3], [7, 312.8, 90.9], [8, 1012.6, 189.3], [9, 387.3, 212], [9, 486, 212], [10, 913, 128.4], [11, 950.1, 272.8], [12, 949.3, 164.4], [13, 873.1, 297.1], [14, 892.8, 260.8], [15, 778, 318.5], [16, 778, 347.2], [17, 749.2, 72.4], [18, 380.8, 95.1], [19, 167.7, 167], [20, 950.5, 386.2], [21, 756.7, 185], [22, 950.5, 429], [23, 778, 375.4], [24, 1012.6, 119.1], [25, 856, 240.7], [26, 778, 403.8], [27, 870.1, 185], [28, 778, 432.4], [29, 844.4, 297.1], [30, 757.5, 242.3], [31, 450.8, 152.5], [32, 856, 353.3], [33, 60.6, 139.6], [34, 287.5, 152.5], [35, 266.9, 268], [36, 720.7, 288.6], [37, 771.2, 128.9], [38, 884.2, 352.8], [39, 844.8, 409.7], [40, 570.9, 191.8], [41, 892.8, 401.1]];

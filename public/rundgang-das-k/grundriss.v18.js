@@ -445,7 +445,8 @@ globalThis.DasK = (() => {
     }
     // Echte Händlerstände: ein Punkt je Standnummer auf der Besucherseite, bevorzugt am Tisch mit dem Nummernschild.
     const booths=props.filter(p=>p.kind==="booth"&&p.number!=null);
-    for(const number of [...new Set(booths.map(p=>p.number))].sort((a,b)=>a-b)){
+    const standLabel=n=>globalThis.StandNr?globalThis.StandNr.label(n):n;
+    for(const number of [...new Set(booths.map(p=>p.number))].sort((a,b)=>standLabel(a)-standLabel(b))){
       const tables=booths.filter(p=>p.number===number);
       let spot=null;
       for(const table of [...tables.filter(p=>p.labelNumber),...tables.filter(p=>!p.labelNumber)]){
@@ -459,7 +460,7 @@ globalThis.DasK = (() => {
         if(spot)break;
       }
       if(!spot)continue;
-      stations.push({id:"stand-"+number,name:"Stand "+number,mapLabel:"Stand "+number,symbol:String(number),tone:"mint",info:"",
+      stations.push({id:"stand-"+number,name:"Stand "+standLabel(number),mapLabel:"Stand "+standLabel(number),symbol:String(standLabel(number)),tone:"mint",info:"",
         x:spot.x,z:spot.z,stand:{number,tables:tables.length,sign:{x:spot.table.x,z:spot.table.z}}});
     }
     const walls=resolveWalls(regions,partitions,cloakroom,navigation.regionAt,wallChanges);
