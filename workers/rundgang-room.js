@@ -16,7 +16,7 @@ const near = (a,b) => a.pose && b.pose && hall.distance(a.pose,b.pose)*hall.metr
 
 export class RundgangRaum extends DurableObject {
   constructor(ctx,env) { super(ctx,env); }
-  peers() { return this.ctx.getWebSockets().map(ws=>[ws,ws.deserializeAttachment()]).filter(([,p])=>p); }
+  peers() { return this.ctx.getWebSockets().map(ws=>[ws,ws.deserializeAttachment()]).filter(([,p])=>p&&!p.replaced); }
   count() { const peers=this.peers(); for(const [ws,a] of peers)send(ws,{type:"count",count:peers.filter(([,b])=>a!==b&&!blocked(a,b)).length+1}); }
 
   async fetch(request) {
@@ -30,8 +30,16 @@ export class RundgangRaum extends DurableObject {
     if(path!=="/connect"||!user||!name||request.headers.get("Upgrade")!=="websocket")return quiet(400);
     const saved=await this.ctx.storage.get("block:"+user);
     const blocks=saved?.expires>Date.now()?saved.users:[];
+    const connected=this.peers();
+    const previous=connected.find(([,p])=>p.user===user);
+    if(connected.length>=16&&!previous)return quiet(409);
+    if(previous){
+      const [old,person]=previous;old.serializeAttachment({...person,replaced:true});
+      for(const [sock,seen] of connected)if(sock!==old&&!blocked(seen,person))send(sock,{type:"gone",id:person.id});
+      try{old.close(4001,"In einem anderen Tab geöffnet");}catch{/* alte Verbindung ist schon weg */}
+    }
     const peers=this.peers();
-    if(peers.length>=8||peers.some(([,p])=>p.user===user))return quiet(409);
+
     const pair = new WebSocketPair();
     const [client,server]=Object.values(pair);
     const pose={...hall.spawn,heading:0,moving:false};
@@ -47,7 +55,7 @@ export class RundgangRaum extends DurableObject {
   async webSocketMessage(ws, message) {
     if(typeof message!=="string"||message.length>1024)return;
     const p=ws.deserializeAttachment();
-    if(!p)return;
+    if(!p||p.replaced)return;
     const now=Date.now();
     // Verbindung muss die App-Anmeldung spätestens nach 30 Minuten neu prüfen.
     if(now-p.joined>30*60_000){ws.close(1000,"Sitzung abgelaufen");return;}
@@ -72,7 +80,7 @@ export class RundgangRaum extends DurableObject {
       p.chatAt=now;
       const packet={type:"chat",mid:crypto.randomUUID(),id:p.id,name:p.name,text};
       for(const [sock,other] of this.peers()){
-        if(blocked(p,other)||!near(p,other))continue;
+        if(blocked(p,other)||this.env.ROOM_CHAT!=="1"&&!near(p,other))continue;
         if(sock===ws){send(sock,packet);continue;}
         other.last=[...other.last.filter(m=>m.time>now-10*60_000),{...packet,user:p.user,time:now}].slice(-12);
         sock.serializeAttachment(other);send(sock,packet);
@@ -109,7 +117,7 @@ export class RundgangRaum extends DurableObject {
 
   webSocketClose(ws) {
     const p=ws.deserializeAttachment();
-    if(!p)return;
+    if(!p||p.replaced)return;
     for(const [sock,other] of this.peers())if(sock!==ws){
       send(sock,{type:"gone",id:p.id});
       send(sock,{type:"count",count:this.peers().filter(([s,peer])=>s!==ws&&!blocked(other,peer)).length});

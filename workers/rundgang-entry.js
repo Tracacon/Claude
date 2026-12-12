@@ -1,4 +1,4 @@
-const room = /^\/api\/rundgang\/raum\/([0-9a-f]{24})(\/meldungen)?$/;
+const room = /^\/api\/rundgang\/raum\/(team-das-k|[0-9a-f]{24})(\/meldungen)?$/;
 const privateHeaders = { "Cache-Control": "private, no-store" };
 const stop = status => new Response(null, { status, headers: privateHeaders });
 

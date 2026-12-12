@@ -12,6 +12,8 @@
     "not_found_handling": "none",
     "run_worker_first": ["/rundgang-das-k/*"]
   },
+  "durable_objects": { "bindings": [{ "name": "RUNDGANG_RAUM", "class_name": "RundgangRaum" }] },
+  "migrations": [{ "tag": "rundgang-team-v1", "new_sqlite_classes": ["RundgangRaum"] }],
   "observability": { "enabled": true },
   // Bilderkennung von Cloudflare für den KI-Kartenscanner (täglich eine kostenlose Menge)
   "ai": { "binding": "AI" },
@@ -32,6 +34,8 @@
   // Optional: "INSTAGRAM_AUTHOR" = Nickname, unter dem die Instagram-Beiträge erscheinen
   // (sonst die erste Verwaltung).
   "vars": {
+    "RUNDGANG_TEST": "1",
+    "ROOM_CHAT": "1",
     "ODOO_URL": "https://tracacon.odoo.com",
     "ODOO_PUBLIC_URL": "https://www.tracacon.de",
     // Instagram-Konto tracacon.de (ID aus der Meta-App „TRACACON Community App“)

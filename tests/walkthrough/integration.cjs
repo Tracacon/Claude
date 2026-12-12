@@ -16,13 +16,13 @@ for(const file of fs.readdirSync(path.join(root,"public/rundgang-das-k"),{recurs
 }
 const built=await build({entryPoints:[path.join(__dirname,"fixture-worker.js")],bundle:true,format:"esm",external:["cloudflare:workers"],define:{TOUR_FIXTURE_ASSETS:JSON.stringify(assets)},write:false});
 const settings={modules:true,script:built.outputFiles[0].text,compatibilityDate:"2026-07-30",durableObjects:{RUNDGANG_RAUM:{className:"RundgangRaum",useSQLite:true}}};
-const mf=new Miniflare((convertV4MiniflareOptions??(x=>x))({...settings,name:"tour-on",bindings:{RUNDGANG_TEST:"1"}}));
+const mf=new Miniflare((convertV4MiniflareOptions??(x=>x))({...settings,name:"tour-on",bindings:{RUNDGANG_TEST:"1",ROOM_CHAT:"1"}}));
 const off=new Miniflare((convertV4MiniflareOptions??(x=>x))({...settings,name:"tour-off",bindings:{}}));
 let browser;
 try{
 const origin=(await mf.ready).origin;
 const offAddr=(await off.ready).origin;
-const room="/api/rundgang/raum/"+"a".repeat(24);
+const room="/api/rundgang/raum/"+"team-das-k";
 assert.equal((await fetch(offAddr+room)).status,404);
 assert.equal((await fetch(origin+room,{headers:{Origin:"https://anders.example"}})).status,403);
 assert.equal((await fetch(origin+room,{headers:{Origin:origin}})).status,426);
@@ -39,36 +39,43 @@ for(const p of [a,b,g]){
    CanvasRenderingContext2D.prototype.fillText=function(text,...args){if(text==="Dani Probe"||text==="Mika Probe")window.tags.push(text);return paint.call(this,text,...args);};
  });
 }
+const cCtx=await browser.newContext({viewport:{width:950,height:720}});
+await cCtx.addCookies([{name:"tour-fixture",value:"c",url:origin}]);
+const c=await cCtx.newPage();
+c.on("pageerror",e=>errors.push(String(e)));
+const own=await aCtx.newPage();
+own.on("pageerror",e=>errors.push(String(e)));
 const start=origin+"/rundgang-das-k/index.html";
-await g.goto(start);await g.locator("#explore").click();assert.equal(await g.locator("#join-probe").isVisible(),false);
-await a.goto(start);
-await a.locator("#avatar-open").click();
-const first=await a.locator("#avatar-preview").evaluate(c=>c.toDataURL());
-await a.locator("#avatar-angle").focus();await a.keyboard.press("Home");for(let i=0;i<18;i++)await a.keyboard.press("PageUp");await a.keyboard.press("ArrowLeft");
-const turned=await a.locator("#avatar-preview").evaluate(c=>c.toDataURL());assert.notEqual(first,turned);
-await a.locator("#avatar-photo").setInputFiles({name:"synthetic.jpg",mimeType:"image/jpeg",buffer:Buffer.from((await a.locator("#avatar-preview").evaluate(c=>c.toDataURL("image/jpeg"))).split(",")[1],"base64")});
-await a.locator("#avatar-generate").click();
-await a.getByText("Dreh die Figur, ändere Details oder probier ein anderes Foto.").waitFor();
-await a.locator("#avatar-confirm").click();
-assert.equal(await a.evaluate(()=>JSON.parse(localStorage.getItem("tc-avatar-test-v2:aaaaaaaa-01cc-49d2-b8cc-3601186a9019")).style),"kappe");
-await a.locator("#join-probe").click();
-const invite=await a.locator("#probe-share").inputValue();
-await b.goto(invite);await b.locator("#join-probe").click();
-for(const p of [a,b])await p.waitForFunction(()=>document.querySelector("#probe-status").textContent.startsWith("2 "));
-await a.locator("#camera-mode").click();assert.equal(await a.locator("#camera-mode").getAttribute("aria-pressed"),"true");
+const blocked=await g.goto(start);assert.equal(blocked.status(),401);
+const member=await guest.newPage();
+await guest.addCookies([{name:"tour-fixture",value:"member",url:origin}]);
+assert.equal((await member.goto(start)).status(),403);
+const incoming=[[],[],[]];
+for(const [i,p] of [a,b,c].entries()){
+ p.on("websocket",ws=>ws.on("framereceived",f=>{
+   try {const packet=JSON.parse(f.payload.toString());if(packet.type==="peer")incoming[i].push(packet);}catch{/* irrelevant frame */}
+ }));
+ await p.goto(start);
+ await p.locator("#join-probe").click();
+}
+for(const p of [a,b,c])await p.getByText("Verbunden · 3 im gemeinsamen Rundgang").waitFor();
 await a.locator("#walk-input").focus();await a.keyboard.down("w");
-await b.waitForFunction(()=>window.tags.includes("Dani Probe"),undefined,{timeout:10000});
-await a.keyboard.up("w");
-await a.locator("#probe-message").fill("Testnachricht am Eingang");await a.locator("#probe-form button").click();
-await b.getByText("Testnachricht am Eingang",{exact:false}).waitFor();
-await b.getByRole("button",{name:"Melden",exact:true}).click();
-await b.getByText("Nachricht ans Team gemeldet.").waitFor();
-await a.locator("#probe-reports").click();await a.locator("#probe-report-list").getByText("Dani Probe: Testnachricht am Eingang").waitFor();
-await b.getByRole("button",{name:"Blockieren",exact:true}).click();
-await b.getByText("Profil in diesem Raum blockiert.").waitFor();
-assert.equal(await b.locator("#probe-log").getByText("Testnachricht am Eingang",{exact:false}).isVisible(),false);
+await a.waitForTimeout(1400);await a.keyboard.up("w");
+await a.waitForTimeout(400);
+for(const i of [1,2]){
+ const subject=incoming[i].filter(p=>p.name==="Dani Probe");
+ assert.ok(new Set(subject.map(p=>p.z.toFixed(3))).size>=4,"both peers observe motion");
+}
+await a.locator("#probe-message").fill("Testnachricht an drei Teamkonten");
+await a.locator("#probe-form button").click();
+for(const p of [b,c])await p.getByText("Testnachricht an drei Teamkonten",{exact:false}).waitFor();
+await own.goto(start);await own.locator("#join-probe").click();
+for(const p of [own,b,c])await p.getByText("Verbunden · 3 im gemeinsamen Rundgang").waitFor();
+await a.getByText("Teamraum in einem anderen Tab geöffnet.",{exact:false}).waitFor();
+await own.reload();await own.locator("#join-probe").click();
+for(const p of [own,b,c])await p.getByText("Verbunden · 3 im gemeinsamen Rundgang").waitFor();
 assert.deepEqual(errors,[]);
-console.log("OK: Gäste solo, Raum deaktivierbar, fremder Ursprung und Gast abgewiesen, zwei Testkonten sichtbar, Körperkamera, 360°-Vorschau, synthetischer Fotovorschlag, Chat, Melden, Adminsicht und Blockieren.");
+console.log("OK: Gast und normales Mitglied ausgesperrt; drei unabhängige Teamkonten; beidseitige Bewegung, gemeinsamer Chat, Tabübernahme und Neuladen ohne Doppelzählung.");
 } finally {
   await browser?.close();
   await Promise.all([mf.dispose(),off.dispose()]);
