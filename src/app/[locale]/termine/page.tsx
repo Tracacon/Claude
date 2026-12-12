@@ -23,7 +23,6 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/[
   const labels = (n: number, checked: boolean, e?: (typeof upcoming)[number]) => ({
     listings: t("listingCount", { count: n }),
     checkedIn: checked ? t("youWereThere") : "",
-    dealers: e?.dealer_count ? t("dealerCount", { count: e.dealer_count }) : undefined,
     tables:
       e?.tables && e.tables.total > 0
         ? e.tables.on_sale && e.tables.free > 0
