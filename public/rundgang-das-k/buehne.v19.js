@@ -607,7 +607,14 @@ window.PaperStage = (() => {
         const sx=px*scale+ox,sy=py*scale+oy;
         if(sx < -240 || sx > width+240 || sy < -165 || sy > height+178)continue;
         if(entry.kind==="actor") {
-          drawSprite(ctx,entry.actor,entry.x,entry.z,time,entry.moving??false,entry.facing??1);
+          if(entry.visitor){
+            ctx.save();ctx.translate(px,py);
+            ctx.beginPath();ctx.arc(0,0,9/scale,0,Math.PI*2);ctx.fillStyle="#3ce4ef";ctx.fill();
+            ctx.lineWidth=2/scale;ctx.strokeStyle="#181623";ctx.stroke();
+            ctx.font="800 "+(12/scale)+"px system-ui";ctx.textAlign="center";ctx.textBaseline="bottom";
+            ctx.lineWidth=4/scale;ctx.strokeText(entry.name,0,-12/scale);ctx.fillStyle="#fff7df";ctx.fillText(entry.name,0,-12/scale);
+            ctx.restore();
+          } else drawSprite(ctx,entry.actor,entry.x,entry.z,time,entry.moving??false,entry.facing??1);
           if(!state.overview&&entry.actor==="dani"&&DasK.distance(entry,state.position)<3.5) {
             label(ctx,px,py-77,"Dani",{size:10,fg:"#ffdd95"});
           }

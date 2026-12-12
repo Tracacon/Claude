@@ -26,5 +26,8 @@
         "RundgangRaum"
       ]
     }
-  ]
+  ],
+  "vars": {
+    "ROOM_CHAT": "1"
+  }
 }

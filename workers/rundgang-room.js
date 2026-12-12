@@ -72,7 +72,7 @@ export class RundgangRaum extends DurableObject {
       p.chatAt=now;
       const packet={type:"chat",mid:crypto.randomUUID(),id:p.id,name:p.name,text};
       for(const [sock,other] of this.peers()){
-        if(blocked(p,other)||!near(p,other))continue;
+        if(blocked(p,other)||!(this.env.ROOM_CHAT === "1")&&!near(p,other))continue;
         if(sock===ws){send(sock,packet);continue;}
         other.last=[...other.last.filter(m=>m.time>now-10*60_000),{...packet,user:p.user,time:now}].slice(-12);
         sock.serializeAttachment(other);send(sock,packet);

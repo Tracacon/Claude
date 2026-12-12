@@ -12,14 +12,14 @@
   <script defer src="haendler-v15.js"></script>
   <script defer src="grundriss.v18.js"></script>
   <script defer src="figuren.v20.js"></script>
-  <script defer src="buehne.v19.js"></script>
+  <script defer src="buehne.v19.js?v=2"></script>
   <script defer src="avatar-shape.js"></script>
   <script defer src="rundgang.v20.js"></script>
   <script defer src="editor.js?v=8"></script>
   <script defer src="lokalmusik.v19.js"></script>
-  <script defer src="zusammen-probe.js"></script>
-<script defer src="spiel.v20.js"></script>
-<link rel="stylesheet" href="zusammen-probe.css">
+  <script defer src="zusammen-probe.js?v=2"></script>
+<script defer src="spiel.v20.js?v=2"></script>
+<link rel="stylesheet" href="zusammen-probe.css?v=2">
 </head>
 <body>
   <header class="topbar">
@@ -178,11 +178,12 @@
     <div id="panel-body"></div>
   </dialog>
   <noscript>Aktiviere JavaScript in deinem Browser, um Mission im DAS K zu spielen.</noscript>
-<aside id="probe-chat" aria-label="Chat in deiner Nähe" hidden>
-<div class="probe-head"><h2>Chat in deiner Nähe</h2><button id="probe-compact" type="button" aria-expanded="true" aria-controls="probe-tools">Einklappen</button></div><p id="probe-status" role="status"></p>
+<aside id="probe-chat" aria-label="Chat im Testraum" hidden>
+<div class="probe-head"><h2>Chat im Testraum</h2><button id="probe-compact" type="button" aria-expanded="true" aria-controls="probe-tools">Einklappen</button></div><p id="probe-status" role="status"></p>
 <div id="probe-tools">
-<label>Einladungslink für den Testraum<input id="probe-share" readonly></label>
-<div><button id="probe-copy" type="button">Link kopieren</button> <button id="probe-leave" type="button">Online-Modus verlassen</button></div>
+<p>Für deinen Mitspieler: zweiter Testzugang aus dem Chat.</p>
+<div id="probe-peer-list"></div>
+<div><button id="probe-leave" type="button">Online-Modus verlassen</button></div>
 <ol id="probe-log" aria-live="polite"></ol>
 <form id="probe-form"><label>Nachricht<input id="probe-message" maxlength="180" required></label> <button>Senden</button></form></div>
 <button id="probe-reports" type="button" hidden>Team-Meldungen anzeigen</button>
