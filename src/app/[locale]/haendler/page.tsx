@@ -5,6 +5,10 @@ import { getMyProfile } from "@/lib/auth";
 import { eventDay } from "@/lib/event-format";
 import { getEvents } from "@/lib/events";
 import { getMyDealerOverview } from "@/lib/dealer-demo";
+import { createClient } from "@/lib/supabase/server";
+import { DealerRequestForm } from "./request-form";
+
+type MyRequest = { event_id: string; event: string; name: string; status: "pending" | "approved" | "rejected" };
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/haendler">): Promise<Metadata> {
   const { locale } = await params;
@@ -15,7 +19,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/haendler
 /**
  * Einstieg für Händler, z. B. vom Knopf „Für Händler“ auf tracacon.de.
  * Händler landen direkt in ihrem Händlerprofil. Alle anderen sehen, was das Händlerprofil kann,
- * wie sie eines bekommen und auf welchen Messen noch Tische frei sind.
+ * können „Händler werden“ beantragen (das Team gibt frei) und sehen, auf welchen Messen noch Tische frei sind.
  */
 export default async function DealerHubPage({ params }: PageProps<"/[locale]/haendler">) {
   const { locale } = await params;
@@ -23,7 +27,18 @@ export default async function DealerHubPage({ params }: PageProps<"/[locale]/hae
   const t = await getTranslations("DealerProfile");
   const me = await getMyProfile();
   if (me?.nickname && (await getMyDealerOverview(me)).events.length > 0) redirect({ href: "/profil", locale });
-  const events = (await getEvents(false)).filter((e) => e.tables?.on_sale && e.tables.free > 0).slice(0, 5);
+  const upcoming = await getEvents(false);
+  const events = upcoming.filter((e) => e.tables?.on_sale && e.tables.free > 0).slice(0, 5);
+  const ta = await getTranslations("DealerAccounts");
+  let requests: MyRequest[] = [];
+  if (me?.nickname) {
+    const { data, error } = await (await createClient()).rpc("my_dealer_requests");
+    if (error) console.error("my_dealer_requests", error.message);
+    requests = Array.isArray(data) ? (data as MyRequest[]) : [];
+  }
+  const asked = new Set(requests.map((r) => r.event_id));
+  const open = upcoming.filter((e) => !asked.has(e.id)).slice(0, 10)
+    .map((e) => ({ id: e.id, label: [e.name, eventDay(e, locale)].filter(Boolean).join(" · ") }));
 
   return (
     <div className="mx-auto max-w-md space-y-5">
@@ -40,7 +55,21 @@ export default async function DealerHubPage({ params }: PageProps<"/[locale]/hae
       </ul>
 
       {me?.nickname ? (
-        <p className="card border-sun bg-sun/10 text-sm">{t("hubNotDealer")}</p>
+        <section className="card space-y-3 border-sun bg-sun/10">
+          <h2 className="text-lg font-bold">{ta("requestTitle")}</h2>
+          <p className="text-sm">{ta("requestIntro")}</p>
+          {requests.length > 0 && (
+            <ul className="space-y-1 text-sm">
+              {requests.map((r) => (
+                <li key={r.event_id} className="flex gap-2">
+                  <span aria-hidden>{r.status === "approved" ? "✅" : r.status === "rejected" ? "✖️" : "⏳"}</span>
+                  <span>{ta(`requestStatus_${r.status}`, { name: r.name, event: r.event })}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {open.length > 0 && <DealerRequestForm events={open} />}
+        </section>
       ) : (
         <section className="card space-y-3">
           <p className="font-semibold">{t("hubLogin")}</p>

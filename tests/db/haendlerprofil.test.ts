@@ -1,6 +1,6 @@
 // Händlerprofil (Migrationen 20261214090000_haendlerprofil.sql und 20261214120000_haendler_shop.sql): Reiter „Händler“ im Profil.
 import { beforeAll, describe, expect, it } from "vitest";
-import { createDb, uid } from "./helpers";
+import { approveBookedDealers, createDb, uid } from "./helpers";
 
 let t: Awaited<ReturnType<typeof createDb>>;
 const NEXT = uid(5301);
@@ -51,6 +51,7 @@ beforeAll(async () => {
   } finally {
     await t.db.exec("reset role");
   }
+  await approveBookedDealers(t.db);
   await t.db.query("insert into public.event_stations (id, name, abzeichen) values ($1, 'Stand 3 · Hooked Cards', 'Hooked Cards')", [STATION]);
   await t.db.query(
     `insert into public.dealer_challenge_entries (event_id, user_id, stand_nr, display_name, avatar_id, template_id, status, station_id)
