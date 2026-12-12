@@ -38,7 +38,7 @@ create table if not exists public.pos_counters (
 );
 
 create table if not exists public.pos_sales (
-  event_id uuid not null references public.events(id) on delete cascade,
+  event_id uuid not null references public.events(id) on delete restrict,
   rehearsal boolean not null,
   number integer not null check (number >= 1),
   request_id uuid not null,
@@ -70,6 +70,17 @@ create table if not exists public.pos_sale_lines (
   primary key (event_id, rehearsal, number, item_key),
   foreign key (event_id, rehearsal, number) references public.pos_sales(event_id, rehearsal, number) on delete cascade
 );
+
+-- Auch beim Löschen eines Events darf keine gebuchte Kassenhistorie mitgelöscht werden.
+do $$
+begin
+  if exists(select 1 from pg_constraint where conrelid='public.pos_sales'::regclass
+    and conname='pos_sales_event_id_fkey' and confdeltype<>'r') then
+    alter table public.pos_sales drop constraint pos_sales_event_id_fkey;
+    alter table public.pos_sales add constraint pos_sales_event_id_fkey foreign key(event_id) references public.events(id) on delete restrict;
+  end if;
+end;
+$$;
 
 alter table public.pos_settings enable row level security;
 alter table public.pos_tiers enable row level security;
@@ -180,7 +191,7 @@ begin
     'next', case when not q.closed then q.cash_number end,
     'controlEnabled', coalesce((select control_enabled from public.pos_settings where event_id=p_event),false),
     'recent', coalesce((select jsonb_agg(r order by (r->>'number')::int desc) from (
-      select jsonb_build_object('number', s.number, 'queueNumber',s.queue_number, 'totalCents', s.total_cents, 'persons', s.persons, 'method', s.method,
+      select jsonb_build_object('number', s.number, 'queueNumber',s.queue_number, 'admitted',exists(select 1 from public.entry_numbers n where n.event_id=s.event_id and n.rehearsal=s.rehearsal and n.desk and n.number=s.queue_number and n.admitted), 'totalCents', s.total_cents, 'persons', s.persons, 'method', s.method,
         'tier', s.tier_label, 'voided', s.voided_at is not null, 'at', s.created_at,
         'cashier', (select nickname from public.profiles where id = s.cashier),
         'lines', (select jsonb_agg(jsonb_build_object('label', l.label, 'age', l.age_label, 'qty', l.qty, 'unitCents', l.unit_cents) order by l.item_key)

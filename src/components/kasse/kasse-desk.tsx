@@ -11,6 +11,7 @@ type Method = "bar" | "karte";
 /** Tageskasse: große Nummer, Preisknöpfe, Zahlart, Bestätigen. Nichts wird getippt; Preise rechnet die Datenbank. */
 export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: string; rehearsal: boolean; initial: KasseState; desk: boolean }) {
   const t = useTranslations("Kasse");
+  const entryText = useTranslations("Entry");
   const locale = useLocale();
   const [state, setState] = useState(initial);
   const [counts, setCounts] = useState<Record<string, number>>({});
@@ -178,7 +179,9 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
       {!state.recent.length && <p className="text-sm text-cream/75">{t("noneYet")}</p>}
       <ul className="grid gap-1">
         {state.recent.map((s) => <li key={s.number} className={`card flex flex-wrap items-center gap-x-3 py-2 ${s.voided ? "opacity-60" : ""}`}>
-          <span className="text-lg font-bold tabular-nums">#{s.number}</span>
+          <span className="text-lg font-bold tabular-nums">{s.queueNumber === null ? `#${s.number}` : `${t("customer")} ${s.queueNumber}`}</span>
+          {s.queueNumber !== null && <span className="text-xs text-cream/75">{t("receiptNo")} #{s.number}</span>}
+          {s.admitted && s.queueNumber !== null && <span className="rounded-full bg-ok/20 px-2 text-xs font-bold">{entryText("admittedNumber",{number:s.queueNumber})}</span>}
           <span className={s.voided ? "line-through" : ""}>{euro(s.totalCents, locale)} · {t(`methods.${s.method}`)}</span>
           <span className="text-sm text-cream/75">{s.lines?.map((l) => `${l.qty}× ${l.label}`).join(", ")}</span>
           {s.voided && <span className="rounded-full bg-danger/30 px-2 text-xs font-bold">{t("voided")}</span>}
