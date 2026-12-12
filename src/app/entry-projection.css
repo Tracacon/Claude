@@ -6,7 +6,7 @@
 .tc-entry-status,.tc-entry-clock,.tc-entry-call{font-family:var(--font-display),system-ui,sans-serif;font-weight:900;line-height:.95}
 .tc-entry-status{font-size:clamp(2rem,8.2vmin,8rem);text-transform:uppercase;max-width:90vw;color:var(--entry-neutral);animation:tc-entry-arrive .36s ease-out both}
 .tc-entry-mobile .tc-entry-status{font-size:clamp(2.2rem,8.5vmin,4rem)}
-.tc-entry[data-mode=stop] .tc-entry-status{color:var(--entry-red)}
+.tc-entry[data-mode=stop] .tc-entry-status,.tc-entry[data-mode=closed] .tc-entry-status{color:var(--entry-red)}
 .tc-entry[data-mode=open] .tc-entry-status,.tc-entry[data-mode=byNumber] .tc-entry-status{color:var(--entry-green)}
 .tc-entry-clock-slot{--entry-clock-size:clamp(3.2rem,14vmin,12.5rem);display:grid;place-items:center;isolation:isolate;font-size:var(--entry-clock-size)}
 .tc-entry-clock,.tc-entry-delta{grid-area:1/1;font:900 1em/.95 var(--font-display),system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.015em}

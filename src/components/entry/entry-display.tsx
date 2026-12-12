@@ -22,17 +22,17 @@ export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, e
   const [message, setMessage] = useState("");
   const input = number ?? (watch?.event === eventId ? String(watch.number) : "");
   const own = /^\d{1,9}$/.test(input) && Number(input) > 0 ? Number(input) : null;
-  const mode = offline ? "offline" : !state ? "notStarted" : time.stopped ? "stop" : state.hasQueue ? "byNumber" : "open";
+  const mode = offline ? "offline" : !state ? "notStarted" : state.closed ? "closed" : time.stopped ? "stop" : state.hasQueue && !state.calledThrough ? "byNumber" : "open";
   const moving = !!state && !offline && time.stopped;
   const { seconds, change } = useRollingTimer(moving, time.seconds, state);
   const { progress, hue } = entryProgress(seconds, state?.initialSeconds ?? 0);
   const urgent = mode === "stop";
   const called = !!state && state.calledThrough > 0;
   let call: string | null = null;
-  if (!offline && !time.stopped && state?.hasQueue) {
+  if ((mode === "open" || mode === "byNumber") && state?.hasQueue) {
     call = called ? t("activeCall", { from: state.lastCallFrom, to: state.calledThrough }) : t("waitCall");
   }
-  const guestHint = !offline && state && own
+  const guestHint = !offline && state && !state.closed && own
     ? time.stopped ? t("waitPaused") : own <= state.calledThrough ? t("yourTurn") : t("yourWait")
     : null;
 
@@ -58,15 +58,16 @@ export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, e
         </svg>
         <img className="tc-entry-mascot" src="/tracacon-axolotl.webp" alt="" />
       </div>}
+    {mode === "closed" && <p className="tc-entry-call">{t("closedCopy")}</p>}
     {call && <p className="tc-entry-call" key={state?.calledThrough} aria-live="polite">{call}</p>}
-    {!offline && called && state && <p className="tc-entry-caption">
+    {!offline && called && state && !state.closed && <p className="tc-entry-caption">
       {!call && `${t("previousBatch", { from: state.lastCallFrom, to: state.calledThrough })} · `}
       {t("calledThrough", { number: state.calledThrough })}
     </p>}
     {offline && <p className="tc-entry-caption">{t("askTeam")}</p>}
     {screen && urgent && <p className="tc-entry-caption">{t("numberDesk")}</p>}
     {screen && guestQr && <div className="tc-entry-qr"><img src={guestQr} width={110} height={110} alt={t("guestQr")} /><span>{t("guestScan")}</span></div>}
-    {!screen && !offline && state && (urgent || state.hasQueue || called) && <div className="space-y-2 text-center">
+    {!screen && !offline && state && !state.closed && (urgent || state.hasQueue || called) && <div className="space-y-2 text-center">
       <label className="block"><span className="label">{t("myNumber")}</span>
         <input className="input mx-auto max-w-44 text-center" type="text" inputMode="numeric" maxLength={9}
           value={input} onChange={(e) => { setNumber(e.target.value.replace(/\D/g, "")); setMessage(""); }} />

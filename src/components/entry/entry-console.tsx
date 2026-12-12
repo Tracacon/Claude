@@ -15,8 +15,10 @@ export function EntryConsole({ eventId, rehearsal, initial, statusUrl, screenUrl
   const { state, offline, time, accept } = useEntryState(initial, statusUrl);
   const [pending, start] = useTransition();
   const [duration, setDuration] = useState("60");
+  const [first, setFirst] = useState<string | null>(null);
+  const [confirmClose, setConfirmClose] = useState(false);
   const [change, setChange] = useState("20");
-  const [batch, setBatch] = useState("30");
+  const [batch, setBatch] = useState("20");
   const [admit, setAdmit] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -27,9 +29,13 @@ export function EntryConsole({ eventId, rehearsal, initial, statusUrl, screenUrl
   const from = (state?.calledThrough ?? 0) + 1;
   const count = Number(batch);
   const canCall = count > 0 && count <= n && Number.isInteger(count);
+  const closed = state?.closed === true;
+  const firstInput = first ?? (time.stopped ? String(state?.firstBatch ?? 0) : "");
+  const firstCount = Number(firstInput);
+  const validFirst = firstInput.trim() !== "" && Number.isInteger(firstCount) && firstCount >= 0 && firstCount <= ENTRY_MAX_CALL;
   const disable = pending || offline;
 
-  function send(action: EntryAction, value: number | null = null, revision = state?.revision ?? 0) {
+  function send(action: EntryAction, value: number | null = null, revision = state?.revision ?? 0, firstBatch: number | null = null) {
     setError("");
     setNotice("");
     start(async () => {
@@ -39,7 +45,7 @@ export function EntryConsole({ eventId, rehearsal, initial, statusUrl, screenUrl
           request = sessionStorage.getItem(tokenKey) ?? crypto.randomUUID();
           sessionStorage.setItem(tokenKey, request);
         }
-        const res = await entryCommand({ event: eventId, rehearsal, action, value, revision, request });
+        const res = await entryCommand({ event: eventId, rehearsal, action, value, revision, request, firstBatch });
         if ("error" in res) {
           if (action === "issue" && res.error !== "unavailable") sessionStorage.removeItem(tokenKey);
           setError(res.error);
@@ -47,6 +53,11 @@ export function EntryConsole({ eventId, rehearsal, initial, statusUrl, screenUrl
         }
         if (action === "issue") sessionStorage.removeItem(tokenKey);
         accept(res.state);
+        if (action === "close") {
+          setConfirm(null);
+          setConfirmClose(false);
+        }
+        if (action === "plan" || action === "stop") setFirst(null);
         if (res.number != null) {
           setLast(res.number);
           setNotice(t("numberIssued", { number: res.number }));
@@ -62,20 +73,31 @@ export function EntryConsole({ eventId, rehearsal, initial, statusUrl, screenUrl
 
   return <div className="space-y-4">
     <div className="card flex flex-wrap items-center gap-3">
-      <strong className={offline ? "text-sun" : time.stopped ? "text-danger" : state ? "text-ok" : ""}>
-        {offline ? t("offline") : time.stopped ? `${t("stop")} · ${printTime(time.seconds)}` : state ? t(state.hasQueue ? "byNumber" : "open") : t("notStarted")}
+      <strong className={offline ? "text-sun" : closed || time.stopped ? "text-danger" : state ? "text-ok" : ""}>
+        {offline ? t("offline") : closed ? t("closed") : time.stopped ? `${t("stop")} · ${printTime(time.seconds)}` : state ? t("open") : t("notStarted")}
       </strong>
       <a className="btn-ghost ml-auto" href={screenUrl} target="_blank" rel="noopener noreferrer">{t("screenOpen")}</a>
     </div>
 
     <section className="card space-y-3">
       <h2 className="text-xl font-bold">{t("control")}</h2>
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="min-w-32 flex-1"><span className="label">{t("duration")}</span>
+      {!closed && <div className="flex flex-wrap items-end gap-2">
+        {!time.stopped && <label className="min-w-32 flex-1"><span className="label">{t("duration")}</span>
           <input className="input" type="number" min={1} max={360} step={1} value={duration} onChange={(e) => setDuration(e.target.value)} />
+        </label>}
+        <label className="min-w-32 flex-1"><span className="label">{t("firstBatch")}</span>
+          <input className="input" type="number" min={0} max={ENTRY_MAX_CALL} step={1} value={firstInput} onChange={(e) => setFirst(e.target.value)} />
         </label>
-        <button type="button" className="btn-ghost min-h-11 border-danger bg-danger/15" disabled={disable || time.stopped || Number(duration) < 1 || Number(duration) > 360 || !Number.isInteger(Number(duration))} onClick={() => send("stop", Number(duration))}>{t("stop")}</button>
-        <button type="button" className="btn-ghost min-h-11 border-ok bg-ok/15" disabled={disable || (!!state && !time.stopped)} onClick={() => send("open")}>{t("openNow")}</button>
+        {time.stopped ? <button type="button" className="btn-ghost min-h-11" disabled={disable || !validFirst || firstCount === (state?.firstBatch ?? 0)} onClick={() => send("plan", firstCount)}>{t("saveFirstBatch")}</button>
+          : <button type="button" className="btn-ghost min-h-11 border-danger bg-danger/15" disabled={disable || !validFirst || Number(duration) < 1 || Number(duration) > 360 || !Number.isInteger(Number(duration))} onClick={() => send("stop", Number(duration), state?.revision ?? 0, firstCount)}>{t("stop")}</button>}
+      </div>}
+      {!closed && time.stopped && <p className="text-sm font-semibold text-cream/85">{t("savedFirstBatch", { count: state?.firstBatch ?? 0 })}</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className="btn-ghost min-h-11 border-ok bg-ok/15" disabled={disable || (!!state && !time.stopped && !closed) || confirmClose} onClick={() => send("open")}>{closed ? t("reopen") : t("openNow")}</button>
+        {!closed && (confirmClose ? <>
+          <button type="button" className="btn-ghost min-h-11 border-danger bg-danger/15" disabled={disable} onClick={() => send("close")}>{t("confirmClose")}</button>
+          <button type="button" className="btn-ghost" onClick={() => setConfirmClose(false)}>{t("cancel")}</button>
+        </> : <button type="button" className="btn-ghost min-h-11 border-danger" disabled={disable} onClick={() => setConfirmClose(true)}>{t("close")}</button>)}
       </div>
       {time.stopped && <div className="flex flex-wrap items-end gap-2">
         <label className="min-w-32 flex-1"><span className="label">{t("adjustment")}</span>
@@ -84,7 +106,7 @@ export function EntryConsole({ eventId, rehearsal, initial, statusUrl, screenUrl
         <button type="button" className="btn-ghost border-ok" disabled={disable || Number(change) < 1 || Number(change) > 360 || !Number.isInteger(Number(change))} onClick={() => send("adjust", -Number(change))}>{t("shorter")}</button>
         <button type="button" className="btn-ghost border-danger" disabled={disable || Number(change) < 1 || Number(change) > 360 || !Number.isInteger(Number(change))} onClick={() => send("adjust", Number(change))}>{t("longer")}</button>
       </div>}
-      <p className="text-sm text-cream/75">{t("automatic")}</p>
+      <p className="text-sm text-cream/75">{t(closed ? "closedCopy" : "automatic")}</p>
     </section>
 
     <section className="card space-y-3">
@@ -97,10 +119,10 @@ export function EntryConsole({ eventId, rehearsal, initial, statusUrl, screenUrl
         <label className="min-w-32 flex-1"><span className="label">{t("batchSize")}</span>
           <input className="input" type="number" min={1} max={Math.max(n,1)} step={1} value={batch} onChange={(e) => { setBatch(e.target.value); setConfirm(null); }} />
         </label>
-        {!confirm ? <button type="button" className="btn-ghost" disabled={disable || time.stopped || !canCall} onClick={() => setConfirm({ from, count, revision: state?.revision ?? 0 })}>
+        {!confirm ? <button type="button" className="btn-ghost" disabled={disable || closed || time.stopped || !canCall} onClick={() => setConfirm({ from, count, revision: state?.revision ?? 0 })}>
           {canCall ? t("previewCall", { from, to: from + count - 1 }) : t("call")}
         </button> : <div className="space-x-2">
-          <button type="button" className="btn-primary" disabled={disable || time.stopped || confirm.revision !== state?.revision} onClick={() => send("call", confirm.count, confirm.revision)}>{t("confirmCall", { from: confirm.from, to: confirm.from + confirm.count - 1 })}</button>
+          <button type="button" className="btn-primary" disabled={disable || closed || time.stopped || confirm.revision !== state?.revision} onClick={() => send("call", confirm.count, confirm.revision)}>{t("confirmCall", { from: confirm.from, to: confirm.from + confirm.count - 1 })}</button>
           {confirm.revision !== state?.revision && <p className="text-sm text-sun">{t("errors.callChanged")}</p>}
           <button type="button" className="btn-ghost" onClick={() => setConfirm(null)}>{t("cancel")}</button>
         </div>}
@@ -110,7 +132,7 @@ export function EntryConsole({ eventId, rehearsal, initial, statusUrl, screenUrl
         <label className="min-w-32 flex-1"><span className="label">{t("admitNumber")}</span>
           <input className="input" type="number" min={1} max={state?.calledThrough ?? 1} step={1} value={admit} onChange={(e) => setAdmit(e.target.value)} />
         </label>
-        <button type="button" className="btn-ghost" disabled={disable || time.stopped || Number(admit) < 1 || Number(admit) > (state?.calledThrough ?? 0) || !Number.isInteger(Number(admit))} onClick={() => send("admit", Number(admit))}>{t("admit")}</button>
+        <button type="button" className="btn-ghost" disabled={disable || closed || time.stopped || Number(admit) < 1 || Number(admit) > (state?.calledThrough ?? 0) || !Number.isInteger(Number(admit))} onClick={() => send("admit", Number(admit))}>{t("admit")}</button>
       </div>
       <p className="text-sm text-cream/75">{t("admitHint")}</p>
       {notice && <p role="status" className="font-semibold text-ok">{notice}</p>}
