@@ -6,7 +6,7 @@ import { FormError } from "@/components/form-error";
 import { Link } from "@/i18n/navigation";
 import { completeOnboarding, type FormState } from "@/lib/actions/profile";
 
-export function OnboardingForm() {
+export function OnboardingForm({ requirePassword = true }: { requirePassword?: boolean }) {
   const t = useTranslations("Onboarding");
   const [state, action, pending] = useActionState<FormState, FormData>(completeOnboarding, {});
 
@@ -31,6 +31,7 @@ export function OnboardingForm() {
         <FormError id="nickname-error" code={state.errors?.nickname} />
       </div>
 
+      {requirePassword && <>
       <div>
         <label htmlFor="password" className="label">{t("password")}</label>
         <input
@@ -51,6 +52,7 @@ export function OnboardingForm() {
         <input id="password2" name="password2" type="password" autoComplete="new-password" required className="input" />
         <FormError code={state.errors?.password2} />
       </div>
+      </>}
 
       <div>
         <label className="flex items-start gap-3">
