@@ -114,3 +114,11 @@ export async function getDealerShop(profileId: string): Promise<DealerShop | nul
   if (error) return null;
   return (data as DealerShop | null) ?? null;
 }
+
+/** Eigener Ort und Shop-Adresse fürs Formular; leer, solange nichts gespeichert ist (oder die SQL-Datei noch fehlt) */
+export async function getMyDealerPlace(): Promise<{ city: string; address: string }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("dealer_profile_place");
+  const row = error ? null : (data as { city: string | null; shop_address: string | null } | null);
+  return { city: row?.city ?? "", address: row?.shop_address ?? "" };
+}

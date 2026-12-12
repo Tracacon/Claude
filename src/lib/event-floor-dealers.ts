@@ -56,6 +56,21 @@ export function floorLogos(dealers: readonly Pick<Dealer, "name" | "logo_url">[]
   return sources;
 }
 
+/**
+ * Veröffentlichtes Händlerprofil von tracacon.de je Stand, nur bei eindeutiger Namensgleichheit.
+ * Privatstände und der geteilte Stand 30 bleiben ohne Zuordnung.
+ */
+export function floorDealerProfiles<T extends Pick<Dealer, "name">>(dealers: readonly T[]): Record<number, T> {
+  const found: Record<number, T> = {};
+  for (const stand of FLOOR_DEALERS) {
+    if (PRIVATE_STANDS.has(stand.nr) || stand.nr === 30) continue;
+    const keys = new Set([stand.name, ...(SHOP_ALIASES[stand.nr] ?? [])].map(normalized));
+    const hits = dealers.filter((d) => keys.has(normalized(d.name)));
+    if (hits.length === 1) found[stand.nr] = hits[0];
+  }
+  return found;
+}
+
 /** Bestätigte Shop-Schreibweise und Kurzformen auch in der zusätzlichen Profil-Liste verwenden. */
 export function floorDealerDisplayName(name: string) {
   const shop = FLOOR_DEALERS.find(s => s.nr === 19)?.name;

@@ -16,7 +16,7 @@ import { createClient } from "@/lib/supabase/client";
 /** Händler pflegt sein Schaufenster: Logo (rund zugeschnitten), Shop-Name, Beschreibung, Link, Sortiment */
 export function DealerShopForm({ userId, initial }: {
   userId: string;
-  initial: { shopName: string; about: string; link: string; tcgs: string[]; products: string[]; logoUrl: string | null };
+  initial: { shopName: string; about: string; link: string; city: string; address: string; tcgs: string[]; products: string[]; logoUrl: string | null };
 }) {
   const t = useTranslations("DealerProfile");
   const [state, action, pending] = useActionState<ShopState, FormData>(saveDealerProfile, {});
@@ -110,6 +110,18 @@ export function DealerShopForm({ userId, initial }: {
         <input name="link" maxLength={200} inputMode="url" autoCapitalize="none" className="input" defaultValue={initial.link} placeholder="instagram.com/deinshop" />
         <span className="hint">{t("fieldLinkHint")}</span>
       </label>
+
+      <div className="space-y-3">
+        <label className="block space-y-1">
+          <span className="font-semibold">{t("fieldCity")}</span>
+          <input name="city" maxLength={60} className="input" defaultValue={initial.city} placeholder={t("fieldCityPlaceholder")} autoComplete="address-level2" />
+        </label>
+        <label className="block space-y-1">
+          <span className="font-semibold">{t("fieldAddress")}</span>
+          <input name="address" maxLength={120} className="input" defaultValue={initial.address} placeholder={t("fieldAddressPlaceholder")} />
+          <span className="hint">{t("fieldPlaceHint")}</span>
+        </label>
+      </div>
 
       <DealerTagPicker tcgs={initial.tcgs} products={initial.products} />
 

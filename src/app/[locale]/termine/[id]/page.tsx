@@ -12,6 +12,8 @@ import { PAGE_SIZE } from "@/lib/marketplace";
 import { BrandText } from "@/components/brand-text";
 import { EventDealers } from "@/components/event-dealers";
 import { EventFloorPlan } from "@/components/event-floor-plan";
+import { standInfos } from "@/lib/stand-infos";
+import { getStandInfoRows } from "@/lib/stand-infos-data";
 import { hasDasKHallPlan } from "@/lib/event-hall-plan";
 import { floorDealerDisplayName, floorLogos } from "@/lib/event-floor-dealers";
 import { ShareButton } from "@/components/share-button";
@@ -42,10 +44,11 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
   const tm = await getTranslations("Market");
   const planLabel = hasDasKHallPlan(e) ? (await getTranslations("FloorPlan"))("title") : null;
   const page = Math.max(1, Number.parseInt(typeof sp.seite === "string" ? sp.seite : "1", 10) || 1);
-  const [profile, { items, total }, board] = await Promise.all([
+  const [profile, { items, total }, board, standRows] = await Promise.all([
     getMyProfile(),
     getEventListings(id, page, PAGE_SIZE),
     planLabel ? getChallengeBoard(id) : Promise.resolve(null),
+    planLabel ? getStandInfoRows(id) : Promise.resolve([]),
   ]);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const isTeam = profile?.role === "team" || profile?.role === "admin";
@@ -149,7 +152,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
         </p>
       </section>
 
-      {planLabel && <EventFloorPlan eventId={e.id} logos={floorLogos(dealers)} characters={floorCharacters(board)} initialStand={typeof sp.stand === "string" && /^\d{1,3}$/.test(sp.stand) ? Number(sp.stand) : null} />}
+      {planLabel && <EventFloorPlan eventId={e.id} logos={floorLogos(dealers)} infos={standInfos(dealers, standRows)} characters={floorCharacters(board)} initialStand={typeof sp.stand === "string" && /^\d{1,3}$/.test(sp.stand) ? Number(sp.stand) : null} />}
       {board && (board.dealers.length > 0 || !e.is_past) && (
         <DealerChallengeCard board={board} eventId={e.id} signedIn={!!profile?.nickname} canApply={!e.is_past} />
       )}
