@@ -83,7 +83,7 @@ with sync_playwright() as p:
     expect(seller.get_by_role("heading", name="Sammlerin", exact=True)).to_be_visible()
     expect(seller.get_by_role("link", name="Profil bearbeiten")).to_be_visible()
     open_menu(seller)
-    for label in ["Meine Inserate", "Nachrichten", "Meine Follower", "Folge ich", "Aktivität", "Abzeichen", "Einstellungen"]:
+    for label in ["Meine Inserate", "Suchaufträge", "Einstellungen"]:
         expect(seller.get_by_role("menu").get_by_role("link", name=re.compile(label))).to_be_visible()
     expect(seller.get_by_role("menu").get_by_role("button", name="Abmelden")).to_be_visible()
     shot(seller, "30-profilmenue")
@@ -178,9 +178,9 @@ with sync_playwright() as p:
     fan.get_by_role("button", name="Folgen", exact=True).click()
     expect(fan.get_by_role("button", name="Angefragt")).to_be_visible()
     seller.goto(f"{BASE}/de/profil")
-    open_menu(seller)
-    expect(seller.get_by_role("menu").get_by_role("link", name=re.compile("Aktivität"))).to_contain_text("1")
-    seller.get_by_role("menu").get_by_role("link", name=re.compile("Aktivität")).click()
+    # Aktivität steht nicht mehr im Profilmenü, sondern nur am Herz oben rechts
+    expect(seller.get_by_role("banner").get_by_role("link", name=re.compile("Aktivität"))).to_contain_text("1")
+    seller.get_by_role("banner").get_by_role("link", name=re.compile("Aktivität")).click()
     expect(seller).to_have_url(re.compile(r"/de/aktivitaet$"))
     expect(seller.get_by_role("link", name="@Fan")).to_be_visible()
     expect(seller.get_by_text("Fan möchte dir folgen.")).to_be_visible()

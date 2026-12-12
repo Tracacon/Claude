@@ -4,6 +4,9 @@
     "description": "The community app of the Tracacon Trade Card Conventions. Trading · Dealing · Connecting."
   },
   "Nav": {
+    "team": "Team",
+    "teamTitle": "Team area",
+    "teamIntro": "All team pages in one place.",
     "home": "Home",
     "login": "Sign in",
     "profile": "My profile",

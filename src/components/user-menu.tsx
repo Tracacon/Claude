@@ -15,7 +15,6 @@ export type UserMenuData = {
   /** Team/Admin darf die Ansicht wechseln; view = gerade gewählte Ansicht */
   canSwitchView?: boolean;
   view?: "haendler" | "besucher" | null;
-  realMessepass?: boolean;
   unread: number;
   requests: number;
   reports: number;
@@ -23,8 +22,8 @@ export type UserMenuData = {
   /** Messepass ist öffentlich eingeschaltet (EVENT_PASS_ENABLED): Eintrag „Messepass“ zeigen */
   pass?: boolean;
   labels: Record<
-    | "menu" | "myProfile" | "myListings" | "savedSearches" | "messages" | "followers" | "following" | "requests"
-    | "badges" | "settings" | "moderation" | "feedback" | "teamFeedback" | "teamStats" | "teamScanTest" | "teamEvents" | "teamPassTest" | "teamStations" | "teamDealers" | "viewAs" | "viewTeam" | "viewDealer" | "viewVisitor" | "pass" | "teamPassLive" | "admin" | "logout" | "profile" | "close",
+    | "menu" | "myProfile" | "myListings" | "savedSearches" | "settings" | "feedback" | "team"
+    | "viewAs" | "viewTeam" | "viewDealer" | "viewVisitor" | "pass" | "admin" | "logout" | "profile" | "close",
     string
   >;
 };
@@ -56,7 +55,8 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
   const triggerRef = useRef<HTMLButtonElement>(null);
   const L = data.labels;
   const isTeam = data.role === "team" || data.role === "admin";
-  const badgeCount = data.unread + data.requests;
+  // Punkt am Menü nur für das, was im Menü selbst steckt (Nachrichten und Aktivität haben eigene Symbole)
+  const badgeCount = data.reports + data.feedback;
 
   useLayoutEffect(() => {
     const panel = panelRef.current;
@@ -129,11 +129,6 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
         </span>
       </Link>
       <div className="my-1 border-t border-line" />
-      {isTeam && <>
-        {item("/team/messepass-test", "🎟", L.teamPassTest)}
-        {data.realMessepass && item("/team/messepass", "🎟", L.teamPassLive)}
-        <div className="my-1 border-t border-line" />
-      </>}
       {data.canSwitchView && (
         <form action={setViewMode} className="px-3 py-2">
           <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-cream/60">{L.viewAs}</span>
@@ -147,22 +142,12 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
       {data.canSwitchView && <div className="my-1 border-t border-line" />}
       {item("/meine-inserate", "▦", L.myListings)}
       {item("/suchauftraege", "🔎", L.savedSearches)}
-      {item("/nachrichten", "✉", L.messages, data.unread)}
-      {item(`/u/${data.nickname}/follower`, "👥", L.followers)}
-      {item(`/u/${data.nickname}/folgt`, "➜", L.following)}
-      {item("/aktivitaet", "🔔", L.requests, data.requests)}
-      {item("/profil?tab=abzeichen", "🏅", L.badges)}
       {data.pass && item("/messepass", "🎪", L.pass)}
       <div className="my-1 border-t border-line" />
       {item("/einstellungen", "⚙", L.settings)}
       {item(`/kummerkasten?von=${encodeURIComponent(pathname)}`, "📮", L.feedback)}
-      {isTeam && item("/moderation", "⚑", L.moderation, data.reports)}
-      {isTeam && item("/team/kummerkasten", "🗂", L.teamFeedback, data.feedback)}
-      {isTeam && item("/team/zahlen", "📊", L.teamStats)}
-      {isTeam && item("/team/scan-test", "📷", L.teamScanTest)}
-      {isTeam && item("/team/termine", "📅", L.teamEvents)}
-      {isTeam && item("/team/stationen", "📍", L.teamStations)}
-      {isTeam && item("/team/haendler", "🏪", L.teamDealers)}
+      {/* Team: ein Eintrag, die Übersicht /team führt zu allen Team-Seiten */}
+      {isTeam && item("/team", "🧰", L.team, data.reports + data.feedback)}
       {data.role === "admin" && item("/admin", "🛡", L.admin)}
       <form action={signOut}>
         <button type="submit" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-cream/70 hover:bg-tint/5">
@@ -223,7 +208,7 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
         <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
           <path d="M4 7h16M4 12h16M4 17h16" />
         </svg>
-        {data.requests + data.reports + data.feedback > 0 && <span className="absolute right-1.5 top-1.5 size-2.5 rounded-full bg-danger" />}
+        {badgeCount > 0 && <span className="absolute right-1.5 top-1.5 size-2.5 rounded-full bg-danger" />}
       </button>
       {open && (
         <>
