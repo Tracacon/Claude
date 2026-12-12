@@ -16,3 +16,6 @@ Unter **Profil → Team → Einlasssteuerung → Event** wählt ihr oben **Einla
 Unter **Noch offen** eine bereits aufgerufene Nummer antippen oder eingeben. Nach Ticketprüfung **Als eingelassen markieren**, an der Tageskasse nach dem Bezahlen **Ticket verkauft**. Falls jemand nicht mehr kommt: **Nicht erschienen**. Die Zahl der noch nachzubesetzenden Plätze erscheint darunter; **Anzahl fürs Nachrücken übernehmen** füllt die nächste Gruppe vor. Nach dem Aufruf sinkt der Zähler. Eine als nicht erschienen markierte Nummer nur vor dem nächsten Aufruf wieder aktivieren, damit kein Platz doppelt belegt wird.
 
 Zusätzliche Migration vor dem Update: `20261217120000_einlass_tageskasse.sql`. Die vorhandenen Nummern bleiben in der Schlange **Einlass**.
+
+### Reparatur bei „column q.closed does not exist“
+Wenn das Tageskassen-SQL im Supabase SQL Editor an `q.closed` abbricht, nicht die ursprüngliche Datei erneut ausführen. Stattdessen nach der Grundmigration das vollständige Skript `20261217130000_einlass_tageskasse_reparatur.sql` in einer neuen Abfrage ausführen. Es ergänzt die fehlenden Schritte der beiden Folge-Dateien, lässt Nummern stehen und kann auch erneut ausgeführt werden. Die Ergebnistabelle zeigt **Einlass und Tageskasse bereit**.
