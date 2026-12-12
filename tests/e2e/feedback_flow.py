@@ -93,7 +93,10 @@ with sync_playwright() as p:
     # Team: Zähler im Menü, Liste mit Namen, Nachricht-Knopf
     team.goto(f"{BASE}/de/profil")
     team.get_by_role("button", name="Profilmenü").click()
-    entry = team.get_by_role("menu").get_by_role("link", name=re.compile("Kummerkasten \\(Team\\)"))
+    team_entry = team.get_by_role("menu").get_by_role("link", name=re.compile("^.*Team"))
+    expect(team_entry).to_contain_text("2")
+    team_entry.click()
+    entry = team.get_by_role("link", name=re.compile("Kummerkasten \\(Team\\)"))
     expect(entry).to_contain_text("2")
     entry.click()
     expect(team.get_by_text("2 neue Einsendungen")).to_be_visible()

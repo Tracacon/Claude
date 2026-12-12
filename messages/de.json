@@ -4,6 +4,9 @@
     "description": "Die Community-App der Tracacon Trade Card Conventions. Trading · Dealing · Connecting."
   },
   "Nav": {
+    "team": "Team",
+    "teamTitle": "Team-Bereich",
+    "teamIntro": "Alle Seiten für das Team an einem Ort.",
     "home": "Startseite",
     "login": "Anmelden",
     "profile": "Mein Profil",
