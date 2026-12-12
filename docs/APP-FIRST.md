@@ -1,0 +1,17 @@
+# App-first: Eventseiten, Suchmaschinen und Veröffentlichung
+
+## Jetzt live
+Die Startseitenkarten für Odoo-Events 9 (Kornwestheim), 10 (Reutlingen) und 11 (Nürtingen) öffnen die passenden App-Eventseiten. Unbekannte Events behalten als Rückfall ihren Odoo-Link. „Besuchertickets“, Händler-Tischbuchung, Karten, gedruckte QR-Codes (einschließlich `/app`) und die bisherigen öffentlichen Odoo-Eventseiten bleiben unverändert.
+
+## Domain-Stand am 12. Dezember
+Die öffentliche DNS-Abfrage zeigt STRATO-Nameserver für `tracacon.de` und keinen A- oder CNAME-Eintrag für `app.tracacon.de`. Ein [normaler Worker-Custom-Domain-Eintrag](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) setzt eine aktive Zone bei Cloudflare voraus. Deshalb vor der Messe keine Nameserver oder Mail-Einträge ändern und keinen Tarif buchen. Nach der Messe zuerst die DNS-Zone einschließlich Website-, Mail- und Verifizierungseinträgen sichern und mit den vorhandenen Domain-/Cloudflare-Rechten den kleinsten geeigneten Weg wählen. Die jetzigen App-Verlinkungen funktionieren auch ohne eigene Subdomain.
+
+## Vor der Freigabe
+1. Erst `app.tracacon.de` als eigenen Host am bestehenden Worker `tracacon-app` mit gültigem TLS bereitstellen. Vorher DNS-Zuständigkeit und vorhandene Einträge prüfen. **Nicht** `www.tracacon.de`, Root-Domain, Mail-DNS oder EVENTIM umstellen.
+2. Auf dieser Domain ohne Indexfreigabe echte Tests durchführen: eventgenaue Links, Gast, Login und Links aus Bestätigungsmails, Rückkehr zum Event, Händlerbuchung, Ticketlink, 3D-Rundgang, Preis-Check und Installation auf iOS/Android. Bestehende Konten nicht migrieren; Browser-Sitzungen wechseln nicht automatisch den Host. Erlaubte Auth-Rücksprungziele, CORS und vorhandene QR-Routen nicht unbesehen ändern.
+3. SEO-Umzug nach der Messe. Alte Odoo-URLs vorab einzeln abgleichen und bei einem echten Umzug dauerhaft auf das jeweilige neue Gegenstück weiterleiten. Händler-Registrierung mit `?tisch=1`, `/app`, Rechtstexte und gedruckte QR-Pfade niemals pauschal auf den Feed umleiten. Bis zur tatsächlichen Umstellung bleiben die Odoo-Eventseiten die Suchziele.
+4. Erst dann `TRACACON_EVENT_INDEX=1` am Produktions-Worker setzen. Nur veröffentlichte deutsche App-Eventseiten auf exakt `app.tracacon.de` dürfen dann in die Suche. Der technische Worker-Host, englische Pilotseiten, Login, QR, Team- und Profilbereiche bleiben auf `noindex`. Danach `https://app.tracacon.de/sitemap.xml` und die drei Event-URLs ohne Login prüfen und in Search Console kontrollieren. Zurückschalten: Variable entfernen.
+5. Sichtbare Daten mit Eventim und Veranstaltungsort abgleichen. Der New-Year-Termin hat widersprüchliche Angaben zum Ende. Keine Endzeit oder Angebotspreise für Suchmaschinen aus unbestätigten Quellen übernehmen. Der Pilot liefert bei vollständiger Anschrift Name, Start, Ort und Veranstalter; keine Garantie für Rich Results oder Ranking.
+
+## Separates Store-Projekt
+Kein Store-Konto, keine Zahlung und kein Store-Release sind Teil dieser Änderung. Für den späteren Direktstart: iOS Universal Links und Android App Links auf dem bestätigten eigenen Host; auf beiden Geräten mit und ohne installierte App testen. Native Kamera-, Mitteilungs- und Check-in-Erfahrung prüfen, statt eine Website unverändert als Store-App einzureichen. Odoo bleibt die Datenquelle für Termine und Buchungen, Supabase für App-Konten. Store-Anmeldung oder Produktionseinreichung erst nach gesonderter Entscheidung über Betreiberkonto und Rechte.
