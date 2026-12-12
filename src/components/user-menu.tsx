@@ -4,6 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { signOut } from "@/lib/actions/auth";
+import { setViewMode } from "@/lib/actions/view-mode";
 import { avatarUrl } from "@/lib/social";
 
 export type UserMenuData = {
@@ -11,6 +12,9 @@ export type UserMenuData = {
   nickname: string;
   avatarId: string | null;
   role: "member" | "team" | "admin";
+  /** Team/Admin darf die Ansicht wechseln; view = gerade gewählte Ansicht */
+  canSwitchView?: boolean;
+  view?: "haendler" | "besucher" | null;
   realMessepass?: boolean;
   unread: number;
   requests: number;
@@ -20,7 +24,7 @@ export type UserMenuData = {
   pass?: boolean;
   labels: Record<
     | "menu" | "myProfile" | "myListings" | "savedSearches" | "messages" | "followers" | "following" | "requests"
-    | "badges" | "settings" | "moderation" | "feedback" | "teamFeedback" | "teamStats" | "teamScanTest" | "teamEvents" | "teamPassTest" | "teamStations" | "teamDealers" | "pass" | "teamPassLive" | "admin" | "logout" | "profile" | "close",
+    | "badges" | "settings" | "moderation" | "feedback" | "teamFeedback" | "teamStats" | "teamScanTest" | "teamEvents" | "teamPassTest" | "teamStations" | "teamDealers" | "viewAs" | "viewTeam" | "viewDealer" | "viewVisitor" | "pass" | "teamPassLive" | "admin" | "logout" | "profile" | "close",
     string
   >;
 };
@@ -130,6 +134,17 @@ export function UserMenu({ data, variant }: { data: UserMenuData; variant: "head
         {data.realMessepass && item("/team/messepass", "🎟", L.teamPassLive)}
         <div className="my-1 border-t border-line" />
       </>}
+      {data.canSwitchView && (
+        <form action={setViewMode} className="px-3 py-2">
+          <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-cream/60">{L.viewAs}</span>
+          <span className="flex gap-1.5">
+            {([["team", L.viewTeam, !data.view], ["haendler", L.viewDealer, data.view === "haendler"], ["besucher", L.viewVisitor, data.view === "besucher"]] as const).map(([v, label, on]) => (
+              <button key={v} name="view" value={v} aria-pressed={on} className={`flex-1 rounded-lg border-2 border-ink px-2 py-1.5 text-sm font-semibold ${on ? "bg-brand text-[#120d17]" : "hover:bg-tint/5"}`}>{label}</button>
+            ))}
+          </span>
+        </form>
+      )}
+      {data.canSwitchView && <div className="my-1 border-t border-line" />}
       {item("/meine-inserate", "▦", L.myListings)}
       {item("/suchauftraege", "🔎", L.savedSearches)}
       {item("/nachrichten", "✉", L.messages, data.unread)}

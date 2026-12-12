@@ -5,7 +5,8 @@ import { Link } from "@/i18n/navigation";
 import { requireProfile } from "@/lib/auth";
 import { dealerLogoUrl } from "@/lib/dealer-challenge";
 import { DEALER_PRODUCTS } from "@/lib/event-details";
-import { getDealerOverview, getDealerShop } from "@/lib/profiles";
+import { getMyDealerOverview } from "@/lib/dealer-demo";
+import { getDealerShop } from "@/lib/profiles";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/haendler/profil">): Promise<Metadata> {
   const { locale } = await params;
@@ -19,7 +20,7 @@ export default async function DealerShopEditPage({ params }: PageProps<"/[locale
   setRequestLocale(locale);
   const me = await requireProfile();
   const t = await getTranslations("DealerProfile");
-  const [shop, events] = await Promise.all([getDealerShop(me.id), getDealerOverview(me.id)]);
+  const [shop, { events }] = await Promise.all([getDealerShop(me.id), getMyDealerOverview(me)]);
   // Vorbelegung beim ersten Mal: Angaben aus dem Händlerprofil auf tracacon.de bzw. der Tischbuchung
   const odoo = events.find((ev) => ev.shop)?.shop ?? null;
   const productKeys = DEALER_PRODUCTS.map((p) => p.key) as readonly string[];

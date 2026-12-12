@@ -59,7 +59,11 @@
     "teamFeedback": "Kummerkasten (Team)",
     "refreshing": "Wird neu geladen …",
     "savedSearches": "Meine Suchaufträge",
-    "messagesCount": "{count, plural, one {Nachrichten, # ungelesen} other {Nachrichten, # ungelesen}}"
+    "messagesCount": "{count, plural, one {Nachrichten, # ungelesen} other {Nachrichten, # ungelesen}}",
+    "viewAs": "Ansicht wechseln",
+    "viewTeam": "Team",
+    "viewDealer": "Händler",
+    "viewVisitor": "Besucher"
   },
   "Home": {
     "claim": "Trading · Dealing · Connecting",
@@ -2077,6 +2081,14 @@
     "hubLoginButton": "Anmelden",
     "hubRegister": "Registrieren",
     "hubLoginHint": "Nimm dieselbe E-Mail-Adresse wie bei deiner Tischbuchung auf tracacon.de. Das Konto der Homepage und das Konto der App sind getrennt.",
-    "hubBookTitle": "Händlertisch buchen"
+    "hubBookTitle": "Händlertisch buchen",
+    "demoHint": "Händler-Ansicht fürs Team: Die Messen hier sind Beispiele aus den echten Terminen. Du kannst alles ausprobieren, Logo und „Das bringe ich mit“ werden gespeichert. Andere sehen davon nichts."
+  },
+  "ViewMode": {
+    "banner_haendler": "Du siehst die App gerade als Händler (mit Beispiel-Messen).",
+    "banner_besucher": "Du siehst die App gerade als Besucher, ohne Team-Funktionen.",
+    "to_haendler": "Als Händler",
+    "to_besucher": "Als Besucher",
+    "back": "Zurück zur Team-Ansicht"
   }
 }

@@ -25,7 +25,7 @@ export default async function MyProfilePage({ params, searchParams }: PageProps<
   const sp = await searchParams;
   const profile = await getPublicProfile(me.nickname!);
   if (!profile) notFound();
-  const tab = parseProfileTab(sp.tab, isDealerProfile(profile));
+  const tab = parseProfileTab(sp.tab, isDealerProfile(profile) || me.view === "haendler");
   const highlights = true ? await getProfileHighlights(me.nickname!) : [];
   const [collection, binders] = tab === "sammlung"
     ? await Promise.all([getProfileCollection(me.nickname!), getProfileBinders(me.nickname!)])

@@ -59,7 +59,11 @@
     "teamFeedback": "Feedback box (team)",
     "refreshing": "Refreshing …",
     "savedSearches": "My saved searches",
-    "messagesCount": "{count, plural, one {Messages, # unread} other {Messages, # unread}}"
+    "messagesCount": "{count, plural, one {Messages, # unread} other {Messages, # unread}}",
+    "viewAs": "Switch view",
+    "viewTeam": "Team",
+    "viewDealer": "Dealer",
+    "viewVisitor": "Visitor"
   },
   "Home": {
     "claim": "Trading · Dealing · Connecting",
@@ -2077,6 +2081,14 @@
     "hubLoginButton": "Sign in",
     "hubRegister": "Register",
     "hubLoginHint": "Use the same e-mail address as for your table booking on tracacon.de. The website account and the app account are separate.",
-    "hubBookTitle": "Book a dealer table"
+    "hubBookTitle": "Book a dealer table",
+    "demoHint": "Dealer view for the team: the shows here are samples taken from real dates. You can try everything, logo and “What I bring” are saved. Nobody else sees any of this."
+  },
+  "ViewMode": {
+    "banner_haendler": "You are viewing the app as a dealer (with sample shows).",
+    "banner_besucher": "You are viewing the app as a visitor, without team features.",
+    "to_haendler": "As dealer",
+    "to_besucher": "As visitor",
+    "back": "Back to team view"
   }
 }

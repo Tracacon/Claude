@@ -47,7 +47,9 @@ const prettyLink = (url: string) => url.replace(/^https:\/\/(www\.)?/, "").repla
  * Reiter „Händler“ im Profil: Schaufenster mit Logo, kommende Messen mit Stand, Tischen und „Das bringe ich mit“,
  * vergangene Messen, Händler-Challenge. Bearbeiten, Challenge-Status und Abzeichen-Zahl sieht nur der Händler selbst.
  */
-export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, listingCount, bookable = [] }: {
+export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, listingCount, bookable = [], demo = false }: {
+  /** Händler-Ansicht des Teams: Beispiel-Messen, nur für das Team-Mitglied selbst sichtbar */
+  demo?: boolean;
   events: DealerOverviewEvent[];
   shop: DealerShop | null;
   isMe: boolean;
@@ -86,6 +88,7 @@ export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, lis
 
   return (
     <div className="space-y-6">
+      {demo && <p className="rounded-xl border-2 border-dashed border-sun bg-sun/10 p-3 text-sm">👀 {t("demoHint")}</p>}
       {/* Schaufenster */}
       <section className="card overflow-hidden p-0 sm:p-0" aria-labelledby="haendler-schaufenster">
         <div className="relative h-28 border-b-[3px] border-[#120d17] bg-[linear-gradient(115deg,var(--color-brand)_0%,var(--color-brand)_45%,var(--color-sun)_45%,var(--color-sun)_100%)]">

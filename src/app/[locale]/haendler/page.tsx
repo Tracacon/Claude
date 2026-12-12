@@ -4,7 +4,7 @@ import { Link, redirect } from "@/i18n/navigation";
 import { getMyProfile } from "@/lib/auth";
 import { eventDay } from "@/lib/event-format";
 import { getEvents } from "@/lib/events";
-import { getDealerOverview } from "@/lib/profiles";
+import { getMyDealerOverview } from "@/lib/dealer-demo";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/haendler">): Promise<Metadata> {
   const { locale } = await params;
@@ -22,7 +22,7 @@ export default async function DealerHubPage({ params }: PageProps<"/[locale]/hae
   setRequestLocale(locale);
   const t = await getTranslations("DealerProfile");
   const me = await getMyProfile();
-  if (me?.nickname && (await getDealerOverview(me.id)).length > 0) redirect({ href: "/profil", locale });
+  if (me?.nickname && (await getMyDealerOverview(me)).events.length > 0) redirect({ href: "/profil", locale });
   const events = (await getEvents(false)).filter((e) => e.tables?.on_sale && e.tables.free > 0).slice(0, 5);
 
   return (
