@@ -17,6 +17,7 @@ export default async function TeamPage({ params }: PageProps<"/[locale]/team">) 
   setRequestLocale(locale);
   await requireRole("team", "admin");
   const t = await getTranslations("Nav");
+  const entry = await getTranslations("Entry");
   const { reports, feedback } = await getUserMenu();
 
   const entries: { href: string; icon: string; label: string; count?: number }[] = [
@@ -24,6 +25,7 @@ export default async function TeamPage({ params }: PageProps<"/[locale]/team">) 
     { href: "/team/kummerkasten", icon: "🗂", label: t("teamFeedback"), count: feedback },
     { href: "/team/zahlen", icon: "📊", label: t("teamStats") },
     { href: "/team/termine", icon: "📅", label: t("teamEvents") },
+    { href: "/team/einlass", icon: "🚪", label: entry("title") },
     { href: "/team/haendler", icon: "🏪", label: t("teamDealers") },
     { href: "/team/stationen", icon: "📍", label: t("teamStations") },
     ...(hasServiceKey() ? [{ href: "/team/messepass", icon: "🎟", label: t("teamPassLive") }] : []),
