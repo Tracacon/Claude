@@ -1,0 +1,766 @@
+(() => {
+  const ui = Object.fromEntries([...document.querySelectorAll("[id]")].map(node=>[node.id,node]));
+  const panel=ui.panel;
+  const mapScene=ui.scene;
+  const walkScene=ui["walk-input"];
+  const mapStage=PaperStage.make(mapScene);
+  const walkStage=DasKRundgang.make(ui["walk-gl"],walkScene);
+  let scene=mapScene;
+  const {stations,spawn,distance,route,canStand,closestFooting,regionAt,metresPerUnit,movePoint}=DasK;
+  const soundKey="tracacon-das-k-ton-v1";
+  const defaultLook={yaw:0,pitch:-.07};
+  const normalizeAngle=angle=>Math.atan2(Math.sin(angle),Math.cos(angle));
+  const limitPitch=pitch=>Math.max(-.73,Math.min(.98,pitch));
+  const eventUrl="https://www.tracacon.de/event/new-year-cardshow-stuttgart-03-01-2027-9/register";
+
+  function readStorage(key){
+    try { return localStorage.getItem(key); }
+    catch { return null; }
+  }
+  function writeStorage(key,value){
+    try { localStorage.setItem(key,value); }
+    catch { /* The game can run in a browser with storage disabled. */ }
+  }
+  const challengeKey="tracacon-das-k-haendler-probe-v1";
+  const stops=stations.filter(station=>station.dealer);
+  const collected=new Set((readStorage(challengeKey)??"").split(",").filter(id=>stops.some(station=>station.id===id)));
+  function paintCollection(){
+    ui["challenge-count"].textContent=collected.size+"/"+stops.length;
+    ui["challenge-button"].setAttribute("aria-label","Sammelpass, "+collected.size+" von "+stops.length+" Probe-Ständen");
+  }
+  function newGame(){
+    return { position:{...spawn}, look:{...defaultLook} };
+  }
+
+  let game=newGame();
+  let behind=false;
+  ui["camera-mode"].addEventListener("click",()=>{
+    if(!isWalking())return;
+    behind=!behind;
+    ui["camera-mode"].setAttribute("aria-pressed",String(behind));
+    announce(behind?"Kamera hinter deiner Figur":"Ich-Perspektive");
+  });
+  let mode=null;
+  let editing=false;
+  let path=[];
+  let arrival=null;
+  let near=null;
+  let overview=false;
+  let facing=1;
+  let moving=false;
+  let animationId=0;
+  let lastFrame=0;
+  let toastTimer=0;
+  let restoreFocus=null;
+  let drag=null;
+  let hasLooked=false;
+  const qualityKey="tracacon-das-k-grafik-v1";
+  let quality=readStorage(qualityKey)==="light"?"light":"sharp";
+  const figureKey="tracacon-das-k-legetrick-v1";
+  let figures=readStorage(figureKey)!=="off";
+  let sound=readStorage(soundKey)!=="off";
+  let audioContext,audioBus,airBus,noiseBuffer,airSource;
+  let stride=0, stepIndex=0;
+  let audioReady=false;
+  const soundButton=ui["sound-toggle"];
+  const daniKey="tracacon-das-k-dani-v1";
+  const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let daniMoving=!reducedMotion&&readStorage(daniKey)!=="off";
+  let daniClock=0;
+  const pressed=new Set();
+  const pointers=new Map();
+  const fastKey="tracacon-das-k-fast-v1";
+  const fastMultiplier=2.5;
+  let fastMode=readStorage(fastKey)==="on";
+  const actuallyFast=()=>fastMode||pressed.has("shift");
+  function paintSpeed(){
+    const fast=actuallyFast();
+    ui["fast-button"].setAttribute("aria-pressed",String(fast));
+    ui["fast-button"].title=fast?"Fast-Modus aktiv (2,5×)":"Fast-Modus einschalten oder Umschalt halten";
+  }
+  function toggleSpeed(){
+    fastMode=!fastMode;
+    writeStorage(fastKey,fastMode?"on":"off");
+    paintSpeed();
+    announce(fastMode?"Fast-Modus ein: 2,5-fache Geschwindigkeit.":"Fast-Modus aus.");
+  }
+
+  function node(tag,className,value){
+    const el=document.createElement(tag);
+    if(className)el.className=className;
+    if(value)el.textContent=value;
+    return el;
+  }
+  function button(text,action,style="primary"){
+    const btn=node("button","button "+style,text);
+    btn.type="button";
+    btn.addEventListener("click",action);
+    return btn;
+  }
+  function announce(message){
+    ui["game-status"].textContent=message;
+  }
+  function toast(message){
+    announce(message);
+    ui.toast.textContent=message;
+    ui.toast.hidden=false;
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>ui.toast.hidden=true,2500);
+  }
+  function clearCourse(){
+    path=[];
+    arrival=null;
+  }
+  function clearInput(){
+    pressed.clear();
+    paintSpeed();
+    pointers.clear();
+    drag=null;
+    moving=false;
+  }
+
+  function isWalking(){
+    return !!walkStage?.isAvailable()&&!overview;
+  }
+  function updateView(){
+    const walking=isWalking();
+    scene=walking?walkScene:mapScene;
+    ui["walk-view"].hidden=!walking;
+    ui["walk-hint"].hidden=!walking||hasLooked;
+    ui["turn-hint"].hidden=!walking;
+    mapScene.hidden=walking;
+    ui["play-screen"].dataset.view=walking?"walk":"overview";
+    ui["zoom-button"].setAttribute("aria-pressed",String(overview));
+    ui["zoom-button"].lastElementChild.textContent=overview&&walkStage?.isAvailable()?"3D-Rundgang":"Übersicht";
+  }
+  function pointOfView(point){
+    return Math.atan2(point.x-game.position.x,game.position.z-point.z);
+  }
+  function dismissLookHint(){
+    if(hasLooked)return;
+    hasLooked=true;
+    ui["walk-hint"].hidden=true;
+  }
+  function lookToward(point,dt){
+    if(distance(game.position,point)<.015)return;
+    const weight=1-Math.exp(-dt*12);
+    game.look.yaw=normalizeAngle(game.look.yaw+normalizeAngle(pointOfView(point)-game.look.yaw)*weight);
+    game.look.pitch+= (defaultLook.pitch-game.look.pitch)*weight;
+  }
+  function faceStage(station){
+    if(isWalking()&&(station?.id==="stage"||station?.dealer)){
+      game.look.yaw=station.id==="stage"&&DasK.surfaceHeight(game.position.x,game.position.z)>1.35
+        ?Math.PI+(DasK.stage.angle??0)*Math.PI/180:pointOfView(station.actor??DasK.stage);
+      game.look.pitch=defaultLook.pitch;
+    }
+  }
+  function paintSound(){
+    soundButton.setAttribute("aria-label",sound&&audioReady?"Ton ausschalten":"Ton einschalten");
+    soundButton.title=sound?(audioReady?"Ton an":"Ton einschalten"):"Ton aus";
+    soundButton.setAttribute("aria-pressed",String(sound));
+    soundButton.dataset.muted=String(!sound);
+  }
+  function updateMix(){
+    LokalMusik.setAllowed(sound&&!!mode&&!document.hidden);
+    if(!audioContext||!audioBus)return;
+    const now=audioContext.currentTime;
+    audioBus.gain.setTargetAtTime(sound&&mode&&!document.hidden ? .84 : 0,now,.055);
+    const room=regionAt(game.position.x,game.position.z);
+    const level=room?.tone==="festsaal"?.053:room?.tone==="plaza"?.054:.04;
+    airBus?.gain.setTargetAtTime(level,now,.29);
+  }
+  function unlockAudio(){
+    if(!sound)return;
+    if(audioContext?.state==="running"&&audioReady){updateMix();return;}
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!Audio)return;
+    try{
+      if(!audioContext){
+        audioContext=new Audio();
+        audioBus=audioContext.createGain();
+        audioBus.gain.value=0;
+        audioBus.connect(audioContext.destination);
+        const size=Math.round(audioContext.sampleRate*3);
+        noiseBuffer=audioContext.createBuffer(1,size,audioContext.sampleRate);
+        const data=noiseBuffer.getChannelData(0);
+        let seed=38127;
+        for(let i=0;i<size;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;data[i]=seed/2147483648-1;}
+        airSource=audioContext.createBufferSource();
+        airSource.buffer=noiseBuffer;
+        airSource.loop=true;
+        const low=audioContext.createBiquadFilter();
+        low.type="lowpass";low.frequency.value=555;
+        const high=audioContext.createBiquadFilter();
+        high.type="highpass";high.frequency.value=110;
+        airBus=audioContext.createGain();
+        airBus.gain.value=0;
+        airSource.connect(low).connect(high).connect(airBus).connect(audioBus);
+        airSource.start();
+      }
+      audioContext.resume().then(()=>{
+        audioReady=true;
+        paintSound();
+        updateMix();
+      }).catch(()=>{});
+      updateMix();
+    }catch{ /* The silent walkthrough remains available. */ }
+  }
+  function cue(style="stamp"){
+    if(!sound||!audioBus)return;
+    const notes=style==="stamp"?[440,554,659]:[330,440];
+    for(const [i,hz] of notes.entries()){
+      const oscillator=audioContext.createOscillator(), envelope=audioContext.createGain();
+      const t=audioContext.currentTime+i*.065;
+      oscillator.type="sine";
+      oscillator.frequency.value=hz;
+      envelope.gain.setValueAtTime(.0001,t);
+      envelope.gain.exponentialRampToValueAtTime(.095,t+.014);
+      envelope.gain.exponentialRampToValueAtTime(.0001,t+.25);
+      oscillator.connect(envelope).connect(audioBus);
+      oscillator.start(t);oscillator.stop(t+.26);
+    }
+  }
+  function footstep(){
+    if(!sound||!audioReady||!audioBus||overview||document.hidden)return;
+    const room=regionAt(game.position.x,game.position.z);
+    const height=DasK.surfaceHeight(game.position.x,game.position.z);
+    const wood=room?.tone==="festsaal";
+    const source=audioContext.createBufferSource(), low=audioContext.createBiquadFilter();
+    const env=audioContext.createGain(), heel=audioContext.createOscillator(), tap=audioContext.createGain();
+    const index=++stepIndex%11,t=audioContext.currentTime;
+    source.buffer=noiseBuffer;
+    low.type="lowpass";
+    low.frequency.value=(wood?590:room?.tone==="plaza"?1500:840)+index*25;
+    const dur=wood?.13:.10;
+    env.gain.setValueAtTime(.001,t);
+    env.gain.linearRampToValueAtTime(height>0?.25:.20,t+.012);
+    env.gain.exponentialRampToValueAtTime(.001,t+dur);
+    heel.type="sine";heel.frequency.setValueAtTime((height>0?110:130)+index*3,t);
+    heel.frequency.exponentialRampToValueAtTime(58,t+.071);
+    tap.gain.setValueAtTime(.001,t);tap.gain.linearRampToValueAtTime(wood?.047:.033,t+.008);
+    tap.gain.exponentialRampToValueAtTime(.001,t+.082);
+    source.connect(low).connect(env).connect(audioBus);
+    heel.connect(tap).connect(audioBus);
+    source.start(t,index*.21,dur+.02);heel.start(t);heel.stop(t+.09);
+  }
+  function enableSoundForMusic(){
+    if(!sound){sound=true;writeStorage(soundKey,"on");}
+    unlockAudio();
+    updateMix();
+    paintSound();
+  }
+  function toggleSound(){
+    // A suspended browser context can be unlocked by an explicit tap without muting.
+    sound=sound&&!audioReady?true:!sound;
+    writeStorage(soundKey,sound?"on":"off");
+    if(sound){unlockAudio();cue("welcome");}
+    updateMix();
+    paintSound();
+    announce(sound?"Ton eingeschaltet.":"Ton ausgeschaltet.");
+  }
+  soundButton.addEventListener("click",toggleSound);
+  paintSound();
+  function start(){
+    if(panel.open)panel.close();
+    mode="explore";
+    game=newGame();
+    clearCourse();
+    clearInput();
+    near=null;
+    facing=1;
+    overview=false;
+    updateView();
+    ui.interact.hidden=true;
+    ui.toolbar.hidden=false;
+    ui["title-screen"].hidden=true;
+    ui["play-screen"].hidden=false;
+    ui.toast.hidden=true;
+    scene.focus({preventScroll:true});
+    lastFrame=0;
+    if(!animationId)animationId=requestAnimationFrame(frame);
+    announce("Freier Rundgang gestartet.");
+    stride=.33;
+    unlockAudio();
+    cue("welcome");
+  }
+  function goToTitle(){
+    ZusammenProbe.stop();
+    if(panel.open)panel.close();
+    clearInput();
+    clearCourse();
+    mode=null;
+    updateMix();
+    ui["title-screen"].hidden=false;
+    ui["play-screen"].hidden=true;
+    ui.toolbar.hidden=true;
+    ui.explore.focus({preventScroll:true});
+  }
+  function openEditor(){
+    if(!editorEnabled)return;
+    if(panel.open)closePanel();
+    editing=true;
+    clearCourse();
+    clearInput();
+    ui.toolbar.hidden=true;
+    ui["title-screen"].hidden=true;
+    ui["play-screen"].hidden=true;
+    DasKEditor.open(mode?game.position:spawn,()=>{
+      editing=false;
+      ui.toolbar.hidden=!mode;
+      ui["play-screen"].hidden=!mode;
+      ui["title-screen"].hidden=!!mode;
+      lastFrame=0;
+      if(mode){
+        scene.focus({preventScroll:true});
+        if(!animationId)animationId=requestAnimationFrame(frame);
+      }else ui["editor-open"].focus({preventScroll:true});
+    });
+  }
+  function guideTo(target,interactWhenClose=false){
+    if(DasK.restrictedAt(target.x,target.z)){
+      clearCourse();
+      toast("Dieser Bereich ist für Händler reserviert.");
+      return;
+    }
+    if(distance(game.position,target)<.89&&target.id&&(!target.dealer||DasK.clearLine(game.position,target))){
+      clearCourse();
+      faceStage(target);
+      if(interactWhenClose)showStation(target);
+      else toast("Du bist da. Drück E für Infos oder tippe auf die Markierung.");
+      return;
+    }
+    const next=route(game.position,target);
+    if(!next.length){
+      toast("Dorthin führt von hier aus kein begehbarer Weg.");
+      return;
+    }
+    path=next;
+    arrival=target.id?{station:target,interactWhenClose}:null;
+    if(target.id){
+      let metres=0,last=game.position;
+      for(const point of next){
+        metres+=distance(last,point)*metresPerUnit;
+        last=point;
+      }
+      toast("Weg zu "+target.name+" · "+Math.round(metres)+" m im Spiel");
+    }
+    scene.focus({preventScroll:true});
+  }
+
+  function openPanel(kicker,title,{text,wide=false}={}){
+    clearInput();
+    panel.classList.toggle("wide",wide);
+    ui["panel-kicker"].textContent=kicker;
+    const header=node("div");
+    const heading=node("h2",null,title);
+    heading.id="panel-title";
+    heading.tabIndex=-1;
+    header.append(heading);
+    if(text)header.append(node("p","panel-copy",text));
+    ui["panel-body"].replaceChildren();
+    ui["panel-body"].append(header);
+    if(!panel.open){
+      restoreFocus=document.activeElement;
+      panel.showModal();
+    }
+    heading.focus();
+  }
+  function actions(...buttons){
+    const bar=node("div","panel-actions");
+    bar.append(...buttons);
+    ui["panel-body"].append(bar);
+  }
+  function closePanel(){
+    if(panel.open)panel.close();
+  }
+  panel.addEventListener("close",()=>{
+    if(!mode||panel.open)return;
+    if(restoreFocus instanceof HTMLElement&&restoreFocus!==document.body&&restoreFocus.getClientRects().length){
+      restoreFocus.focus({preventScroll:true});
+    }else scene.focus({preventScroll:true});
+    restoreFocus=null;
+  });
+  ui["panel-close"].addEventListener("click",closePanel);
+
+  function showMap(){
+    openPanel("DAS K · Kornwestheim","Wo möchtest du hin?",{
+      text:"Wähle eine Station oder vergrößere und verschiebe den Ausschnitt.",wide:true,
+    });
+    const layout=node("div","map-layout");
+    const mapWrap=node("div","map-canvas-wrap");
+    const map=node("canvas");
+    map.id="route-map";
+    map.setAttribute("aria-hidden","true");
+    const controls=node("div","map-controls");
+    const viewport={zoom:1,x:DasK.extent.x/2,z:DasK.extent.z/2};
+    let drawing,dragging=null;
+    const redraw=()=>{
+      drawing=PaperStage.drawMap(map,game.position,[],viewport);
+      Object.assign(viewport,drawing.center);
+      map.classList.toggle("zoomed",viewport.zoom>1);
+      smaller.disabled=viewport.zoom<=1;
+      larger.disabled=viewport.zoom>=2.6;
+      full.disabled=viewport.zoom<=1;
+    };
+    const zoom=factor=>{
+      viewport.zoom=Math.min(2.6,Math.max(1,viewport.zoom*factor));
+      redraw();
+    };
+    const smaller=button("−",()=>zoom(1/1.35),"quiet");
+    smaller.setAttribute("aria-label","Karte verkleinern");
+    const larger=button("+",()=>zoom(1.35),"quiet");
+    larger.setAttribute("aria-label","Karte vergrößern");
+    const full=button("Gesamtplan",()=>{
+      viewport.zoom=1;
+      viewport.x=game.position.x;
+      viewport.z=game.position.z;
+      redraw();
+    },"quiet");
+    controls.append(smaller,larger,full);
+    mapWrap.append(map,controls);
+    const list=node("div","map-list");
+    const choose=station=>{
+      closePanel();
+      guideTo(station,!!station.dealer);
+    };
+    for(const s of stations){
+      const btn=node("button",s.dealer?"challenge-map-stop":null,s.dealer?"★ "+s.mapLabel:s.mapLabel);
+      btn.type="button";
+      btn.addEventListener("click",()=>choose(s));
+      list.append(btn);
+    }
+    layout.append(mapWrap,list);
+    ui["panel-body"].append(layout);
+    redraw();
+    map.addEventListener("pointerdown",event=>{
+      if(event.button!==0||dragging)return;
+      dragging={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false};
+      map.setPointerCapture(event.pointerId);
+    });
+    map.addEventListener("pointermove",event=>{
+      if(dragging?.id!==event.pointerId||viewport.zoom<=1)return;
+      const dx=event.clientX-dragging.x,dy=event.clientY-dragging.y;
+      if(!dragging.moved&&Math.hypot(dx,dy)<5)return;
+      const rect=map.getBoundingClientRect();
+      viewport.x=Math.min(DasK.extent.x,Math.max(0,viewport.x-dx*map.width/rect.width/drawing.scale));
+      viewport.z=Math.min(DasK.extent.z,Math.max(0,viewport.z-dy*map.height/rect.height/drawing.scale));
+      dragging={id:event.pointerId,x:event.clientX,y:event.clientY,moved:true};
+      redraw();
+    });
+    map.addEventListener("pointerup",event=>{
+      if(dragging?.id!==event.pointerId)return;
+      const moved=dragging.moved;
+      dragging=null;
+      if(moved)return;
+      const rect=map.getBoundingClientRect();
+      const mark=drawing.pick((event.clientX-rect.left)*map.width/rect.width,(event.clientY-rect.top)*map.height/rect.height);
+      if(mark)choose(mark);
+    });
+    for(const event of ["pointercancel","lostpointercapture"]){
+      map.addEventListener(event,e=>{if(dragging?.id===e.pointerId)dragging=null;});
+    }
+  }
+
+  function toggleOverview(){
+    overview=!overview;
+    clearInput();
+    updateView();
+    if(!panel.open)scene.focus({preventScroll:true});
+  }
+  function showMenu(){
+    openPanel("DAS K · Kornwestheim","Rundgang-Menü",{
+      text:isWalking()
+        ?"Lauf mit WASD oder dem Steuerkreuz. Zieh im Bild, um dich umzusehen. Mit E öffnest du Infos zum Ort."
+        :"Lauf mit WASD oder den Pfeiltasten. Tippe einen Ort an oder drück E für Infos.",
+    });
+    const toggler=button(daniMoving?"Dani stehen lassen":"Dani weiterlaufen lassen",()=>{
+      daniMoving=!daniMoving;
+      writeStorage(daniKey,daniMoving?"on":"off");
+      showMenu();
+    },"quiet");
+    const tickets=node("a","button quiet","Messeinfos & Tickets");
+    tickets.href=eventUrl;
+    tickets.target="_blank";
+    tickets.rel="noopener noreferrer";
+    const audio=button(sound&&audioReady?"Ton ausschalten":"Ton einschalten",()=>{
+      toggleSound();showMenu();
+    },"quiet");
+    const overviewToggle=button(overview?"3D-Rundgang anzeigen":"2D-Übersicht anzeigen",()=>{
+      toggleOverview();closePanel();
+    },"quiet");
+    const speed=button(fastMode?"Fast-Modus aus":"Fast-Modus an",()=>{toggleSpeed();showMenu();},"quiet");
+    const graphics=button(quality==="sharp"?"Grafik: Scharf":"Grafik: Flüssig",()=>{
+      quality=quality==="sharp"?"light":"sharp";
+      writeStorage(qualityKey,quality);
+      showMenu();
+    },"quiet");
+    graphics.title="Scharf für mehr Details. Flüssig für schwächere Geräte.";
+    const group=(title,choices)=>{
+      const section=node("section","rundgang-menu-group");
+      const heading=node("h3",null,title);
+      const grid=node("div","rundgang-menu-grid");
+      grid.append(...choices);
+      section.append(heading,grid);
+      ui["panel-body"].append(section);
+    };
+    group("Entdecken",[button("Weiter erkunden",closePanel),button("Karte öffnen",showMap,"quiet"),
+      button("Sammelpass öffnen",showChallenge,"quiet"),tickets]);
+    const figureDisplay=button(figures?"Figuren ausblenden":"Figuren einblenden",()=>{
+      figures=!figures;
+      writeStorage(figureKey,figures?"on":"off");
+      showMenu();
+    },"quiet");
+    const choices=[audio,speed,graphics,figureDisplay,...(figures&&!reducedMotion?[toggler]:[])];
+    if(walkStage?.isAvailable())choices.unshift(overviewToggle);
+    group("Einstellungen",choices);
+    ui["panel-body"].append(LokalMusik.controls(enableSoundForMusic));
+    group("Rundgang",[button("Zum Startbild",goToTitle,"quiet"),
+      ...(editorEnabled?[button("Grundriss bearbeiten",openEditor,"quiet")]:[])]);
+  }
+
+  function showChallenge(){
+    const complete=stops.length>0&&collected.size===stops.length;
+    openPanel("Sammelpass · Vorschau",complete?"Alle Probe-Stempel da!":"Händler-Challenge",{
+      text:"Besuche die drei violett markierten Probe-Stände und sammle ihre Stempel. Die Figuren sind Beispiele. Dein Fortschritt bleibt auf diesem Gerät und zählt nicht fürs Gewinnspiel vor Ort.",
+    });
+    const grid=node("div","challenge-grid");
+    for(const station of stops){
+      const done=collected.has(station.id);
+      const card=node("button","challenge-card");
+      card.type="button";
+      const image=node("img");
+      image.src=Figuren.url(station.dealer.sprite);
+      image.alt="";
+      const copy=node("span");
+      copy.append(node("strong",null,station.name+" · "+station.dealer.name),
+        node("small",null,done?"✓ Gesammelt":"Weg zum Stand zeigen"));
+      card.append(image,copy);
+      card.addEventListener("click",()=>{closePanel();guideTo(station,true);});
+      grid.append(card);
+    }
+    ui["panel-body"].append(grid);
+    actions(button("Weiter erkunden",closePanel));
+  }
+
+  function showDealer(station){
+    const arrived=distance(station,game.position)<=1.05&&DasK.clearLine(game.position,station);
+    if(!arrived){guideTo(station,true);return;}
+    faceStage(station);
+    const already=collected.has(station.id);
+    openPanel("Händler-Challenge · Probe-Stand "+station.dealer.number,station.dealer.name,{text:station.info});
+    const portrait=node("img","challenge-portrait");
+    portrait.src=Figuren.url(station.dealer.sprite);
+    portrait.alt="Fiktive Legetrick-Figur";
+    ui["panel-body"].append(portrait);
+    if(already){
+      ui["panel-body"].append(node("p","challenge-result","✓ Stempel schon im Sammelpass."));
+      actions(button("Zum Sammelpass",showChallenge),button("Weiter erkunden",closePanel,"quiet"));
+      return;
+    }
+    actions(button("Probe-Stempel sammeln",()=>{
+      collected.add(station.id);
+      writeStorage(challengeKey,[...collected].join(","));
+      paintCollection();
+      showDealer(station);
+      if(collected.size===stops.length)showChallenge();
+      announce(collected.size===stops.length?"Alle Probe-Stempel gesammelt.":"Probe-Stempel gesammelt.");
+      cue();
+    }),button("Weiter erkunden",closePanel,"quiet"));
+  }
+
+  function showStation(station){
+    if(station.dealer){showDealer(station);return;}
+    openPanel("DAS K · Rundgang",station.name,{text:station.info});
+    actions(button("Weiter erkunden",closePanel));
+  }
+
+  window.addEventListener("rundgang-position-korrigieren",event=>{
+    if(!mode||!event.detail||!canStand(event.detail.x,event.detail.z))return;
+    game.position={x:event.detail.x,z:event.detail.z};clearCourse();
+  });
+
+  function move(dx,dz){
+    const {x,z}=game.position;
+    game.position=movePoint(game.position,dx,dz);
+    moving=Math.hypot(game.position.x-x,game.position.z-z)>.0005;
+    const [sx]=PaperStage.project(game.position.x-x,game.position.z-z);
+    if(Math.abs(sx)>.005)facing=sx>0?-1:1;
+  }
+
+  function followRoute(speed){
+    const target=path[0];
+    const length=distance(target,game.position);
+    if(length<=speed){
+      game.position={x:target.x,z:target.z};
+      path.shift();
+      moving=length>.001;
+      if(path.length===0){
+        const destination=arrival;
+        arrival=null;
+        faceStage(destination?.station);
+        if(destination?.interactWhenClose&&distance(destination.station,game.position)<1.12)showStation(destination.station);
+      }
+    }else move((target.x-game.position.x)*speed/length,(target.z-game.position.z)*speed/length);
+  }
+
+  function frame(time){
+    if(!mode||editing){
+      animationId=0;
+      return;
+    }
+    const dt=lastFrame?Math.min(.052,(time-lastFrame)/1000):.017;
+    lastFrame=time;
+    const state=!panel.open;
+    const stepFrom=game.position;
+    if(state){
+      const speedFactor=actuallyFast()?fastMultiplier:1;
+      if(scene===walkScene&&!walkStage.isAvailable())updateView();
+      const walking=isWalking();
+      const turn=walking?Number(pressed.has("arrowright"))-Number(pressed.has("arrowleft")):0;
+      if(turn){
+        clearCourse();
+        game.look.yaw=normalizeAngle(game.look.yaw+turn*dt*1.95);
+        dismissLookHint();
+      }
+      const keys=[...pressed].filter(key=>!walking||key!=="arrowleft"&&key!=="arrowright");
+      const directions=new Set([...keys.map(key=>keyDirection[key]),...pointers.values()]);
+      const dx=Number(directions.has("right"))-Number(directions.has("left"));
+      const dy=Number(directions.has("down"))-Number(directions.has("up"));
+      moving=false;
+      if(dx||dy){
+        clearCourse();
+        const yaw=game.look.yaw;
+        const {x,z}=walking?{
+          x:dx*Math.cos(yaw)-dy*Math.sin(yaw),
+          z:dx*Math.sin(yaw)+dy*Math.cos(yaw),
+        }:PaperStage.unproject(dx,dy);
+        const n=Math.hypot(x,z);
+        const speed=dt*1.95*speedFactor/metresPerUnit;
+        move(x/n*speed,z/n*speed);
+      }else if(path.length){
+        if(walking&&!drag?.moved)lookToward(path[0],dt);
+        followRoute(dt*3.35*speedFactor/metresPerUnit);
+      }
+      const close=stations.filter(station=>distance(station,game.position)<=1.05&&(!station.dealer||DasK.clearLine(game.position,station)))
+        .sort((a,b)=>distance(a,game.position)-distance(b,game.position))[0];
+      if(close!==near){
+        near=close;
+        ui.interact.hidden=!near;
+        if(near)ui.interact.lastElementChild.textContent=near.name+" ansehen";
+      }
+      const region=regionAt(game.position.x,game.position.z);
+      const location=DasK.surfaceHeight(game.position.x,game.position.z)>.22?"Bühne":
+        close&&close.id==="tickets"?"Tageskasse":(region?.name??"DAS K");
+      if(location!==ui.location.textContent){ui.location.textContent=location;updateMix();}
+    }
+    if(moving){
+      stride+=distance(stepFrom,game.position)*metresPerUnit;
+      const span=actuallyFast()?.97:.65;
+      if(stride>=span){footstep();stride%=span;}
+    }
+    if(figures&&daniMoving&&!document.hidden)daniClock+=dt*1000;
+    const renderer=isWalking()?walkStage:mapStage;
+    renderer.render({
+      position:game.position,targets:[],overview,facing,moving,path,near:near?.id,
+      daniMoving,daniClock,look:game.look,challenge:true,quality,figures,
+      visitors:ZusammenProbe.tick(game.position,game.look,moving),
+      behind, avatar:ZusammenProbe.avatar(),
+    },time,dt);
+    animationId=requestAnimationFrame(frame);
+  }
+
+  const keyDirection={
+    arrowup:"up",w:"up",arrowleft:"left",a:"left",arrowdown:"down",s:"down",arrowright:"right",d:"right",
+  };
+  window.addEventListener("keydown",event=>{
+    if(event.target instanceof HTMLElement&&event.target.closest("#probe-chat,#avatar-dialog"))return;
+    if(!mode||editing||panel.open||event.ctrlKey||event.metaKey||event.altKey)return;
+    const key=event.key.toLowerCase();
+    if(key==="shift"){
+      pressed.add("shift");
+      paintSpeed();
+      return;
+    }
+    const dir=keyDirection[key];
+    if(dir){
+      event.preventDefault();
+      pressed.add(key);
+      return;
+    }
+    if(event.repeat)return;
+    if(key==="e"||(key===" "&&document.activeElement===scene)){
+      if(near){event.preventDefault();showStation(near);}
+    }else if(key==="c")ui["camera-mode"].click();
+    else if(key==="escape")showMenu();
+    else if(key==="m")showMap();
+  });
+  window.addEventListener("keyup",event=>{
+    const key=event.key.toLowerCase();
+    pressed.delete(key);
+    if(key==="shift")paintSpeed();
+  });
+  window.addEventListener("blur",clearInput);
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden)clearInput();
+    updateMix();
+  });
+
+  for(const control of ui["movement-pad"].querySelectorAll("[data-direction]")){
+    control.addEventListener("pointerdown",event=>{
+      if(!mode||panel.open)return;
+      event.preventDefault();
+      pointers.set(event.pointerId,control.dataset.direction);
+      control.setPointerCapture(event.pointerId);
+    });
+    for(const event of ["pointerup","pointercancel","lostpointercapture"]){
+      control.addEventListener(event,e=>pointers.delete(e.pointerId));
+    }
+  }
+  function pickDestination(renderer,canvas,event){
+    const rect=canvas.getBoundingClientRect();
+    const target=renderer.pick(event.clientX-rect.left,event.clientY-rect.top);
+    if(target.station)guideTo(target.station,true);
+    else if(target.point&&regionAt(target.point.x,target.point.z))guideTo(target.point);
+  }
+  mapScene.addEventListener("pointerup",event=>{
+    if(mode&&!panel.open&&event.button===0)pickDestination(mapStage,mapScene,event);
+  });
+  walkScene.addEventListener("pointerdown",event=>{
+    if(!mode||panel.open||event.button!==0||drag)return;
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false};
+    walkScene.setPointerCapture(event.pointerId);
+  });
+  walkScene.addEventListener("pointermove",event=>{
+    if(!drag||drag.id!==event.pointerId)return;
+    const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+    if(!drag.moved&&Math.hypot(dx,dy)<5)return;
+    drag={id:drag.id,x:event.clientX,y:event.clientY,moved:true};
+    game.look.yaw=normalizeAngle(game.look.yaw-dx*.0054);
+    game.look.pitch=limitPitch(game.look.pitch+dy*.0048);
+    dismissLookHint();
+  });
+  walkScene.addEventListener("pointerup",event=>{
+    if(!drag||drag.id!==event.pointerId)return;
+    const moved=drag.moved;
+    drag=null;
+    if(!mode||panel.open)return;
+    if(!moved)pickDestination(walkStage,walkScene,event);
+  });
+  for(const name of ["pointercancel","lostpointercapture"]){
+    walkScene.addEventListener(name,event=>{if(drag?.id===event.pointerId)drag=null;});
+  }
+  const editorEnabled=new URLSearchParams(location.search).get("editor")==="1";
+  ui["editor-open"].hidden=!editorEnabled;
+  ui.explore.addEventListener("click",start);
+  ui["challenge-launch"].addEventListener("click",()=>{start();showChallenge();});
+  ui["challenge-button"].addEventListener("click",showChallenge);
+  paintCollection();
+  ui["editor-open"].addEventListener("click",openEditor);
+  paintSpeed();
+  ui["fast-button"].addEventListener("click",toggleSpeed);
+  ui["map-button"].addEventListener("click",showMap);
+  ui["menu-button"].addEventListener("click",showMenu);
+  ui["zoom-button"].addEventListener("click",toggleOverview);
+  ui.interact.addEventListener("click",()=>{if(near)showStation(near);});
+  ui.guide.addEventListener("click",showMap);
+})();

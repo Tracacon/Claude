@@ -1,12 +1,16 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "tracacon-app",
-  "main": ".open-next/worker.js",
+  "main": "custom-worker.js",
+  "preview_urls": false,
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
     "directory": ".open-next/assets",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "run_worker_first": ["/rundgang-das-k/*"]
   },
   "observability": { "enabled": true },
   // Bilderkennung von Cloudflare für den KI-Kartenscanner (täglich eine kostenlose Menge)
@@ -37,6 +41,10 @@
   "env": {
     "staging": {
       "name": "tracacon-app-staging",
+      "preview_urls": false,
+      "durable_objects": { "bindings": [{ "name": "RUNDGANG_RAUM", "class_name": "RundgangRaum" }] },
+      "migrations": [{ "tag": "rundgang-team-v1", "new_sqlite_classes": ["RundgangRaum"] }],
+      "ratelimits": [{ "name": "RL_RUNDGANG_FOTO", "namespace_id": "1106", "simple": { "limit": 4, "period": 60 } }],
       "ai": { "binding": "AI" },
       "vectorize": [{ "binding": "KARTEN", "index_name": "tracacon-karten" }]
     }

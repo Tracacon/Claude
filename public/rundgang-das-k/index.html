@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#11181f">
+  <meta name="description" content="Ein begehbarer 3D-Rundgang im Tracacon-Legetrick-Stil durch das DAS K in Kornwestheim.">
+  <title>TRACACON · Messerundgang im DAS K</title>
+  <link rel="icon" href="assets/dani.webp">
+  <link rel="stylesheet" href="spiel.v19.css">
+  <link rel="stylesheet" href="editor.css?v=8">
+  <script defer src="haendler-v15.js"></script>
+  <script defer src="grundriss.v18.js"></script>
+  <script defer src="figuren.v20.js"></script>
+  <script defer src="buehne.v19.js"></script>
+  <script defer src="avatar-shape.js"></script>
+  <script defer src="rundgang.v20.js"></script>
+  <script defer src="editor.js?v=8"></script>
+  <script defer src="lokalmusik.v19.js"></script>
+  <script defer src="zusammen-probe.js"></script>
+<script defer src="spiel.v20.js"></script>
+<link rel="stylesheet" href="zusammen-probe.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>Tracacon</span>
+      <span class="event-label">New Year Cardshow</span>
+    </div>
+    <nav id="toolbar" aria-label="Rundgang-Menü" hidden>
+      <button id="map-button" class="tool-button" type="button" aria-keyshortcuts="M"><span class="tool-icon map-icon" aria-hidden="true"></span><span>Karte</span></button>
+      <button id="challenge-button" class="tool-button" type="button"><span class="challenge-label">Sammelpass</span><span id="challenge-count"></span></button>
+      <button id="sound-toggle" class="tool-button sound-toggle" type="button" aria-label="Ton einschalten" aria-pressed="false" title="Ton einschalten"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="audio-waves" d="M16 9a4 4 0 0 1 0 6m2.8-8.8a8 8 0 0 1 0 11.6"/><path class="audio-off" d="m16 10 5 5m0-5-5 5"/></svg></button>
+      <button id="menu-button" class="tool-button" type="button" aria-keyshortcuts="Escape"><span class="tool-icon menu-icon" aria-hidden="true"></span><span>Menü</span></button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="title-screen" class="hero" aria-labelledby="title">
+      <div class="cover" aria-hidden="true"></div>
+      <div class="hero-content">
+        <p class="date"><span></span> 3. Januar 2027 · Kornwestheim</p>
+        <h1 id="title">Rundgang<br><em>im DAS K.</em></h1>
+        <p class="intro">Schau dir die New Year Cardshow in Kornwestheim schon vor der Messe an. Erkunde die Händlergänge und die Trade Area in deinem Tempo. Vielleicht flitzt Dani an dir vorbei.</p>
+        <div class="launch-actions">
+          <button id="explore" type="button" class="button primary">Rundgang starten</button>
+<button id="join-probe" hidden type="button" class="button">Gemeinsam erkunden · Team-Test</button>
+          <button id="avatar-open" type="button" class="button quiet">Meine Figur</button>
+          <button id="challenge-launch" type="button" class="button quiet">Händler-Challenge ausprobieren</button>
+          <a class="button quiet" href="https://www.tracacon.de/event/new-year-cardshow-stuttgart-03-01-2027-9/register">Messeinfos &amp; Tickets</a>
+          <button id="editor-open" type="button" class="button editor-launch" hidden>Grundriss bearbeiten</button>
+        </div>
+      </div>
+      <div class="hero-figure" aria-hidden="true">
+        <div class="hero-shadow"></div>
+        <img src="assets/dani.webp" width="340" height="510" alt="">
+      </div>
+    </section>
+
+    <section id="play-screen" class="play-layout exploring" aria-label="Messerundgang" hidden>
+      <div class="board">
+        <canvas id="scene" class="view-canvas" tabindex="0" aria-label="Übersicht des DAS K. Mit WASD oder den Pfeiltasten laufen, mit E Infos öffnen."></canvas>
+        <div id="walk-view" class="walk-view" hidden>
+          <canvas id="walk-gl" class="view-canvas" aria-hidden="true"></canvas>
+          <canvas id="walk-input" class="view-canvas" tabindex="0" aria-label="Rundgang auf Augenhöhe. Mit WASD laufen, mit Ziehen oder den Pfeiltasten links und rechts umsehen. Mit E Infos öffnen."></canvas>
+        </div>
+        <div class="board-top">
+          <div class="location"><span class="location-dot"></span><span id="location">Vorplatz</span></div>
+          <div class="board-actions">
+            <button id="camera-mode" class="board-button" type="button" aria-pressed="false" title="Kamera wechseln">Kamera</button>
+            <button id="fast-button" class="board-button speed-button" type="button" aria-pressed="false" aria-label="Fast-Modus (2,5-faches Tempo)"><span>Fast</span><span class="speed-factor" aria-hidden="true">2,5×</span></button>
+            <button id="zoom-button" class="board-button" type="button" aria-pressed="false" title="Gesamtes Spielgelände anzeigen">
+              <span class="overview-icon" aria-hidden="true"></span>
+              <span>Übersicht</span>
+            </button>
+          </div>
+        </div>
+        <div id="toast" class="toast" hidden></div>
+        <div id="walk-hint" class="walk-hint" aria-hidden="true" hidden>Ziehen zum Umsehen</div>
+        <div class="board-bottom">
+          <div id="movement-pad" aria-label="Richtungssteuerung">
+            <button type="button" data-direction="up" aria-label="Nach oben"><span aria-hidden="true">↑</span></button>
+            <button type="button" data-direction="left" aria-label="Nach links"><span aria-hidden="true">←</span></button>
+            <button type="button" data-direction="down" aria-label="Nach unten"><span aria-hidden="true">↓</span></button>
+            <button type="button" data-direction="right" aria-label="Nach rechts"><span aria-hidden="true">→</span></button>
+          </div>
+          <button id="interact" class="button interaction" type="button" aria-keyshortcuts="E" hidden><kbd aria-hidden="true">E</kbd><span>Öffnen</span></button>
+        </div>
+      </div>
+      <aside class="notebook" aria-label="Hinweise zum Rundgang">
+        <div class="notebook-mission">
+          <p id="mode-label" class="eyebrow"><span class="paper-notch"></span> RUNDGANG</p>
+          <h2 id="objective-title">Erkunde das DAS K.</h2>
+          <p id="objective-text">Lauf durch die Bereiche oder wähle einen Ort auf der Karte.</p>
+          <button id="guide" type="button" class="button guide-button">Karte öffnen</button>
+        </div>
+        <div class="control-hint">
+          <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Laufen <span>·</span> <kbd>Shift</kbd> für Fast</p>
+          <p id="turn-hint"><kbd>←</kbd><kbd>→</kbd> oder Ziehen zum Umsehen</p>
+          <p><kbd>E</kbd> Infos <span>·</span> <kbd>M</kbd> Karte</p>
+          <p class="tap-hint">Tippe einen Ort an, um hinzulaufen.</p>
+        </div>
+      </aside>
+    </section>
+    <section id="editor-screen" class="editor-screen" aria-labelledby="editor-title" hidden>
+      <header class="editor-header">
+        <div>
+          <h1 id="editor-title" tabindex="-1">Grundriss-Editor</h1>
+          <p id="editor-status" class="editor-status" role="status">Lokaler Entwurf</p>
+        </div>
+        <div class="editor-actions" aria-label="Entwurf verwalten">
+          <button id="editor-import" class="tool-button" type="button">Importieren</button>
+          <input id="editor-file" type="file" accept=".json,application/json" hidden>
+          <button id="editor-export" class="tool-button" type="button">Exportieren</button>
+          <button id="editor-close" class="button quiet" type="button">Editor schließen</button>
+        </div>
+      </header>
+      <div class="editor-layout">
+        <section class="editor-workspace" aria-label="Vorschau">
+          <div class="editor-tools">
+            <div class="editor-segments" aria-label="Ansicht">
+              <button id="editor-plan-view" type="button" aria-pressed="true">Grundriss</button>
+              <button id="editor-3d-view" type="button" aria-pressed="false">3D-Rundgang</button>
+            </div>
+            <div id="editor-map-tools" class="editor-actions" aria-label="Grundriss steuern">
+              <button id="editor-pan" class="tool-button" type="button" aria-pressed="false">Plan verschieben</button>
+              <button id="editor-zoom-out" class="tool-button editor-small" type="button" aria-label="Verkleinern">−</button>
+              <button id="editor-zoom-in" class="tool-button editor-small" type="button" aria-label="Vergrößern">+</button>
+              <button id="editor-fit" class="tool-button" type="button">Gesamtplan</button>
+            </div>
+          </div>
+          <div class="editor-board">
+            <canvas id="editor-plan" class="view-canvas" tabindex="0" aria-label="Bearbeitbarer Grundriss. Wähle ein Element aus und verschiebe es mit den Pfeiltasten. R dreht das ausgewählte Objekt."></canvas>
+            <div id="editor-preview" class="walk-view" hidden>
+              <canvas id="editor-gl" class="view-canvas" aria-hidden="true"></canvas>
+              <canvas id="editor-look" class="view-canvas" tabindex="0" aria-label="3D-Entwurf. Mit WASD laufen und mit Ziehen umsehen."></canvas>
+              <div id="editor-movement" class="editor-movement" aria-label="Im Entwurf laufen">
+                <button type="button" data-move="w" aria-label="Vorwärts">↑</button>
+                <button type="button" data-move="a" aria-label="Nach links">←</button>
+                <button type="button" data-move="s" aria-label="Rückwärts">↓</button>
+                <button type="button" data-move="d" aria-label="Nach rechts">→</button>
+              </div>
+            </div>
+          </div>
+          <div class="editor-board-footer">
+            <p id="editor-hint"></p>
+            <button id="editor-check" class="tool-button" type="button">Wege prüfen</button>
+          </div>
+          <p id="editor-check-result" class="editor-check-result" role="status" hidden></p>
+        </section>
+        <aside class="editor-inspector" aria-label="Eigenschaften">
+          <div class="editor-segments editor-categories" aria-label="Bearbeiten">
+            <button type="button" data-edit="objects" aria-pressed="true">Objekte</button>
+            <button type="button" data-edit="walls" aria-pressed="false">Wände &amp; Türen</button>
+            <button type="button" data-edit="areas" aria-pressed="false">Flächen</button>
+          </div>
+          <label class="editor-field">Auswahl
+            <select id="editor-selection"></select>
+          </label>
+          <form id="editor-properties"></form>
+          <div class="editor-history" aria-label="Änderungen">
+            <button id="editor-undo" class="tool-button" type="button" aria-keyshortcuts="Control+z Meta+z">Rückgängig</button>
+            <button id="editor-redo" class="tool-button" type="button" aria-keyshortcuts="Control+Shift+z Meta+Shift+z">Wiederholen</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <div id="game-status" class="screen-reader" role="status" aria-live="polite"></div>
+
+  <dialog id="panel" aria-labelledby="panel-title">
+    <div class="panel-top">
+      <div id="panel-kicker" class="eyebrow"></div>
+      <button id="panel-close" class="close-button" type="button" aria-label="Fenster schließen">×</button>
+    </div>
+    <div id="panel-body"></div>
+  </dialog>
+  <noscript>Aktiviere JavaScript in deinem Browser, um Mission im DAS K zu spielen.</noscript>
+<aside id="probe-chat" aria-label="Chat in deiner Nähe" hidden>
+<div class="probe-head"><h2>Chat in deiner Nähe</h2><button id="probe-compact" type="button" aria-expanded="true" aria-controls="probe-tools">Einklappen</button></div><p id="probe-status" role="status"></p>
+<div id="probe-tools">
+<label>Einladungslink für den Testraum<input id="probe-share" readonly></label>
+<div><button id="probe-copy" type="button">Link kopieren</button> <button id="probe-leave" type="button">Online-Modus verlassen</button></div>
+<ol id="probe-log" aria-live="polite"></ol>
+<form id="probe-form"><label>Nachricht<input id="probe-message" maxlength="180" required></label> <button>Senden</button></form></div>
+<button id="probe-reports" type="button" hidden>Team-Meldungen anzeigen</button>
+<ol id="probe-report-list" hidden></ol></aside>
+<dialog id="avatar-dialog" aria-label="Meine Legetrick-Figur">
+<h2>Meine Legetrick-Figur</h2><canvas id="avatar-preview" width="270" height="300" aria-label="Drehbare Figurenvorschau"></canvas>
+<label>Rundumsicht <input type="range" min="0" max="360" value="0" id="avatar-angle"></label>
+<div id="avatar-fields"></div>
+<div id="avatar-photo-controls" hidden>
+<label>Eigenes Ganzkörperfoto <input type="file" id="avatar-photo" accept="image/jpeg,image/png,image/webp"></label>
+<p>Nur ein Foto von dir verwenden. Für den Vorschlag wird es kurz mit Cloudflare Workers AI verarbeitet. Die App speichert das Foto nicht und zeigt es nicht im Spiel. Andere sehen erst die bestätigte Figur.</p>
+<button type="button" id="avatar-generate">Aus Foto vorschlagen</button>
+</div><p id="avatar-note" role="status"></p>
+<div><button type="button" id="avatar-confirm">Figur übernehmen</button> <button type="button" id="avatar-cancel">Abbrechen</button></div>
+</dialog></body>
+</html>

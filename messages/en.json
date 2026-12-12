@@ -748,6 +748,7 @@
     "coverHint": "Move the image into the frame · pinch to zoom and turn"
   },
   "Events": {
+    "tourTeamTest": "Test the shared tour · team only",
     "title": "Events",
     "intro": "Tracacon Trade Night Shows and fairs. See in advance who brings which cards.",
     "empty": "No events planned right now. Check back soon.",
