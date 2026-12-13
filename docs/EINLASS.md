@@ -2,7 +2,15 @@
 
 **Profil → Team → Einlasssteuerung → Event.** Zuerst „Probe starten“. Die Probe hat eigene Nummern und ist nur für Team/Admin sichtbar. „Echter Einlass“ läuft erst im Zeitraum vier Stunden vor dem Event bis vier Stunden nach dem veröffentlichten Ende. Beide verwenden dieselbe App und denselben Bildschirmablauf.
 
-1. „Einlass (Grün)“ zeigt den normalen Einlass. Bei Bedarf Dauer in Minuten und Größe der ersten Gruppe wählen (0 = kein automatischer Aufruf) und „Einlassstopp“ drücken. **Erst dann** Wartenummern einzeln ausgeben und je einer Person mitgeben. Gepäck, Tickets und Drehkreuze bleiben unberührt.
+## Volle Halle
+
+**Halle voll · bis zur Freigabe stoppen** funktioniert auch während eines Countdowns und bei leeren Eingabefeldern. Das setzt den geplanten automatischen Aufruf auf null. Die Wartenummern und die offenen bezahlten Gruppen bleiben erhalten. Die Kasse lässt sich separat steuern. Die eingestellte Zeit und die tatsächliche Personenzahl sind voneinander unabhängig.
+
+Die Einlassleitung gleicht Ein- und Ausgänge, offene Ticketansprüche und Wiedereinlass ab. Erst dann auf **Freigabe prüfen** und **Plätze bestätigt · Einlass öffnen** tippen. Vorherige Aufrufe werden wieder sichtbar. Neue Nummern werden erst auf ausdrücklichen Aufruf freigegeben. Bei Verbindungsverlust die Tür vor Ort geschlossen halten.
+
+## Zeitlich begrenzte Pause
+
+1. „Einlass (Grün)“ zeigt den normalen Einlass. Bei Bedarf Dauer in Minuten und Größe der ersten Gruppe wählen (0 = kein automatischer Aufruf) und „Einlassstopp mit Timer“ drücken. **Erst dann** Wartenummern einzeln ausgeben und je einer Person mitgeben. Gepäck, Tickets und Drehkreuze bleiben unberührt.
 2. Monitoransicht öffnen, HDMI-Bildschirm wählen oder das Fenster darauf ziehen und „Vollbild hier“ verwenden. Escape beendet Vollbild. Die Ansicht zeigt die Schätzung und in Rot den Stopp. Das Maskottchen bewegt sich zum Ziel. Die Farbe der Zahl geht von Rot über Orange zu Grün; Zeitkorrekturen behalten die ursprüngliche Skala. Bei null wird die Anzeige **automatisch grün** und ruft die vorab festgelegte Gruppe auf. Es werden nur tatsächlich ausgegebene Nummern aufgerufen. Die Gruppengröße lässt sich bis zum Ablauf ändern.
 3. Sobald die Türbesetzung das passende Kontingent vor Ort bestätigt, die Zahl für „Weitere freigeben“ eingeben und den automatisch berechneten Bereich bestätigen. „Einlass schließen“ bricht einen etwaigen Timer ab und zeigt Gästen „Kein Einlass mehr. Es tut uns leid.“ Ein zweites Gerät kann eine überholte Vorschau nicht versehentlich bestätigen. Die Anzeige zeigt den aktuellen Bereich und bis wohin aufgerufen ist. Erst nach gültiger Ticketprüfung eine Person als eingelassen markieren. Später eintreffende aufgerufene Personen beim Team prüfen; die Nummern werden nicht gelöscht.
 4. Den Einlass-QR aus der Teamansicht separat ausgeben. Er öffnet den öffentlichen Status, nicht die Nummernvergabe und nicht den Messepass. Gäste merken sich auf dem Handy ihre Nummer und können in derselben geöffneten App einen Ton aktivieren. Der Hinweis erscheint über anderen App-Ansichten, nicht als Push bei geschlossener App. Namen, Tickets und Telefonnummern werden nicht gespeichert.
@@ -19,3 +27,8 @@ Zusätzliche Migration vor dem Update: `20261217120000_einlass_tageskasse.sql`. 
 
 ### Reparatur bei „column q.closed does not exist“
 Wenn das Tageskassen-SQL im Supabase SQL Editor an `q.closed` abbricht, nicht die ursprüngliche Datei erneut ausführen. Stattdessen nach der Grundmigration das vollständige Skript `20261217130000_einlass_tageskasse_reparatur.sql` in einer neuen Abfrage ausführen. Es ergänzt die fehlenden Schritte der beiden Folge-Dateien, lässt Nummern stehen und kann auch erneut ausgeführt werden. Die Ergebnistabelle zeigt **Einlass und Tageskasse bereit**.
+
+
+## Aktualisierung nach dem Direktverkauf
+
+Zunächst die [lesende Prüfung](../supabase/pruefen/fehlende-teile.sql) durchführen. Nach [Blockaufrufen](../supabase/migrations/20261218110000_kasse_einlassbloecke.sql) und [Direktverkauf](../supabase/migrations/20261218120000_kasse_direktverkauf.sql) die [Kapazitätssperre](../supabase/migrations/20261219100000_einlass_kapazitaet.sql) installieren. Nur fehlende Schritte anwenden. Alle Geräte neu laden und die manuelle Sperre vor dem echten Einsatz im Probebetrieb prüfen. Der Server verhindert während der Sperre auch die Buchung eines Zutritts auf einem zweiten Gerät. Neu verkaufte Karten bleiben gültig.

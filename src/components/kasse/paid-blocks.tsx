@@ -12,6 +12,7 @@ export function PaidBlocks({event,rehearsal,entryOpen,limit}:{event:string;rehea
   const [now,setNow] = useState(0);
   const [count,setCount] = useState("5");
   const [error,setError] = useState("");
+  const [checkOnly,setCheckOnly] = useState(false);
   const [pending,start] = useTransition();
   const version = useRef({value:0});
   const offset = useRef(0);
@@ -57,21 +58,28 @@ export function PaidBlocks({event,rehearsal,entryOpen,limit}:{event:string;rehea
     <button className="btn-ghost min-h-11" type="button" disabled={!enabled||locked} onClick={()=>command("admit",g.number)}>{t("admitPaid")}</button>
   </li>);
   return <section className="card space-y-3">
-    <h2 className="text-xl font-bold">{t("paidAdmission")}</h2>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className="text-xl font-bold">{t("paidAdmission")}</h2>
+      <button type="button" className="btn-ghost min-h-11" aria-pressed={checkOnly} onClick={()=>setCheckOnly(!checkOnly)}>
+        {t(checkOnly ? "showCalls" : "onlyCheck")}
+      </button>
+    </div>
     <p>{t("wholeGroup")}</p>
     {!online && <p className="error">{t("queueUpdate")}</p>}
     {error && <p role="alert" className="error">{t.has(`errors.${error}`) ? t(`errors.${error}`) : t("errors.unavailable")}</p>}
     {data && <>
-      <div className="flex flex-wrap items-end gap-2">
+      {!checkOnly && <div className="flex flex-wrap items-end gap-2">
         <label><span className="label">{t("blockSize")}</span><input className="input w-24" type="number" min={1} max={limit} value={count} onChange={e=>setCount(e.target.value)}/></label>
         <button type="button" className="btn-primary min-h-11" disabled={!enabled || !Number.isInteger(size) || size<1 || size>limit || data.waiting===0 || wait>0} onClick={()=>command("call",size)}>{t("callBlock")}</button>
-      </div>
+      </div>}
       <p>{t("blockWaiting",{count:data.waiting})}{wait > 0 && ` · ${t("blockWait",{seconds:wait})}`}</p>
       <h3 className="font-bold">{t("currentBlock",{number:current || "–"})}</h3>
+      <p aria-live="polite">{t("stillOpen", { groups: active.length, persons: active.reduce((sum,g) => sum + g.persons, 0) })}</p>
+      {!entryOpen && <p className="font-bold text-danger">{t("errors.entry_closed")}</p>}
       {active.length ? <ul className="space-y-2">{rows(active,false)}</ul> : <p>{t("blockEmpty")}</p>}
-      {previous.map(block=><details key={block} className="rounded border border-cream/20 p-3">
+      {previous.map(block=><details key={`${current}-${block}`} className="rounded border border-cream/20 p-3">
         <summary className="cursor-pointer font-bold">{t("previousBlock",{number:block || "–",count:data.open.filter(g=>g.block===block && (g.block<current || !g.called)).length})}</summary>
-        {!!active.length && <p>{t("blockPriority")}</p>}
+        <p>{t("blockPriority")}</p>
         <ul className="mt-2 space-y-2">{rows(data.open.filter(g=>g.block===block && (g.block<current || !g.called)),active.length>0)}</ul>
       </details>)}
     </>}

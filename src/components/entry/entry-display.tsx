@@ -23,7 +23,7 @@ export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, e
   const input = number ?? (watch?.event === eventId && (watch.desk === true) === desk ? String(watch.number) : "");
   const own = /^\d{1,9}$/.test(input) && Number(input) > 0 ? Number(input) : null;
   const mode = offline ? "offline" : !state ? "notStarted" : state.closed ? "closed" : time.stopped ? "stop" : state.hasQueue && !state.calledThrough ? "byNumber" : "open";
-  const moving = !!state && !offline && time.stopped;
+  const moving = !!state && !offline && time.stopped && !time.manual;
   const { seconds, change } = useRollingTimer(moving, time.seconds, state);
   const { progress, hue } = entryProgress(seconds, state?.initialSeconds ?? 0);
   const urgent = mode === "stop";
@@ -44,6 +44,7 @@ export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, e
     <p className="tc-entry-brand">TRACACON{rehearsal && ` · ${t("practiceBadge")}`}</p>
     <p className="tc-entry-event">{eventName}{desk && ` · ${t("desk")}`}</p>
     <h1 className="tc-entry-status" key={mode} aria-live="polite">{t(desk && (mode === "open" || mode === "byNumber" || mode === "stop") ? `deskMode.${mode}` : mode)}</h1>
+    {mode === "stop" && time.manual && <p className="tc-entry-call">{t("holdGuest")}</p>}
     {moving && <>
       <p className="tc-entry-caption">{t("estimated")}</p>
       <div className="tc-entry-clock-slot">
@@ -54,7 +55,7 @@ export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, e
         </span>}
       </div>
     </>}
-    {!offline && state?.stopUntil && <div className="tc-entry-track" aria-hidden="true" data-finished={seconds === 0}
+    {!offline && !time.manual && state?.stopUntil && <div className="tc-entry-track" aria-hidden="true" data-finished={seconds === 0}
         style={{ "--entry-progress": `${progress * 100}%` } as CSSProperties}>
         <span className="tc-entry-track-rail"><span className="tc-entry-track-fill" /></span>
         <svg className="tc-entry-door" viewBox="0 0 32 36" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -66,7 +67,7 @@ export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, e
     {!desk && (mode==="open" || mode==="byNumber") && !!state?.paidCalling?.length &&
       <p className="tc-entry-call" aria-live="polite">{t("paidCalling",{numbers:state.paidCalling.join(", ")})}</p>}
     {call && <p className="tc-entry-call" key={state?.calledThrough} aria-live="polite">{call}</p>}
-    {!offline && called && state && !state.closed && <p className="tc-entry-caption">
+    {!offline && !time.stopped && called && state && !state.closed && <p className="tc-entry-caption">
       {!call && `${t("previousBatch", { from: state.lastCallFrom, to: state.calledThrough })} · `}
       {t("calledThrough", { number: state.calledThrough })}
     </p>}
