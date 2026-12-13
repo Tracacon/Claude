@@ -15,12 +15,18 @@ const BLOCKED = '[data-no-nav-gesture],input,textarea,select,[contenteditable="t
 /** Liegt der Finger in einem eigenen Bereich, der selbst nach oben gescrollt ist? Dann nicht neu laden. */
 function innerScrolled(el: Element | null) {
   for (let n = el; n && n !== document.body; n = n.parentElement) {
+    if (n.id === "app-scroll") continue; // die Seite selbst, kein eigener Bereich
     if (n.scrollTop > 0) {
       const oy = getComputedStyle(n).overflowY;
       if (oy === "auto" || oy === "scroll") return true;
     }
   }
   return false;
+}
+
+/** Wie weit die Seite gescrollt ist (am Handy scrollt ein eigener Bereich, am Computer das Fenster). */
+function pageScrollTop() {
+  return Math.max(window.scrollY, document.getElementById("app-scroll")?.scrollTop ?? 0);
 }
 
 /** iPhone im normalen Safari-Tab: Dort hat Safari schon eine eigene Wisch-Geste am Rand. */
@@ -78,7 +84,7 @@ export function NavGestures({ refreshLabel, backLabel }: { refreshLabel: string;
       if (mode === null) {
         if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
         if (allowBackSwipe && latest.current.canGoBack && start.x <= EDGE && dx > 0 && dx > Math.abs(dy) * 1.3) mode = "back";
-        else if (window.scrollY <= 0 && dy > 0 && dy > Math.abs(dx) * 1.3 && !innerScrolled(start.target)) mode = "pull";
+        else if (pageScrollTop() <= 0 && dy > 0 && dy > Math.abs(dx) * 1.3 && !innerScrolled(start.target)) mode = "pull";
         else {
           mode = "none";
           return;

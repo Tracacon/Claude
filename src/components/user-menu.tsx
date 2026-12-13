@@ -71,10 +71,10 @@ export function UserMenu({ data, variant, bottomLabel }: { data: UserMenuData; v
     }
     fitViewport();
     window.addEventListener("resize", fitViewport);
-    window.addEventListener("scroll", fitViewport, { passive: true });
+    window.addEventListener("scroll", fitViewport, { passive: true, capture: true });
     return () => {
       window.removeEventListener("resize", fitViewport);
-      window.removeEventListener("scroll", fitViewport);
+      window.removeEventListener("scroll", fitViewport, true);
     };
   }, [open, variant]);
 

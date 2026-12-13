@@ -395,3 +395,23 @@ body {
 main {
   touch-action: pan-y pinch-zoom;
 }
+
+/* Handy: Die Seite scrollt in einem eigenen Bereich statt im Fenster.
+   Sonst blendet iPhone-Safari beim Scrollen seine Leiste ein und aus, und unsere untere Menüleiste springt
+   dabei etwa einen Zentimeter mit. So bleibt die Browserleiste ruhig und unsere Leiste fest am Boden.
+   Ab Tablet-Breite (keine untere Leiste) scrollt wie gewohnt das Fenster. */
+@media (max-width: 639.98px) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+  .app-scroll {
+    height: 100dvh;
+    min-height: 0;
+    overflow-x: clip;
+    overflow-y: auto;
+    overscroll-behavior-y: none;
+    -webkit-overflow-scrolling: touch;
+  }
+}

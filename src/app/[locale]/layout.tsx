@@ -62,11 +62,13 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
     <html lang={locale} data-theme={theme} className="h-full antialiased">
       <body className="flex min-h-full flex-col">
         <NextIntlClientProvider timeZone="Europe/Berlin">
+          <div id="app-scroll" className="app-scroll flex min-h-full flex-1 flex-col">
           <SiteHeader />
           <Suspense fallback={null}><EntryAlerts /></Suspense>
           <ViewBanner />
           <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-[calc(env(safe-area-inset-bottom)+6rem)] pt-6 sm:pb-10 sm:pt-10">{children}</main>
           <SiteFooter />
+          </div>
           <InstallBanner />
         </NextIntlClientProvider>
       </body>
