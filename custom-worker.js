@@ -14,7 +14,8 @@ const handler = {
       out.headers.set("Referrer-Policy", "no-referrer");
       out.headers.set("X-Content-Type-Options", "nosniff");
       out.headers.set("X-Frame-Options", "SAMEORIGIN");
-      out.headers.set("Content-Security-Policy", "default-src 'self'; connect-src 'self' wss:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; form-action 'self'; base-uri 'none'");
+      out.headers.set("Permissions-Policy", "camera=(self), microphone=(), geolocation=()");
+      out.headers.set("Content-Security-Policy", "default-src 'self'; connect-src 'self' wss:; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; form-action 'self'; base-uri 'none'");
       return out;
     }
     return routeTour(request, env, (r) => next.fetch(r, env, ctx));

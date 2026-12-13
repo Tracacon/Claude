@@ -33,7 +33,7 @@ export function TourFrame({ title, backHref, backLabel, eventId, locale }: { tit
       >
         ← {backLabel}
       </Link>
-      <iframe title={title} src={src} allow="fullscreen" className="block min-h-0 w-full flex-1 border-0" />
+      <iframe title={title} src={src} allow="fullscreen; camera 'self'" className="block min-h-0 w-full flex-1 border-0" />
     </div>
   );
 }

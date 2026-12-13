@@ -2,7 +2,11 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { expect, test } from "vitest";
 
-test.each([true, false])("preserves the original artwork and detects transparency: %s", async transparent => {
+test.each([
+  { transparent: true, fromAI: false },
+  { transparent: false, fromAI: false },
+  { transparent: true, fromAI: true },
+])("preserves native transparency and crops correctly: %j", async ({ transparent, fromAI }) => {
   const size = 80;
   const pixels = new Uint8ClampedArray(size * size * 4);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
@@ -21,10 +25,10 @@ test.each([true, false])("preserves the original artwork and detects transparenc
       canvases.push(canvas);
       return canvas;
     } },
-    TourPicture: null as null | { draft(file: Blob): Promise<{ src: string; transparent: boolean }> },
+    TourPicture: null as null | { draft(file: Blob, fromAI?: boolean): Promise<{ src: string; transparent: boolean }> },
   };
   runInNewContext(readFileSync("public/rundgang-das-k/avatar-bild.js", "utf8"), box);
-  expect(await box.TourPicture!.draft(new Blob(["fixture"], { type: transparent ? "image/png" : "image/jpeg" })))
+  expect(await box.TourPicture!.draft(new Blob(["fixture"], { type: transparent ? "image/png" : "image/jpeg" }), fromAI))
     .toEqual({ src: "data:image/webp;base64,fixture", transparent });
   expect([canvases[1].width, canvases[1].height]).toEqual(transparent ? [34, 62] : [80, 80]);
 });
