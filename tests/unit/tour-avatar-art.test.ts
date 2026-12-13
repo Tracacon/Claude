@@ -91,9 +91,10 @@ it("zeichnet die Vorschau auch ohne WebGL oder bei einem Shaderfehler",()=>{
     const gradient={addColorStop:()=>{}};
     const ctx={createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,fillRect:()=>{},save:()=>{},restore:()=>{},
       translate:()=>{},scale:()=>{},beginPath:()=>{},moveTo:()=>{},lineTo:()=>{},closePath:()=>{},fill:()=>fills++,stroke:()=>{},drawImage:()=>draws++};
-    const testContext: {TourAvatar?: Avatar & {preview: (canvas: unknown, opts: unknown, a: number) => void}}={
-      ...{document:{createElement:()=>({getContext:()=>shaderFails?gl:null})}},
-    };
+    const document={createElement:()=>({getContext:()=>shaderFails?gl:null})};
+    const testContext: {document: typeof document; TourAvatar?: Avatar & {
+      preview: (canvas: unknown, opts: unknown, angle: number) => void;
+    }}={document};
     runInNewContext(avatarScript,testContext);
     testContext.TourAvatar!.preview({width:270,height:300,getContext:()=>ctx},null,.5);
     expect(fills).toBeGreaterThan(50);
