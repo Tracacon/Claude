@@ -23,12 +23,14 @@ globalThis.TourAvatar = (() => {
   };
   function mesh(input, stride=0, dani=false, far=false){
     const a=normalize(input);
-    const step=Math.round(Math.max(-1,Math.min(1,stride))*5);
-    const key=JSON.stringify([a,step,dani,far]);
-    if(cache.has(key)) return cache.get(key);
+    const phases=far?1:2;
+    const step=Math.round(Math.max(-1,Math.min(1,stride))*phases);
+    const key=[a.shirt,a.hair,a.style,a.skin,a.glasses?1:0,step,dani?1:0,far?1:0].join("|");
+    const hit=cache.get(key);
+    if(hit){cache.delete(key);cache.set(key,hit);return hit;}
     const out=[], shirt=dani?"#e9d8b8":tones[a.shirt], skin=skins[a.skin], hair=hairs[a.hair];
     const pants=dani?"#c5b29a":"#39364a", shoe=dani?"#e7d8bc":"#332c42";
-    const walk=step/5, swing=walk*.12;
+    const walk=step/phases, swing=walk*.12;
     const fold="#49354f", dark="#35232d";
     function poly(points,tone) {
       const [a,b,c]=points;
@@ -41,7 +43,7 @@ globalThis.TourAvatar = (() => {
       for(let i=1;i<points.length-1;i++) for(const p of [points[0],points[i],points[i+1]]) out.push(...p,...rgb);
     }
     // Rings are [centre x, height, centre z, width radius, depth radius].
-    const sides=far?6:8;
+    const sides=far?4:8;
     function rings(tone,sections,n=sides){
       const shape=sections.map(([x,y,z,rx,rz])=>Array.from({length:n},(_,i)=>{
         const t=(i+.5)*Math.PI*2/n;
@@ -61,6 +63,23 @@ globalThis.TourAvatar = (() => {
     function appliqué(cx,cy,z,rx,ry,tone,n=10){
       const outline=Array.from({length:n},(_,i)=>[cx+rx*Math.cos(i*2*Math.PI/n),cy+ry*Math.sin(i*2*Math.PI/n),z]);
       poly(outline.reverse(),tone);
+    }
+    const save=()=>{
+      const result=new Float32Array(out);
+      if(cache.size>=240) cache.delete(cache.keys().next().value);
+      cache.set(key,result);
+      return result;
+    };
+    if(far){
+      // A folded silhouette instead of distant face, fingers, trim and ears.
+      for(const sign of [-1,1]){
+        const x=sign*.125,z=sign*swing;
+        rings(pants,[[x,.025,z-.044,.13,.16],[x,.60,0,.132,.108]]);
+      }
+      rings(shirt,[[0,.54,0,.33,.176],[0,.99,0,.35,.184],[0,1.08,0,.235,.14]]);
+      rings(skin,[[0,1.10,0,.18,.134],[0,1.37,-.014,.30,.236],[0,1.48,.01,.28,.218]]);
+      rings(dani?"#45404c":hair,[[0,1.44,.023,.34,.23],[0,dani?1.73:1.60,.045,.30,.216]]);
+      return save();
     }
     for (const sign of [-1,1]) {
       const x=sign*.125,z=sign*swing, lift=Math.max(0,-sign*walk)*.044;
@@ -110,10 +129,7 @@ globalThis.TourAvatar = (() => {
     if(!far) oval(0,1.281,-.187,.038,.047,.048,skin,6);
     appliqué(0,1.225,-.173,dani?.078:.052,.027,"#714042",10);
     if(dani) appliqué(0,1.232,-.175,.058,.011,"#ffedcd",8);
-    const result=new Float32Array(out);
-    if(cache.size>=80) cache.delete(cache.keys().next().value);
-    cache.set(key,result);
-    return result;
+    return save();
   }
 
   let previewGL;

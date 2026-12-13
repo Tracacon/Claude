@@ -34,9 +34,27 @@ describe("Rundgang: Legetrick-Figuren mit räumlicher Geometrie",()=>{
     const near=a.mesh(undefined,0);
     const depth=near.filter((_,i)=>i%6===2);
     expect(Math.max(...depth)-Math.min(...depth)).toBeGreaterThan(.34);
-    expect(a.mesh(undefined,0,false,true).length).toBeLessThan(near.length);
+    expect(a.mesh(undefined,0,false,true).length/6).toBeLessThan(300);
     expect(a.mesh(undefined,0)).toBe(near);
     expect(a.mesh(undefined,1)).not.toEqual(near);
     expect(a.mesh(undefined,0,true)).not.toEqual(near);
   });
+});
+
+it("zeichnet die Vorschau auch ohne WebGL oder bei einem Shaderfehler",()=>{
+  const avatarScript=readFileSync(new URL("../../public/rundgang-das-k/avatar-shape.js",import.meta.url),"utf8");
+  for(const shaderFails of [false,true]){
+    const gl={createProgram:()=>({}),createShader:()=>({}),shaderSource:()=>{},compileShader:()=>{},
+      getShaderParameter:()=>false,getShaderInfoLog:()=>"Test error"};
+    let fills=0;
+    const gradient={addColorStop:()=>{}};
+    const ctx={createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,fillRect:()=>{},save:()=>{},restore:()=>{},
+      translate:()=>{},scale:()=>{},beginPath:()=>{},moveTo:()=>{},lineTo:()=>{},closePath:()=>{},fill:()=>fills++,stroke:()=>{}};
+    const testContext: {TourAvatar?: Avatar & {preview: (canvas: unknown, opts: unknown, a: number) => void}}={
+      ...{document:{createElement:()=>({getContext:()=>shaderFails?gl:null})}},
+    };
+    runInNewContext(avatarScript,testContext);
+    testContext.TourAvatar!.preview({width:270,height:300,getContext:()=>ctx},null,.5);
+    expect(fills).toBeGreaterThan(50);
+  }
 });

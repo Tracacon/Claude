@@ -745,9 +745,7 @@ window.DasKRundgang = (() => {
       }
     }
 
-    function paperAvatar(a,time){
-      const sprite=TourPicture.get(a.picture), tex=sprite&&illustrationTexture(sprite);
-      if(!tex)return false;
+    function paperAvatar(a,time,sprite,tex){
       const y=viewHeight(a.x,a.z), height=1.68;
       const width=unit(height*Math.min(1.05,Math.max(.24,sprite.naturalWidth/sprite.naturalHeight)));
       const bob=a.moving&&!reducedMotion?Math.abs(Math.sin(time/94))*.032:0;
@@ -760,63 +758,89 @@ window.DasKRundgang = (() => {
       gl.depthMask(true);gl.disable(gl.BLEND);
       return true;
     }
-    function avatarShadow(a,y){
-      const shade=[];
+    function avatarShadow(shade,a,y){
       for(const [w,d,ox,oz] of [[.49,.34,.07,.029],[.28,.19,0,0]]){
         const u=unit(w),v=unit(d),px=a.x+unit(ox),pz=a.z+unit(oz);
         quad(shade,[[px-u,y+.022,pz-v],[px+u,y+.022,pz-v],
-          [px+u,y+.022,pz+v],[px-u,y+.022,pz+v]],[ "#25192a",7]);
+          [px+u,y+.022,pz+v],[px-u,y+.022,pz+v]],["#25192a",7]);
       }
-      gl.enable(gl.BLEND);gl.depthMask(false);gl.bindTexture(gl.TEXTURE_2D,blank);
-      draw(spriteBuffer,upload(spriteBuffer,shade,gl.STREAM_DRAW));
-      gl.depthMask(true);gl.disable(gl.BLEND);
     }
-    const avatarBuffer=new Float32Array(40000);
-    function solidAvatar(a,time) {
-      const h=viewHeight(a.x,a.z);
-      avatarShadow(a,h);
-      if(!paperAvatar(a,time)){
-        const yaw=a.heading??0,c=Math.cos(yaw),s=Math.sin(yaw);
-        const phase=a.moving&&!reducedMotion?Math.sin(time/94):0;
-        const originX=a.x*scale,originZ=a.z*scale;
-        const far=(project(a.x,h+.9,a.z)?.depth??0)>14;
-        const sculpt=TourAvatar.mesh(a.avatar,phase,a.actor==="dani",far);
-        let cursor=0;
-        for(let i=0;i<sculpt.length;i+=6){
-          const u=sculpt[i],v=sculpt[i+2];
-          avatarBuffer[cursor++]=originX+u*c-v*s;
-          avatarBuffer[cursor++]=h+sculpt[i+1];
-          avatarBuffer[cursor++]=originZ+u*s+v*c;
-          avatarBuffer[cursor++]=sculpt[i+3];avatarBuffer[cursor++]=sculpt[i+4];avatarBuffer[cursor++]=sculpt[i+5];
-          avatarBuffer[cursor++]=0;avatarBuffer[cursor++]=0;avatarBuffer[cursor++]=11;
-        }
-        gl.bindTexture(gl.TEXTURE_2D,blank);
-        draw(spriteBuffer,upload(spriteBuffer,avatarBuffer.subarray(0,cursor),gl.STREAM_DRAW));
+    const avatarBuffer=new Float32Array(400000);
+    const avatarGpu=gl.createBuffer();
+    let avatarGpuReady=false;
+    const detailLimit=6;
+    function appendSculpt(a,time,h,far,cursor){
+      const yaw=a.heading??0,c=Math.cos(yaw),s=Math.sin(yaw);
+      const phase=a.moving&&!reducedMotion?Math.sin(time/94):0;
+      const originX=a.x*scale,originZ=a.z*scale;
+      const sculpt=TourAvatar.mesh(a.avatar,phase,a.actor==="dani",far);
+      if(cursor+sculpt.length/6*9>avatarBuffer.length) return cursor;
+      for(let i=0;i<sculpt.length;i+=6){
+        const u=sculpt[i],v=sculpt[i+2];
+        avatarBuffer[cursor++]=originX+u*c-v*s;
+        avatarBuffer[cursor++]=h+sculpt[i+1];
+        avatarBuffer[cursor++]=originZ+u*s+v*c;
+        avatarBuffer[cursor++]=sculpt[i+3];avatarBuffer[cursor++]=sculpt[i+4];avatarBuffer[cursor++]=sculpt[i+5];
+        avatarBuffer[cursor++]=0;avatarBuffer[cursor++]=0;avatarBuffer[cursor++]=11;
       }
-      const tag=a.name&&project(a.x,viewHeight(a.x,a.z)+1.86,a.z);
-      if(tag&&tag.depth>.75&&tag.depth<19&&visibleFloor(stateOrigin,a)){
+      return cursor;
+    }
+    function avatarLabel(a,h){
+      const tag=a.name&&project(a.x,h+1.86,a.z);
+      if(tag&&tag.depth>.75&&tag.depth<19){
         ink.font="bold 13px system-ui";ink.textAlign="center";
         const wide=ink.measureText(a.name).width+14;
         ink.fillStyle="#23182ce8";ink.beginPath();ink.roundRect(tag.x-wide/2,tag.y-15,wide,19,6);ink.fill();
         ink.fillStyle="#fff5df";ink.fillText(a.name,tag.x,tag.y);
       }
     }
-    let stateOrigin=DasK.spawn;
     function drawCharacters(state,time) {
-      stateOrigin=state.position;
+      const queued=[];
       for(const a of state.visitors??[]){
-        const tag=project(a.x,viewHeight(a.x,a.z)+.68,a.z);
-        if(tag&&tag.depth>1&&tag.depth<35&&tag.x>-100&&tag.x<camera.w+100&&visibleFloor(state.position,a))solidAvatar(a,time);
-      }
-      if(state.behind&&camera.third)solidAvatar({...state.position,avatar:state.avatar,picture:state.picture,heading:state.look.yaw,moving:state.moving},time);
-      const actors=PaperStage.charactersAt(state,time).filter(a=>!a.visitor);
-      for(const actor of actors){
-        if(actor.actor!=="dani")continue;
-        const spot=project(actor.x,viewHeight(actor.x,actor.z)+.9,actor.z);
-        if(spot&&spot.depth>.6&&spot.depth<48&&spot.x>-90&&spot.x<camera.w+90&&visibleFloor(state.position,actor)){
-          solidAvatar(actor,state.daniClock??time);
+        const h=viewHeight(a.x,a.z),tag=project(a.x,h+.68,a.z);
+        if(tag&&tag.depth>1&&tag.depth<35&&tag.x>-100&&tag.x<camera.w+100&&visibleFloor(state.position,a)){
+          queued.push({a,h,depth:tag.depth,clock:time});
         }
       }
+      if(state.behind&&camera.third){
+        const a={...state.position,avatar:state.avatar,picture:state.picture,heading:state.look.yaw,moving:state.moving};
+        queued.push({a,h:viewHeight(a.x,a.z),depth:0,clock:time});
+      }
+      const actors=PaperStage.charactersAt(state,time).filter(a=>!a.visitor);
+      for(const a of actors){
+        if(a.actor!=="dani")continue;
+        const h=viewHeight(a.x,a.z),spot=project(a.x,h+.9,a.z);
+        if(spot&&spot.depth>.6&&spot.depth<48&&spot.x>-90&&spot.x<camera.w+90&&visibleFloor(state.position,a)){
+          queued.push({a,h,depth:spot.depth,clock:state.daniClock??time});
+        }
+      }
+      queued.sort((a,b)=>a.depth-b.depth);
+      const shades=[], paper=[];
+      let cursor=0,detail=0;
+      for(const entry of queued){
+        const {a,h,depth,clock}=entry;
+        const sprite=TourPicture.get(a.picture),tex=sprite&&illustrationTexture(sprite);
+        if(tex){paper.push({...entry,sprite,tex});continue;}
+        const far=depth>14||detail>=detailLimit;
+        if(!far)detail++;
+        const count=appendSculpt(a,clock,h,far,cursor);
+        if(count>cursor)avatarShadow(shades,a,h);
+        cursor=count;
+      }
+      gl.bindTexture(gl.TEXTURE_2D,blank);
+      if(shades.length){
+        gl.enable(gl.BLEND);gl.depthMask(false);
+        draw(spriteBuffer,upload(spriteBuffer,shades,gl.STREAM_DRAW));
+        gl.depthMask(true);gl.disable(gl.BLEND);
+      }
+      if(cursor){
+        gl.bindBuffer(gl.ARRAY_BUFFER,avatarGpu);
+        if(!avatarGpuReady){gl.bufferData(gl.ARRAY_BUFFER,avatarBuffer.byteLength,gl.DYNAMIC_DRAW);avatarGpuReady=true;}
+        gl.bufferSubData(gl.ARRAY_BUFFER,0,avatarBuffer.subarray(0,cursor));
+        draw(avatarGpu,cursor/verticesPerFace);
+      }
+      for(const {a,clock,sprite,tex} of paper.reverse())paperAvatar(a,clock,sprite,tex);
+      for(const {a,h} of [...queued].reverse())avatarLabel(a,h);
       const visible=actors
         .filter(a=>a.actor!=="dani")
         .map(actor=>({actor,center:project(actor.x,1.0,actor.z),sprite:Figuren.frame(actor.actor)}))
