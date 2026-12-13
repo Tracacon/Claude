@@ -211,6 +211,9 @@ export async function ProfileView({
             {p.role !== "member" && (
               <span className="rounded-full bg-brand/15 px-2 py-0.5 text-xs font-semibold text-brand-ink">{tRoles(p.role)}</span>
             )}
+            {(["sponsor", "creator"] as const).filter((b) => p.badges.includes(b)).map((b) => (
+              <span key={b} className="rounded-full bg-sun/20 px-2 py-0.5 text-xs font-semibold">{BADGE_ICONS[b]} {tBadges(`${b}.title`)}</span>
+            ))}
             {tDealer && <span className="rounded-full bg-sun/20 px-2 py-0.5 text-xs font-semibold">🏪 {tDealer("badge")}</span>}
             {p.visibility === "followers" && <span className="text-xs text-cream/60" title={t("privateLabel")}>🔒</span>}
             {p.follows_me && !p.is_me && <span className="rounded bg-tint/10 px-1.5 py-0.5 text-xs text-cream/70">{t("followsYou")}</span>}

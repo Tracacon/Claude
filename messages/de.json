@@ -321,7 +321,8 @@
     "viewAs": "Ansicht wechseln",
     "viewTeam": "Team",
     "viewDealer": "Händler",
-    "viewVisitor": "Besucher"
+    "viewVisitor": "Besucher",
+    "teamRoles": "Rollen und Abzeichen"
   },
   "Home": {
     "claim": "Trading · Dealing · Connecting",
@@ -346,7 +347,8 @@
     "verifying": "Wird geprüft …",
     "noAccount": "Noch kein Konto bei Tracacon?",
     "register": "Registrieren",
-    "hint": "Du bleibst auf diesem Gerät angemeldet, bis du dich abmeldest."
+    "hint": "Du bleibst auf diesem Gerät angemeldet, bis du dich abmeldest.",
+    "roleNote": "Deine Rolle (Besucher, Händler, Sponsor oder Creator) wählst du erst nach der Anmeldung."
   },
   "Onboarding": {
     "introGoogle": "Wähle deinen Nickname und bestätige dein Alter und die Regeln. Ein zusätzliches Passwort brauchst du nicht.",
@@ -360,7 +362,8 @@
     "saving": "Wird gespeichert …",
     "password": "Passwort",
     "passwordHint": "Mindestens 8 Zeichen. Damit meldest du dich künftig auf jedem Gerät an.",
-    "password2": "Passwort wiederholen"
+    "password2": "Passwort wiederholen",
+    "roleNote": "Danach wählst du deine Rolle: Besucher, Händler, Sponsor oder Creator."
   },
   "Profile": {
     "title": "Mein Profil",
@@ -848,7 +851,8 @@
     "noMail": "Keine E-Mail bekommen? Schau auch im Spam-Ordner nach.",
     "resend": "Code erneut senden",
     "resent": "Neuer Code ist unterwegs.",
-    "showSignup": "Andere dürfen sehen, dass ich neu dabei bin (Balken „Neu dabei“). Kannst du jederzeit in den Einstellungen ändern."
+    "showSignup": "Andere dürfen sehen, dass ich neu dabei bin (Balken „Neu dabei“). Kannst du jederzeit in den Einstellungen ändern.",
+    "roleNote": "Deine Rolle (Besucher, Händler, Sponsor oder Creator) wählst du im nächsten Schritt, nach der Anmeldung."
   },
   "Reset": {
     "title": "Passwort vergessen",
@@ -950,6 +954,14 @@
     "dealer": {
       "title": "Händler",
       "text": "Stellt auf Tracacon-Messen aus"
+    },
+    "sponsor": {
+      "title": "Sponsor",
+      "text": "Unterstützt Tracacon als Sponsor"
+    },
+    "creator": {
+      "title": "Creator",
+      "text": "Macht Inhalte rund um Tracacon"
     }
   },
   "Settings": {
@@ -2551,5 +2563,61 @@
     "save": "Speichern",
     "saved": "Gespeichert.",
     "disclaimer": "Die Verkaufsliste ist eine Hilfe für deinen Überblick über Bestand und Verkäufe. Sie ist keine Kasse, ersetzt keine Buchführung und ist keine Steuerberatung."
+  },
+  "RoleChoice": {
+    "title": "Welche Rolle passt zu dir?",
+    "intro": "Wähle, wie du bei Tracacon dabei sein möchtest. Du kannst das später ändern. Händler, Sponsor und Creator bestätigt unser Team.",
+    "hint": "Besucher gilt sofort. Bei den anderen Rollen bist du bis zur Bestätigung Besucher.",
+    "submit": "Rolle speichern",
+    "pending": "Deine Anfrage als {role} wartet auf die Bestätigung durch das Team. Bis dahin bist du Besucher.",
+    "rejected": "Deine Anfrage als {role} wurde vom Team nicht bestätigt. Du bleibst Besucher, melde dich gern bei uns.",
+    "decided": "Diese Rolle wurde schon vom Team entschieden. Bitte melde dich bei uns, wenn sich etwas ändern soll.",
+    "error": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+    "banner": "Rolle wählen: Besucher, Händler, Sponsor oder Creator",
+    "roles": {
+      "visitor": {
+        "title": "Besucher",
+        "text": "Ich komme zu Events, tausche und sammle Karten."
+      },
+      "dealer": {
+        "title": "Händler",
+        "text": "Ich habe einen Tisch auf einem Event. Danach beantragst du die Freigabe für dein Event."
+      },
+      "sponsor": {
+        "title": "Sponsor",
+        "text": "Ich unterstütze Tracacon. Nach Bestätigung bekommst du das Sponsor-Abzeichen."
+      },
+      "creator": {
+        "title": "Creator",
+        "text": "Ich mache Videos, Streams oder Beiträge. Nach Bestätigung bekommst du das Creator-Abzeichen."
+      }
+    }
+  },
+  "TeamRoles": {
+    "title": "Rollen und Abzeichen",
+    "intro": "Wünsche bestätigen und die Abzeichen Sponsor und Creator frei vergeben oder entziehen. Händler werden weiter unter Händlerkonten für ein Event freigegeben.",
+    "open": "Offene Wünsche",
+    "none": "Keine offenen Wünsche.",
+    "wants": "möchte {role} sein.",
+    "visitor": "Besucher",
+    "dealer": "Händler",
+    "sponsor": "Sponsor",
+    "creator": "Creator",
+    "dealerNote": "Die Freigabe fürs Event passiert bei den Händlerkonten.",
+    "toDealers": "Zu den Händlerkonten",
+    "approve": "Bestätigen",
+    "done2": "Erledigt",
+    "reject": "Ablehnen",
+    "giveTitle": "Abzeichen frei vergeben",
+    "nickname": "Nickname",
+    "badge": "Abzeichen",
+    "give": "Vergeben",
+    "take": "Entziehen",
+    "done": "Gespeichert.",
+    "error": {
+      "unknown": "Diesen Nickname gibt es nicht.",
+      "invalid": "Bitte Nickname und Abzeichen angeben.",
+      "generic": "Das hat nicht geklappt."
+    }
   }
 }

@@ -64,7 +64,7 @@ export async function completeOnboarding(_prev: FormState, formData: FormData): 
   revalidatePath("/", "layout");
   const locale = await getLocale();
   await attachPhysicalVisit(user.id).catch(() => undefined);
-  return redirect({ href: (await takePendingCheckin()) ?? (await takePendingStationOrReturn()) ?? (await takeFlyerPriceCheck()) ?? "/profil", locale }, RedirectType.replace);
+  return redirect({ href: (await takePendingCheckin()) ?? (await takePendingStationOrReturn()) ?? (await takeFlyerPriceCheck()) ?? "/rolle", locale }, RedirectType.replace);
 }
 
 function passwordErrorCode(code?: string) {

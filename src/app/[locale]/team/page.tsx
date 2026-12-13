@@ -27,6 +27,7 @@ export default async function TeamPage({ params }: PageProps<"/[locale]/team">) 
     { href: "/team/termine", icon: "📅", label: t("teamEvents") },
     { href: "/team/einlass", icon: "🚪", label: entry("title") },
     { href: "/team/haendler", icon: "🏪", label: t("teamDealers") },
+    { href: "/team/rollen", icon: "🏷", label: t("teamRoles") },
     { href: "/team/stationen", icon: "📍", label: t("teamStations") },
     ...(hasServiceKey() ? [{ href: "/team/messepass", icon: "🎟", label: t("teamPassLive") }] : []),
     { href: "/team/messepass-test", icon: "🎟", label: t("teamPassTest") },

@@ -47,6 +47,7 @@ export function RegisterForm({ google }: { google?: ReactNode }) {
       <h1 className="text-2xl font-bold">{t("title")}</h1>
       {google}
       <p className="text-cream/80">{t("intro")}</p>
+      <p className="card border-brand/50 bg-brand/10 text-sm">{t("roleNote")}</p>
       <form key={JSON.stringify(v)} action={action} className="card space-y-4" noValidate>
         <div>
           <label htmlFor="email" className="label">{t("email")}</label>
