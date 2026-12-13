@@ -1,0 +1,434 @@
+window.ZusammenProbe=(()=>{
+  let socket,self,last=0,isAdmin=false,lastUi=0,positionState=null, attempt=0, lastPose="", lastPacket=0, sendAt=0, mapVersion=0;
+  const peers=new Map(), muted=new Set(), onlineStands=new Set();
+  const termin=new URLSearchParams(location.search).get("termin")??"";
+  const eventQuery="?termin="+encodeURIComponent(termin);
+  const avatarEndpoint="/api/rundgang/figur-konto"+eventQuery;
+  let joinedStand=null, signedIn=false, picture=null, draftPicture=null, pictureAction=null;
+  const byId=id=>document.getElementById(id);
+  const chat=byId("probe-chat"), form=byId("probe-form"), log=byId("probe-log");
+  const input=byId("probe-message"), status=byId("probe-status"), connections=byId("probe-peer-list");
+  const retryBox=byId("probe-retry"), ownName=byId("probe-own-name"), feedback=byId("probe-feedback");
+  const leave=byId("probe-leave"), comp=byId("probe-compact"),tools=byId("probe-tools");
+  const reportBtn=byId("probe-reports"),review=byId("probe-report-list");
+  const dialog=byId("avatar-dialog"), canvas=byId("avatar-preview"), angle=byId("avatar-angle");
+  const asModel=TourAvatar.normalize;
+  let avatar=asModel(null),draft=avatar, storageKey="tc-das-k-figur-v1";
+  function loadAvatar(){
+    try { avatar=asModel(JSON.parse(localStorage.getItem(storageKey))); }
+    catch { avatar=asModel(null); }
+  }
+  loadAvatar();
+  const selects={};
+  const choices={shirt:["Oberteil","violett","tuerkis","koralle","gelb","nacht","weiss"],hair:["Haarfarbe","braun","schwarz","blond","rot","grau"],
+    style:["Frisur","kurz","lang","lockig","kappe"],skin:["Farbe der Figur","sand","hell","warm","tief"]};
+  let draftImage=null;
+  function paintAvatar(){
+    TourAvatar.preview(canvas,draft,Number(angle.value)*Math.PI/180);
+    if(!draftImage?.complete||!draftImage.naturalWidth)return;
+    const g=canvas.getContext("2d"), h=canvas.height*.74, w=Math.min(canvas.width*.84,h*draftImage.naturalWidth/draftImage.naturalHeight);
+    g.fillStyle="#f1e4ce";g.fillRect(0,0,canvas.width,canvas.height);
+    g.drawImage(draftImage,(canvas.width-w)/2,canvas.height*.86-h,w,h);
+  }
+  function showPicture(src){
+    draftImage=null;angle.closest("label").hidden=Boolean(src);
+    if(src){const image=new Image();draftImage=image;image.onload=()=>{if(draftImage===image)paintAvatar();};image.src=src;}
+    paintAvatar();
+  }
+  const reuse=document.createElement("input");reuse.type="file";reuse.accept="image/png,image/webp,image/jpeg";reuse.hidden=true;
+  const reuseButton=button("Fertige Legetrick-Figur hochladen",()=>reuse.click());reuseButton.hidden=true;
+  const removePicture=button("Zur Standardfigur wechseln",()=>{pictureAction=null;draftPicture=null;removePicture.hidden=true;artLabel.hidden=true;showPicture(null);});
+  removePicture.hidden=true;
+  const notice=document.createElement("p");notice.setAttribute("role","status");
+  const artConsent=document.createElement("input");artConsent.type="checkbox";
+  const artLabel=document.createElement("label");
+  artLabel.append(artConsent," Diese Figur darf für andere im Rundgang sichtbar sein, bei Händlern auch am Stand, wenn ich offline bin.");
+  artLabel.hidden=true;
+  byId("avatar-fields").before(reuseButton,reuse,removePicture,artLabel,notice);
+  function setDraftPicture(src){
+    draftPicture=src;pictureAction=src.split(",")[1];removePicture.hidden=false;artLabel.hidden=false;
+    artConsent.checked=false;showPicture(src);
+  }
+  reuse.onchange=async()=>{
+    const file=reuse.files?.[0];reuse.value="";
+    if(!file||!signedIn||photoBusy)return;
+    const generation=photoSession;
+    photoBusy=true;enablePhotos();
+    try{
+      const {src,transparent}=await TourPicture.draft(file);
+      if(generation!==photoSession||!dialog.open)return;
+      setDraftPicture(src);
+      notice.textContent=transparent?"Fertige Figur in der Vorschau.":
+        "Das Bild hat einen Hintergrund und erscheint im Spiel als Rechteck. Für eine Figur ohne Hintergrund wähle ein freigestelltes PNG oder WebP.";
+    }catch{if(generation===photoSession)notice.textContent="Bild nicht lesbar. Wähle eine PNG-, WebP- oder JPEG-Datei.";}
+    finally{if(generation===photoSession){photoBusy=false;enablePhotos();}}
+  };
+  for(const [k,[label,...values]] of Object.entries(choices)){
+    const row=document.createElement("label"), pick=document.createElement("select");
+    row.append(label+" ",pick);
+    for(const value of values){const item=document.createElement("option");item.value=value;item.textContent=value;pick.append(item);}
+    selects[k]=pick;pick.onchange=()=>{draft=asModel({...draft,[k]:pick.value});paintAvatar();};
+    byId("avatar-fields").append(row);
+  }
+  const glasses=document.createElement("input"), glLabel=document.createElement("label");
+  glasses.type="checkbox";glLabel.append(glasses," Brille");
+  glasses.onchange=()=>{draft=asModel({...draft,glasses:glasses.checked});paintAvatar();};
+  byId("avatar-fields").append(glLabel);
+  function paintFields(){
+    for(const [k,sel] of Object.entries(selects))sel.value=draft[k];
+    glasses.checked=draft.glasses;paintAvatar();
+  }
+  // Eigenes Foto ist optional. Nur die bestätigten Farb-/Formwerte verlassen
+  // die lokale Vorschau in Richtung des Mehrspielerraums, nie das Foto.
+  const photoBox=document.createElement("details"), photoSummary=document.createElement("summary");
+  const photoHint=document.createElement("p"), photoStatus=document.createElement("p");
+  const photoConsent=document.createElement("input"), consentLabel=document.createElement("label");
+  photoSummary.textContent="KI-Figur aus eigenem Foto";
+  photoHint.textContent="Lade ein Foto von dir allein hoch, am besten in Ganzkörperansicht. Die KI zeichnet daraus eine Legetrick-Figur. Erst nach deiner Freigabe sehen andere die Figur.";
+  photoConsent.type="checkbox";
+  consentLabel.append(photoConsent," Ich erlaube die Auswertung meines Fotos durch Cloudflare. TRACACON speichert das Foto nicht.");
+  photoStatus.setAttribute("role","status");
+  photoStatus.setAttribute("aria-live","polite");
+  const photoManual=document.createElement("p");
+  photoManual.textContent="Oder stell deine Figur unten von Hand zusammen. Hautfarbe wählst du selbst.";
+  const photoPicker=document.createElement("input"), photoCamera=document.createElement("input");
+  for(const picker of [photoPicker,photoCamera]){picker.type="file";picker.accept="image/*";picker.hidden=true;}
+  photoCamera.setAttribute("capture","user");
+  const fromFile=button("Foto auswählen",()=>photoPicker.click());
+  const fromCamera=button("Foto machen",()=>photoCamera.click());
+  let photoAvailable=false, photoBusy=false, photoRequest=null, photoSession=0;
+  let photoSupport=0;
+  let firstPoseAt=0, confirmProfile=null;
+  function enablePhotos(){
+    fromFile.disabled=fromCamera.disabled=!photoAvailable||!photoConsent.checked||photoBusy;
+    byId("avatar-confirm").disabled=photoBusy;reuseButton.disabled=photoBusy;
+  }
+  photoConsent.onchange=()=>{
+    if(!photoConsent.checked&&photoRequest)photoRequest.abort();
+    enablePhotos();
+  };
+  photoBox.append(photoSummary,photoHint,consentLabel,fromCamera,fromFile,photoPicker,photoCamera,photoStatus,photoManual);
+  photoBox.className="avatar-photo";
+  photoBox.open=true;
+
+  async function resizedJpeg(file){
+    if(!file.type.startsWith("image/")||file.size>18_000_000)throw Error("file");
+    const url=URL.createObjectURL(file);
+    try{
+      const img=new Image();
+      img.src=url;await img.decode();
+      if(img.naturalWidth<80||img.naturalHeight<80||img.naturalWidth*img.naturalHeight>65_000_000)throw Error("decode");
+      const factor=Math.min(1,480/Math.max(img.naturalWidth,img.naturalHeight));
+      const surface=document.createElement("canvas");
+      surface.width=Math.max(1,Math.round(img.naturalWidth*factor));
+      surface.height=Math.max(1,Math.round(img.naturalHeight*factor));
+      const draw=surface.getContext("2d",{alpha:false});
+      if(!draw)throw Error("canvas");
+      draw.fillStyle="#fff";draw.fillRect(0,0,surface.width,surface.height);
+      draw.drawImage(img,0,0,surface.width,surface.height);
+      // Neu kodieren: keine EXIF-Daten, kein Dateiname oder ursprüngliches Bild hochladen.
+      for(const quality of [.84,.65,.46]){
+        const blob=await new Promise(resolve=>surface.toBlob(resolve,"image/jpeg",quality));
+        if(blob?.type==="image/jpeg"&&blob.size>200&&blob.size<=350_000)return blob;
+      }
+      throw Error("encoding");
+    }finally{URL.revokeObjectURL(url);}
+  }
+  async function createPhotoDraft(file){
+    if(!file||!photoAvailable||!photoConsent.checked||photoBusy||!dialog.open)return;
+    const generation=photoSession, request=new AbortController();
+    photoRequest=request;photoBusy=true;enablePhotos();
+    photoStatus.textContent="Deine Figur wird erstellt …";
+    try{
+      const image=await resizedJpeg(file);
+      if(request.signal.aborted||generation!==photoSession)return;
+      const response=await fetch("/api/rundgang/figur?bild=1",{method:"POST",body:image,cache:"no-store",signal:request.signal});
+      if(!response.ok){
+        const messages={401:"Melde dich in der App an, um ein Foto zu nutzen.",403:"Vervollständige zuerst dein App-Profil.",422:"Das Foto war nicht eindeutig. Versuch ein anderes Foto, auf dem du allein gut zu sehen bist.",429:"Gerade wurden viele Figuren erstellt. Warte kurz oder gestalte deine Figur von Hand."};
+        if(response.status===429&&(await response.json().catch(()=>null))?.code==="daily_limit")
+          throw Error("Das Tageslimit für Foto-Figuren ist erreicht. Gestalte deine Figur von Hand oder versuch es morgen erneut.");
+        throw Error(messages[response.status]||"Das Foto konnte gerade nicht ausgewertet werden. Versuch es später oder gestalte deine Figur von Hand.");
+      }
+      const result=await response.json();
+      if(request.signal.aborted||generation!==photoSession||!dialog.open)return;
+      if(result.image){
+        const art=Uint8Array.from(atob(result.image),c=>c.charCodeAt(0));
+        const {src}=await TourPicture.draft(new Blob([art]),true);
+        if(request.signal.aborted||generation!==photoSession||!dialog.open)return;
+        setDraftPicture(src);
+      }else{
+        const {shirt,hair,style,glasses}=result;
+        draft=asModel({...draft,shirt,hair,style,glasses});paintFields();
+      }
+      photoStatus.textContent="Vorschau bereit. Du kannst sie anpassen, ein anderes Foto nehmen oder die Figur übernehmen.";
+    }catch(error){
+      if(request.signal.aborted||generation!==photoSession)return;
+      photoStatus.textContent=["file","decode","canvas","encoding"].includes(error.message) ?
+        "Das Bild lässt sich nicht verwenden. Nimm ein anderes Foto oder wähle ein JPEG oder PNG." :
+        error.name==="EncodingError" ? "Das Bild konnte nicht geöffnet werden. Versuch es mit einem JPEG oder PNG." :
+        error.message==="Nicht freistellbar" ? "Das KI-Bild war nicht sauber freigestellt. Versuch es mit einem anderen Foto." :
+        error instanceof TypeError ? "Die Auswertung ist gerade nicht erreichbar. Deine bisherige Figur bleibt." : error.message;
+    }finally{
+      if(photoRequest===request){photoRequest=null;photoBusy=false;enablePhotos();}
+    }
+  }
+  for(const picker of [photoPicker,photoCamera])picker.onchange=()=>{
+    const file=picker.files?.[0];picker.value="";void createPhotoDraft(file);
+  };
+  byId("avatar-open").onclick=()=>{
+    ++photoSession;
+    draft=asModel(avatar);angle.value=0;paintFields();
+    draftPicture=picture;pictureAction=picture?"keep":null;showPicture(picture);
+    notice.textContent="";reuseButton.hidden=!signedIn;removePicture.hidden=!picture;
+    artLabel.hidden=true;artConsent.checked=false;
+    photoBox.remove();photoAvailable=false;photoConsent.checked=false;photoStatus.textContent="";enablePhotos();
+    dialog.showModal();
+    const current=++photoSupport;
+    fetch("/api/rundgang/figur",{cache:"no-store"}).then(response=>{
+      if(current!==photoSupport||!dialog.open)return;
+      if(response.status===404||(!response.ok&&response.status!==401&&response.status!==403))return;
+      byId("avatar-fields").before(photoBox);
+      photoAvailable=response.ok;enablePhotos();
+      photoStatus.textContent=response.ok?"":response.status===401?"Für ein Foto musst du in der App angemeldet sein.":
+        response.status===403?"Für ein Foto musst du zuerst dein App-Profil vervollständigen.":"Die Foto-Funktion ist gerade nicht verfügbar.";
+    }).catch(()=>{/* Ohne bestätigte Verfügbarkeit bleibt nur die Handwahl. */});
+  };
+  dialog.addEventListener("close",()=>{
+    if(dialog.open)return;
+    ++photoSession;++photoSupport;photoRequest?.abort();photoRequest=null;photoBusy=false;enablePhotos();
+  });
+  const loadAccount=()=>fetch(avatarEndpoint,{cache:"no-store"}).then(async response=>{
+    if(!response.ok)return;
+    const saved=await response.json();signedIn=true;reuseButton.hidden=false;
+    if(saved.avatar)avatar=asModel(saved.avatar);
+    picture=TourPicture.path(saved.picture);
+    if(dialog.open&&!photoBusy&&!pictureAction){
+      draft=asModel(avatar);paintFields();draftPicture=picture;pictureAction=picture?"keep":null;
+      removePicture.hidden=!picture;showPicture(picture);
+    }
+  }).catch(()=>{});
+  if(termin)void loadAccount();
+  byId("avatar-confirm").onclick=async()=>{
+    if(photoBusy)return;
+    if(draftPicture&&pictureAction!=="keep"&&!artConsent.checked){
+      notice.textContent="Bestätige bitte, dass andere diese Figur im Rundgang sehen dürfen.";return;
+    }
+    if(signedIn){
+      const generation=photoSession;
+      photoBusy=true;enablePhotos();
+      try{
+        const response=await fetch(avatarEndpoint,{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({avatar:draft,picture:pictureAction}),cache:"no-store"});
+        if(!response.ok)throw Error();
+        const saved=await response.json();avatar=asModel(saved.avatar);picture=TourPicture.path(saved.picture);
+        if(generation!==photoSession)return;
+      }catch{if(generation===photoSession)notice.textContent="Figur nicht gespeichert. Versuch es bitte noch einmal.";return;}
+      finally{if(generation===photoSession){photoBusy=false;enablePhotos();}}
+    }else if(draftPicture){
+      notice.textContent="Melde dich in der App an, um diese Figur zu speichern.";return;
+    }else avatar=asModel(draft);
+    try{localStorage.setItem(storageKey,JSON.stringify(avatar));}catch{/* optional */}
+    dialog.close();
+  };
+  byId("avatar-cancel").onclick=()=>dialog.close();
+  angle.addEventListener("input",paintAvatar);
+  let swipe;
+  canvas.addEventListener("pointerdown",e=>{swipe=e.clientX;canvas.setPointerCapture(e.pointerId);});
+  canvas.addEventListener("pointermove",e=>{if(swipe===undefined)return;angle.value=(Number(angle.value)+(e.clientX-swipe)*1.5+360)%360;swipe=e.clientX;paintAvatar();});
+  for(const ev of ["pointerup","pointercancel"])canvas.addEventListener(ev,()=>{swipe=undefined;});
+  function send(type,fields){if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type,...fields}));}
+  // Der Chat liegt wie bei einem Stream durchsichtig rechts über dem Bild und lässt Berührungen durch.
+  // Erst „Chat“ öffnet das Feld zum Schreiben, die Gästeliste und Stumm/Blockieren/Melden.
+  document.querySelector("#play-screen .board")?.append(chat);
+  function setOpen(open){
+    tools.hidden=!open;chat.classList.toggle("open",open);
+    comp.textContent=open?"Schließen":"Schreiben";comp.setAttribute("aria-expanded",String(open));
+    if(open)log.scrollTop=log.scrollHeight;
+  }
+  comp.onclick=()=>setOpen(tools.hidden);
+  // „Chat“ blendet den ganzen Chat ein oder aus; die Wahl bleibt auf diesem Gerät gespeichert.
+  const toggle=byId("probe-toggle"), onlineBox=byId("online-count"), onlineText=byId("online-text");
+  function setShown(shown){
+    if(!shown)setOpen(false);
+    chat.classList.toggle("off",!shown);toggle.setAttribute("aria-pressed",String(shown));
+    toggle.textContent=shown?"Chat":"Chat aus";
+    try{localStorage.setItem("tc-das-k-chat",shown?"1":"0");}catch{/* optional */}
+  }
+  toggle.onclick=()=>setShown(chat.classList.contains("off"));
+  let chatShown=true;
+  try{chatShown=localStorage.getItem("tc-das-k-chat")!=="0";}catch{/* optional */}
+  setShown(chatShown);
+  function online(count){
+    onlineBox.hidden=count===null;
+    if(count!==null)onlineText.textContent=count+" im Rundgang";
+  }
+  // Jeder Gast bekommt aus seiner Kennung eine feste, gut lesbare Schriftfarbe.
+  function nameColor(id){
+    let hash=0;
+    for(const ch of String(id))hash=(hash*31+ch.charCodeAt(0))>>>0;
+    return "hsl("+hash%360+" 90% 72%)";
+  }
+  function button(label,action){
+    const e=document.createElement("button");e.type="button";e.textContent=label;e.onclick=action;return e;
+  }
+  function hideSender(id){for(const row of log.children)if(row.dataset.sender===id)row.hidden=true;}
+  function renderLine(p){
+    if(muted.has(p.id))return;
+    const li=document.createElement("li"),name=document.createElement("b");
+    name.textContent=p.name+": ";name.style.color=nameColor(p.id);
+    li.append(name,document.createTextNode(p.text));
+    setTimeout(()=>li.classList.add("probe-old"),45_000);
+    if(p.id!==self){
+      const quiet=button("Stumm",()=>{muted.add(p.id);hideSender(p.id);});
+      quiet.setAttribute("aria-label",p.name+" stummschalten");
+      const block=button("Blockieren",()=>send("block",{id:p.id}));
+      const report=button("Melden",()=>send("report",{mid:p.mid}));
+      const actions=document.createElement("span");actions.className="probe-mod";
+      actions.append(quiet," ",block," ",report);li.append(" ",actions);
+    }
+    li.dataset.sender=p.id;li.dataset.message=p.mid;log.append(li);
+    while(log.children.length>24)log.firstElementChild.remove();
+    log.scrollTop=log.scrollHeight;
+  }
+  function stop(keepStand=false){
+    ++attempt;
+    roster="";const old=socket;socket=null;self=null;peers.clear();onlineStands.clear();if(!keepStand)joinedStand=null;mapVersion++;muted.clear();
+    chat.hidden=true;online(null);connections.replaceChildren();retryBox.replaceChildren();log.replaceChildren();
+    review.hidden=true;review.replaceChildren();old?.close();
+  }
+  leave.onclick=()=>window.dispatchEvent(new Event("rundgang-zurueck"));
+
+  reportBtn.onclick=async()=>{
+    if(!isAdmin)return;
+    try{
+      const response=await fetch("/api/rundgang/raum/besucher-das-k/meldungen",{cache:"no-store"});
+      if(!response.ok)throw Error();
+      const entries=await response.json();
+      review.replaceChildren();
+      for(const e of entries){const li=document.createElement("li");li.textContent=e.name+": "+e.text;review.append(li);}
+      review.hidden=false;if(!entries.length){const li=document.createElement("li");li.textContent="Keine Meldungen";review.append(li);}
+    }catch{status.textContent="Meldungen sind gerade nicht erreichbar.";}
+  };
+  fetch("/api/rundgang/zugang",{cache:"no-store"}).then(async response=>{
+    if(response.ok)isAdmin=(await response.json()).role==="admin";
+    reportBtn.hidden=!isAdmin;
+  }).catch(()=>{});
+  function offline(message){
+    peers.clear();onlineStands.clear();mapVersion++;connections.replaceChildren();input.disabled=true;online(null);
+    status.textContent=message;
+    retryBox.replaceChildren(button("Erneut verbinden",()=>join(true)));
+  }
+  async function join(resume=false){
+    stop(resume);
+    const current=attempt;chat.hidden=false;ownName.textContent="";feedback.textContent="";
+    status.textContent="Verbinde …";input.disabled=true;
+    setOpen(false);
+    try{
+      const guest=await fetch("/api/rundgang/gast",{method:"POST",cache:"no-store"});
+      if(current!==attempt)return;
+      if(guest.status===429){offline("Viele Leute starten gerade. Versuche es in einem Moment erneut.");return;}
+      if(!guest.ok)throw Error();
+      const url=new URL("/api/rundgang/raum/besucher-das-k",location.href);
+      if(termin)url.searchParams.set("termin",termin);
+      if(resume)url.searchParams.set("weiter","1");
+      url.protocol=location.protocol==="https:"?"wss:":"ws:";
+      lastPose="";lastPacket=0;sendAt=0;
+      const ws=new WebSocket(url);socket=ws;
+      ws.addEventListener("close",e=>{
+        if(ws!==socket)return;
+        offline(e.code===4001?"Der Rundgang ist in einem anderen Tab geöffnet.":"Nicht verbunden. Du kannst weiterlaufen und es erneut versuchen.");
+      });
+      ws.addEventListener("message",e=>{
+        if(ws!==socket)return;
+        const p=JSON.parse(e.data);
+        if(p.type==="hello"){
+          self=p.id; joinedStand=Number.isInteger(p.stand)?p.stand:null;
+          if(p.saved||joinedStand){avatar=asModel(p.avatar);picture=TourPicture.path(p.picture);}
+          if(joinedStand)onlineStands.add(joinedStand);
+          if([p.x,p.z,p.heading].every(Number.isFinite))
+            window.dispatchEvent(new CustomEvent("rundgang-position-korrigieren",{detail:{...p,initial:true}}));
+          firstPoseAt=Date.now()+80; input.disabled=false;
+          ownName.textContent="Du bist "+p.name;
+        }
+        if(p.type==="stand-online"){
+          if(p.online)onlineStands.add(p.stand);else onlineStands.delete(p.stand);
+          mapVersion++;
+        }
+        if(p.type==="standfigur"){Staende.applyFigure(p);mapVersion++;}
+        if(p.type==="profile-saved")confirmProfile?.();
+        if(p.type==="count"){status.textContent="";online(p.count);}
+        if(p.type==="peer"){
+          mapVersion++;
+          if((p.stand?DasK.dealerNavigation:DasK).canStand(p.x,p.z)){
+            const old=peers.get(p.id);
+            peers.set(p.id,{...p,renderX:old?.renderX??p.x,renderZ:old?.renderZ??p.z});
+          }else peers.delete(p.id);
+        }
+        if(p.type==="reset"){
+          window.dispatchEvent(new CustomEvent("rundgang-position-korrigieren",{detail:p}));
+          lastPose="";
+        }
+        if(p.type==="gone"||p.type==="blocked"){peers.delete(p.id);mapVersion++;}
+        if(p.type==="blocked"){muted.add(p.id);hideSender(p.id);feedback.textContent="Gast blockiert.";}
+        if(p.type==="chat")renderLine(p);
+        if(p.type==="reported")feedback.textContent="Nachricht ans Team gemeldet.";
+      });
+    }catch{if(current===attempt)offline("Rundgang gerade nicht online erreichbar.");}
+  }
+  form.addEventListener("submit",e=>{
+    e.preventDefault();
+    if(input.disabled||!input.value.trim())return;
+    if(Date.now()-sendAt<1900){feedback.textContent="Warte kurz, bevor du die nächste Nachricht sendest.";return;}
+    feedback.textContent="";
+    send("chat",{text:input.value});sendAt=Date.now();input.value="";
+  });
+  setInterval(()=>{
+    if(socket?.readyState!==WebSocket.OPEN||socket.bufferedAmount>=2048||!positionState||!self||Date.now()<firstPoseAt)return;
+    const packet=JSON.stringify({...positionState,avatar});
+    const now=Date.now();
+    if(packet!==lastPose){
+      socket.send('{"type":"pose",'+packet.slice(1));lastPose=packet;lastPacket=now;
+    }else if(now-lastPacket>20_000){send("ping",{});lastPacket=now;}
+  },110);
+  let roster="";
+  function tick(position,look,moving){
+    positionState={x:position.x,z:position.z,heading:look.yaw,moving};
+    const now=performance.now();
+    const weight=1-Math.exp(-Math.min(now-(last||now),120)/86);last=now;
+    if(!chat.hidden&&now-lastUi>600){
+      lastUi=now;
+      const peersHere=[...peers.values()];
+      const next=JSON.stringify(peersHere.map(peer=>{
+        const area=DasK.regionAt(peer.x,peer.z)?.name??"DAS K";
+        return [peer.id,peer.name,area,Math.round(DasK.distance(peer,position)*DasK.metresPerUnit)];
+      }));
+      if(socket?.readyState===WebSocket.OPEN&&next!==roster&&!connections.contains(document.activeElement)){
+        roster=next;
+        const rows=JSON.parse(next).map(([id,name,area,metres])=>{
+          const row=document.createElement("div");
+          const mention=button(name,()=>{input.value="@"+name+" ";input.focus();});
+          mention.style.color=nameColor(id);
+          mention.setAttribute("aria-label",name+" im Raumchat ansprechen");
+          const block=button("Blockieren",()=>send("block",{id}));
+          block.setAttribute("aria-label",name+" blockieren");
+          row.append(mention,document.createTextNode(" "+area+" · "+metres+" m "),block);
+          return row;
+        });
+        connections.replaceChildren(...rows);
+      }
+    }
+    return [...peers.values()].map(p=>{
+      p.renderX+=(p.x-p.renderX)*weight;p.renderZ+=(p.z-p.renderZ)*weight;
+      return {...p,x:p.renderX,z:p.renderZ};
+    });
+  }
+  function saveBeforeProfile(){
+    if(socket?.readyState!==WebSocket.OPEN)return Promise.resolve();
+    confirmProfile?.();
+    return new Promise(resolve=>{
+      const done=()=>{clearTimeout(timer);confirmProfile=null;resolve();};
+      const timer=setTimeout(done,280);confirmProfile=done;send("profile",{});
+    });
+  }
+  return {tick,stop,join, saveBeforeProfile, stand:()=>joinedStand, picture:()=>picture, standOnline:n=>onlineStands.has(n), mapVersion:()=>mapVersion,visitors:()=>[...peers.values()],avatar:()=>avatar};
+})();

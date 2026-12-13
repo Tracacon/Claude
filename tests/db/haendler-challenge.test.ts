@@ -1,6 +1,6 @@
 // Händler-Challenge (Migration 20261213090000_haendler_challenge.sql).
 import { beforeAll, describe, expect, it } from "vitest";
-import { createDb, uid } from "./helpers";
+import { approveBookedDealers, createDb, uid } from "./helpers";
 
 let t: Awaited<ReturnType<typeof createDb>>;
 const EVENT = uid(4801);
@@ -43,6 +43,7 @@ beforeAll(async () => {
      values ($1, 99001, 'Cardshow', now() - interval '1 hour', now() + interval '5 hours', true)`, [EVENT]);
   // Beide haben einen Händlertisch gebucht (Migration 20261213120000_haendlerkonten.sql)
   await t.db.query("insert into public.dealer_bookings (event_id, email, name) values ($1, 'anna@example.com', 'Anna'), ($1, 'bert@example.com', 'Bert')", [EVENT]);
+  await approveBookedDealers(t.db);
 });
 
 describe("Händler-Challenge", () => {

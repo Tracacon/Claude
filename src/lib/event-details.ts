@@ -251,24 +251,35 @@ export function buildDealers(
   profiles: OdooDealerProfile[],
   logoIds: Map<number, number>,
   publicUrl: string,
+  /** true: nur Händler zeigen, die bei der Buchung für genau diesen Termin angegeben haben, was sie mitbringen */
+  requireOwnDetails = false,
 ): Dealer[] {
-  const byEmail = new Map<string, OdooRegistration>();
-  for (const r of registrations) {
-    const e = lower(r.email);
-    if (e) byEmail.set(e, r);
-  }
-  const profileByEmail = new Map<string, OdooDealerProfile>();
-  for (const p of [...profiles].sort((a, b) => a.id - b.id)) {
-    const e = lower(p.x_email);
-    if (e && byEmail.has(e) && p.x_ausgeblendet !== true) profileByEmail.set(e, p);
-  }
   const answersByReg = new Map<number, OdooAnswer[]>();
   for (const a of answers) {
     const list = answersByReg.get(a.registration_id) ?? [];
     list.push(a);
     answersByReg.set(a.registration_id, list);
   }
-
+  // Eigene Angaben zum Termin: Antworten zu Spielen/Warenarten (auch „nein“) oder der Freitext „Weitere TCGs“
+  const hasOwnDetails = (r: OdooRegistration) =>
+    (answersByReg.get(r.id) ?? []).some(
+      (a) =>
+        (typeof a.value_answer_id === "number" && a.value_answer_id >= 1 && a.value_answer_id <= 24) ||
+        (a.question_id === OTHER_QUESTION && !!str(a.value_text_box)),
+    );
+  // Hat ein Händler mehrere Tische, zählt die Buchung, bei der er seine Angaben gemacht hat
+  const byEmail = new Map<string, OdooRegistration>();
+  for (const r of registrations) {
+    const e = lower(r.email);
+    if (!e) continue;
+    const prev = byEmail.get(e);
+    if (!prev || hasOwnDetails(r) || !hasOwnDetails(prev)) byEmail.set(e, r);
+  }
+  const profileByEmail = new Map<string, OdooDealerProfile>();
+  for (const p of [...profiles].sort((a, b) => a.id - b.id)) {
+    const e = lower(p.x_email);
+    if (e && byEmail.has(e) && p.x_ausgeblendet !== true) profileByEmail.set(e, p);
+  }
   const dealers: Dealer[] = [];
   for (const [email, r] of byEmail) {
     const p = profileByEmail.get(email);
@@ -280,6 +291,7 @@ export function buildDealers(
     const name = (str(p?.x_name) || str(r.company_name)).slice(0, 120);
     const ok = p?.x_zustimmung === true || ans.has(CONSENT_ANSWER);
     if (!ok || !name) continue;
+    if (requireOwnDetails && !hasOwnDetails(r)) continue;
 
     const tcgs = DEALER_TCGS.filter((t) => (anyIn(1, 18) ? ans.has(t.answer) : p?.[t.field] === true)).map((t) => t.key);
     const products = DEALER_PRODUCTS.filter((x) => (anyIn(19, 24) ? ans.has(x.answer) : p?.[x.field] === true)).map((x) => x.key);
@@ -370,3 +382,30 @@ export function googleCalendarUrl(e: { name: string; starts_at: string; ends_at:
   });
   return `https://calendar.google.com/calendar/render?${q.toString()}`;
 }
+
+/** Odoo-Produkt „Ausstellertisch (Event)“: nur Tickets dieses Produkts sind Händlertische */
+export const TABLE_PRODUCT_ID = 65;
+
+/** Gilt eine Odoo-Anmeldung als gebuchter Händlertisch? Im Zweifel nein. */
+export function isTableBooking(reg: { event_ticket_id?: unknown; sale_status?: unknown }, tableTicketIds: Set<number>) {
+  const t = reg.event_ticket_id;
+  const ticket = Array.isArray(t) && typeof t[0] === "number" ? t[0] : typeof t === "number" ? t : null;
+  return ticket !== null && tableTicketIds.has(ticket) && reg.sale_status === "sold";
+}
+
+/** Odoo-Feld am Verkaufsauftrag: Haken „Händler freigegeben“. Das Team setzt ihn von Hand, nachdem der Tisch bezahlt ist. */
+export const DEALER_RELEASE_FIELD = "x_haendler_freigegeben";
+
+/**
+ * Ist der Händler für den Termin freigegeben? Nur wenn am Verkaufsauftrag des Tisches der Haken gesetzt ist.
+ * Eine gebuchte Zahlung allein reicht nicht. Im Zweifel nein. Gleiche Regel wie im Händler-Block der Homepage (Odoo-Ansicht 9303).
+ */
+export function isDealerReleased(order: Record<string, unknown> | undefined) {
+  return !!order && order[DEALER_RELEASE_FIELD] === true;
+}
+
+/**
+ * Odoo-Termine, bei denen Angaben aus dem Händlerprofil reichen (New Year Cardshow Stuttgart, 3.1.2027).
+ * Bei allen anderen Terminen erscheint ein Händler nur, wenn er für genau diesen Termin angegeben hat, was er mitbringt.
+ */
+export const EVENTS_WITHOUT_OWN_DETAILS_RULE: readonly number[] = [9];

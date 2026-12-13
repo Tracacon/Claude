@@ -12,19 +12,6 @@ export function RefreshTicket({ label }: { label: string }) {
   return <button type="button" className="mt-2 min-h-11 font-black underline" onClick={() => router.refresh()}>{label}</button>;
 }
 
-export function GuestForm({ copy, submitAction }: { copy: Messages; submitAction: PassAction }) {
-  const [result, action, pending] = useActionState(submitAction, "");
-  return (
-    <form action={action} className="grid gap-3">
-      <label htmlFor="venue-code" className="font-bold">{copy.label}</label>
-      <input id="venue-code" name="code" maxLength={20} autoCapitalize="characters" autoComplete="off"
-        spellCheck={false} required className="min-h-12 rounded-lg border-2 border-ink bg-night-3 px-3 font-mono uppercase" />
-      <button className={style} disabled={pending}>{pending ? copy.pending : copy.submit}</button>
-      {result && result !== "registered" && <p role="status">{copy[result] ?? copy.unavailable}</p>}
-    </form>
-  );
-}
-
 export function StaffForm({ round, id, revision, kind, button, copy, children, disabled, submitAction }: {
   round: string; id: string; revision: number; kind: string; button: string; copy: Messages;
   children?: ReactNode; disabled?: boolean; submitAction: PassAction;

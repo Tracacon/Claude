@@ -368,11 +368,51 @@ with sync_playwright() as p:
     shot(page, "scan-12-preis")
     step("Preis passend zur Variante, Cardmarket-Link mit Sprache, Zustand und Variante")
     before = len(saved())
+    quantity = main.get_by_role("group", name="Anzahl", exact=True)
+    expect(quantity.get_by_role("status")).to_have_text("1")
+    less = quantity.get_by_role("button", name="Ein Stück weniger")
+    more = quantity.get_by_role("button", name="Ein Stück mehr")
+    expect(less).to_be_disabled()
+    for _ in range(3):
+        more.click()
+    less.click()
+    expect(quantity.get_by_role("status")).to_have_text("3")
+    expect(result.get_by_text("0,18 €").first).to_be_visible()  # Stückpreis bleibt gleich
     page.get_by_role("button", name="In die Sammlung").click()
     expect(page.get_by_role("heading", name="Karten prüfen")).to_be_visible()
-    expect(page.get_by_role("button", name="1 Karte speichern")).to_be_enabled()
+    save = page.get_by_role("button", name="3 Karten speichern")
+    expect(save).to_be_enabled()
     assert len(saved()) == before
-    step("Preis-Check speichert nichts; auf Wunsch weiter in die Sammlung (Zustand wird übernommen)")
+    save.click()
+    expect(page).to_have_url(re.compile(r"/de/profil$"))
+    assert len(saved()) == before + 1
+    [card] = saved()[-1]["cards"]
+    assert card["quantity"] == 3 and card["condition"] == "excellent" and card["card_language"] == "en", card
+    step("Preis-Check: 3 Exemplare in einer Buchung, ohne Änderung am Stückpreis")
+
+    for spread in [False, True]:
+        page.goto(f"{BASE}/de/scannen?modus=preis")
+        camera = page.get_by_role("dialog", name="Preis-Check")
+        camera.get_by_role("button", name="Pause").click()
+        camera.locator('input[type=file][capture]').set_input_files([photo])
+        expect(page.get_by_role("heading", name="Preis-Check")).to_be_visible(timeout=15000)
+        page.get_by_role("group", name="Variante").get_by_role("button", name="Normal").click()
+        page.get_by_label("Zustand").select_option("near_mint")
+        more = page.get_by_role("button", name="Ein Stück mehr", exact=True)
+        for _ in range(4):
+            more.click()
+        page.get_by_role("button", name="In die Sammlung").click()
+        page.locator("#scan-binder").select_option(label="Scan-Testbinder")
+        placement = page.get_by_label("Gleiche Karten im Binder")
+        expect(placement).to_have_value("stack")
+        if spread:
+            placement.select_option("separate")
+        page.get_by_role("button", name="5 Karten speichern").click()
+        expect(page.get_by_role("heading", name="Scan-Testbinder")).to_be_visible()
+        assert [x["quantity"] for x in saved()[-1]["cards"]] == ([1] * 5 if spread else [5])
+        expect(page.get_by_text("×5", exact=True)).to_have_count(1)  # Der bestehende Stapel bleibt unverändert.
+        expect(page.get_by_role("button", name="Karte Zobiris 060/103", exact=True)).to_have_count(6 if spread else 1)
+    step("Binder: ein Stapel mit ×5 oder fünf einzelne neue Fächer")
 
     browser.close()
 print("Kartenscanner: alles in Ordnung")

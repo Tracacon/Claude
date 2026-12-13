@@ -5,7 +5,7 @@
  * Koordinaten in PDF-Punkten, auf den Planausschnitt verschoben. Gilt nur für diesen einen Termin.
  */
 
-export type FloorTable = { x: number; y: number; w: number; h: number; nr: number | null; color: "purple" | "red" | "lime" };
+export type FloorTable = { x: number; y: number; w: number; h: number; nr: number | null; color: "purple" | "red" | "lime" | "turquoise" };
 export type FloorArea = { key: string; d?: string; rect?: [number, number, number, number]; fill: string; label: { x: number; y: number } };
 
 export const FLOOR_VIEWBOX = "0 0 1050 620";
@@ -34,54 +34,67 @@ export const FLOOR_MARKERS = [
   { key: "cashDesk", x: 180.5, y: 342.6, fill: "#120d17" },
 ] as const;
 
-/** odoo = Kontakt-ID (res.partner) der Tischbuchung in Odoo, aus Tracacons Händlerliste (Zeile = Standnummer) abgeglichen. Fehlt, wo keine Buchung eindeutig passt. */
+/** Reihenfolge = fortlaufende öffentliche Standnummer (siehe unten). odoo = Kontakt-ID (res.partner) der Tischbuchung in Odoo, aus Tracacons Händlerliste (Zeile = Standnummer) abgeglichen. Fehlt, wo keine Buchung eindeutig passt. */
 export const FLOOR_DEALERS: { nr: number; name: string; odoo?: number }[] = [
+  { nr: 33, name: "Game-Shop", odoo: 326 },
+  { nr: 19, name: "7-Eleven Games", odoo: 82 },
+  { nr: 35, name: "Strongvision" },
+  { nr: 34, name: "About Mew", odoo: 67 },
   { nr: 2, name: "Alexander Ro.", odoo: 87 },
-  { nr: 3, name: "Hooked Cards", odoo: 260 },
+  { nr: 7, name: "Tayfun", odoo: 283 },
+  { nr: 18, name: "Reiskanzler" },
+  { nr: 31, name: "CardToon" },
+  { nr: 9, name: "Schwaben TCG", odoo: 317 },
+  { nr: 40, name: "Atelier Love Murrat", odoo: 371 },
+  { nr: 6, name: "Nick's Three Corners" },
+  { nr: 17, name: "Theodoros Pa.", odoo: 279 },
   { nr: 4, name: "Robin Gi.", odoo: 305 },
   { nr: 5, name: "Dejan", odoo: 25 },
-  { nr: 6, name: "Nick3Corners" },
-  { nr: 7, name: "Tayfun", odoo: 283 },
-  { nr: 8, name: "Pascal Be." },
-  { nr: 9, name: "Schwaben TCG", odoo: 317 },
+  { nr: 3, name: "Hooked Cards", odoo: 260 },
+  { nr: 24, name: "Verleihnix", odoo: 19 },
   { nr: 10, name: "Tobis Pokémon Shop", odoo: 75 },
-  { nr: 11, name: "Theo Ge.", odoo: 68 },
+  { nr: 37, name: "Dream Cards", odoo: 311 },
+  { nr: 21, name: "Slabline", odoo: 324 },
+  { nr: 27, name: "Nick Kö.", odoo: 277 },
   { nr: 12, name: "RoCollector", odoo: 284 },
-  { nr: 13, name: "Emre Er.", odoo: 59 },
+  { nr: 8, name: "Pascal Be." },
+  { nr: 11, name: "Theo Ge.", odoo: 68 },
   { nr: 14, name: "Pierre Kü.", odoo: 270 },
+  { nr: 13, name: "Emre Er.", odoo: 59 },
+  { nr: 29, name: "BeNguyen", odoo: 288 },
+  { nr: 25, name: "Poke J J J", odoo: 290 },
+  { nr: 30, name: "Pokémago & DOCA CARDS", odoo: 393 },
+  { nr: 36, name: "Hey, Tze!", odoo: 286 },
   { nr: 15, name: "ZensMansion", odoo: 247 },
   { nr: 16, name: "Daniel Sw.", odoo: 299 },
-  { nr: 17, name: "Theodoros Pa.", odoo: 279 },
-  { nr: 18, name: "Reiskanzler" },
-  { nr: 19, name: "7-Eleven Games", odoo: 82 },
-  { nr: 20, name: "Michael Be.", odoo: 349 },
-  { nr: 21, name: "Slabline", odoo: 324 },
-  { nr: 22, name: "Tims Pokéladen", odoo: 390 },
   { nr: 23, name: "Devid De.", odoo: 58 },
-  { nr: 24, name: "Verleihnix", odoo: 19 },
-  { nr: 25, name: "Poke J J J", odoo: 290 },
   { nr: 26, name: "Ignazio Ba.", odoo: 50 },
-  { nr: 27, name: "Nick Kö.", odoo: 277 },
   { nr: 28, name: "CardStorage", odoo: 281 },
-  { nr: 29, name: "BeNguyen", odoo: 288 },
-  { nr: 30, name: "Pokémago & DOCA CARDS", odoo: 393 },
-  { nr: 31, name: "CardToon" },
-  { nr: 32, name: "Luke", odoo: 73 },
-  { nr: 33, name: "Game-Shop", odoo: 326 },
-  { nr: 34, name: "About Mew", odoo: 67 },
-  { nr: 35, name: "Strongvision" },
-  { nr: 36, name: "Hey, Tze!", odoo: 286 },
-  { nr: 37, name: "Dream Cards", odoo: 311 },
-  { nr: 38, name: "Mirco La.", odoo: 310 },
   { nr: 39, name: "Manuel Ha.", odoo: 267 },
-  { nr: 40, name: "Atelier Love Murrat", odoo: 371 },
+  { nr: 32, name: "Luke", odoo: 73 },
+  { nr: 38, name: "Mirco La.", odoo: 310 },
   { nr: 41, name: "Patriks Trödelladen", odoo: 320 },
+  { nr: 20, name: "Michael Be.", odoo: 349 },
+  { nr: 22, name: "Tims Pokéladen", odoo: 390 },
+  { nr: 44, name: "TRACACON" },
+  { nr: 42, name: "Stand 42" },
+  { nr: 43, name: "Franken Cards" },
 ];
 
-/** Standnummer-Schilder: [Nummer, x, y] */
-export const FLOOR_BADGES: [number, number, number][] = [[2, 291.8, 227.8], [3, 931.3, 91.7], [4, 833.7, 107.9], [5, 874.8, 91.7], [6, 576.0, 113.9], [7, 311.5, 107.9], [8, 999.0, 187.6], [9, 385.1, 226.9], [9, 485.3, 227.8], [10, 911.6, 143.9], [11, 930.5, 279.1], [12, 933.9, 167.9], [13, 874.0, 281.7], [14, 878.2, 255.2], [15, 792.6, 316.0], [16, 792.6, 344.2], [17, 746.4, 91.7], [18, 381.7, 114.8], [19, 159.1, 197.9], [20, 933.0, 387.0], [21, 766.1, 168.7], [22, 933.9, 429.0], [23, 793.5, 373.3], [24, 991.2, 115.6], [25, 853.4, 255.2], [26, 794.3, 404.2], [27, 868.8, 168.7], [28, 793.5, 433.2], [29, 850.8, 281.7], [30, 749.0, 268.1], [31, 433.1, 172.1], [32, 854.2, 367.4], [33, 77.8, 138.8], [34, 302.9, 173.0], [35, 246.4, 282.6], [36, 701.0, 288.6], [37, 743.8, 145.6], [38, 884.2, 367.4], [39, 850.8, 387.9], [40, 554.6, 194.4], [41, 878.2, 397.3]];
+/**
+ * Fortlaufende Standnummern im Plan, in der App und im 3D-Rundgang: Weg vom Eingang durch die Halle.
+ * Die „interne Nummer“ (nr, Zeile in Tracacons Händlerliste) bleibt der feste Schlüssel für Buchung, Konten und
+ * Datenbank. Gezeigt wird überall standLabel(nr). Reihenfolge = Reihenfolge von FLOOR_DEALERS.
+ */
+export const FLOOR_STAND_ORDER: readonly number[] = FLOOR_DEALERS.map((d) => d.nr);
+const LABELS = new Map(FLOOR_STAND_ORDER.map((nr, i) => [nr, i + 1]));
+/** Auf Schildern, Listen und Karten gezeigte Standnummer zur internen Nummer */
+export const standLabel = (nr: number): number => LABELS.get(nr) ?? nr;
 
-/** Einzelne Tische; nr = Standnummer, null = freier Tisch (laut Tracacon steht dort niemand). Auch die Fünferreihe vor der Trade Area ist noch keinem Stand zugeordnet. */
+/** Standnummer-Schilder: [Nummer, x, y] */
+export const FLOOR_BADGES: [number, number, number][] = [[2, 301.7, 211.6], [3, 930.9, 72.9], [4, 832, 72.9], [5, 874.1, 72.4], [6, 581.5, 273.6], [7, 312.8, 90.9], [8, 1012.6, 189.3], [9, 387.3, 212], [9, 486, 212], [10, 913, 128.4], [11, 950.1, 272.8], [12, 949.3, 164.4], [13, 873.1, 297.1], [14, 892.8, 260.8], [15, 778, 318.5], [16, 778, 347.2], [17, 749.2, 72.4], [18, 380.8, 95.1], [19, 167.7, 167], [20, 950.5, 386.2], [21, 756.7, 185], [22, 950.5, 429], [23, 778, 375.4], [24, 1012.6, 119.1], [25, 856, 240.7], [26, 778, 403.8], [27, 870.1, 185], [28, 778, 432.4], [29, 844.4, 297.1], [30, 757.5, 242.3], [31, 450.8, 152.5], [32, 856, 353.3], [33, 60.6, 139.6], [34, 287.5, 152.5], [35, 266.9, 268], [36, 720.7, 288.6], [37, 771.2, 128.9], [38, 884.2, 352.8], [39, 844.8, 409.7], [40, 570.9, 191.8], [41, 892.8, 401.1], [44, 525.5, 274.1], [42, 777.7, 276.2], [43, 574.1, 94.3]];
+
+/** Einzelne Tische; nr = Standnummer, null = freier Tisch (laut Tracacon steht dort niemand). */
 export const FLOOR_TABLES: FloorTable[] = [
   { x: 273.8, y: 206.4, w: 27.4, h: 10.3, nr: 2, color: "red" },
   { x: 302.1, y: 206.4, w: 27.4, h: 10.3, nr: 2, color: "red" },
@@ -90,8 +103,8 @@ export const FLOOR_TABLES: FloorTable[] = [
   { x: 818.3, y: 67.7, w: 27.4, h: 10.3, nr: 4, color: "red" },
   { x: 845.7, y: 66.8, w: 28.2, h: 11.2, nr: 5, color: "purple" },
   { x: 874.8, y: 66.8, w: 27.4, h: 11.2, nr: 5, color: "purple" },
-  { x: 546.1, y: 89.1, w: 27.4, h: 10.3, nr: 6, color: "red" },
-  { x: 574.3, y: 89.1, w: 28.3, h: 10.3, nr: 6, color: "red" },
+  { x: 546.1, y: 89.1, w: 27.4, h: 10.3, nr: 43, color: "red" },
+  { x: 574.3, y: 89.1, w: 28.3, h: 10.3, nr: 43, color: "red" },
   { x: 298.6, y: 85.7, w: 28.3, h: 10.3, nr: 7, color: "purple" },
   { x: 1007.5, y: 161.9, w: 10.3, h: 27.4, nr: 8, color: "purple" },
   { x: 1007.5, y: 189.3, w: 10.3, h: 27.4, nr: 8, color: "purple" },
@@ -111,8 +124,8 @@ export const FLOOR_TABLES: FloorTable[] = [
   { x: 859.4, y: 292.0, w: 27.4, h: 10.3, nr: 13, color: "red" },
   { x: 870.5, y: 235.5, w: 27.4, h: 10.3, nr: 14, color: "purple" },
   { x: 887.6, y: 246.6, w: 10.3, h: 28.3, nr: 14, color: "purple" },
-  { x: 772.1, y: 248.3, w: 11.1, h: 27.4, nr: 30, color: "purple" },
-  { x: 772.1, y: 276.6, w: 11.1, h: 27.4, nr: 30, color: "purple" },
+  { x: 772.1, y: 248.3, w: 11.1, h: 27.4, nr: 42, color: "purple" },
+  { x: 772.1, y: 276.6, w: 11.1, h: 27.4, nr: 42, color: "purple" },
   { x: 772.9, y: 304.8, w: 10.3, h: 27.4, nr: 15, color: "red" },
   { x: 772.9, y: 333.1, w: 10.3, h: 28.2, nr: 16, color: "purple" },
   { x: 679.6, y: 66.8, w: 27.4, h: 11.2, nr: 17, color: "purple" },
@@ -163,6 +176,8 @@ export const FLOOR_TABLES: FloorTable[] = [
   { x: 535.8, y: 147.3, w: 28.2, h: 10.3, nr: 31, color: "purple" },
   { x: 830.3, y: 347.7, w: 11.1, h: 28.2, nr: 32, color: "purple" },
   { x: 842.3, y: 347.7, w: 27.4, h: 11.1, nr: 32, color: "purple" },
+  { x: 55.5, y: 75.4, w: 27.4, h: 10.3, nr: 33, color: "red" },
+  { x: 83.8, y: 75.4, w: 27.4, h: 10.3, nr: 33, color: "red" },
   { x: 55.5, y: 86.5, w: 27.4, h: 10.3, nr: 33, color: "red" },
   { x: 55.5, y: 97.7, w: 10.3, h: 27.4, nr: 33, color: "red" },
   { x: 55.5, y: 125.9, w: 10.3, h: 27.4, nr: 33, color: "red" },
@@ -191,10 +206,10 @@ export const FLOOR_TABLES: FloorTable[] = [
   { x: 548.6, y: 206.4, w: 27.4, h: 10.3, nr: 40, color: "red" },
   { x: 887.6, y: 387.0, w: 10.3, h: 28.3, nr: 41, color: "purple" },
   { x: 858.5, y: 404.2, w: 28.3, h: 11.1, nr: 41, color: "purple" },
-  { x: 498.1, y: 268.9, w: 27.4, h: 10.3, nr: null, color: "lime" },
-  { x: 525.5, y: 268.9, w: 27.4, h: 10.3, nr: null, color: "lime" },
-  { x: 554.6, y: 268.9, w: 26.6, h: 9.4, nr: null, color: "lime" },
-  { x: 582.9, y: 268.9, w: 26.5, h: 9.4, nr: null, color: "lime" },
+  { x: 498.1, y: 268.9, w: 27.4, h: 10.3, nr: 44, color: "turquoise" },
+  { x: 525.5, y: 268.9, w: 27.4, h: 10.3, nr: 44, color: "turquoise" },
+  { x: 554.6, y: 268.9, w: 26.6, h: 9.4, nr: 6, color: "red" },
+  { x: 582.9, y: 268.9, w: 26.5, h: 9.4, nr: 6, color: "red" },
   { x: 611.1, y: 268.9, w: 26.6, h: 9.4, nr: null, color: "lime" },
   { x: 945.0, y: 301.4, w: 10.3, h: 27.4, nr: null, color: "lime" },
 ];

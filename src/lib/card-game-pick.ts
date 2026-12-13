@@ -36,11 +36,6 @@ export function isOfficialJapanId(id: string | null | undefined): boolean {
   return /^jp-\d+$/.test(id ?? "");
 }
 
-/** Parallel-Karte (anderes Bild, gleiche Nummer): Bilddatei endet auf _p1, _p2 … */
-export function isOnePieceParallel(id: string): boolean {
-  return /_p\d+(?:\.png)?$/i.test(id);
-}
-
 /** Gibt es zu dieser Karte Preise (TCGdex/Cardmarket)? One Piece und offizielle japanische Karten nicht */
 export function hasPriceSource(id: string): boolean {
   return !isOnePieceId(id) && !isOfficialJapanId(id);

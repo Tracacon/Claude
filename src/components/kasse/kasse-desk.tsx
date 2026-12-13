@@ -1,0 +1,205 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { kasseDeskAction, kasseSell, kasseState } from "@/lib/actions/kasse";
+import { DirectTicket } from "./direct-ticket";
+import { PaidBlocks } from "./paid-blocks";
+import { KasseAdmin } from "./kasse-admin";
+import { euro, type KasseState } from "@/lib/kasse";
+
+type Method = "bar" | "karte";
+
+/** Tageskasse: große Nummer, Preisknöpfe, Zahlart, Bestätigen. Nichts wird getippt; Preise rechnet die Datenbank. */
+export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: string; rehearsal: boolean; initial: KasseState; desk: boolean }) {
+  const t = useTranslations("Kasse");
+  const entryText = useTranslations("Entry");
+  const locale = useLocale();
+  const [state, setState] = useState(initial);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [method, setMethod] = useState<Method | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [done, setDone] = useState<{ number: number; totalCents: number; ticketCode?:string|null; persons:number } | null>(null);
+  const [error, setError] = useState("");
+  const [testTime, setTestTime] = useState(rehearsal ? "12:00" : "");
+  const [issued, setIssued] = useState<number | null>(null);
+  const [connected, setConnected] = useState(true);
+  const [cart, setCart] = useState("");
+  const [pending, start] = useTransition();
+  const request = useRef<string | null>(null);
+  const tier = state.tier?.key ?? "";
+  const waiting = state.cashWaiting ?? 0;
+  const saleNumber = state.next ?? (state.directReady && waiting===0 ? 0 : null);
+  const quote = JSON.stringify([saleNumber, tier, state.items]);
+  const saleReady = connected && state.open && saleNumber !== null;
+  const refresh = useCallback(async (at = testTime) => {
+    const next = await kasseState({ event: eventId, rehearsal, at: rehearsal && at ? at : null });
+    setConnected(!("error" in next));
+    if (!("error" in next)) setState(previous => Date.parse(next.serverNow) < Date.parse(previous.serverNow) ? previous : next);
+    return next;
+  }, [eventId, rehearsal, testTime]);
+
+  useEffect(() => {
+    const id = setInterval(() => { if (!document.hidden) void refresh().catch(() => setConnected(false)); }, 2500);
+    return () => clearInterval(id);
+  }, [refresh]);
+
+  const lines = cart === quote ? state.items.filter((i) => counts[i.key] > 0).map((i) => ({ ...i, qty: counts[i.key] })) : [];
+  const total = lines.reduce((sum, l) => sum + l.cents * l.qty, 0);
+  const persons = lines.reduce((sum, l) => sum + l.qty, 0);
+  const ready = lines.length > 0 && method !== null && saleReady && !pending;
+
+  function change(key: string, delta: number) {
+    setDone(null); setError(""); setConfirming(false); request.current = null;
+    setCart(quote);
+    setCounts((c) => { const prev = cart === quote ? c : {}; return { ...prev, [key]: Math.max(0, Math.min(20, (prev[key] ?? 0) + delta)) }; });
+  }
+  function reset() { setCounts({}); setMethod(null); setConfirming(false); request.current = null; setError(""); }
+
+  function confirm() {
+    if (!method || !ready || saleNumber === null) return;
+    const number = saleNumber;
+    request.current ??= crypto.randomUUID();
+    start(async () => {
+      try {
+        const res = await kasseSell({ event: eventId, rehearsal, request: request.current!, number, method, tier, at: rehearsal && testTime ? testTime : null,
+          lines: lines.map((l) => ({ key: l.key, qty: l.qty, cents: l.cents })) });
+        if ("error" in res) {
+          setError(res.error); setConfirming(false);
+          if (res.error !== "unavailable") request.current = null;
+          await refresh();
+          if (res.error === "stale" || res.error === "tier_changed") setCounts({});
+          return;
+        }
+        setDone(res.sale);
+        setCounts({}); setMethod(null); setConfirming(false); request.current = null; setError("");
+        await refresh();
+      } catch {
+        setError("unavailable");
+      }
+    });
+  }
+
+  function changeDesk(action: "open"|"close"|"issue"|"next"|"miss"|"paid_call"|"paid_admit"|"paid_defer"|"paid_recall", number: number | null = null) {
+    setError("");
+    start(async () => {
+      try {
+        const key = `kasse.issue.${eventId}.${rehearsal}`;
+        const token = action === "issue" ? sessionStorage.getItem(key) ?? crypto.randomUUID() : null;
+        if (token) sessionStorage.setItem(key,token);
+        const result = await kasseDeskAction({event:eventId,rehearsal,action,number,request:token});
+        if ("error" in result) setError(result.error);
+        else if (action === "issue") setIssued(result.number);
+        if (token && (!("error" in result) || result.error !== "unavailable")) sessionStorage.removeItem(key);
+        await refresh();
+      } catch {
+        setError("unavailable");
+      }
+    });
+  }
+
+  const errorBox = <>
+    {!connected && <p className="error">{t("errors.unavailable")}</p>}
+    {error && <p className="error" role="alert">{t.has(`errors.${error}`) ? t(`errors.${error}`) : t("errors.unavailable")}</p>}
+  </>;
+  const canOpen = !pending && connected && (state.deskOpen || rehearsal || state.controlEnabled && state.pricesConfirmed);
+  async function copyTicket(code:string) {
+    try { await navigator.clipboard.writeText(code); } catch { setError("copyFailed"); }
+  }
+
+  return <div className="space-y-4">
+    {!desk ? <>
+      {state.directReady && <DirectTicket event={eventId} rehearsal={rehearsal} entryOpen={state.entryOpen && connected} afterAdmit={refresh}/>}
+      <PaidBlocks event={eventId} rehearsal={rehearsal} entryOpen={state.entryOpen && connected} limit={state.paidCallLimit ?? 0}/>
+      <p className="text-sm">{t("figures", {issued:state.issued,called:state.called,paid:state.paid,admitted:state.admittedPersons})}</p>
+    </> : <>
+      <section className="card space-y-2" aria-label={t("prices")} data-testid="kasse-controls">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold">{state.next !== null ? `${t("customer")} ${state.next}` : waiting ? t("queueMode") : t("directMode")}</h2>
+            <p className="text-xs">{state.tier?.label ?? t("noPrices")} · {state.berlinTime} · {t(state.deskOpen ? "deskOpen" : "deskClosed")}</p>
+          </div>
+          <button type="button" className={state.deskOpen ? "btn-ghost min-h-11" : "btn-primary min-h-11"} disabled={!canOpen}
+            onClick={()=>changeDesk(state.deskOpen ? "close" : "open")}>{t(state.deskOpen ? "closeDesk" : "openDesk")}</button>
+        </div>
+        {state.next !== null && <span className="sr-only" data-testid="kasse-next">{state.next}</span>}
+        {errorBox}
+        {!state.open && state.deskOpen && <p className="text-xs">{t(rehearsal ? "deskWaiting" : state.pricesConfirmed ? "closedHours" : "pricesUnconfirmed")}</p>}
+        {waiting>0 && state.next===null && <p className="text-sm">{t("errors.queue_waiting")}</p>}
+        <ul className="grid gap-1">
+          {state.items.map(i=><li key={i.key} className="flex items-stretch gap-1">
+            <button type="button" disabled={!saleReady || pending} onClick={()=>change(i.key,1)} className="btn-ghost min-h-11 flex-1 justify-between px-2 text-left">
+              <span className="font-bold">{i.label} <small className="block font-normal">{i.age}</small></span><strong>{euro(i.cents,locale)}</strong>
+            </button>
+            <button type="button" className="btn-ghost min-h-11 min-w-11 px-2" aria-label={t("less",{name:i.label})}
+              disabled={!saleReady || pending || cart!==quote || !counts[i.key]} onClick={()=>change(i.key,-1)}>−</button>
+            <span className="w-6 self-center text-center font-bold tabular-nums">{cart===quote ? counts[i.key] ?? 0 : 0}</span>
+          </li>)}
+        </ul>
+        <div className="grid grid-cols-[1fr_auto_auto] items-center gap-1.5" role="group" aria-label={t("method")}>
+          <div><strong className="text-xl tabular-nums">{euro(total,locale)}</strong><small className="block">{t("personCount",{persons})}</small></div>
+          {(["bar","karte"] as const).map(m=><button type="button" key={m} aria-pressed={method===m} disabled={!saleReady || pending}
+            className={method===m ? "btn-primary min-h-11" : "btn-ghost min-h-11"} onClick={()=>{setMethod(m);setConfirming(false);request.current=null;}}>{t(`methods.${m}`)}</button>)}
+        </div>
+        {(!confirming || cart!==quote || saleNumber===null)
+          ? <div className="flex gap-2">
+            <button type="button" className="btn-primary min-h-11 flex-1 whitespace-nowrap px-2 py-1 text-sm leading-tight" disabled={!ready} onClick={()=>setConfirming(true)}>{t("confirm")}</button>
+            <button type="button" className="btn-ghost min-h-11 whitespace-nowrap px-2 py-1 text-sm leading-tight" disabled={pending || (!lines.length && !method)} onClick={reset}>{t("reset")}</button>
+          </div>
+          : <div className="space-y-1 rounded-xl border-2 border-brand p-2" role="alertdialog" aria-label={t("confirmTitle")}>
+            <p className="text-sm font-bold">{t("bookingSummary",{persons,total:euro(total,locale),method:t(`methods.${method??"bar"}`)})}</p>
+            <div className="flex gap-2">
+              <button type="button" className="btn-primary min-h-11 flex-1 whitespace-nowrap px-2 py-1 text-sm leading-tight" disabled={!ready} onClick={confirm}>{t(saleNumber===0 ? "confirmDirect" : "confirmYes",{number:saleNumber})}</button>
+              <button type="button" className="btn-ghost min-h-11" disabled={pending} onClick={()=>setConfirming(false)}>{t("back")}</button>
+            </div>
+          </div>}
+        {done && <div className="rounded-xl border-2 border-ok bg-ok/15 px-2 py-1 text-sm" role="status">
+          {done.ticketCode ? <>
+            <strong>{t("ticketToShow",{persons:done.persons})}</strong>
+            <div className="flex flex-wrap items-center justify-between gap-x-2">
+              <code className="break-all font-bold select-all">{done.ticketCode}</code>
+              <button type="button" className="btn-ghost min-h-11" onClick={()=>void copyTicket(done.ticketCode!)}>{t("copyTicket")}</button>
+            </div>
+          </> : t("done",{number:done.number,total:euro(done.totalCents,locale)})}
+        </div>}
+      </section>
+
+      <details className="card space-y-2" open={waiting>0 || state.next!==null || issued!==null || undefined}>
+        <summary className="cursor-pointer font-bold">{t("queueEmergency")}</summary>
+        <p className="text-xs">{t("queueOnly")}</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-primary min-h-11" disabled={pending || !connected} onClick={()=>changeDesk("issue")}>{t("issue")}</button>
+          <button type="button" className="btn-ghost min-h-11" disabled={pending || !connected || !state.deskOpen || state.next!==null || (state.directReady && !waiting)} onClick={()=>changeDesk("next")}>{t("callNext")}</button>
+          {state.next!==null && <button type="button" className="btn-ghost min-h-11" disabled={pending || !connected} onClick={()=>changeDesk("miss",state.next)}>{t("skip")}</button>}
+        </div>
+        {issued!==null && <p className="text-xl font-black" role="status">{t("issued",{number:issued})}</p>}
+      </details>
+
+      <details className="card space-y-2">
+        <summary className="cursor-pointer font-bold">{t("recent")}</summary>
+        <p className="text-sm">{t("figures",{issued:state.issued,called:state.called,paid:state.paid,admitted:state.admittedPersons})}</p>
+        {!state.recent.length && <p className="text-sm">{t("noneYet")}</p>}
+        <ul className="grid gap-2">
+          {state.recent.map(s=><li key={s.number} className={`border-b border-cream/20 pb-2 text-sm ${s.voided?"opacity-60":""}`}>
+            <strong>{s.queueNumber===null ? `#${s.number}` : `${t("customer")} ${s.queueNumber}`}</strong> · {euro(s.totalCents,locale)} · {t(`methods.${s.method}`)}
+            {s.admitted && s.queueNumber!==null && <span> · {entryText("admittedNumber",{number:s.queueNumber})}</span>}
+            {s.voided && <span> · {t("voided")}</span>}
+            {s.ticketCode && !s.voided && <div className="flex flex-wrap items-center gap-x-2">
+              <code className="break-all select-all">{s.ticketCode}</code>
+              <button type="button" className="btn-ghost min-h-11" onClick={()=>void copyTicket(s.ticketCode!)}>{t("copyTicket")}</button>
+            </div>}
+          </li>)}
+        </ul>
+        <p className="text-xs">{t("correctionHint")}</p>
+      </details>
+      <details className="card space-y-2">
+        <summary className="cursor-pointer font-bold">{t("deskOptions")}</summary>
+        {rehearsal && <label className="block text-sm">{t("testTime")}
+          <input type="time" className="input mt-1" value={testTime} onChange={(e)=>{setTestTime(e.target.value);void refresh(e.target.value).catch(()=>setConnected(false));}}/>
+        </label>}
+        <p className="text-xs">{t("notOfficial")}</p>
+        {state.isAdmin && <KasseAdmin event={eventId} rehearsal={rehearsal} controlEnabled={state.controlEnabled} afterChange={refresh}/>}
+      </details>
+    </>}
+  </div>;
+}

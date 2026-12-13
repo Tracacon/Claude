@@ -44,8 +44,3 @@ export async function sendTestPush(): Promise<PushResult> {
     return { error: "generic" };
   }
 }
-
-/** Ist der Versand eingerichtet (geheimer Schlüssel bei Cloudflare hinterlegt)? */
-export async function pushAvailable(): Promise<boolean> {
-  return isPushConfigured();
-}

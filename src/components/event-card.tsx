@@ -14,7 +14,6 @@ type CardEvent = {
   listing_count?: number;
   checked_in?: boolean;
   cover_url?: string | null;
-  dealer_count?: number;
 };
 
 /** Termin als Karte mit Kalenderblatt */
@@ -25,7 +24,7 @@ export function EventCard({
 }: {
   event: CardEvent;
   locale: string;
-  labels: { listings: string; checkedIn: string; dealers?: string; tables?: string };
+  labels: { listings: string; checkedIn: string; tables?: string };
 }) {
   const sheet = eventSheet(event, locale);
   return (
@@ -46,9 +45,6 @@ export function EventCard({
         <span className="mt-1 flex flex-wrap gap-2 text-xs">
           {event.listing_count ? (
             <span className="rounded-full bg-tint/10 px-2 py-0.5">🃏 {labels.listings}</span>
-          ) : null}
-          {event.dealer_count && labels.dealers ? (
-            <span className="rounded-full bg-tint/10 px-2 py-0.5">🏪 {labels.dealers}</span>
           ) : null}
           {labels.tables && <span className="rounded-full bg-tint/10 px-2 py-0.5">{labels.tables}</span>}
           {event.checked_in && <span className="rounded-full bg-ok/20 px-2 py-0.5 text-ok">✓ {labels.checkedIn}</span>}

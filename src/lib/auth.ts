@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
@@ -27,7 +28,16 @@ export type Profile = {
   age_confirmed_at: string | null;
   terms_accepted_at: string | null;
   created_at: string;
+  /** Team/Admin sieht die App gerade als Händler oder Besucher (role ist dann "member") */
+  view?: ViewMode;
+  /** Echte Rolle, solange eine andere Ansicht gewählt ist */
+  real_role?: AppRole;
 };
+
+/** Ansicht wechseln (nur Team und Admins): Cookie, rein für die Oberfläche. Die Datenbank prüft weiter die echte Rolle. */
+export const VIEW_COOKIE = "ansicht";
+export type ViewMode = "haendler" | "besucher";
+export const isViewMode = (v: unknown): v is ViewMode => v === "haendler" || v === "besucher";
 
 export type SessionUser = { id: string; email: string | null };
 
@@ -54,7 +64,12 @@ export const getMyProfile = cache(async (): Promise<Profile | null> => {
     .select("*")
     .eq("id", user.id)
     .maybeSingle<Profile>();
-  return data ?? null;
+  if (!data) return null;
+  if (data.role !== "member") {
+    const view = (await cookies()).get(VIEW_COOKIE)?.value;
+    if (isViewMode(view)) return { ...data, role: "member", real_role: data.role, view };
+  }
+  return data;
 });
 
 async function go(href: string): Promise<never> {

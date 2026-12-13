@@ -4,7 +4,7 @@ import { DealerOfferForm } from "@/components/dealer-offer-form";
 import { Link } from "@/i18n/navigation";
 import { dealerAvatarUrl, dealerLogoUrl } from "@/lib/dealer-challenge";
 import { DEALER_PRODUCTS, DEALER_TCGS } from "@/lib/event-details";
-import { FLOOR_DEALERS, FLOOR_TABLES } from "@/lib/event-floor-plan";
+import { FLOOR_DEALERS, FLOOR_TABLES, standLabel } from "@/lib/event-floor-plan";
 import { eventDay, eventSheet } from "@/lib/event-format";
 import { hasDasKHallPlan } from "@/lib/event-hall-plan";
 import type { EventSummary } from "@/lib/events";
@@ -47,7 +47,9 @@ const prettyLink = (url: string) => url.replace(/^https:\/\/(www\.)?/, "").repla
  * Reiter „Händler“ im Profil: Schaufenster mit Logo, kommende Messen mit Stand, Tischen und „Das bringe ich mit“,
  * vergangene Messen, Händler-Challenge. Bearbeiten, Challenge-Status und Abzeichen-Zahl sieht nur der Händler selbst.
  */
-export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, listingCount, bookable = [] }: {
+export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, listingCount, bookable = [], demo = false }: {
+  /** Händler-Ansicht des Teams: Beispiel-Messen, nur für das Team-Mitglied selbst sichtbar */
+  demo?: boolean;
   events: DealerOverviewEvent[];
   shop: DealerShop | null;
   isMe: boolean;
@@ -58,6 +60,7 @@ export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, lis
   bookable?: EventSummary[];
 }) {
   const t = await getTranslations("DealerProfile");
+  const tLabels = await getTranslations("Labels");
   const locale = await getLocale();
   const upcoming = events.filter(isUpcoming).reverse(); // nächste zuerst
   const past = events.filter((ev) => !isUpcoming(ev));
@@ -77,15 +80,16 @@ export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, lis
     </ul>
   );
 
-  const stat = (icon: string, value: number, label: string) => (
-    <div className="flex-1 rounded-xl border-2 border-ink bg-night-2 px-2 py-2 text-center">
+  const stat = (icon: string, value: number, label: string, href: string) => (
+    <Link href={href} className="min-w-0 flex-1 rounded-xl border-2 border-ink bg-night-2 px-1 py-2 text-center hover:border-brand hover:bg-night-3 focus-visible:outline-2 focus-visible:outline-brand">
       <span className="block font-display text-2xl font-black leading-none"><span aria-hidden className="mr-1 text-lg">{icon}</span>{value}</span>
-      <span className="text-xs text-cream/70">{label}</span>
-    </div>
+      <span className="block text-xs leading-tight text-cream/85">{label}</span>
+    </Link>
   );
 
   return (
     <div className="space-y-6">
+      {demo && <p className="rounded-xl border-2 border-dashed border-sun bg-sun/10 p-3 text-sm">👀 {t("demoHint")}</p>}
       {/* Schaufenster */}
       <section className="card overflow-hidden p-0 sm:p-0" aria-labelledby="haendler-schaufenster">
         <div className="relative h-28 border-b-[3px] border-[#120d17] bg-[linear-gradient(115deg,var(--color-brand)_0%,var(--color-brand)_45%,var(--color-sun)_45%,var(--color-sun)_100%)]">
@@ -113,15 +117,26 @@ export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, lis
           )}
 
           <div className="flex gap-2">
-            {stat("🎪", events.length, t("statEvents", { count: events.length }))}
-            {stat("📅", upcoming.length, t("statUpcoming"))}
-            {stat("🛍️", listingCount, t("statListings", { count: listingCount }))}
+            {stat("🎪", past.length, t("pastTitle"), "#haendler-vergangen")}
+            {stat("📅", upcoming.length, t("upcomingTitle"), "#haendler-kommend")}
+            {stat("🛍️", listingCount, t("statListings", { count: listingCount }), shopHref)}
           </div>
 
           <div className="flex flex-wrap gap-2">
             <Link href={shopHref} className="btn-primary flex-1 whitespace-nowrap">🛍️ {isMe ? t("myShop") : t("toShop")}</Link>
             {isMe && <Link href="/haendler/profil" className="btn-ghost flex-1 whitespace-nowrap">✏️ {t("editShop")}</Link>}
           </div>
+          {isMe && (
+            <div className="space-y-2 rounded-xl border-2 border-ink bg-night-3/50 p-3" data-testid="stand-werkzeuge">
+              <p className="font-bold">🏷️ {tLabels("toolsTitle")}</p>
+              <p className="text-sm text-cream/75">{tLabels("toolsIntro")}</p>
+              <div className="flex flex-wrap gap-2">
+                <Link href="/haendler/verkauf" className="btn-primary flex-1 whitespace-nowrap">📷 {tLabels("toolScan")}</Link>
+                <Link href="/haendler/etiketten" className="btn-ghost flex-1 whitespace-nowrap">🏷️ {tLabels("toolLabels")}</Link>
+                <Link href="/haendler/verkaeufe" className="btn-ghost flex-1 whitespace-nowrap">🧾 {tLabels("toolSales")}</Link>
+              </div>
+            </div>
+          )}
           {isMe && !ownShop && <p className="rounded-lg border-2 border-dashed border-sun bg-sun/10 p-2.5 text-sm">{t("setupHint")}</p>}
           {isMe && visitors > 0 && <p className="text-sm text-cream/75">🏅 {t("visitorsMe", { count: visitors })}</p>}
         </div>
@@ -131,7 +146,7 @@ export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, lis
       <section className="space-y-3" aria-labelledby="haendler-kommend">
         <div>
           <span className="kicker">{t("upcomingKicker")}</span>
-          <h2 id="haendler-kommend" className="text-xl font-bold">{t("upcomingTitle")}</h2>
+          <h2 id="haendler-kommend" className="scroll-mt-24 text-xl font-bold">{t("upcomingTitle")}</h2>
         </div>
         {upcoming.length === 0 ? (
           <p className="card text-sm text-cream/70">{isMe ? t("upcomingEmptyMe") : t("upcomingEmpty")}</p>
@@ -156,7 +171,7 @@ export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, lis
                     </span>
                     {stand && (
                       <span className="absolute right-3 top-3 rotate-2 rounded-lg border-2 border-[#120d17] bg-white px-2.5 py-1 font-display text-lg font-black uppercase leading-none text-[#120d17] shadow-[3px_3px_0_#120d17]">
-                        {t("stand", { nr: stand.nr })}
+                        {t("stand", { nr: standLabel(stand.nr) })}
                       </span>
                     )}
                     {c && (
@@ -251,7 +266,7 @@ export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, lis
 
       {/* Vergangene Messen */}
       <section className="space-y-3" aria-labelledby="haendler-vergangen">
-        <h2 id="haendler-vergangen" className="text-xl font-bold">{t("pastTitle")}</h2>
+        <h2 id="haendler-vergangen" className="scroll-mt-24 text-xl font-bold">{t("pastTitle")}</h2>
         {past.length === 0 ? (
           <p className="card text-sm text-cream/70">{t("pastEmpty")}</p>
         ) : (
@@ -270,7 +285,7 @@ export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, lis
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{ev.event}</span>
                       <span className="block text-xs text-cream/60">
-                        {[eventDay(when(ev), locale), ev.city, stand ? t("stand", { nr: stand.nr }) : null].filter(Boolean).join(" · ")}
+                        {[eventDay(when(ev), locale), ev.city, stand ? t("stand", { nr: standLabel(stand.nr) }) : null].filter(Boolean).join(" · ")}
                       </span>
                     </span>
                     {isMe && c?.claims != null && <span className="shrink-0 text-xs text-cream/70">🏅 {c.claims}</span>}

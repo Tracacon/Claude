@@ -1,0 +1,110 @@
+import type { Metadata } from "next";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Link, redirect } from "@/i18n/navigation";
+import { getMyProfile } from "@/lib/auth";
+import { eventDay } from "@/lib/event-format";
+import { getEvents } from "@/lib/events";
+import { getMyDealerOverview } from "@/lib/dealer-demo";
+import { createClient } from "@/lib/supabase/server";
+import { DealerRequestForm } from "./request-form";
+
+type MyRequest = { event_id: string; event: string; name: string; status: "pending" | "approved" | "rejected" };
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/haendler">): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "DealerProfile" });
+  return { title: t("hubTitle") };
+}
+
+/**
+ * Einstieg für Händler, z. B. vom Knopf „Für Händler“ auf tracacon.de.
+ * Händler landen direkt in ihrem Händlerprofil. Alle anderen sehen, was das Händlerprofil kann,
+ * können „Händler werden“ beantragen (das Team gibt frei) und sehen, auf welchen Messen noch Tische frei sind.
+ */
+export default async function DealerHubPage({ params, searchParams }: PageProps<"/[locale]/haendler">) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const t = await getTranslations("DealerProfile");
+  const me = await getMyProfile();
+  const upcoming = await getEvents(false);
+  const target = (await searchParams).messe;
+  const invitedFor = typeof target === "string" ? upcoming.find(e => e.id === target) : undefined;
+  if (!invitedFor && me?.nickname && (await getMyDealerOverview(me)).events.length > 0) redirect({ href: "/profil", locale });
+  const events = upcoming.filter((e) => e.tables?.on_sale && e.tables.free > 0).slice(0, 5);
+  const ta = await getTranslations("DealerAccounts");
+  let requests: MyRequest[] = [];
+  if (me?.nickname) {
+    const { data, error } = await (await createClient()).rpc("my_dealer_requests");
+    if (error) console.error("my_dealer_requests", error.message);
+    requests = Array.isArray(data) ? (data as MyRequest[]) : [];
+  }
+  const asked = new Set(requests.map((r) => r.event_id));
+  const open = (invitedFor ? [invitedFor] : upcoming).filter((e) => !asked.has(e.id)).slice(0, 10)
+    .map((e) => ({ id: e.id, label: [e.name, eventDay(e, locale)].filter(Boolean).join(" · ") }));
+
+  return (
+    <div className="mx-auto max-w-md space-y-5">
+      <div className="space-y-2">
+        <span className="kicker">🏪 {t("badge")}</span>
+        <h1 className="text-3xl font-bold">{t("hubTitle")}</h1>
+        <p className="text-cream/85">{t("hubIntro")}</p>
+      </div>
+
+      <ul className="card space-y-2 text-[15px]">
+        {(["hubPoint1", "hubPoint2", "hubPoint3", "hubPoint4"] as const).map((k) => (
+          <li key={k} className="flex gap-2"><span aria-hidden>✅</span><span>{t(k)}</span></li>
+        ))}
+      </ul>
+
+      {me?.nickname ? (
+        <section className="card space-y-3 border-sun bg-sun/10">
+          <h2 className="text-lg font-bold">{ta("requestTitle")}{invitedFor ? ` · ${invitedFor.name}` : ""}</h2>
+          <p className="text-sm">{ta("requestIntro")}</p>
+          {requests.length > 0 && (
+            <ul className="space-y-1 text-sm">
+              {requests.map((r) => (
+                <li key={r.event_id} className="flex gap-2">
+                  <span aria-hidden>{r.status === "approved" ? "✅" : r.status === "rejected" ? "✖️" : "⏳"}</span>
+                  <span>{ta(`requestStatus_${r.status}`, { name: r.name, event: r.event })}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {open.length > 0 && <DealerRequestForm events={open} />}
+        </section>
+      ) : (
+        <section className="card space-y-3">
+          <p className="font-semibold">{t("hubLogin")}</p>
+          <div className="flex flex-wrap gap-2">
+            {/* Kein Vorabladen: /weiter merkt sich das Ziel in einem Cookie */}
+            <a href={`/${locale}/weiter/haendler${invitedFor ? `-${invitedFor.id}` : ""}`} className="btn-primary flex-1">{t("hubLoginButton")}</a>
+            <Link href="/registrieren" className="btn-ghost flex-1">{t("hubRegister")}</Link>
+          </div>
+          <p className="hint mt-0">{t("hubLoginHint")}</p>
+        </section>
+      )}
+
+      {events.length > 0 && (
+        <section className="space-y-3">
+          <div>
+            <span className="kicker">{t("bookKicker")}</span>
+            <h2 className="text-xl font-bold">{t("hubBookTitle")}</h2>
+          </div>
+          <ul className="space-y-2">
+            {events.map((e) => (
+              <li key={e.id} className="card flex flex-wrap items-center gap-3">
+                <span className="min-w-0 flex-1 basis-40">
+                  <span className="block truncate font-semibold">{e.name}</span>
+                  <span className="block text-xs text-cream/60">
+                    {[eventDay(e, locale), e.city, e.tables ? t("tablesFree", { count: e.tables.free }) : null].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                <Link href={`/termine/${e.id}#haendler`} className="btn-primary">{t("book")}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}

@@ -41,6 +41,8 @@ export type FollowListItem = { id: string; nickname: string; avatar_id: string |
 /** Abzeichen mit Symbol; Texte in messages/*.json → Badges */
 export const BADGE_ICONS: Record<string, string> = {
   team: "🛡️",
+  sponsor: "🤝",
+  creator: "🎨",
   founder: "⭐",
   first_listing: "🃏",
   seller_10: "🏆",

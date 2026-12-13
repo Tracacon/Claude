@@ -13,10 +13,6 @@ async function canRunProbe(probe: string) {
   return Boolean(testEventSlug(probe) && hasServiceKey() && canTestPass(await getMyProfile()));
 }
 
-export async function preparePass() {
-  if (await passPublic()) await serverToken(true);
-}
-
 export async function prepareProbe(probe: string) {
   if (await canRunProbe(probe) && (await rounds({ probe })).length) await serverToken(true, true);
 }
@@ -35,10 +31,6 @@ async function register(form: FormData, probe?: string) {
   if (error) return "unavailable";
   revalidatePath(probe === undefined ? "/[locale]/messepass" : `/[locale]${TEST_PASS_PATH}/[probe]/gast`, "page");
   return typeof data === "string" ? data : "unavailable";
-}
-
-export async function registerPass() {
-  return "unavailable";
 }
 
 export async function registerProbe(probe: string, _: string, form: FormData) {

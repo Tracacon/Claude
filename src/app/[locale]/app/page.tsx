@@ -1,7 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- App-Symbol als einfache Datei */
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Link } from "@/i18n/navigation";
 import { InstallGuide } from "./install-guide";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/app">): Promise<Metadata> {
@@ -25,7 +24,6 @@ export default async function InstallPage({ params }: PageProps<"/[locale]/app">
         </div>
       </div>
       <InstallGuide />
-      <Link href="/" className="btn-ghost w-full justify-center">{t("continue")}</Link>
     </div>
   );
 }

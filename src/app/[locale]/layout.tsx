@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
@@ -11,7 +12,10 @@ import "@fontsource-variable/nunito";
 import "@fontsource/barlow-condensed/latin-700.css";
 import "@fontsource/barlow-condensed/latin-800.css";
 import { parseTheme, THEME_COLOR, THEME_COOKIE } from "@/lib/theme";
+import { ViewBanner } from "@/components/view-banner";
+import { EntryAlerts } from "@/components/entry/entry-alert";
 import "../globals.css";
+import "../entry-projection.css";
 
 
 export function generateStaticParams() {
@@ -59,6 +63,8 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
       <body className="flex min-h-full flex-col">
         <NextIntlClientProvider timeZone="Europe/Berlin">
           <SiteHeader />
+          <Suspense fallback={null}><EntryAlerts /></Suspense>
+          <ViewBanner />
           <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-[calc(env(safe-area-inset-bottom)+6rem)] pt-6 sm:pb-10 sm:pt-10">{children}</main>
           <SiteFooter />
           <InstallBanner />

@@ -5,11 +5,14 @@ import { FollowButton } from "@/components/follow-button";
 import { PriceTag } from "@/components/listing-card";
 import { Link } from "@/i18n/navigation";
 import { eventDay } from "@/lib/event-format";
+import { standLabel } from "@/lib/event-floor-plan";
 import { photoUrl, type CollectionItem, type ListingSummary } from "@/lib/marketplace";
 import { BinderShelf } from "@/components/binder/binder-shelf";
 import type { BinderSummary, CollectionMark } from "@/lib/binder-shared";
 import { getDealerOverview, getDealerShop, type VisitedEvent } from "@/lib/profiles";
 import { getEvents } from "@/lib/events";
+import { getMyProfile } from "@/lib/auth";
+import { getMyDealerOverview } from "@/lib/dealer-demo";
 import { DealerProfile, dealerStand, isUpcoming } from "@/components/dealer-profile";
 import { PostGrid } from "@/components/feed/post-grid";
 import { InstagramIcon } from "@/components/icons";
@@ -99,7 +102,7 @@ function TabIcon({ tab }: { tab: ProfileTab }) {
  * darunter Inserate als Bildraster oder Abzeichen.
  */
 export async function ProfileView({
-  profile: p,
+  profile: shown,
   listings,
   collection = [],
   binders = [],
@@ -108,6 +111,7 @@ export async function ProfileView({
   tab,
   loggedIn,
   basePath,
+  tourReturn,
   menu,
   offerFilter = "alle",
   collectionMark = "alle",
@@ -127,6 +131,7 @@ export async function ProfileView({
   tab: ProfileTab;
   loggedIn: boolean;
   basePath: string;
+  tourReturn?: string | null;
   /** Drei Punkte neben dem Namen (fremdes Profil: melden, Link kopieren) */
   menu?: React.ReactNode;
   offerFilter?: OfferFilter;
@@ -136,6 +141,10 @@ export async function ProfileView({
   /** Highlights (Binder als runde Kreise) */
   highlights?: Highlight[];
 }) {
+  // Team sieht das eigene Profil „als Händler“ oder „als Besucher“: ohne Team-Schild, als Händler mit Beispiel-Messen
+  const me = shown.is_me ? await getMyProfile() : null;
+  const view = me?.view ?? null;
+  const p: PublicProfile = view ? { ...shown, role: "member", badges: shown.badges.filter((b) => b !== "team") } : shown;
   const t = await getTranslations("Social");
   const tRoles = await getTranslations("Roles");
   const tBadges = await getTranslations("Badges");
@@ -160,11 +169,23 @@ export async function ProfileView({
   };
 
   // Händlerprofil: Händler mit Tischbuchung auf tracacon.de (oder Einladung des Teams)
-  const dealer = isDealerProfile(p);
+  const dealer = isDealerProfile(p) || view === "haendler";
   const tabs: readonly ProfileTab[] = dealer ? DEALER_TABS : PROFILE_TABS;
   const defaultTab: ProfileTab = dealer ? "haendler" : "beitraege";
-  const tabHref = (x: ProfileTab) => (x === defaultTab ? basePath : `${basePath}?tab=${x}`);
-  const [dealerEvents, dealerShop] = dealer ? await Promise.all([getDealerOverview(p.id), getDealerShop(p.id)]) : [[], null];
+  const profileHref = (tab?: ProfileTab, offer?: OfferFilter) => {
+    const query = new URLSearchParams();
+    if (tab && tab !== defaultTab) query.set("tab", tab);
+    if (offer && offer !== "alle") query.set("angebot", offer);
+    if (tourReturn) query.set("rundgang", tourReturn);
+    return query.size ? `${basePath}?${query}` : basePath;
+  };
+  const tabHref = (x: ProfileTab) => profileHref(x);
+  const [{ events: dealerEvents, demo: dealerDemo }, dealerShop] = dealer
+    ? await Promise.all([
+        me ? getMyDealerOverview(me) : getDealerOverview(p.id).then((events) => ({ events, demo: false })),
+        getDealerShop(p.id),
+      ])
+    : [{ events: [], demo: false }, null];
   // Nur für den Händler selbst: weitere Messen, auf denen noch Tische frei sind
   const bookable = dealer && p.is_me && tab === "haendler"
     ? (await getEvents(false)).filter((e) => e.tables?.on_sale && e.tables.free > 0 && !dealerEvents.some((d) => d.event_id === e.id)).slice(0, 5)
@@ -179,7 +200,7 @@ export async function ProfileView({
         <div className="flex items-center gap-4 sm:gap-6">
           <Avatar userId={p.id} avatarId={p.avatar_id} nickname={p.nickname} size="lg" />
           <div className="flex flex-1 justify-around">
-            {stat(p.post_count ?? 0, t("posts"), `${basePath}?tab=beitraege`)}
+            {stat(p.post_count ?? 0, t("posts"), profileHref("beitraege"))}
             {stat(p.follower_count, t("followers"), `${userPath}/follower`)}
             {stat(p.following_count, t("followingCount"), `${userPath}/folgt`)}
           </div>
@@ -190,6 +211,9 @@ export async function ProfileView({
             {p.role !== "member" && (
               <span className="rounded-full bg-brand/15 px-2 py-0.5 text-xs font-semibold text-brand-ink">{tRoles(p.role)}</span>
             )}
+            {(["sponsor", "creator"] as const).filter((b) => p.badges.includes(b)).map((b) => (
+              <span key={b} className="rounded-full bg-sun/20 px-2 py-0.5 text-xs font-semibold">{BADGE_ICONS[b]} {tBadges(`${b}.title`)}</span>
+            ))}
             {tDealer && <span className="rounded-full bg-sun/20 px-2 py-0.5 text-xs font-semibold">🏪 {tDealer("badge")}</span>}
             {p.visibility === "followers" && <span className="text-xs text-cream/60" title={t("privateLabel")}>🔒</span>}
             {p.follows_me && !p.is_me && <span className="rounded bg-tint/10 px-1.5 py-0.5 text-xs text-cream/70">{t("followsYou")}</span>}
@@ -197,7 +221,7 @@ export async function ProfileView({
           </div>
           {tDealer && nextEvent && (
             <Link href={nextStand ? `/termine/${nextEvent.event_id}?stand=${nextStand.nr}#hallenplan` : `/termine/${nextEvent.event_id}`} className="block text-sm font-semibold underline decoration-brand decoration-2 underline-offset-4 hover:text-brand-ink">
-              {nextStand ? tDealer("nextWithStand", { event: nextEvent.event, nr: nextStand.nr }) : tDealer("next", { event: nextEvent.event })}
+              {nextStand ? tDealer("nextWithStand", { event: nextEvent.event, nr: standLabel(nextStand.nr) }) : tDealer("next", { event: nextEvent.event })}
             </Link>
           )}
           {p.can_view && p.bio && <p className="whitespace-pre-line text-[15px]">{p.bio}</p>}
@@ -265,20 +289,24 @@ export async function ProfileView({
         {p.can_view && <ProfileHighlights nickname={p.nickname} highlights={highlights} isMe={p.is_me} />}
       </header>
 
-      <TabSwipe hrefs={tabs.map(tabHref)} current={tabs.indexOf(tab)} className="space-y-5">
-      <nav className="flex border-b border-line" aria-label={t("sections")}>
-        {tabs.map((x) => (
-          <Link
-            key={x}
-            href={tabHref(x)}
-            aria-current={tab === x ? "page" : undefined}
-            aria-label={x === "haendler" ? tDealer!("tab") : x === "beitraege" ? t("posts") : x === "sammlung" ? t("collection") : x === "inserate" ? `${t("listings")} (${p.listing_count})` : t("badges")}
-            title={x === "haendler" ? tDealer!("tab") : x === "beitraege" ? t("posts") : x === "sammlung" ? t("collection") : x === "inserate" ? t("listings") : t("badges")}
-            className={`flex flex-1 justify-center border-b-2 py-2.5 ${tab === x ? "border-cream text-cream" : "border-transparent text-cream/50 hover:text-cream/80"}`}
-          >
-            <TabIcon tab={x} />
-          </Link>
-        ))}
+      <TabSwipe hrefs={tabs.map(tabHref)} current={tabs.indexOf(tab)} className="min-h-[calc(100svh-8rem)] space-y-5">
+      <nav id="profil-inhalt" className="flex scroll-mt-24 border-b border-line" aria-label={t("sections")}>
+        {tabs.map((x) => {
+          const label = x === "haendler" ? tDealer!("tab") : x === "beitraege" ? t("posts") : x === "sammlung" ? t("collection") : x === "inserate" ? t("listings") : t("badges");
+          return (
+            <Link
+              key={x}
+              href={tabHref(x)}
+              scroll={false}
+              aria-current={tab === x ? "page" : undefined}
+              aria-label={x === "inserate" ? `${label} (${p.listing_count})` : label}
+              className={`flex min-w-0 flex-1 flex-col items-center gap-1 border-b-2 py-2 text-[0.625rem] font-semibold leading-tight sm:text-xs ${tab === x ? "border-cream text-cream" : "border-transparent text-cream/70 hover:text-cream"}`}
+            >
+              <TabIcon tab={x} />
+              <span>{label}</span>
+            </Link>
+          );
+        })}
       </nav>
 
       {!p.can_view ? (
@@ -288,7 +316,7 @@ export async function ProfileView({
           <p className="text-sm text-cream/70">{t("privateText", { nickname: p.nickname })}</p>
         </div>
       ) : tab === "haendler" && dealer ? (
-        <DealerProfile events={dealerEvents} shop={dealerShop} isMe={p.is_me} shopHref={`${basePath}?tab=inserate`} listingCount={p.listing_count} bookable={bookable} />
+        <DealerProfile events={dealerEvents} shop={dealerShop} demo={dealerDemo} isMe={p.is_me} shopHref={`${tabHref("inserate")}#profil-inhalt`} listingCount={p.listing_count} bookable={bookable} />
       ) : tab === "sammlung" ? (
         <BinderShelf
           nickname={p.nickname}
@@ -354,7 +382,7 @@ export async function ProfileView({
               return (
                 <Link
                   key={f}
-                  href={f === "alle" ? `${basePath}?tab=inserate` : `${basePath}?tab=inserate&angebot=${f}`}
+                  href={profileHref("inserate", f)}
                   aria-current={offerFilter === f ? "true" : undefined}
                   className={`shrink-0 rounded-full border px-3 py-1.5 text-sm ${
                     offerFilter === f ? "border-brand bg-brand/15 font-semibold text-brand-ink" : "border-line text-cream/75"

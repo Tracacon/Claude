@@ -1,0 +1,50 @@
+# Eigene Legetrick-Figur im Rundgang
+
+Unter „Meine Figur“ können angemeldete Besucher und Händler mit vollständigem Profil
+ein eigenes Foto aufnehmen oder auswählen. Nach ausdrücklicher Freigabe schlägt Workers AI
+Haarfarbe, Frisur, Oberteil und Brille vor. Figurenfarbe bleibt eine manuelle Wahl.
+Vorschlag drehen, ändern, erneut versuchen oder übernehmen. Die bestätigte Figur
+wird für diesen Browser gespeichert und über das vorhandene Mehrspielerformat angezeigt;
+sie ist kein neues Profilbild und ändert keinen Händlerstand.
+
+Nur eine verkleinerte, neu als JPEG gespeicherte Fassung ohne Bild-Metadaten wird
+für die Auswertung übertragen. Die App speichert das Foto nicht; an den Raum gehen
+nur bestätigte Farben, Formen und Brille. Der Anbieter beschreibt die Verarbeitung
+unter [Your Data and Workers AI](https://developers.cloudflare.com/workers-ai/platform/data-usage/).
+Als Gast bleibt die manuelle Figur verfügbar; bei Fehler oder Limit ebenso.
+
+## Freigabe
+- Keine SQL-Datei. Der Schalter `RUNDGANG_FOTO_TEST=1` bleibt für Produktion ohne bewusste
+  Aktivierung aus. Die Minutenbremsen gelten je Cloudflare-Standort. Zusätzlich
+  begrenzt ein zentraler, atomarer Cloudflare-Zähler die KI-Aufrufe auf 5 je Konto
+  und 50 insgesamt pro UTC-Tag und Umgebung. Auch ein erfolgloser KI-Aufruf belegt
+  einen Versuch, ungültige Dateianfragen nicht. Das Kontingent ist keine Zusage
+  über das verbleibende Karten-Scanner-Budget. Staging und Produktion verwenden
+  getrennte Zähler und können trotzdem ein Cloudflare-Konto teilen.
+- Wrangler legt die neue Cloudflare-Speicherklasse beim Deploy an. Keine Supabase-Änderung.
+  Bei deaktiviertem Schalter bleiben Foto-Angebot und Fehlermeldungen unsichtbar;
+  vorhandene Figuren, der Hand-Editor und die Stände ändern ihr Aussehen nicht.
+- Zuerst im Staging mit dem bestehenden Rundgang und echtem Workers-AI-Aufruf prüfen:
+  eigenes Einzelbild, Gruppe, kein Bild, schlechtes Bild, mehrere Hautfarben manuell,
+  Hochladen in Safari/iPhone und Chrome/Android, zwei Geräte im Raum.
+- Vor öffentlicher Aktivierung den Datenschutzhinweis zu diesem freiwilligen Foto-Upload prüfen.
+- Händlerflächen, Standbilder, Odoo, Händlerprodukte und Routen aus #172 bleiben unverändert.
+
+## Entwurf für den Datenschutzhinweis (vor Veröffentlichung prüfen)
+
+**Freiwillige Foto-Figur im 3D-Rundgang.** Wenn du ein eigenes Foto auswählst und
+der Auswertung zustimmst, verkleinert dein Browser das Bild und entfernt dessen
+Metadaten. Die verkleinerte Datei wird zur Analyse sichtbarer Merkmale an Cloudflare
+Workers AI übertragen. Daraus werden Vorschläge für Frisur, Haarfarbe, Oberteil und
+Brille berechnet. Wir nutzen dafür keine Gesichtserkennung und speichern das Foto
+nicht in der Tracacon App. Erst wenn du die Figur übernimmst, ist sie im Rundgang für
+andere als Spielfigur sichtbar; sie sehen nicht dein Foto. Deine Figur wird in
+diesem Browser gespeichert und kann dort geändert oder über die Browserdaten
+entfernt werden. Du kannst die App und den Rundgang auch ohne Foto nutzen. Zur
+Missbrauchsbegrenzung speichern wir für den zuletzt genutzten UTC-Tag die Anzahl
+der Versuche und einen tagesbezogenen Hash der Konto-ID; der Zähler wird beim
+ersten zulässigen Abruf am Folgetag ersetzt.
+
+Vor der Übernahme in die Datenschutzerklärung: Rechtsgrundlage, Empfänger,
+Verarbeitungsorte und anwendbare Garantien sowie Löschung und Widerruf anhand
+der tatsächlichen Cloudflare-Vertrags- und Kontoeinstellungen prüfen und ergänzen.

@@ -5,6 +5,11 @@ import {
   coverUrl,
   dealerBookings,
   dealerTables,
+  EVENTS_WITHOUT_OWN_DETAILS_RULE,
+  isTableBooking,
+  DEALER_RELEASE_FIELD,
+  isDealerReleased,
+  TABLE_PRODUCT_ID,
   type DealerBooking,
   parseDescription,
   type EventDetails,
@@ -275,12 +280,37 @@ const m2oId = (v: Many2oneId | undefined) => (Array.isArray(v) ? v[0] : typeof v
 
 /** Händler (Tischbuchungen + Händlerprofile) und Händlertische für mehrere Termine auf einmal */
 async function fetchDealerExtras(call: Caller, eventIds: number[], publicUrl: string) {
-  const regsRaw = (await call("event.registration", "search_read", {
+  // Regel: Als Händler eines Termins zählt nur, wer für genau diesen Termin einen Tisch gebucht hat
+  // und vom Team freigegeben wurde.
+  // Tisch = Ticket mit dem Odoo-Produkt „Ausstellertisch (Event)“, gebucht = bestätigter Verkaufsauftrag,
+  // freigegeben = Haken „Händler freigegeben“ am Verkaufsauftrag (setzt das Team von Hand nach Zahlungseingang).
+  const ticketsRaw = (await call("event.event.ticket", "search_read", {
+    domain: [["event_id", "in", eventIds]],
+    fields: ["event_id", "product_id", "seats_max", "seats_available", "sale_available", "is_sold_out"],
+    limit: 1000,
+  })) as { id: number; event_id: Many2oneId; product_id?: Many2oneId; seats_max?: unknown; seats_available?: unknown; sale_available?: unknown; is_sold_out?: unknown }[];
+  const tickets = ticketsRaw.filter((t) => m2oId(t.product_id) === TABLE_PRODUCT_ID);
+  const tableTicketIds = new Set(tickets.map((t) => t.id));
+
+  type RegRaw = Record<string, unknown> & { id: number; event_id: Many2oneId; partner_id?: Many2oneId; event_ticket_id?: Many2oneId; sale_order_id?: Many2oneId };
+  const bookedRaw = ((await call("event.registration", "search_read", {
     domain: [["event_id", "in", eventIds], ["state", "in", ["open", "done"]], ["email", "!=", false]],
-    fields: ["event_id", "email", "company_name", "partner_id"],
+    fields: ["event_id", "email", "company_name", "partner_id", "event_ticket_id", "sale_status", "sale_order_id"],
     order: "id asc",
     limit: 5000,
-  })) as (Record<string, unknown> & { id: number; event_id: Many2oneId; partner_id?: Many2oneId })[];
+  })) as RegRaw[]).filter((r) => isTableBooking(r, tableTicketIds));
+
+  const orderIds = [...new Set(bookedRaw.map((r) => m2oId(r.sale_order_id)).filter((id): id is number => id !== null))];
+  const orders = new Map<number, Record<string, unknown>>();
+  if (orderIds.length) {
+    const rows = (await call("sale.order", "search_read", {
+      domain: [["id", "in", orderIds]],
+      fields: [DEALER_RELEASE_FIELD],
+      limit: 5000,
+    })) as (Record<string, unknown> & { id: number })[];
+    for (const o of rows) orders.set(o.id, o);
+  }
+  const regsRaw = bookedRaw.filter((r) => isDealerReleased(orders.get(m2oId(r.sale_order_id) ?? -1)));
   const regs: OdooRegistration[] = regsRaw.map((r) => ({
     id: r.id,
     event_id: m2oId(r.event_id) ?? 0,
@@ -326,17 +356,11 @@ async function fetchDealerExtras(call: Caller, eventIds: number[], publicUrl: st
     for (const a of atts) logoIds.set(a.res_id, a.id);
   }
 
-  const tickets = (await call("event.event.ticket", "search_read", {
-    domain: [["event_id", "in", eventIds]],
-    fields: ["event_id", "seats_max", "seats_available", "sale_available", "is_sold_out"],
-    limit: 1000,
-  })) as { event_id: Many2oneId; seats_max?: unknown; seats_available?: unknown; sale_available?: unknown; is_sold_out?: unknown }[];
-
   const result = new Map<number, Pick<EventDetails, "dealers" | "tables"> & { bookings: DealerBooking[] }>();
   for (const id of eventIds) {
     result.set(id, {
       bookings: dealerBookings(regs.filter((r) => r.event_id === id), profiles),
-      dealers: buildDealers(regs.filter((r) => r.event_id === id), answers, profiles, logoIds, publicUrl),
+      dealers: buildDealers(regs.filter((r) => r.event_id === id), answers, profiles, logoIds, publicUrl, !EVENTS_WITHOUT_OWN_DETAILS_RULE.includes(id)),
       tables: dealerTables(tickets.filter((t) => m2oId(t.event_id) === id)),
     });
   }

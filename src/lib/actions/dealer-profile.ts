@@ -7,7 +7,7 @@ import { DEALER_LOGO_BUCKET } from "@/lib/dealer-challenge";
 import { getDealerShop } from "@/lib/profiles";
 import { createClient } from "@/lib/supabase/server";
 
-const SHOP_ERRORS = ["not_dealer", "name", "about", "link", "logo", "note"] as const;
+const SHOP_ERRORS = ["not_dealer", "name", "about", "link", "logo", "note", "city", "address"] as const;
 export type ShopError = (typeof SHOP_ERRORS)[number] | "generic";
 export type ShopState = { ok?: boolean; error?: ShopError };
 
@@ -43,12 +43,22 @@ export async function saveDealerProfile(_prev: ShopState, fd: FormData): Promise
     return { error: "generic" };
   }
   if (data !== "ok") return { error: known(data) };
+  // Ort und Shop-Adresse (freiwillig). Fehlt die Funktion noch in der Datenbank, bleibt der Rest gespeichert.
+  if (fd.has("city") || fd.has("address")) {
+    const place = await supabase.rpc("dealer_profile_place_save", {
+      p_city: text(fd, "city").slice(0, 60),
+      p_address: text(fd, "address").slice(0, 120),
+    });
+    if (place.error) console.error("dealer_profile_place_save", place.error.message);
+    else if (place.data !== "ok") return { error: known(place.data) };
+  }
   // Altes Logo aufräumen
   if (before?.logo && before.logo !== `${me.id}/${logo}.jpg`) {
     await supabase.storage.from(DEALER_LOGO_BUCKET).remove([before.logo]);
   }
   revalidatePath("/[locale]/profil", "page");
   revalidatePath("/[locale]/u/[nickname]", "page");
+  revalidatePath("/[locale]/termine/[id]", "page");
   return { ok: true };
 }
 

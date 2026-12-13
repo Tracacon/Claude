@@ -1,14 +1,14 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { useActionState, type ReactNode } from "react";
 import { CodeInput } from "@/components/code-input";
 import { FormError } from "@/components/form-error";
 import { Link } from "@/i18n/navigation";
 import { confirmRegistration, register, resendRegistration, type RegisterState } from "@/lib/actions/auth";
 
 /** Registrierung: erst alle Angaben, dann einmalig der Bestätigungscode aus der E-Mail. */
-export function RegisterForm() {
+export function RegisterForm({ google }: { google?: ReactNode }) {
   const t = useTranslations("Register");
   const tO = useTranslations("Onboarding");
   const [state, action, pending] = useActionState<RegisterState, FormData>(register, { step: "form" });
@@ -45,7 +45,9 @@ export function RegisterForm() {
   return (
     <div className="mx-auto max-w-md space-y-4">
       <h1 className="text-2xl font-bold">{t("title")}</h1>
+      {google}
       <p className="text-cream/80">{t("intro")}</p>
+      <p className="card border-brand/50 bg-brand/10 text-sm">{t("roleNote")}</p>
       <form key={JSON.stringify(v)} action={action} className="card space-y-4" noValidate>
         <div>
           <label htmlFor="email" className="label">{t("email")}</label>

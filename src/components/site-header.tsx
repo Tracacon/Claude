@@ -8,7 +8,7 @@ import { BottomNav } from "./bottom-nav";
 import { NavGestures } from "./nav-gestures";
 import { NavTracker } from "./nav-tracker";
 import { CreateMenu } from "./create-menu";
-import { HeartIcon, MessageIcon, SearchIcon } from "./icons";
+import { HeartIcon, MessageIcon, ScanIcon, SearchIcon } from "./icons";
 import { LanguageSwitch } from "./language-switch";
 import { ThemeToggle } from "./theme-toggle";
 import { PresencePing } from "./presence-ping";
@@ -30,8 +30,9 @@ export async function SiteHeader() {
     collectionHint: t("createCollectionHint"),
     close: t("close"),
   };
-  // Scanner: unten in der Leiste der Preis-Check, im „+“ Karten einscannen und Binderseite scannen
+  // Der Scanner bleibt am selben Platz; wenn nötig erklärt der Einstieg den Login.
   const scanner = onboarded && canUseScanner(profile);
+  const scanHref = scanner ? "/scannen?modus=preis" : "/scannen/einstieg";
   const scanLabels = scanner
     ? { scan: t("createScan"), scanHint: t("createScanHint"), page: t("createScanPage"), pageHint: t("createScanPageHint") }
     : null;
@@ -59,6 +60,10 @@ export async function SiteHeader() {
             <Link href="/suche" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink sm:inline">
               {t("search")}
             </Link>
+            <Link href={scanHref} aria-label={t("scanTab")} className="hidden rounded-lg p-1.5 text-cream hover:text-brand-ink sm:inline-flex">
+              <ScanIcon className="size-[26px]" />
+              <span className="ml-1 hidden font-semibold lg:inline">{t("scanTab")}</span>
+            </Link>
             {onboarded && (
               <Link href="/nachrichten" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink sm:inline">
                 {t("messages")}
@@ -67,17 +72,10 @@ export async function SiteHeader() {
                 )}
               </Link>
             )}
-            {/* Handy: „+“ und Preis-Check stehen unten in der Leiste, oben Suchen (Lupe), Herz und Nachrichten */}
-            {onboarded && (
-              <span className="hidden sm:inline-flex">
-                <CreateMenu labels={createLabels} scan={scanLabels} />
-              </span>
-            )}
-            {scanner && (
-              <Link href="/suche" aria-label={t("search")} className="rounded-lg p-1.5 text-cream hover:text-brand-ink sm:hidden">
-                <SearchIcon className="size-[26px]" />
-              </Link>
-            )}
+            {onboarded && <CreateMenu labels={createLabels} scan={scanLabels} />}
+            <Link href="/suche" aria-label={t("search")} className="rounded-lg p-1.5 text-cream hover:text-brand-ink sm:hidden">
+              <SearchIcon className="size-[26px]" />
+            </Link>
             {onboarded && (
               <Link
                 href="/aktivitaet"
@@ -144,15 +142,14 @@ export async function SiteHeader() {
         loggedIn={Boolean(profile)}
         onboarded={onboarded}
         menu={menu}
-        createLabels={createLabels}
-        scanLabels={scanLabels}
-        scanner={scanner}
+        scanHref={scanHref}
         labels={{
-          home: t("home"),
+          nav: t("mainNav"),
+          home: t("homeTab"),
+          events: t("events"),
+          scan: t("scanTab"),
           market: t("market"),
-          search: t("search"),
-          priceCheck: t("priceCheck"),
-          profile: t("profile"),
+          profile: t("profileTab"),
           login: t("login"),
         }}
       />

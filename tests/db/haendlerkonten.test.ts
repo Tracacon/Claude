@@ -1,4 +1,4 @@
-// Händlerkonten aus Odoo (Migration 20261213120000_haendlerkonten.sql).
+// Händlerkonten (Migration 20261213120000_haendlerkonten.sql) und Freigabe durch das Team (20261216090000_haendler_freigabe.sql).
 import { beforeAll, describe, expect, it } from "vitest";
 import { createDb, uid } from "./helpers";
 
@@ -21,6 +21,8 @@ const sync = async (bookings: { email: string; name: string; partner_id?: number
 };
 const isDealer = async (user: string, ev = EVENT) =>
   (await t.as<{ v: boolean }>(user, "select public.is_dealer_for($1) as v", [ev])).rows[0].v;
+const decide = async (team: string, user: string, approve: boolean, ev = EVENT) =>
+  (await t.as<{ r: string }>(team, "select public.team_dealer_decide($1, $2, $3) as r", [user, ev, approve])).rows[0].r;
 const badges = async (user: string) =>
   (await t.as<{ b: string[] }>(guest, "select public.profile_badges($1) as b", [user])).rows[0].b;
 
@@ -38,9 +40,14 @@ beforeAll(async () => {
 });
 
 describe("Händlerkonten", () => {
-  it("Tischbuchung mit gleicher E-Mail macht automatisch zum Händler", async () => {
+  it("Tischbuchung mit gleicher E-Mail ist nur ein Hinweis: Händler erst nach Freigabe durch das Team", async () => {
     expect(await isDealer(shop)).toBe(false);
     await sync([{ email: " Hooked@Example.com ", name: "Hooked Cards", partner_id: 260 }, { email: "fremd@example.com", name: "Fremd" }]);
+    expect(await isDealer(shop)).toBe(false);
+    expect(await badges(shop)).not.toContain("dealer");
+    await expect(decide(shop, shop, true)).rejects.toThrow(/forbidden/);
+    expect(await decide(tom, guest, true)).toBe("invalid"); // ohne Antrag und ohne Buchung gibt es nichts freizugeben
+    expect(await decide(tom, shop, true)).toBe("ok");
     expect(await isDealer(shop)).toBe(true);
     expect(await isDealer(shop, OTHER)).toBe(false);
     expect(await isDealer(guest)).toBe(false);
@@ -52,17 +59,42 @@ describe("Händlerkonten", () => {
     expect(mine).toMatchObject([{ event_id: EVENT, name: "Hooked Cards", odoo_partner_id: 260 }]);
   });
 
-  it("Unbestätigte E-Mail zählt nicht", async () => {
-    await t.db.query("update auth.users set email_confirmed_at = null where id = $1", [shop]);
-    expect(await isDealer(shop)).toBe(false);
-    await t.db.query("update auth.users set email_confirmed_at = now() where id = $1", [shop]);
+  it("Antrag „Händler werden“: erst Besucher, Team sieht den Antrag mit Hinweis und gibt frei oder lehnt ab", async () => {
+    const request = async (user: string, ev: string, name: string, note = "") =>
+      (await t.as<{ r: string }>(user, "select public.dealer_request($1, $2, $3) as r", [ev, name, note])).rows[0].r;
+    await expect(t.as(null, "select public.dealer_request($1, 'X', '')", [EVENT])).rejects.toThrow();
+    expect(await request(guest, EVENT, "")).toBe("name");
+    expect(await request(guest, uid(5199), "Gast-Shop")).toBe("event");
+    expect(await request(shop, EVENT, "Hooked Cards")).toBe("approved");
+    expect(await request(guest, EVENT, "Gast-Shop", "Bitte freischalten")).toBe("ok");
+    expect(await isDealer(guest)).toBe(false);
+    expect((await t.as<{ v: unknown }>(guest, "select public.my_dealer_requests() as v")).rows[0].v)
+      .toMatchObject([{ event_id: EVENT, name: "Gast-Shop", status: "pending" }]);
+    await expect(t.as(guest, "select public.team_dealer_requests()")).rejects.toThrow(/forbidden/);
+    await expect(t.as(guest, "select * from public.dealer_approvals")).rejects.toThrow();
+    const pending = (await t.as<{ v: Record<string, unknown>[] }>(tom, "select public.team_dealer_requests() as v")).rows[0].v;
+    expect(pending).toMatchObject([{ user_id: guest, event_id: EVENT, nickname: "Gast", name: "Gast-Shop", note: "Bitte freischalten", booking: null }]);
+    expect(JSON.stringify(pending)).not.toContain("@");
+    expect(await decide(tom, guest, false)).toBe("ok");
+    expect(await isDealer(guest)).toBe(false);
+    expect(await request(guest, EVENT, "Gast-Shop")).toBe("rejected");
+    expect(await decide(tom, guest, true)).toBe("ok");
+    expect(await isDealer(guest)).toBe(true);
+    expect(await badges(guest)).toContain("dealer");
+    // Freigabe zurücknehmen: wieder Besucher
+    expect(await decide(tom, guest, false)).toBe("ok");
+    expect(await isDealer(guest)).toBe(false);
+    expect(await badges(guest)).not.toContain("dealer");
   });
 
   it("Buchungen und E-Mails sind für Mitglieder unsichtbar, Abgleich nur für den Server", async () => {
     await expect(t.as(guest, "select * from public.dealer_bookings")).rejects.toThrow();
     await expect(t.as(tom, "select public.sync_dealer_bookings('[]')")).rejects.toThrow();
     const team = (await t.as<{ v: { bookings: Record<string, unknown>[] } }>(tom, "select public.team_dealer_accounts($1) as v", [EVENT])).rows[0].v;
-    expect(team.bookings).toEqual([{ name: "Fremd", nickname: null, odoo_partner_id: null }, { name: "Hooked Cards", nickname: "Hooked", odoo_partner_id: 260 }]);
+    expect(team.bookings).toEqual([
+      { name: "Fremd", nickname: null, odoo_partner_id: null, user_id: null, status: null },
+      { name: "Hooked Cards", nickname: "Hooked", odoo_partner_id: 260, user_id: shop, status: "approved" },
+    ]);
     await expect(t.as(guest, "select public.team_dealer_accounts($1)", [EVENT])).rejects.toThrow(/forbidden/);
   });
 
@@ -89,8 +121,10 @@ describe("Händlerkonten", () => {
     expect((await apply(shop, img(3), img(4))).rows[0].r).toBe("ok");
   });
 
-  it("Neuer Abgleich ohne die Buchung nimmt den Händlerstatus wieder weg", async () => {
+  it("Freigabe bleibt, bis das Team sie zurücknimmt (auch wenn die Buchung aus dem Abgleich verschwindet)", async () => {
     await sync([{ email: "fremd@example.com", name: "Fremd" }]);
+    expect(await isDealer(shop)).toBe(true);
+    expect(await decide(tom, shop, false)).toBe("ok");
     expect(await isDealer(shop)).toBe(false);
     expect(await isDealer(priv)).toBe(true); // Einladung bleibt
   });

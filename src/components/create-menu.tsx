@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { Link } from "@/i18n/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
 import { MarketIcon, PlusIcon, ScanIcon } from "./icons";
 
 type ScanLabels = { scan: string; scanHint: string; page: string; pageHint: string };
@@ -21,6 +21,8 @@ export function CreateMenu({
   scan?: ScanLabels | null;
 }) {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const mobileContext = pathname === "/" || pathname === "/marktplatz" || pathname === "/profil";
   return (
     <>
       <button
@@ -29,7 +31,7 @@ export function CreateMenu({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={labels.create}
-        className={buttonClassName}
+        className={mobileContext ? buttonClassName : `hidden sm:inline-flex ${buttonClassName}`}
       >
         <PlusIcon className="size-[26px]" />
       </button>

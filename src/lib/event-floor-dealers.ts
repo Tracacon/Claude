@@ -11,6 +11,7 @@ const LOGO_HOSTS = new Set(["tracacon.de", "www.tracacon.de", "tracacon.odoo.com
 // Geprüfte Abweichungen zwischen Buchungsname/Standplan und Shopprofil.
 // Keine Zuordnung nur nach Vornamen, ähnlich klingenden Namen oder Logo-Dateinummern.
 const SHOP_ALIASES: Record<number, readonly string[]> = {
+  6: ["Nick3Corners"],
   19: ["711", "711 Games"],
   22: ["Tims Pokémon Laden"],
   24: ["VERLEIHNIX - Games & More"],
@@ -54,6 +55,21 @@ export function floorLogos(dealers: readonly Pick<Dealer, "name" | "logo_url">[]
     if (logoGroups.length) sources[stand.nr] = logoGroups;
   }
   return sources;
+}
+
+/**
+ * Veröffentlichtes Händlerprofil von tracacon.de je Stand, nur bei eindeutiger Namensgleichheit.
+ * Privatstände und der geteilte Stand 30 bleiben ohne Zuordnung.
+ */
+export function floorDealerProfiles<T extends Pick<Dealer, "name">>(dealers: readonly T[]): Record<number, T> {
+  const found: Record<number, T> = {};
+  for (const stand of FLOOR_DEALERS) {
+    if (PRIVATE_STANDS.has(stand.nr) || stand.nr === 30) continue;
+    const keys = new Set([stand.name, ...(SHOP_ALIASES[stand.nr] ?? [])].map(normalized));
+    const hits = dealers.filter((d) => keys.has(normalized(d.name)));
+    if (hits.length === 1) found[stand.nr] = hits[0];
+  }
+  return found;
 }
 
 /** Bestätigte Shop-Schreibweise und Kurzformen auch in der zusätzlichen Profil-Liste verwenden. */

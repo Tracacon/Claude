@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FLOOR_AREAS, FLOOR_FOOD_CHILL, FLOOR_BADGES, FLOOR_DEALERS, FLOOR_TABLES, FLOOR_VIEWBOX } from "@/lib/event-floor-plan";
+import { FLOOR_AREAS, FLOOR_FOOD_CHILL, FLOOR_BADGES, FLOOR_DEALERS, FLOOR_TABLES, FLOOR_VIEWBOX, standLabel } from "@/lib/event-floor-plan";
 
 describe("Ausstellerplan New Year Cardshow", () => {
   const [, , width, height] = FLOOR_VIEWBOX.split(" ").map(Number);
@@ -14,7 +15,19 @@ describe("Ausstellerplan New Year Cardshow", () => {
   it("ordnet jeden Tisch einem bekannten Händler zu (außer den hellgrünen ohne Nummer)", () => {
     const known = new Set(FLOOR_DEALERS.map((d) => d.nr));
     for (const t of FLOOR_TABLES) if (t.nr !== null) expect(known.has(t.nr)).toBe(true);
-    expect(FLOOR_TABLES.filter((t) => t.nr !== null)).toHaveLength(108);
+    expect(FLOOR_TABLES.filter((t) => t.nr !== null)).toHaveLength(114);
+  });
+
+  it("bildet die aktualisierte Reihe an der Trade Area und die Standwechsel ab", () => {
+    const row = FLOOR_TABLES.filter(t => t.y === 268.9).sort((a, b) => a.x - b.x);
+    expect(row.map(t => [t.nr, t.color])).toEqual([[44, "turquoise"], [44, "turquoise"], [6, "red"], [6, "red"], [null, "lime"]]);
+    expect(FLOOR_DEALERS.find(s => s.nr === 6)?.name).toBe("Nick's Three Corners");
+    expect(FLOOR_DEALERS.find(s => s.nr === 43)?.name).toBe("Franken Cards");
+    expect(FLOOR_TABLES.filter(t => t.nr === 43).map(t => [t.x, t.y])).toEqual([[546.1, 89.1], [574.3, 89.1]]);
+    expect(FLOOR_TABLES.filter(t => t.nr === 42)).toHaveLength(2);
+    expect(FLOOR_TABLES.filter(t => t.nr === 30)).toHaveLength(3);
+    expect(FLOOR_TABLES.filter(t => t.nr === 33)).toHaveLength(7);
+    expect(standLabel(6)).toBe(11); // Verlinkte Standnummer bleibt stabil.
   });
 
   it("verbindet den rechten Rand vom Restaurant mit der Chill Area, ohne einen Tisch zu verdecken", () => {
@@ -35,5 +48,19 @@ describe("Ausstellerplan New Year Cardshow", () => {
       expect(t.x + t.w).toBeLessThanOrEqual(width);
       expect(t.y + t.h).toBeLessThanOrEqual(height);
     }
+  });
+});
+
+describe("fortlaufende Standnummern", () => {
+  it("nummeriert alle Stände von 1 bis zur Standzahl ohne Lücke und doppelte Nummer", () => {
+    const labels = FLOOR_DEALERS.map((d) => standLabel(d.nr));
+    expect(labels).toEqual(FLOOR_DEALERS.map((_, i) => i + 1));
+    expect(new Set(FLOOR_DEALERS.map((d) => d.nr)).size).toBe(FLOOR_DEALERS.length);
+  });
+
+  it("zeigt im 3D-Rundgang dieselbe Reihenfolge wie der Plan", () => {
+    const file = readFileSync("public/rundgang-das-k/standnummern.v1.js", "utf8");
+    const order = JSON.parse(file.match(/const ORDER = (\[[\d,\s]+\])/)![1]) as number[];
+    expect(order).toEqual(FLOOR_DEALERS.map((d) => d.nr));
   });
 });

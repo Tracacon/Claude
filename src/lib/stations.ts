@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-import { RETURN_TARGETS, STATION_CODE_PATTERN, isReturnTarget, stationError } from "@/lib/stations-shared";
+import { resolveReturnTarget, STATION_CODE_PATTERN, stationError } from "@/lib/stations-shared";
 
 /** Merkt sich eine gescannte Messe-Station, die nach Anmeldung oder Registrierung eingelöst wird. */
 export const PENDING_STATION_COOKIE = "tc_station";
@@ -32,5 +32,5 @@ export async function takePendingStationOrReturn(): Promise<string | null> {
   if (station) store.delete(PENDING_STATION_COOKIE);
   if (back) store.delete(RETURN_COOKIE);
   if (STATION_CODE_PATTERN.test(station)) return runStation(station);
-  return isReturnTarget(back) ? RETURN_TARGETS[back] : null;
+  return resolveReturnTarget(back);
 }

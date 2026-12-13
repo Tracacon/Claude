@@ -8,7 +8,7 @@ import { hasPriceSource, isOnePieceId } from "@/lib/card-game-pick";
 import { cardmarketLookupUrl } from "@/lib/cardmarket";
 import type { CardPrices } from "@/lib/card-prices-shared";
 import type { ScanHit } from "@/lib/card-scan";
-import { CARD_LANGUAGES, CONDITIONS } from "@/lib/marketplace";
+import { CARD_LANGUAGES, CONDITIONS, MAX_QUANTITY } from "@/lib/marketplace";
 import { HitPicker } from "./scan-review";
 import type { ScanItem, ScanStack } from "./scan-types";
 
@@ -41,6 +41,7 @@ export function ScanPriceCheck({
   const tVariant = useTranslations("Variant");
   const tCond = useTranslations("Condition");
   const tLang = useTranslations("CardLanguage");
+  const tQty = useTranslations("Labels");
   const locale = useLocale();
   const it: ScanItem | undefined = stack.items.at(-1);
   // Preis erst zeigen, wenn die Angaben bestätigt sind; Änderungen danach passen Preis und Link gleich an
@@ -77,7 +78,7 @@ export function ScanPriceCheck({
   const chip = (on: boolean) => `min-h-11 rounded-full border-2 px-3.5 text-sm font-bold ${on ? "border-ink bg-brand text-on-brand" : "border-line text-cream/80"}`;
 
   return (
-    <div className="mx-auto max-w-lg space-y-4 pb-40">
+    <div className="mx-auto max-w-lg space-y-4 pb-52">
       <h1 className="text-2xl font-bold">{tScan("priceTitle")}</h1>
 
       <section className="card space-y-3" aria-label={h ? nameOf(h) : tScan("unknown")}>
@@ -157,6 +158,16 @@ export function ScanPriceCheck({
 
       {/* Feste Leiste unten: nächste Karte oder in die Sammlung */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-ink bg-night-2 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3">
+        {h && !onepiece && (
+          <div className="mx-auto mb-2 flex max-w-lg items-center justify-between gap-2" role="group" aria-labelledby="price-quantity-label">
+            <span id="price-quantity-label" className="text-sm font-bold">{tScan("quantity")}</span>
+            <div className="flex items-center gap-1">
+              <button type="button" className="btn-ghost size-11 p-0" aria-label={tQty("less")} disabled={it.quantity <= 1} onClick={() => update({ quantity: it.quantity - 1 })}>−</button>
+              <output className="min-w-8 text-center font-bold tabular-nums">{it.quantity}</output>
+              <button type="button" className="btn-ghost size-11 p-0" aria-label={tQty("more")} disabled={it.quantity >= MAX_QUANTITY} onClick={() => update({ quantity: it.quantity + 1 })}>+</button>
+            </div>
+          </div>
+        )}
         <div className="mx-auto flex max-w-lg gap-2">
           <button type="button" onClick={onNext} className="btn btn-primary flex-1">{t("next")}</button>
           {/* Die Sammlung kennt bisher nur Pokémon-Karten */}

@@ -1,5 +1,6 @@
 // Scan-Modus: viele gescannte Karten auf einmal speichern (Migration 20261206150000_scanmodus.sql).
 import { beforeAll, describe, expect, it } from "vitest";
+import { arrangeBinderCopies } from "../../src/lib/scan-binder-placement";
 import { createDb, uid } from "./helpers";
 
 let t: Awaited<ReturnType<typeof createDb>>;
@@ -78,6 +79,21 @@ describe("Gescannte Karten speichern", () => {
     const r = await t.db.query<{ id: string; pocket: number }>("select id, pocket from public.listings where binder_id = $1", [b]);
     const pocket = Object.fromEntries(r.rows.map((x) => [x.id, x.pocket]));
     expect([pocket[ids[0]], pocket[ids[1]], pocket[ids[2]]]).toEqual([4, 0, 1]);
+  });
+
+  it("legt fünf Exemplare als Stapel oder einzeln ab, ohne belegte Fächer zu ändern", async () => {
+    const b = await binder(ana, "Stapel und einzelne Fächer");
+    const [existing] = await add(ana, b, [{ ...zobiris, quantity: 1, pocket: 1 }]);
+    const copies = { ...zobiris, quantity: 5, pocket: null };
+    const [stack] = await add(ana, b, arrangeBinderCopies([copies], false));
+    const spread = await add(ana, b, arrangeBinderCopies([copies, { ...zobiris, quantity: 1, pocket: 3 }], true));
+    const result = await t.db.query<{ id: string; quantity: number; pocket: number }>(
+      "select id, quantity, pocket from public.listings where binder_id = $1", [b],
+    );
+    const byId = Object.fromEntries(result.rows.map((row) => [row.id, [row.pocket, row.quantity]]));
+    expect(byId[existing]).toEqual([1, 1]);
+    expect(byId[stack]).toEqual([0, 5]);
+    expect(spread.map((id) => byId[id])).toEqual([[3, 1], [2, 1], [4, 1], [5, 1], [6, 1], [7, 1]]);
   });
 
   it("verlangt den Zustand und eine erkennbare Karte; alles oder nichts", async () => {

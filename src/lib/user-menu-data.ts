@@ -5,7 +5,6 @@ import type { UserMenuData } from "@/components/user-menu";
 import { passPublic } from "@/lib/event-pass/data";
 import { getMyProfile } from "@/lib/auth";
 import { unreadNotificationCount } from "@/lib/notifications";
-import { hasServiceKey } from "@/lib/service";
 import { createClient } from "@/lib/supabase/server";
 
 async function rpcCount(name: string) {
@@ -37,7 +36,9 @@ export const getUserMenu = cache(async () => {
           nickname: profile.nickname,
           avatarId: profile.avatar_id,
           role: profile.role,
-          realMessepass: isTeam && hasServiceKey(),
+          canOpenAdmin: (profile.real_role ?? profile.role) === "admin",
+          canSwitchView: (profile.real_role ?? profile.role) !== "member",
+          view: profile.view ?? null,
           unread,
           requests: activity,
           reports,
@@ -48,29 +49,20 @@ export const getUserMenu = cache(async () => {
             myProfile: t("myProfile"),
             myListings: t("myListings"),
             savedSearches: t("savedSearches"),
-            messages: t("messages"),
-            followers: t("followers"),
-            following: t("following"),
-            requests: t("requests"),
-            badges: t("badges"),
             settings: t("settings"),
-            moderation: t("moderation"),
             feedback: t("feedback"),
-            teamFeedback: t("teamFeedback"),
-            teamStats: t("teamStats"),
-            teamScanTest: t("teamScanTest"),
-            teamEvents: t("teamEvents"),
-            teamPassTest: t("teamPassTest"),
-            teamStations: t("teamStations"),
-            teamDealers: t("teamDealers"),
+            team: t("team"),
+            viewAs: t("viewAs"),
+            viewTeam: t("viewTeam"),
+            viewDealer: t("viewDealer"),
+            viewVisitor: t("viewVisitor"),
             pass: t("pass"),
-            teamPassLive: t("teamPassLive"),
-            admin: t("admin"),
+            admin: t("openAdmin"),
             logout: t("logout"),
             profile: t("profile"),
             close: t("close"),
           },
         }
       : null;
-  return { profile, onboarded, isTeam, reports, unread, activity, menu };
+  return { profile, onboarded, isTeam, reports, feedback, unread, activity, menu };
 });

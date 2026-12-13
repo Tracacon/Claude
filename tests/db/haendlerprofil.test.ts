@@ -1,6 +1,6 @@
 // Händlerprofil (Migrationen 20261214090000_haendlerprofil.sql und 20261214120000_haendler_shop.sql): Reiter „Händler“ im Profil.
 import { beforeAll, describe, expect, it } from "vitest";
-import { createDb, uid } from "./helpers";
+import { approveBookedDealers, createDb, uid } from "./helpers";
 
 let t: Awaited<ReturnType<typeof createDb>>;
 const NEXT = uid(5301);
@@ -51,6 +51,7 @@ beforeAll(async () => {
   } finally {
     await t.db.exec("reset role");
   }
+  await approveBookedDealers(t.db);
   await t.db.query("insert into public.event_stations (id, name, abzeichen) values ($1, 'Stand 3 · Hooked Cards', 'Hooked Cards')", [STATION]);
   await t.db.query(
     `insert into public.dealer_challenge_entries (event_id, user_id, stand_nr, display_name, avatar_id, template_id, status, station_id)
@@ -126,5 +127,20 @@ describe("Händlerprofil", () => {
     // Alles leer = Eintrag weg
     expect((await t.as<{ r: string }>(shop, "select public.dealer_event_offer_save($1, '{}', '{}', '') as r", [NEXT])).rows[0].r).toBe("ok");
     expect((await overview(guest)).find((e) => e.event_id === NEXT)!.offer).toBeNull();
+  });
+
+  it("Team probiert die Händler-Ansicht aus: darf speichern, bleibt für andere unsichtbar", async () => {
+    expect((await t.as<{ r: string }>(tom, "select public.dealer_profile_save('Team Testshop', null, null, '{pokemon}', '{}', null) as r")).rows[0].r).toBe("ok");
+    expect((await t.as<{ r: string }>(tom, "select public.dealer_event_offer_save($1, '{pokemon}', '{singles}', 'Test') as r", [NEXT])).rows[0].r).toBe("ok");
+    expect((await t.as<{ v: { shop_name: string } }>(tom, "select public.profile_dealer_shop($1) as v", [tom])).rows[0].v).toMatchObject({ shop_name: "Team Testshop" });
+    expect((await t.as<{ v: Record<string, unknown> }>(tom, "select public.my_dealer_offers() as v")).rows[0].v)
+      .toEqual({ [NEXT]: { tcgs: ["pokemon"], products: ["singles"], note: "Test" } });
+    // Für andere: kein Händlerprofil, kein Abzeichen, keine Messen
+    expect((await t.as<{ v: unknown }>(guest, "select public.profile_dealer_shop($1) as v", [tom])).rows[0].v).toBeNull();
+    expect((await t.as<{ v: unknown[] }>(guest, "select public.profile_dealer_overview($1) as v", [tom])).rows[0].v).toEqual([]);
+    expect((await t.as<{ b: string[] }>(guest, "select public.profile_badges($1) as b", [tom])).rows[0].b).not.toContain("dealer");
+    // Normale Mitglieder weiterhin nicht
+    expect((await t.as<{ r: string }>(guest, "select public.dealer_event_offer_save($1, '{pokemon}', '{}', 'x') as r", [NEXT])).rows[0].r).toBe("not_dealer");
+    expect((await t.as<{ v: unknown }>(guest, "select public.my_dealer_offers() as v")).rows[0].v).toEqual({});
   });
 });

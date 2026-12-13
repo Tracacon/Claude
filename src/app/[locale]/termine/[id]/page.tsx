@@ -1,17 +1,22 @@
 /* eslint-disable @next/next/no-img-element -- Titelbild kommt direkt von tracacon.de */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { connection } from "next/server";
 import { ListingCard } from "@/components/listing-card";
 import { Link } from "@/i18n/navigation";
 import { getMyProfile } from "@/lib/auth";
-import { eventSheet, eventWhen } from "@/lib/event-format";
-import { ensureEventsFresh, getEvent, getEventListings } from "@/lib/events";
+import { eventDay, eventSheet, eventWhen } from "@/lib/event-format";
+import { ensureEventsFresh, getEvent, getEventListings, type EventDetail } from "@/lib/events";
 import { PAGE_SIZE } from "@/lib/marketplace";
+import { eventJsonLd, eventSearchEnabled, publicEventUrl, safeJsonLd } from "@/lib/event-search";
+import { readEntry } from "@/lib/entry-data";
 import { BrandText } from "@/components/brand-text";
 import { EventDealers } from "@/components/event-dealers";
 import { EventFloorPlan } from "@/components/event-floor-plan";
+import { standInfos } from "@/lib/stand-infos";
+import { getStandInfoRows } from "@/lib/stand-infos-data";
 import { hasDasKHallPlan } from "@/lib/event-hall-plan";
 import { floorDealerDisplayName, floorLogos } from "@/lib/event-floor-dealers";
 import { ShareButton } from "@/components/share-button";
@@ -20,11 +25,30 @@ import { floorCharacters } from "@/lib/dealer-challenge";
 import { getChallengeBoard } from "@/lib/dealer-challenge-data";
 import { googleCalendarUrl, type DescBlock, type TextPart } from "@/lib/event-details";
 
+function searchDescription(event: EventDetail, locale: string) {
+  const when = Number.isFinite(Date.parse(event.starts_at)) ? eventDay(event, locale) : "";
+  const where = [event.venue, event.city].filter(Boolean).join(", ");
+  return [event.subtitle?.trim() || event.name, [when, where].filter(Boolean).join(" · ")]
+    .filter(Boolean).join(" — ").slice(0, 170);
+}
+
+async function eventCanonical(event: EventDetail, locale: string) {
+  return publicEventUrl(event, locale, eventSearchEnabled((await headers()).get("host"), process.env.TRACACON_EVENT_INDEX));
+}
+
 export async function generateMetadata({ params }: PageProps<"/[locale]/termine/[id]">): Promise<Metadata> {
-  const { id } = await params;
+  const { id, locale } = await params;
   const e = await getEvent(id);
-  const cover = e?.details?.cover_url;
-  return { title: e?.name ?? "Tracacon", ...(cover ? { openGraph: { images: [cover] } } : {}) };
+  if (!e?.published) return { title: "Tracacon" };
+  const cover = e.details?.cover_url;
+  const description = searchDescription(e, locale);
+  const url = await eventCanonical(e, locale);
+  return {
+    title: e.name,
+    description,
+    openGraph: { title: e.name, description, ...(url ? { url } : {}), ...(cover ? { images: [cover] } : {}) },
+    ...(url ? { alternates: { canonical: url }, robots: { index: true, follow: true } } : {}),
+  };
 }
 
 const REGULAR_STEPS = [3, 10, 25];
@@ -42,10 +66,11 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
   const tm = await getTranslations("Market");
   const planLabel = hasDasKHallPlan(e) ? (await getTranslations("FloorPlan"))("title") : null;
   const page = Math.max(1, Number.parseInt(typeof sp.seite === "string" ? sp.seite : "1", 10) || 1);
-  const [profile, { items, total }, board] = await Promise.all([
+  const [profile, { items, total }, board, standRows] = await Promise.all([
     getMyProfile(),
     getEventListings(id, page, PAGE_SIZE),
     planLabel ? getChallengeBoard(id) : Promise.resolve(null),
+    planLabel ? getStandInfoRows(id) : Promise.resolve([]),
   ]);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const isTeam = profile?.role === "team" || profile?.role === "admin";
@@ -66,9 +91,19 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
   const box = description.filter((b) => b.box);
   const rest = description.filter((b) => !b.box);
   const calendarEvent = { name: e.name, starts_at: e.starts_at, ends_at: e.ends_at, venue: e.venue, address: e.address, url: e.website_url ?? "" };
+  const canonical = await eventCanonical(e, locale);
+  const schema = canonical ? eventJsonLd(e, canonical, searchDescription(e, locale), details.cover_url) : null;
+  // This async server route checks the current request time, not the client render clock.
+  // eslint-disable-next-line react-hooks/purity
+  const now = Date.now();
+  const entryWindow = e.published && now >= Date.parse(e.starts_at) - 4 * 3600000 && now <= Date.parse(e.ends_at) + 4 * 3600000;
+  const [entryStatus, deskStatus] = entryWindow
+    ? await Promise.all([readEntry(id).catch(() => null), readEntry(id, false, false, true).catch(() => null)]) : [null, null];
+  const entryLabels = entryStatus || deskStatus ? await getTranslations("Entry") : null;
 
   return (
     <div className="space-y-6">
+      {schema && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />}
       {justChecked && (
         <section role="status" className="card border-ok/50 bg-ok/10 text-center">
           <p aria-hidden className="text-5xl">✓</p>
@@ -116,6 +151,8 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
             </a>
           )}
           {planLabel && <a href="#hallenplan" className="btn-ghost">{planLabel}</a>}
+          {entryStatus && entryLabels && <Link href={`/einlass/${id}`} className="btn-ghost">🚪 {entryLabels("guest")}</Link>}
+          {deskStatus && entryLabels && <Link href={`/einlass/${id}?tageskasse=1`} className="btn-ghost">{entryLabels("deskGuest")}</Link>}
           {!e.is_past && (
             <>
               <a href={`/${locale}/termine/${e.id}/kalender`} className="btn-ghost">📅 {t("calendarIcs")}</a>
@@ -149,8 +186,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
         </p>
       </section>
 
-      {planLabel && <EventFloorPlan logos={floorLogos(dealers)} characters={floorCharacters(board)} initialStand={typeof sp.stand === "string" && /^\d{1,3}$/.test(sp.stand) ? Number(sp.stand) : null} />}
-
+      {planLabel && <EventFloorPlan eventId={e.id} logos={floorLogos(dealers)} infos={standInfos(dealers, standRows)} characters={floorCharacters(board)} initialStand={typeof sp.stand === "string" && /^\d{1,3}$/.test(sp.stand) ? Number(sp.stand) : null} />}
       {board && (board.dealers.length > 0 || !e.is_past) && (
         <DealerChallengeCard board={board} eventId={e.id} signedIn={!!profile?.nickname} canApply={!e.is_past} />
       )}
@@ -173,7 +209,6 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
               <span className="kicker">{t("dealersKicker")}</span>
               <h2 className="text-xl font-bold">{t("dealersTitle")}</h2>
             </div>
-            {dealers.length > 0 && <span className="text-sm text-cream/60">{t("dealersCount", { count: dealers.length })}</span>}
           </div>
           {tables && tables.total > 0 && !e.is_past && (
             <p className="flex flex-wrap items-center gap-3 text-sm">

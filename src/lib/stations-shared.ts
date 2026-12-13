@@ -5,9 +5,18 @@ export const STATION_CODE_PATTERN = /^[a-z0-9]{8,24}$/;
 export const RETURN_TARGETS = {
   preis: "/scannen?modus=preis",
   messepass: "/messepass",
+  haendler: "/haendler",
 } as const;
 export type ReturnTarget = keyof typeof RETURN_TARGETS;
 export const isReturnTarget = (x: string): x is ReturnTarget => Object.hasOwn(RETURN_TARGETS, x);
+const DEALER_EVENT_TARGET = /^haendler-([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i;
+
+/** Rücksprung bleibt auf App-Routen beschränkt. Ein Event-Link vergibt keine Händlerrechte. */
+export function resolveReturnTarget(key: string) {
+  if (isReturnTarget(key)) return RETURN_TARGETS[key];
+  const event = DEALER_EVENT_TARGET.exec(key)?.[1];
+  return event ? `/haendler?messe=${event.toLowerCase()}` : null;
+}
 
 /** Fehler der Datenbankfunktion claim_event_station, die die Ergebnisseite erklärt */
 export const STATION_ERRORS = ["station_invalid", "station_not_open", "station_closed", "station_gone", "rate_limited", "not_checked_in"] as const;
