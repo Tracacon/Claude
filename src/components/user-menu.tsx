@@ -14,6 +14,8 @@ export type UserMenuData = {
   role: "member" | "team" | "admin";
   /** Team/Admin darf die Ansicht wechseln; view = gerade gewählte Ansicht */
   canSwitchView?: boolean;
+  /** Zugriff aus der echten Rolle, auch während einer Vorschau. */
+  canOpenAdmin?: boolean;
   view?: "haendler" | "besucher" | null;
   unread: number;
   requests: number;
@@ -137,6 +139,11 @@ export function UserMenu({ data, variant, bottomLabel }: { data: UserMenuData; v
               <button key={v} name="view" value={v} aria-pressed={on} className={`flex-1 rounded-lg border-2 border-ink px-2 py-1.5 text-sm font-semibold ${on ? "bg-brand text-[#120d17]" : "hover:bg-tint/5"}`}>{label}</button>
             ))}
           </span>
+          {data.canOpenAdmin && (
+            <button type="submit" name="view" value="admin" className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border-2 border-ink bg-brand px-3 py-2 text-sm font-bold text-on-brand">
+              <span aria-hidden>🛡</span>{L.admin}
+            </button>
+          )}
         </form>
       )}
       {data.canSwitchView && <div className="my-1 border-t border-line" />}
@@ -148,7 +155,6 @@ export function UserMenu({ data, variant, bottomLabel }: { data: UserMenuData; v
       {item(`/kummerkasten?von=${encodeURIComponent(pathname)}`, "📮", L.feedback)}
       {/* Team: ein Eintrag, die Übersicht /team führt zu allen Team-Seiten */}
       {isTeam && item("/team", "🧰", L.team, data.reports + data.feedback)}
-      {data.role === "admin" && item("/admin", "🛡", L.admin)}
       <form action={signOut}>
         <button type="submit" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-cream/70 hover:bg-tint/5">
           <span aria-hidden className="w-6 text-center text-lg">⎋</span>
