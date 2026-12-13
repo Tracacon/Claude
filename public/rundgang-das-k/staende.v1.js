@@ -80,7 +80,7 @@ window.Staende = (() => {
     const offers = stand.shop.angebote > 0;
     return {
       label: offers ? "Shop in der App öffnen" : "Händlerprofil öffnen",
-      href: "/" + sprache + "/u/" + encodeURIComponent(stand.shop.nickname) + (offers ? "?tab=inserate" : ""),
+      href: "/" + sprache + "/u/" + encodeURIComponent(stand.shop.nickname) + "?rundgang=" + encodeURIComponent(termin) + (offers ? "&tab=inserate" : ""),
     };
   }
   /** Bilder fürs Infofenster: alle Logos des Standes, die geladen werden können, und der Charakter. */
@@ -104,6 +104,18 @@ window.Staende = (() => {
     return row;
   }
 
+  function applyFigure(entry) {
+    const station=stations.find(s=>s.stand.number===entry.stand&&s.stand.shop?.nickname===entry.nickname);
+    if(!station)return;
+    station.stand.model=TourAvatar.normalize(entry.avatar);
+    station.stand.picture=TourPicture.path(entry.picture);
+    version++;
+  }
+  function actors(){
+    return stations.filter(s=>s.stand.shop&&DasK.dealerSpots[s.stand.number]&&!ZusammenProbe.standOnline(s.stand.number))
+      .map(s=>({...DasK.dealerSpots[s.stand.number],avatar:s.stand.model,picture:s.stand.picture,
+        name:s.stand.name+" · offline",stand:s.stand.number,offline:true}));
+  }
   async function load() {
     if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(termin)) return;
     try {
@@ -127,8 +139,13 @@ window.Staende = (() => {
         station.mapLabel = station.name;
       }
       version++;
+      const figures=await fetch("/api/rundgang/standfiguren?termin="+termin,{cache:"no-store"});
+      if(figures.ok){
+        const {figuren}=await figures.json();
+        if(Array.isArray(figuren))figuren.forEach(applyFigure);
+      }
     } catch { /* Ohne Verbindung zur App bleiben die Stände neutral. */ }
   }
   load();
-  return { stations, label, marker, tables, text, shopLink, pictures, version: () => version };
+  return { stations, label, marker, tables, text, shopLink, pictures, actors, applyFigure, version: () => version };
 })();

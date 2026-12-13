@@ -11,10 +11,10 @@ import { GET, POST } from "../../src/app/api/rundgang/figur/route";
 
 const app = "https://tracacon.example";
 const model = { shirt: "koralle", hair: "schwarz", style: "kappe", glasses: true };
-function upload(origin = app, size = 300) {
+function upload(origin = app, size = 300, art = false) {
   const img = new Uint8Array(size);
   img.set([255, 216]); img.set([255, 217], size - 2);
-  return new Request(app + "/api/rundgang/figur", { method: "POST", headers: { Origin: origin, "Content-Type": "image/jpeg" }, body: img });
+  return new Request(app + "/api/rundgang/figur" + (art ? "?bild=1" : ""), { method: "POST", headers: { Origin: origin, "Content-Type": "image/jpeg" }, body: img });
 }
 
 beforeEach(() => {
@@ -43,6 +43,17 @@ describe("Foto-Avatar", () => {
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await res.json()).toEqual(model);
     expect(f.perUser).toHaveBeenCalledWith({ key: role });
+  });
+  it("sendet nur die Bildvorlage an die limitierte Bildgenerierung und liefert die Vorschau", async () => {
+    const image = "a".repeat(240);
+    f.ai.mockResolvedValueOnce({ image });
+    const res = await POST(upload(app, 300, true));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ image });
+    expect(f.ai).toHaveBeenCalledWith("@cf/black-forest-labs/flux-2-klein-4b", {
+      multipart: { body: expect.any(ReadableStream), contentType: expect.stringMatching(/^multipart\/form-data; boundary=/) },
+    });
+    expect(f.daily).toHaveBeenCalledWith("mitglied");
   });
   it("blockiert Gäste, unvollständige Profile und fremde Origins", async () => {
     f.profile.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: "neu", nickname: null });

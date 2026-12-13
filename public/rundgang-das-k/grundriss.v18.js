@@ -431,7 +431,10 @@ globalThis.DasK = (() => {
     };
     const staffBlockers=dealerZones.map(z=>({...z,x:z.x+z.w/2,z:z.z+z.d/2}));
     const stageNav=stageTerrain(stage,stageDeck);
-    const navigation=makeNavigation(regions,partitions,[counter,...props.filter(prop=>prop.solid),...staffBlockers],extent,stageNav);
+    const geometry=[counter,...props.filter(prop=>prop.solid)];
+    const navigation=makeNavigation(regions,partitions,[...geometry,...staffBlockers],extent,stageNav);
+    const dealerNavigation=makeNavigation(regions,partitions,geometry,extent,stageNav,true);
+    const dealerSpots={};
     for(const dealer of globalThis.HaendlerRundgang??[]){
       const table=props.find(p=>p.id===dealer.table&&p.kind==="booth"&&p.number===dealer.number);
       if(!table)continue;
@@ -457,16 +460,30 @@ globalThis.DasK = (() => {
         spot=[1,-1].map(side=>{
           const [x,z]=objectPoint(table,alongX?side*(depth/2+.63):0,alongX?0:side*(depth/2+.63));
           const [bx,bz]=objectPoint(table,alongX?-side*(depth/2+.37):0,alongX?0:-side*(depth/2+.37));
-          return {x,z,free:!restrictedAt(x,z)&&navigation.canStand(x,z),staff:!!restrictedAt(bx,bz),table};
+          return {x,z,bx,bz,free:!restrictedAt(x,z)&&navigation.canStand(x,z),staff:!!restrictedAt(bx,bz),table};
         }).filter(side=>side.free).sort((a,b)=>Number(b.staff)-Number(a.staff))[0];
         if(spot)break;
       }
       if(!spot)continue;
+      const {table}=spot, alongX=table.w<table.d;
+      const back=Math.sign(alongX?spot.bx-table.x:spot.bz-table.z);
+      const depth=alongX?table.w:table.d, length=alongX?table.d:table.w;
+      const behind=[];
+      for(const depthExtra of [.37,.27,.20,.13,.09,.47,.57]){
+        for(const lateral of [0,-.25,.25,-.50,.50,-.67,.67,-.82,.82]){
+          const d=back*(depth/2+depthExtra),t=lateral*length;
+          const [x,z]=objectPoint(table,alongX?d:t,alongX?t:d);
+          if(dealerNavigation.canStand(x,z))behind.push({x,z});
+        }
+      }
+      const footing=behind.find(p=>restrictedAt(p.x,p.z))??behind[0]??{x:spot.x,z:spot.z};
+      dealerSpots[number]={...footing,heading:Math.atan2(table.x-footing.x,footing.z-table.z)};
+      if(behind.length)dealerSpots[number].heading=Math.atan2(spot.x-footing.x,footing.z-spot.z);
       stations.push({id:"stand-"+number,name:"Stand "+standLabel(number),mapLabel:"Stand "+standLabel(number),symbol:String(standLabel(number)),tone:"mint",info:"",
         x:spot.x,z:spot.z,stand:{number,tables:tables.length,sign:{x:spot.table.x,z:spot.table.z}}});
     }
     const walls=resolveWalls(regions,partitions,cloakroom,navigation.regionAt,wallChanges);
-    return {regions,props,stations,stageDeck,stage,cloakroom,partitions,extent,walls,dealerZones,restrictedAt,
+    return {regions,props,stations,stageDeck,stage,cloakroom,partitions,extent,walls,dealerZones,restrictedAt,dealerNavigation,dealerSpots,
       entryCurve:{...entryCurve,material:"concrete",...wallChanges["entry-curve"]},...navigation};
   }
 
@@ -494,7 +511,7 @@ globalThis.DasK = (() => {
     return {elevation,permits,near:(x,z)=>Math.abs(x-stage.x)<reach&&Math.abs(z-stage.z)<reach};
   }
 
-  function makeNavigation(regions,partitions,objects,extent,terrain){
+  function makeNavigation(regions,partitions,objects,extent,terrain,staff=false){
     const wallBlocks=partitions.flatMap(partition=>{
       const {from,to,closed,axis,depth}=partition;
       return (closed?[[from,to]]:partition.sides).map(([start,end])=>{
@@ -635,7 +652,7 @@ globalThis.DasK = (() => {
     }
 
     function route(from, target, snap = 1.18) {
-      if(restrictedAt(target.x,target.z))return [];
+      if(!staff&&restrictedAt(target.x,target.z))return [];
       if (clearLine(from,target)) return [target];
       const start = nearest(from, .96, true);
       const end = nearest(target,snap);
