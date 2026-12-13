@@ -153,8 +153,13 @@ assert.equal(await c.locator("#interact").textContent(),"EStand 1 · Game-Shop a
 // Konto ohne Inserate führt ins Händlerprofil; die Tischzahl stimmt mit dem Ausstellerplan überein.
 const stand30=await pages[2].frames()[1].evaluate(()=>{const s=Staende.stations.find(s=>s.stand.number===30).stand;return [Staende.tables(s),Staende.shopLink(s).label,Staende.shopLink(s).href];});
 assert.deepEqual(stand30,["3 Tische","Händlerprofil öffnen","/de/u/Doca?rundgang=11111111-1111-4111-8111-111111111111"]);
-await b.locator("#camera-mode").click();
-assert.equal(await b.locator("#camera-mode").getAttribute("aria-pressed"),"true");
+const hasWebGL = await b.locator("#walk-view").isVisible();
+if(hasWebGL){
+  await b.locator("#camera-mode").click();
+  assert.equal(await b.locator("#camera-mode").getAttribute("aria-pressed"),"true");
+}else {
+  assert.ok(await b.locator("#scene").isVisible(),"without WebGL the 2D floor plan remains playable");
+}
 await b.locator("#map-button").click();
 await b.locator("#route-map").waitFor();
 await b.locator("#panel-close").click();
@@ -248,7 +253,7 @@ await d.getByRole("button",{name:"Zum Start"}).click();
 for(let i=0;i<60&&!(await offline());i++)await pages[2].waitForTimeout(100);
 assert.equal((await offline())?.picture,hello.picture,"Dieselbe Figur kehrt nach dem Verlassen zum Stand zurück");
 assert.deepEqual(errors,[]);
-console.log("OK: bestehender 3D-Einstieg im App-Rahmen; Gast, Mitglied und Admin im selben Raum; Bewegung, Kamera, Karte, Ansprechen, Chat, Meldung und Tabübernahme.");
+console.log("OK: App-Einstieg, Bewegung, Raumchat, Händlerfigur, Standzugang und Rückkehr vom Profil. Kamera: "+(hasWebGL?"WebGL geprüft":"2D-Fallback geprüft"));
 } finally {
   await browser?.close();
   await Promise.all([mf.dispose(),off.dispose(),burst.dispose()]);

@@ -11,6 +11,7 @@
   const resumeKey=termin?"tracacon-tour-return:"+termin:null;
   const navigation=()=>ZusammenProbe.stand()?DasK.dealerNavigation:DasK;
   let restoredLocally=false;
+  let rerouteAt=0;
   const soundKey="tracacon-das-k-ton-v1";
   const defaultLook={yaw:0,pitch:-.07};
   const normalizeAngle=angle=>Math.atan2(Math.sin(angle),Math.cos(angle));
@@ -327,7 +328,7 @@
     });
   }
   function guideTo(target,interactWhenClose=false){
-    if(DasK.restrictedAt(target.x,target.z)){
+    if(!ZusammenProbe.stand()&&DasK.restrictedAt(target.x,target.z)){
       clearCourse();
       toast("Dieser Bereich ist für Händler reserviert.");
       return;
@@ -631,7 +632,12 @@
     if(restoredLocally&&event.detail.initial&&distance(event.detail,game.position)<.2){restoredLocally=false;return;}
     game.position={x:event.detail.x,z:event.detail.z};
     if(event.detail.initial&&!restoredLocally)game.look.yaw=event.detail.heading;
-    restoredLocally=false;clearCourse();
+    restoredLocally=false;
+    const destination=!event.detail.initial&&(arrival?.station??path.at(-1)), interactWhenClose=arrival?.interactWhenClose;
+    clearCourse();
+    if(destination&&Date.now()-rerouteAt>300){
+      rerouteAt=Date.now();guideTo(destination,interactWhenClose);
+    }
   });
 
   function move(dx,dz){

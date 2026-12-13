@@ -55,9 +55,11 @@ window.ZusammenProbe=(()=>{
     const generation=photoSession;
     photoBusy=true;enablePhotos();
     try{
-      const source=await TourPicture.draft(file);
+      const {src,transparent}=await TourPicture.draft(file);
       if(generation!==photoSession||!dialog.open)return;
-      setDraftPicture(source);notice.textContent="Fertige Figur in der Vorschau. Ein transparentes PNG funktioniert am besten.";
+      setDraftPicture(src);
+      notice.textContent=transparent?"Fertige Figur in der Vorschau.":
+        "Das Bild hat einen Hintergrund und erscheint im Spiel als Rechteck. Für eine Figur ohne Hintergrund wähle ein freigestelltes PNG oder WebP.";
     }catch{if(generation===photoSession)notice.textContent="Bild nicht lesbar. Wähle eine PNG-, WebP- oder JPEG-Datei.";}
     finally{if(generation===photoSession){photoBusy=false;enablePhotos();}}
   };
@@ -151,9 +153,9 @@ window.ZusammenProbe=(()=>{
       if(request.signal.aborted||generation!==photoSession||!dialog.open)return;
       if(result.image){
         const art=Uint8Array.from(atob(result.image),c=>c.charCodeAt(0));
-        const source=await TourPicture.draft(new Blob([art]),true);
+        const {src}=await TourPicture.draft(new Blob([art]),true);
         if(request.signal.aborted||generation!==photoSession||!dialog.open)return;
-        setDraftPicture(source);
+        setDraftPicture(src);
       }else{
         const {shirt,hair,style,glasses}=result;
         draft=asModel({...draft,shirt,hair,style,glasses});paintFields();

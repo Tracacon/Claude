@@ -40,16 +40,16 @@ globalThis.TourPicture=(()=>{
         if(todo.length<w*h*.13||todo.length>w*h*.95)throw Error("Nicht freistellbar");
         ctx.putImageData(pixels,0,0);
       }
-      let left=w,right=-1,top=h,bottom=-1;
+      let left=w,right=-1,top=h,bottom=-1,clear=0;
       for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(p[(y*w+x)*4+3]>35){
         left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
-      }
+      }else clear++;
       if(right-left<20||bottom-top<20)throw Error("Keine Figur sichtbar");
       const out=document.createElement("canvas");out.width=right-left+1;out.height=bottom-top+1;
       out.getContext("2d").drawImage(canvas,left,top,out.width,out.height,0,0,out.width,out.height);
       for(const q of [.89,.72,.57,.42]){
         const data=out.toDataURL("image/webp",q);
-        if(data.startsWith("data:image/webp;base64,")&&data.length<99_000)return data;
+        if(data.startsWith("data:image/webp;base64,")&&data.length<99_000)return {src:data,transparent:clear>w*h*.01};
       }
       throw Error("Bild zu groß");
     }finally{URL.revokeObjectURL(address);}
