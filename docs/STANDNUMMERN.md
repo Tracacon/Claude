@@ -1,48 +1,51 @@
 # Standnummern New Year Cardshow 3.1.
 
-Im Plan, in der App, im 3D-Rundgang und auf dem Homepage-Planbild stehen fortlaufende Standnummern 1 bis 40 (Weg vom Eingang durch die Halle, siehe `FLOOR_STAND_ORDER` in `src/lib/event-floor-plan.ts`).
+Im Plan, in der App, im 3D-Rundgang und auf dem Homepage-Planbild stehen fortlaufende Standnummern 1 bis 43 (zeilenweise wie beim Lesen, von links nach rechts und oben nach unten: erst linke Wand, dann der linke/mittlere Block, dann der rechte Teil; siehe `FLOOR_STAND_ORDER` in `src/lib/event-floor-plan.ts`).
 Die **interne Nummer** ist die Zeile in Tracacons Händlerliste (Odoo → Dokumente, Tabelle „Händler / Tische / Bezahlt“). Sie bleibt der feste Schlüssel für Buchung, Konten und Datenbank; nur die Anzeige nutzt die neue Nummer (`standLabel`).
 Planbild neu erzeugen: `node --experimental-strip-types scripts/hallenplan/planbild.mjs`.
 
 | Interne Nummer | Standnummer im Plan | Händler |
 |---|---|---|
-| 2 | 5 | Alexander Ro. |
-| 3 | 15 | Hooked Cards |
-| 4 | 13 | Robin Gi. |
-| 5 | 14 | Dejan |
-| 6 | 11 | Nick3Corners |
-| 7 | 6 | Tayfun |
-| 8 | 22 | Pascal Be. |
-| 9 | 9 | Schwaben TCG |
-| 10 | 17 | Tobis Pokémon Shop |
-| 11 | 23 | Theo Ge. |
-| 12 | 21 | RoCollector |
-| 13 | 25 | Emre Er. |
-| 14 | 24 | Pierre Kü. |
-| 15 | 30 | ZensMansion |
-| 16 | 31 | Daniel Sw. |
-| 17 | 12 | Theodoros Pa. |
-| 18 | 7 | Reiskanzler |
-| 19 | 2 | 7-Eleven Games |
-| 20 | 39 | Michael Be. |
-| 21 | 19 | Slabline |
-| 22 | 40 | Tims Pokéladen |
-| 23 | 32 | Devid De. |
-| 24 | 16 | Verleihnix |
-| 25 | 27 | Poke J J J |
-| 26 | 33 | Ignazio Ba. |
-| 27 | 20 | Nick Kö. |
-| 28 | 34 | CardStorage |
-| 29 | 26 | BeNguyen |
-| 30 | 28 | Pokémago & DOCA CARDS |
-| 31 | 8 | CardToon |
-| 32 | 36 | Luke |
 | 33 | 1 | Game-Shop |
-| 34 | 4 | About Mew |
-| 35 | 3 | Strongvision |
-| 36 | 29 | Hey, Tze! |
-| 37 | 18 | Dream Cards |
-| 38 | 37 | Mirco La. |
-| 39 | 35 | Manuel Ha. |
+| 7 | 2 | Tayfun |
+| 18 | 3 | Reiskanzler |
+| 43 | 4 | Franken Cards |
+| 19 | 5 | 7-Eleven Games |
+| 34 | 6 | About Mew |
+| 31 | 7 | CardToon |
+| 2 | 8 | Alexander Ro. |
+| 9 | 9 | Schwaben TCG |
 | 40 | 10 | Atelier Love Murrat |
-| 41 | 38 | Patriks Trödelladen |
+| 35 | 11 | Strongvision |
+| 44 | 12 | TRACACON |
+| 6 | 13 | Nick's Three Corners |
+| 17 | 14 | Theodoros Pa. |
+| 4 | 15 | Robin Gi. |
+| 5 | 16 | Dejan |
+| 3 | 17 | Hooked Cards |
+| 37 | 18 | Dream Cards |
+| 10 | 19 | Tobis Pokémon Shop |
+| 24 | 20 | Verleihnix |
+| 21 | 21 | Slabline |
+| 27 | 22 | Nick Kö. |
+| 12 | 23 | RoCollector |
+| 8 | 24 | Pascal Be. |
+| 36 | 25 | Hey, Tze! |
+| 30 | 26 | Pokémago & DOCA CARDS |
+| 42 | 27 | Stand 42 |
+| 25 | 28 | Poke J J J |
+| 14 | 29 | Pierre Kü. |
+| 29 | 30 | BeNguyen |
+| 13 | 31 | Emre Er. |
+| 11 | 32 | Theo Ge. |
+| 15 | 33 | ZensMansion |
+| 16 | 34 | Daniel Sw. |
+| 23 | 35 | Devid De. |
+| 26 | 36 | Ignazio Ba. |
+| 28 | 37 | CardStorage |
+| 32 | 38 | Luke |
+| 38 | 39 | Mirco La. |
+| 39 | 40 | Manuel Ha. |
+| 41 | 41 | Patriks Trödelladen |
+| 20 | 42 | Michael Be. |
+| 22 | 43 | Tims Pokéladen |

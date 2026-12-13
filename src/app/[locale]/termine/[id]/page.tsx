@@ -162,11 +162,6 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
             </>
           )}
           <ShareButton title={e.name} path={`/termine/${e.id}`} label={t("share")} copied={t("copied")} />
-          {e.website_url && (
-            <a href={e.website_url} target="_blank" rel="noopener noreferrer" className="btn-ghost">
-              {t("website")}
-            </a>
-          )}
           {isTeam && (
             <Link href={`/team/termine/${e.id}/aushang`} className="btn-ghost">
               {t("poster")}
