@@ -303,10 +303,31 @@ from (values
 ('20261218090000','c','pos_settings','control_enabled'),
 ('20261218100000','f','pos_paid_groups',''),
 ('20261218100000','f','pos_call_limit',''),
-('20261218100000','c','entry_numbers','paid_deferred_at')
+('20261218100000','c','entry_numbers','paid_deferred_at'),
+('20261218110000','c','entry_numbers','paid_block'),
+('20261218110000','r','pos_entry_blocks(uuid,boolean)',''),
+('20261218110000','r','pos_entry_block_action(uuid,boolean,text,integer,integer)',''),
+('20261218120000','c','pos_sales','ticket_code'),
+('20261218120000','t','pos_direct_admissions',''),
+('20261218120000','r','pos_direct_ticket(uuid,boolean,text,boolean)',''),
+('20261218120000','f','pos_cash_waiting',''),
+('20261218120000','f','pos_direct_admitted_persons',''),
+('20261218120000','f','pos_state_before_direct',''),
+('20261218120000','f','pos_report_before_direct',''),
+('20261219090000','t','role_requests',''),
+('20261219090000','t','user_badges',''),
+('20261219090000','f','my_role_request',''),
+('20261219090000','f','role_request_save',''),
+('20261219090000','f','team_role_requests',''),
+('20261219090000','f','team_role_decide',''),
+('20261219090000','f','team_badge_set',''),
+('20261219090000','f','team_badge_holders',''),
+('20261219090000','f','profile_badges',''),
+('20261219100000','r','entry_capacity_stop(uuid,boolean,integer,boolean)','')
 ) as x(m, k, o, c)
 where case k
   when 't' then to_regclass('public.' || o) is null
+  when 'r' then to_regprocedure('public.' || o) is null
   when 'f' then not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = o)
   else not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = o and column_name = c)
 end

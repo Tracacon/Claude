@@ -45,8 +45,8 @@ with sync_playwright() as pw:
         track = screen.locator(".tc-entry-track")
         mascot = screen.locator(".tc-entry-mascot")
         door = screen.locator(".tc-entry-door")
-        assert mascot.bounding_box()["x"] > track.bounding_box()["x"] + .95 * track.bounding_box()["width"]
-        assert door.bounding_box()["x"] < track.bounding_box()["x"]
+        assert mascot.bounding_box()["x"] < track.bounding_box()["x"]
+        assert door.bounding_box()["x"] > track.bounding_box()["x"] + .93 * track.bounding_box()["width"]
         assert "rgb(133, 13, 33)" in screen.locator(".tc-entry-track-fill").evaluate("(el) => getComputedStyle(el).backgroundImage")
 
         state.update(stopUntil=iso(time.time() + 55 * 60), adjustmentMinutes=0, revision=2)
@@ -74,13 +74,13 @@ with sync_playwright() as pw:
             assert len(frames) >= 8 and any(intermediate(int(v.split(':')[0])) for v in frames), frames
 
         correction(-20, 35, 3, lambda m: 38 < m < 53)
-        assert mascot.bounding_box()["x"] < before
+        assert mascot.bounding_box()["x"] > before
         # Set the baseline to 18, then add 20: must count up to 38 without showing green.
         state.update(stopUntil=iso(time.time() + 18 * 60), adjustmentMinutes=0, revision=4)
         expect(timer).to_contain_text(re.compile(r"1[78]:\d\d"))
         before = mascot.bounding_box()["x"]
         correction(20, 38, 5, lambda m: 20 < m < 35)
-        assert mascot.bounding_box()["x"] > before
+        assert mascot.bounding_box()["x"] < before
         expect(track).to_have_attribute("data-finished", "false")
         assert 0 < float(timer.evaluate("(el) => el.style.getPropertyValue('--entry-hue')")) < 35
 
@@ -96,10 +96,15 @@ with sync_playwright() as pw:
         expect(guest).to_have_url(re.compile("/de/termine/"))
         assert guest.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
-        state.update(stopUntil=iso(time.time() + 2.8), adjustmentMinutes=0, revision=6)
+        state.update(stopUntil="9999-12-31T00:00:00Z", capacityHold=True, revision=6)
+        expect(screen.get_by_text(re.compile("Bitte warte auf die Freigabe"))).to_be_visible(timeout=12000)
+        expect(timer).to_be_hidden()
+        expect(track).to_be_hidden()
+        expect(screen.get_by_role("heading", name="Einlassstopp")).to_be_visible()
+        state.update(capacityHold=False, stopUntil=iso(time.time() + 2.8), adjustmentMinutes=0, revision=7)
         expect(screen.get_by_role("heading", name="Einlass nach Nummern")).to_be_visible(timeout=12000)
         expect(track).to_have_attribute("data-finished", "true")
-        assert mascot.bounding_box()["x"] < track.bounding_box()["x"]
+        assert mascot.bounding_box()["x"] > track.bounding_box()["x"] + .90 * track.bounding_box()["width"]
         expect(screen.get_by_text("Bitte auf den Aufruf deiner Nummer warten.")).to_be_visible()
         expect(guest.get_by_role("dialog")).to_be_hidden()
 
@@ -114,4 +119,4 @@ with sync_playwright() as pw:
         expect(guest.get_by_text("Nummern 31–60: Bitte zum Eingang")).to_be_visible()
         expect(guest.get_by_label("Meine Wartenummer")).to_have_value("42")
         expect(call).to_be_hidden()
-print("Monitor-Vollbild, Rechts-nach-links-Farbstrahl, animierte −20/+20, Grün erst bei null und App-Aufruf geprüft.")
+print("Monitor-Vollbild, Links-nach-rechts-Farbstrahl, animierte −20/+20, Grün erst bei null und App-Aufruf geprüft.")

@@ -30,14 +30,15 @@ class KasseHandler(EntryHandler):
         x=type(self)
         with x.mutex:
             def door_state():
-                return dict(serverNow=now_iso(),stopUntil=x.stop_until,closed=False,revision=x.revision,
+                return dict(serverNow=now_iso(),capacityHold=getattr(x,"hold",False),stopUntil=x.stop_until,closed=False,revision=x.revision,
                     initialSeconds=600 if x.stop_until else 0,adjustmentMinutes=0,hasQueue=False,calledThrough=0,lastCallFrom=0,
                     paidCalling=[n for n,g in x.groups.items() if g["called"] and not g["admitted"]])
             if name=="entry_status_v3":
                 if x.revision==0 and not data["p_desk"]: return self.send(200,None)
                 return self.send(200,door_state())
             if name=="entry_command_v3":
-                x.door_open=data["p_action"]=="open"
+                x.hold=data["p_action"]=="hold"
+                x.door_open=data["p_action"] in ("open","release")
                 x.stop_until=None if x.door_open else (datetime.now(timezone.utc)+timedelta(minutes=10)).isoformat()
                 x.revision+=1
                 return self.send(200,{"state":door_state()})

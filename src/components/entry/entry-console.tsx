@@ -16,6 +16,7 @@ export function EntryConsole({ eventId, rehearsal, desk, initial, statusUrl, scr
   const [pending, start] = useTransition();
   const [duration, setDuration] = useState("60");
   const [first, setFirst] = useState<string | null>(null);
+  const [releaseRevision, setReleaseRevision] = useState<number | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
   const [change, setChange] = useState("20");
   const [batch, setBatch] = useState("20");
@@ -33,7 +34,7 @@ export function EntryConsole({ eventId, rehearsal, desk, initial, statusUrl, scr
   const closed = state?.closed === true;
   const firstInput = first ?? String(state?.firstBatch ?? 0);
   const firstCount = Number(firstInput);
-  const validFirst = firstInput.trim() !== "" && Number.isInteger(firstCount) && firstCount >= 0 && firstCount <= ENTRY_MAX_CALL;
+  const validFirst = Number.isInteger(firstCount) && firstCount >= 0 && firstCount <= ENTRY_MAX_CALL;
   const disable = pending || offline;
   const replacements = state?.replacementSlots ?? 0;
   const canCheck = !disable && !closed && !time.stopped;
@@ -59,11 +60,12 @@ export function EntryConsole({ eventId, rehearsal, desk, initial, statusUrl, scr
         }
         if (action === "issue") sessionStorage.removeItem(tokenKey);
         accept(res.state);
-        if (action === "close") {
+        setReleaseRevision(null);
+        if (action === "hold" || action === "close") {
           setConfirm(null);
           setConfirmClose(false);
         }
-        if (action === "plan" || action === "stop") setFirst(null);
+        if (action === "plan" || action === "stop" || action === "hold") setFirst(null);
         if (res.number != null) {
           setLast(res.number);
           setNotice(t("numberIssued", { number: res.number }));
@@ -87,14 +89,26 @@ export function EntryConsole({ eventId, rehearsal, desk, initial, statusUrl, scr
   return <div className="space-y-4">
     <div className="card flex flex-wrap items-center gap-3">
       <strong className={offline ? "text-sun" : closed || time.stopped ? "text-danger" : state ? "text-ok" : ""}>
-        {offline ? t("offline") : closed ? t("closed") : time.stopped ? `${t(desk ? "deskMode.stop" : "stop")} · ${printTime(time.seconds)}` : state ? t(desk ? "deskMode.open" : "open") : t("notStarted")}
+        {offline ? t("offline") : closed ? t("closed") : time.manual ? t("holdActive") : time.stopped ? `${t(desk ? "deskMode.stop" : "stop")} · ${printTime(time.seconds)}` : state ? t(desk ? "deskMode.open" : "open") : t("notStarted")}
       </strong>
       <a className="btn-ghost ml-auto" href={screenUrl} target="_blank" rel="noopener noreferrer">{t("screenOpen")}</a>
     </div>
 
     <section className="card space-y-3">
       <h2 className="text-xl font-bold">{t(desk ? "deskControl" : "control")}</h2>
-      {!closed && <div className="flex flex-wrap items-end gap-2">
+      {!desk && !closed && (time.manual ? (
+        <div className="space-y-3 rounded-xl border-2 border-danger p-3" role="status">
+          <p className="font-bold">{t("holdActive")}</p>
+          <p>{t("holdHelp")}</p>
+          {releaseRevision !== null && releaseRevision === state?.revision ? (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn-primary min-h-11" disabled={disable} onClick={() => send("release", null, releaseRevision)}>{t("releaseConfirm")}</button>
+              <button type="button" className="btn-ghost min-h-11" onClick={() => setReleaseRevision(null)}>{t("cancel")}</button>
+            </div>
+          ) : <button type="button" className="btn-ghost min-h-11" disabled={disable} onClick={() => setReleaseRevision(state?.revision ?? null)}>{t("release")}</button>}
+        </div>
+      ) : <button type="button" className="btn-ghost w-full min-h-12 border-2 border-danger bg-danger/15" disabled={disable} onClick={() => send("hold")}>{t("hold")}</button>)}
+      {!closed && !time.manual && <div className="flex flex-wrap items-end gap-2">
         {!time.stopped && <label className="min-w-32 flex-1"><span className="label">{t("duration")}</span>
           <input className="input" type="number" min={1} max={360} step={1} value={duration} onChange={(e) => setDuration(e.target.value)} />
         </label>}
@@ -102,24 +116,24 @@ export function EntryConsole({ eventId, rehearsal, desk, initial, statusUrl, scr
           <input className="input" type="number" min={0} max={ENTRY_MAX_CALL} step={1} value={firstInput} onChange={(e) => setFirst(e.target.value)} />
         </label>
         {time.stopped ? <button type="button" className="btn-ghost min-h-11" disabled={disable || !validFirst || firstCount === (state?.firstBatch ?? 0)} onClick={() => send("plan", firstCount)}>{t("saveFirstBatch")}</button>
-          : <button type="button" className="btn-ghost min-h-11 border-danger bg-danger/15" disabled={disable || !validFirst || Number(duration) < 1 || Number(duration) > 360 || !Number.isInteger(Number(duration))} onClick={() => send("stop", Number(duration), state?.revision ?? 0, firstCount)}>{t(desk ? "deskMode.stop" : "stop")}</button>}
+          : <button type="button" className="btn-ghost min-h-11 border-danger bg-danger/15" disabled={disable || !validFirst || Number(duration) < 1 || Number(duration) > 360 || !Number.isInteger(Number(duration))} onClick={() => send("stop", Number(duration), state?.revision ?? 0, firstCount)}>{t(desk ? "deskMode.stop" : "timedStop")}</button>}
       </div>}
-      {!closed && time.stopped && <p className="text-sm font-semibold text-cream/85">{t("savedFirstBatch", { count: state?.firstBatch ?? 0 })}</p>}
+      {!closed && !time.manual && time.stopped && <p className="text-sm font-semibold text-cream/85">{t("savedFirstBatch", { count: state?.firstBatch ?? 0 })}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="btn-ghost min-h-11 border-ok bg-ok/15" disabled={disable || (!!state && !time.stopped && !closed) || confirmClose} onClick={() => send("open")}>{closed ? t(desk ? "deskReopen" : "reopen") : t(desk ? "deskMode.open" : "openNow")}</button>
+        {!time.manual && <button type="button" className="btn-ghost min-h-11 border-ok bg-ok/15" disabled={disable || (!!state && !time.stopped && !closed) || confirmClose} onClick={() => send("open")}>{closed ? t(desk ? "deskReopen" : "reopen") : t(desk ? "deskMode.open" : "openNow")}</button>}
         {!closed && (confirmClose ? <>
           <button type="button" className="btn-ghost min-h-11 border-danger bg-danger/15" disabled={disable} onClick={() => send("close")}>{t("confirmClose")}</button>
           <button type="button" className="btn-ghost" onClick={() => setConfirmClose(false)}>{t("cancel")}</button>
         </> : <button type="button" className="btn-ghost min-h-11 border-danger" disabled={disable} onClick={() => setConfirmClose(true)}>{t(desk ? "deskClose" : "close")}</button>)}
       </div>
-      {time.stopped && <div className="flex flex-wrap items-end gap-2">
+      {time.stopped && !time.manual && <div className="flex flex-wrap items-end gap-2">
         <label className="min-w-32 flex-1"><span className="label">{t("adjustment")}</span>
           <input className="input" type="number" min={1} max={360} step={1} value={change} onChange={(e) => setChange(e.target.value)} />
         </label>
         <button type="button" className="btn-ghost border-ok" disabled={disable || Number(change) < 1 || Number(change) > 360 || !Number.isInteger(Number(change))} onClick={() => send("adjust", -Number(change))}>{t("shorter")}</button>
         <button type="button" className="btn-ghost border-danger" disabled={disable || Number(change) < 1 || Number(change) > 360 || !Number.isInteger(Number(change))} onClick={() => send("adjust", Number(change))}>{t("longer")}</button>
       </div>}
-      <p className="text-sm text-cream/75">{t(closed ? (desk ? "deskClosedCopy" : "closedCopy") : (desk ? "deskAutomatic" : "automatic"))}</p>
+      {!time.manual && <p className="text-sm text-cream/75">{t(closed ? (desk ? "deskClosedCopy" : "closedCopy") : (desk ? "deskAutomatic" : "automatic"))}</p>}
     </section>
 
     <section className="card space-y-3">

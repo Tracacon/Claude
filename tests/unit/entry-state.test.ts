@@ -38,3 +38,9 @@ describe("Animierte Zeitkorrektur", () => {
     expect(Math.abs(samples[6] - samples[5])).toBeLessThan(Math.abs(samples[4] - samples[3]));
   });
 });
+
+it("gibt einen unbefristeten Stopp auch bei verstellter Geräteuhr nie frei", () => {
+  for (const state of [{ ...base, capacityHold: true }, { ...base, stopUntil: "infinity" }]) {
+    expect(entryTime(state, start + 86400000)).toMatchObject({ stopped: true, manual: true, hue: 0 });
+  }
+});

@@ -2,6 +2,7 @@ export type EntryState = {
   serverNow: string;
   confirmedAt?: string;
   stopUntil: string | null;
+  capacityHold?: boolean;
   initialSeconds: number;
   adjustmentMinutes: number;
   revision: number;
@@ -20,15 +21,18 @@ export type EntryState = {
   admitted?: number;
 };
 
-export const entryActions = ["stop", "open", "adjust", "issue", "call", "admit", "plan", "close", "miss", "unmiss"] as const;
+export const entryActions = ["hold", "release", "stop", "open", "adjust", "issue", "call", "admit", "plan", "close", "miss", "unmiss"] as const;
 export type EntryAction = typeof entryActions[number];
 export type EntryResult = { error: string } | { state: EntryState | null; number?: number | null };
 export const ENTRY_MAX_CALL = 500;
 
 export function entryTime(state: EntryState | null, now: number) {
+  if (state?.capacityHold || state?.stopUntil === "infinity") {
+    return { seconds: 0, progress: 0, hue: 0, stopped: true, manual: true };
+  }
   const end = state?.stopUntil ? Date.parse(state.stopUntil) : 0;
   const seconds = Math.max(0, Math.ceil((end - now) / 1000));
-  return { seconds, ...entryProgress(seconds, state?.initialSeconds ?? 0), stopped: seconds > 0 };
+  return { seconds, ...entryProgress(seconds, state?.initialSeconds ?? 0), stopped: seconds > 0, manual: false };
 }
 
 export function entryProgress(seconds: number, initialSeconds: number) {
