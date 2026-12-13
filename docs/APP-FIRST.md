@@ -15,3 +15,11 @@ Die öffentliche DNS-Abfrage zeigt STRATO-Nameserver für `tracacon.de` und kein
 
 ## Separates Store-Projekt
 Kein Store-Konto, keine Zahlung und kein Store-Release sind Teil dieser Änderung. Für den späteren Direktstart: iOS Universal Links und Android App Links auf dem bestätigten eigenen Host; auf beiden Geräten mit und ohne installierte App testen. Native Kamera-, Mitteilungs- und Check-in-Erfahrung prüfen, statt eine Website unverändert als Store-App einzureichen. Odoo bleibt die Datenquelle für Termine und Buchungen, Supabase für App-Konten. Store-Anmeldung oder Produktionseinreichung erst nach gesonderter Entscheidung über Betreiberkonto und Rechte.
+
+## Von der Veranstaltungsseite zur Tauschverabredung
+
+- Homepage im Gastmodus öffnen. Auf den drei Terminkarten müssen Name, Datum, EVENTIM-Ziel und die App-Seite zum selben Termin gehören. Auf iPhone und Android außerdem den Link aus Instagram und aus der installierten Web-App aufrufen.
+- Auf der App-Terminseite führt „Karte mitbringen“ zum Bereich mit den angekündigten Inseraten. Direkter Einstieg in diesen Abschnitt über `#mitbringen`. Lesen bleibt ohne Anmeldung möglich. Erst die Wahl einer eigenen Karte benötigt ein Profil.
+- Bei Anmeldung über diesen Knopf bleibt die Event-ID für bis zu 30 Minuten im selben Browser erhalten. Check-in, Stationsscan und Preis-Check haben weiter Vorrang. Bei einem neuen Profil folgt die Rolle, dann die Auswahl. Eine andere App oder ein anderer Browser übernimmt diesen Cookie nicht.
+- Unter „Aus meiner Sammlung und meinen Inseraten“ eine eigene Karte suchen, Fotos, Tauschoption, Übergabe und Termin prüfen. Vor dem Speichern mit einem zweiten Konto kontrollieren, dass die private Karte weiterhin privat ist. Nach dem Speichern das Inserat vom Event aus öffnen, Kontakt aufnehmen und einen Treffpunkt in der Trade Area vereinbaren. Nach dem Tausch das Inserat abschließen.
+- Unter Team → Termine → Messe prüfen die öffentlichen Ziele und die tatsächlich erkannten Händlerprofile prüfen. Die Anzeige liest Daten. Ein fehlendes App-Profil bedeutet keinen freien Tisch. Mehrdeutige Konten per Händlerfreigabe klären. Für DAS K außerdem Terminverknüpfung, Stationen und Zeitfenster in der Regie prüfen. Die Anzahl aktiver Stationen bestätigt weder die Aufstellung noch einen gedruckten QR-Code.

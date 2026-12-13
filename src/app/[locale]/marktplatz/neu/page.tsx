@@ -18,7 +18,7 @@ export default async function NewListingPage({ params, searchParams }: PageProps
   setRequestLocale(locale);
   const profile = await requireProfile();
   await ensureEventsFresh();
-  const [events, binders] = await Promise.all([getEvents(false, 8), getMyBinders()]);
+  const [events, binders] = await Promise.all([getEvents(false, 30), getMyBinders()]);
   const sp = await searchParams;
   const wanted = sp.termin;
   // Aus dem Profil ("Zur Sammlung hinzufügen") kommt ?sammlung=1
@@ -27,15 +27,15 @@ export default async function NewListingPage({ params, searchParams }: PageProps
   const presetBinder = binders.find((b) => b.id === sp.binder)?.id ?? "";
   // Aus einem leeren Fach ("+") kommt ?fach=<nummer>
   // Zurück (Pfeil, Abbrechen) und nach dem Speichern: Binder bzw. Sammlung
+  const preset = events.filter((e) => e.id === wanted).map((e) => e.id);
   const returnTo = presetBinder
     ? `/u/${profile.nickname}/binder/${presetBinder}`
     : sp.zurueck === "ohne"
       ? `/u/${profile.nickname}/binder/ohne`
       : toCollection
         ? "/profil"
-        : undefined;
+        : preset.length ? `/termine/${preset[0]}#mitbringen` : undefined;
   const fach = typeof sp.fach === "string" && /^\d{1,4}$/.test(sp.fach) && presetBinder ? sp.fach : "";
-  const preset = events.filter((e) => e.id === wanted).map((e) => e.id);
   const t = await getTranslations("Listing");
 
   const scanner = canUseScanner(profile);
@@ -66,7 +66,7 @@ export default async function NewListingPage({ params, searchParams }: PageProps
           description: "",
           tcg: "pokemon",
           kind: "single",
-          offer: toCollection ? "collection" : "sell",
+          offer: toCollection ? "collection" : preset.length ? "trade" : "sell",
           quantity: "1",
           price: "",
           negotiable: false,
