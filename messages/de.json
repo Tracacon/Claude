@@ -1305,7 +1305,7 @@
   },
   "Privacy": {
     "title": "Datenschutzerklärung",
-    "updated": "Stand: 11. Dezember 2026",
+    "updated": "Stand: 13. Dezember 2026",
     "draft": "Entwurf: Diese Datenschutzerklärung beschreibt die App so, wie sie heute funktioniert. Vor dem offiziellen Start sollte sie juristisch geprüft werden.",
     "responsible": "Verantwortlich",
     "responsibleMissing": "Die Angaben zum Betreiber werden vor dem Start ergänzt (siehe Impressum).",
@@ -1377,8 +1377,15 @@
       {
         "h": "„Neu dabei“",
         "p": [
-          "In den ersten 14 Tagen nach deiner Registrierung erscheinen dein Nickname und dein Profilbild im Balken „Neu dabei“ auf der Startseite. Du kannst das schon bei der Registrierung abwählen und jederzeit in den Einstellungen ausschalten.",
+          "In den ersten 14 Tagen nach deiner Registrierung können dein Nickname und dein Profilbild im Bereich „Neu in der Community“ auf der App-Startseite erscheinen. Dafür muss dein Profil öffentlich sein und „Neu dabei“ eingeschaltet sein. Du kannst die Anzeige jederzeit in den Einstellungen unter „Privatsphäre“ ausschalten.",
           "Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO; Widerspruch über die Einstellung."
+        ]
+      },
+      {
+        "h": "Freiwillige Anzeige als neues Mitglied auf tracacon.de",
+        "p": [
+          "Wenn du unter Einstellungen → Privatsphäre „Auch auf tracacon.de als neues Mitglied erscheinen“ einschaltest, können Besucher der öffentlichen Homepage tracacon.de deinen Nicknamen sehen. Das hilft ihnen, die Community kennenzulernen. Dein Nickname wird dort nur in den ersten 14 Tagen nach der Registrierung gezeigt, sofern dein Profil öffentlich und „Neu dabei“ aktiv ist. Fotos, E-Mail-Adressen, Profil-IDs sowie Registrierungs- und Anmeldezeiten werden dafür nicht an die Homepage übermittelt.",
+          "Der separate Schalter ist standardmäßig aus. Du kannst die Einwilligung jederzeit in denselben Einstellungen mit Wirkung für die Zukunft widerrufen. Bei neuen Aufrufen wird dein Nickname dann nicht mehr für die Liste geliefert. Die Freigabe bleibt gespeichert, bis du sie ausschaltest oder dein Konto löschst; die Anzeige endet unabhängig davon nach spätestens 14 Tagen. Rechtsgrundlage: deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO)."
         ]
       },
       {

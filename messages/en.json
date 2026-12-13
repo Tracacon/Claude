@@ -1305,7 +1305,7 @@
   },
   "Privacy": {
     "title": "Privacy policy",
-    "updated": "Last updated: 11 December 2026",
+    "updated": "Last updated: 13 December 2026",
     "draft": "Draft: This privacy policy describes the app as it works today. It should be reviewed by a lawyer before the official launch. The German version is authoritative.",
     "responsible": "Controller",
     "responsibleMissing": "Operator details will be added before launch (see imprint).",
@@ -1377,8 +1377,15 @@
       {
         "h": "“New member”",
         "p": [
-          "For 14 days after you register, your nickname and profile photo appear in the “New” bar on the home page. You can opt out when registering and turn it off at any time in the settings.",
+          "For the first 14 days after you register, your nickname and profile photo may appear in “New to the community” on the app home page. Your profile must be public and “New member” must be enabled. You can turn this off at any time under Privacy in Settings.",
           "Legal basis: Art. 6(1)(f) GDPR; object via the setting."
+        ]
+      },
+      {
+        "h": "Optional new-member listing on tracacon.de",
+        "p": [
+          "If you switch on “Also appear as a new member on tracacon.de” under Settings → Privacy, visitors to the public tracacon.de home page may see your nickname. This helps visitors get to know the community. Your nickname is only shown during your first 14 days after registration, provided your profile is public and “New member” is enabled. No photos, email addresses, profile IDs, registration times or sign-in times are shared with the home page for this feature.",
+          "The separate setting is off by default. You can withdraw your consent for future use at any time in the same settings. Your nickname will then no longer be sent for the list when it is next requested. Your preference is stored until you switch it off or delete your account; the listing ends after no more than 14 days in any case. Legal basis: your consent (Art. 6(1)(a) GDPR)."
         ]
       },
       {
