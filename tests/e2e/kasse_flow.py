@@ -8,6 +8,7 @@ base = sys.argv[1]
 with sync_playwright() as pw:
     with pw.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"]) as browser:
         team = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        team.set_default_timeout(12000)
         team.goto(base + "/de/registrieren")
         team.get_by_label("E-Mail-Adresse").fill("entry-test@example.com")
         team.get_by_label("Nickname").fill("KasseTeam")
@@ -20,6 +21,7 @@ with sync_playwright() as pw:
         team.get_by_role("button", name="Konto aktivieren").click()
         expect(team).to_have_url(re.compile(r"/de/profil$"))
         team.wait_for_load_state("networkidle")
+        team.goto(base + "/de/termine", wait_until="domcontentloaded")
         team.goto(base + "/de/team/einlass", wait_until="domcontentloaded")
         event = team.get_by_role("heading", name="Messe Kornwestheim").locator("..")
         event.get_by_role("link", name="Probe starten").click()
@@ -39,14 +41,29 @@ with sync_playwright() as pw:
         team.get_by_role("button", name="Kunde 1 verbindlich bestätigen").click()
         expect(team.get_by_test_id("kasse-next")).to_have_text("2")
         team.get_by_role("link", name="Einlass", exact=True).click()
-        group = team.get_by_text("Kunde 1 · 2 Personen", exact=True).locator("..")
-        expect(group.get_by_role("button", name="Zum Einlass rufen")).to_be_disabled()
+        call = team.get_by_role("button", name="Nächsten Block aufrufen")
+        expect(call).to_be_disabled()
         team.get_by_role("button", name="Einlass (Grün)", exact=True).click()
-        group.get_by_role("button", name="Zum Einlass rufen").click()
-        group.get_by_role("button", name="Zurückstellen").click()
-        expect(group.get_by_role("button", name="Einlass bestätigen")).to_have_count(0)
-        group.get_by_role("button", name="Erneut aufrufen").click()
-        group.get_by_role("button", name="Einlass bestätigen").click()
+        expect(call).to_be_enabled(timeout=12000)
+        call.click()
+        expect(team.get_by_text("Aktueller Aufrufblock 1")).to_be_visible()
+        group = team.get_by_text("Kunde 1 · 2 Personen", exact=True).locator("..")
+        expect(group.get_by_role("button", name="Einlass bestätigen")).to_be_enabled()
+        team.get_by_role("button", name="Einlassstopp", exact=True).click()
+        expect(group.get_by_role("button", name="Einlass bestätigen")).to_be_disabled(timeout=12000)
+        with team.expect_popup() as popup:
+            team.get_by_role("link", name="Monitoransicht öffnen").first.click()
+        screen=popup.value
+        expect(screen.get_by_test_id("entry-timer")).to_be_visible(timeout=12000)
+        geometry=screen.locator(".tc-entry-track").evaluate("""el=>({
+            door:el.querySelector(".tc-entry-door").getBoundingClientRect().left,
+            rail:el.getBoundingClientRect().left,
+            mascot:el.querySelector(".tc-entry-mascot").getBoundingClientRect().left,
+        })""")
+        assert geometry["door"]>geometry["rail"] and geometry["door"]>geometry["mascot"],geometry
+        team.get_by_role("button", name="Einlass (Grün)", exact=True).click()
+        group.get_by_role("button", name="Einlass bestätigen").click(timeout=12000)
+        expect(group).to_have_count(0)
         expect(team.get_by_text("2 Personen eingelassen.", exact=False)).to_be_visible()
         assert team.evaluate("document.documentElement.scrollWidth <= innerWidth")
-print("Tablet: Ausgabe bei geschlossener Kasse, Gruppenzahlung, nächste Nummer, Einlasssperre und Bestätigung geprüft.")
+print("Tablet und Besucherbildschirm: Kasse, Blockaufruf, Einlassstopp/Wiederöffnung und Tür rechts geprüft.")

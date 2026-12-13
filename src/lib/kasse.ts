@@ -56,3 +56,5 @@ export function parseEuro(text: string): number | null {
 }
 
 export const KASSE_ERRORS = ["stale", "tier_changed", "prices_unconfirmed", "inactive", "invalid", "invalid_item", "no_prices", "unavailable", "forbidden"] as const;
+
+export type KasseBlocks = {serverNow:string;current:number | null; nextAfter:string | null; waiting:number; open:{number:number;persons:number;block:number;called:boolean}[]};

@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { getMyProfile } from "@/lib/auth";
-import type { KasseReport, KasseState, KasseTier } from "@/lib/kasse";
+import type { KasseBlocks, KasseReport, KasseState, KasseTier } from "@/lib/kasse";
 import { createClient } from "@/lib/supabase/server";
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().optional();
@@ -97,4 +97,21 @@ export async function kasseSetControl(input: {event: string; enable:boolean}): P
   if (!p.success || (await role())!=="admin") return {error:"forbidden"};
   const {data,error}=await (await createClient()).rpc("pos_set_control",{p_event:p.data.event,p_enable:p.data.enable});
   return error||!data?{error:"unavailable"}:data;
+}
+
+export async function kasseEntryBlocks(input: { event:string; rehearsal:boolean }): Promise<KasseBlocks | Fail> {
+  const x = z.object(base).safeParse(input);
+  if (!x.success || !(await role())) return {error:"forbidden"};
+  const {data,error} = await (await createClient()).rpc("pos_entry_blocks",{p_event:x.data.event,p_rehearsal:x.data.rehearsal});
+  return error || !data ? {error:"unavailable"} : data;
+}
+
+const blockCommand = z.object({...base,action:z.enum(["call","admit"]),
+  value:z.number().int().min(1).max(2147483647),expected:z.number().int().min(0).max(2147483647)});
+export async function kasseEntryBlockAction(input: z.input<typeof blockCommand>): Promise<{ok:true;number:number} | Fail> {
+  const x = blockCommand.safeParse(input);
+  if (!x.success || !(await role())) return {error:"forbidden"};
+  const {event,rehearsal,action,value,expected}=x.data;
+  const {data,error} = await (await createClient()).rpc("pos_entry_block_action",{p_event:event,p_rehearsal:rehearsal,p_action:action,p_value:value,p_expected:expected});
+  return error || !data ? {error:"unavailable"} : data;
 }

@@ -1,5 +1,13 @@
 {
   "Kasse": {
+    "blockSize": "Ticketgruppen im Block",
+    "callBlock": "Nächsten Block aufrufen",
+    "blockWaiting": "{count} bezahlte Gruppen warten auf ihren Aufruf.",
+    "blockWait": "Nächster Block in {seconds} Sek., falls noch Gruppen fehlen.",
+    "currentBlock": "Aktueller Aufrufblock {number}",
+    "blockEmpty": "Keine offenen Tickets im aktuellen Aufruf.",
+    "previousBlock": "Voriger Block {number} · {count} offen",
+    "blockPriority": "Zuerst den aktuellen Block abarbeiten. Nachzügler nur bei freier Kapazität einlassen.",
     "overview": "Tageskasse und Einlass live",
     "deskOpen": "Tageskasse offen",
     "deskClosed": "Tageskasse geschlossen",
@@ -71,6 +79,8 @@
     "voidReason": "Grund für das Storno",
     "void": "Buchung stornieren",
     "errors": {
+      "block_wait": "Der aktuelle Aufruf läuft noch.",
+      "block_priority": "Zuerst den aktuellen Block abarbeiten. Nachzügler nur bei freier Kapazität einlassen.",
       "unavailable": "Verbindung unterbrochen oder Vorgang nicht möglich. Bitte Stand prüfen.",
       "stale": "Die aktuelle Nummer hat gewechselt. Bitte neu prüfen.",
       "tier_changed": "Die Preisstufe hat gewechselt. Bitte neu auswählen.",

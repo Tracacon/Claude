@@ -31,7 +31,7 @@ export function EntryConsole({ eventId, rehearsal, desk, initial, statusUrl, scr
   const count = Number(batch);
   const canCall = count > 0 && count <= n && Number.isInteger(count);
   const closed = state?.closed === true;
-  const firstInput = first ?? (time.stopped ? String(state?.firstBatch ?? 0) : "");
+  const firstInput = first ?? String(state?.firstBatch ?? 0);
   const firstCount = Number(firstInput);
   const validFirst = firstInput.trim() !== "" && Number.isInteger(firstCount) && firstCount >= 0 && firstCount <= ENTRY_MAX_CALL;
   const disable = pending || offline;

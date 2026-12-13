@@ -1,6 +1,7 @@
 """Browser fixture; PostgreSQL tests cover the actual business rules."""
 import sys
 import threading
+from datetime import datetime, timezone, timedelta
 from http.server import ThreadingHTTPServer
 from entry_desk_mock import EntryHandler
 from mock_supabase import is_team, now_iso
@@ -15,22 +16,43 @@ class KasseHandler(EntryHandler):
     groups={}
     called=0
     receipt=0
+    block=0
+    stop_until=None
+    revision=0
 
     def rpc_inner(self,name,data):
-        if name not in ("pos_state","pos_desk_action","pos_sell","entry_command_v3","entry_status_v3"):
+        if name not in ("pos_state","pos_desk_action","pos_sell","entry_command_v3","entry_status_v3","pos_entry_blocks","pos_entry_block_action"):
             return super().rpc_inner(name,data)
         user=self.me()
         if not user or not is_team(user["id"]):
             return self.send(403,{"code":"42501","message":"forbidden"})
         x=type(self)
         with x.mutex:
+            def door_state():
+                return dict(serverNow=now_iso(),stopUntil=x.stop_until,closed=False,revision=x.revision,
+                    initialSeconds=600 if x.stop_until else 0,adjustmentMinutes=0,hasQueue=False,calledThrough=0,lastCallFrom=0,
+                    paidCalling=[n for n,g in x.groups.items() if g["called"] and not g["admitted"]])
             if name=="entry_status_v3":
-                if not x.door_open and not data["p_desk"]: return self.send(200,None)
-                return self.send(200,dict(serverNow=now_iso(),stopUntil=None,closed=False,revision=1 if x.door_open else 0,
-                                         initialSeconds=0,adjustmentMinutes=0,hasQueue=False,calledThrough=0,lastCallFrom=0))
+                if x.revision==0 and not data["p_desk"]: return self.send(200,None)
+                return self.send(200,door_state())
             if name=="entry_command_v3":
                 x.door_open=data["p_action"]=="open"
-                return self.send(200,{"state":dict(serverNow=now_iso(),stopUntil=None,closed=False,revision=1,initialSeconds=0,adjustmentMinutes=0,hasQueue=False,calledThrough=0,lastCallFrom=0)})
+                x.stop_until=None if x.door_open else (datetime.now(timezone.utc)+timedelta(minutes=10)).isoformat()
+                x.revision+=1
+                return self.send(200,{"state":door_state()})
+            if name=="pos_entry_blocks":
+                return self.send(200,dict(serverNow=now_iso(),current=x.block or None,nextAfter=None,
+                    waiting=sum(not g.get("block") for g in x.groups.values()),
+                    open=[dict(number=n,persons=g["persons"],block=g["block"],called=g["called"]) for n,g in x.groups.items() if g.get("block") and not g["admitted"]]))
+            if name=="pos_entry_block_action":
+                if not x.door_open: return self.send(200,{"error":"entry_closed"})
+                a,n=data["p_action"],data["p_value"]
+                if a=="call":
+                    x.block+=1
+                    candidates=[g for g in x.groups.values() if not g.get("block")]
+                    for g in candidates[:n]: g.update(block=x.block,called=True)
+                elif a=="admit": x.groups[n].update(admitted=True)
+                return self.send(200,{"ok":True,"number":n})
             if name=="pos_state":
                 return self.send(200,dict(serverNow=now_iso(),berlinTime="12:00",rehearsal=True,isAdmin=True,
                     pricesConfirmed=True,open=x.counter_open,deskOpen=x.counter_open,entryOpen=x.door_open,controlEnabled=False,

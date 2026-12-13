@@ -16,3 +16,14 @@ Die Echtaufzeichnung bleibt gesperrt, bis ein Admin die Preise bestätigt und si
 2. Zuerst [Kasse und Kopplung](../supabase/migrations/20261218090000_kasse.sql), danach [Aufrufe und Rückkehr](../supabase/migrations/20261218100000_kasse_aufrufe.sql) im Testsystem anwenden. Beide Dateien sind für eine erneute Ausführung in dieser Reihenfolge ausgelegt.
 3. [Prüfabfrage](../supabase/pruefen/fehlende-teile.sql) ausführen. Sie prüft vorhandene Tabellen, Spalten und Funktionsnamen. Die Abläufe zusätzlich mit Testdaten prüfen.
 4. Eine bezahlte Gruppe zurückstellen, die nächste einlassen und die erste erneut aufrufen. Aufruf 21 darf bei voller Anzeige erst nach einer Bestätigung oder dem Zurückstellen einer Gruppe möglich sein. Die Tests vor dem Einsatz mit zwei Teamgeräten und dem Besucherbildschirm wiederholen.
+
+### Blockaufruf am Einlass
+
+Die Tageskasse und der Einlass bleiben getrennte Steuerungen. Am Einlass steht **Einlass / Einlassstopp** zuerst. Eine erste Gruppe für die Einlass-Warteschlange ist optional; mit 0 kann der Stopp sofort gestartet werden. Darunter sind bezahlte Tageskassen-Gruppen:
+
+1. Eine Anzahl Gruppen wählen und **Nächsten Block aufrufen** drücken. Nur bezahlte, nicht stornierte Gruppen werden in Reihenfolge aufgerufen; der Besuchermonitor zeigt die offenen Nummern des aktuellen Aufrufs.
+2. **Einlass bestätigen** hakt die ganze Gruppe ab. Die Nummer verschwindet aus der Abhakliste. Mehrere Personen pro Nummer werden nicht einzeln eingelassen.
+3. Sobald alle da sind oder fünf Minuten verstrichen sind, kann das Team den nächsten Block aufrufen. Offene Nummern des alten Blocks bleiben unter **Voriger Block** erreichbar; die Buchung bleibt unverändert.
+4. Nachzügler erst nach Erledigung des aktuellen Blocks und nur bei freier Kapazität abhaken, bevor ein weiterer Block gestartet wird. Die Gruppenzahl ist kein Hallenbelegungszähler. Einlassstopp sperrt Aufruf und Bestätigung.
+
+Für die reine Probe keine echten Buchungen oder Tickets verwenden. Die Migration für Blockaufrufe setzt Kasse (#200) und Aufrufkorrektur (#201) voraus. EVENTIM bleibt getrennt.

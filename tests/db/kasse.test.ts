@@ -115,3 +115,36 @@ it("storniert mit Grund und verhindert nach einem Storno den Zutritt; Abschluss 
   expect(await act("issue",null,crypto.randomUUID())).toMatchObject({number:4});
   expect(await state(team)).toMatchObject({next:null,deskOpen:false,issued:4});
 });
+
+it("ruft bezahlte Gruppen blockweise auf, lässt Nachzügler erst nach dem aktuellen Block zu und respektiert den Einlassstopp", async () => {
+  const block = (action:string,value:number,expected:number,user=team) =>
+    q(user,"select public.pos_entry_block_action($1,true,$2,$3,$4) as r",[event,action,value,expected]);
+  const blocks = () => q(team,"select public.pos_entry_blocks($1,true) as r",[event]);
+  const screen = () => q(team,"select public.entry_status_v3($1,true,false,false) as r",[event]);
+  await expect(block("call",2,0,member)).rejects.toThrow(/forbidden/);
+  await act("open"); await act("next");
+  for(let n=4;n<=7;n++){
+    if(n>4){await act("issue",null,crypto.randomUUID());await act("next");}
+    expect(await sell(team,n,kid)).toMatchObject({sale:{number:n}});
+  }
+  expect(await block("call",2,0)).toEqual({ok:true,number:1});
+  expect(await block("call",2,0)).toEqual({error:"stale"});
+  expect(await screen()).toMatchObject({paidCalling:[4,5]});
+  expect(await block("call",2,1)).toEqual({error:"block_wait"});
+  expect(await block("admit",4,1)).toMatchObject({ok:true});
+  await t.db.query("update public.entry_numbers set paid_call_at=now()-interval '6 minutes' where event_id=$1 and desk and number=5",[event]);
+  expect(await block("call",2,1)).toEqual({ok:true,number:2});
+  expect(await screen()).toMatchObject({paidCalling:[6,7]});
+  expect(await blocks()).toMatchObject({current:2,waiting:0,open:[{number:6,block:2},{number:7,block:2},{number:5,block:1}]});
+  expect(await block("admit",5,2)).toEqual({error:"block_priority"});
+  const revision = Number((await screen()).revision);
+  await entry("stop",revision);
+  expect(await block("admit",6,2)).toEqual({error:"entry_closed"});
+  await entry("open",Number((await screen()).revision));
+  expect(await block("admit",6,2)).toMatchObject({ok:true});
+  expect(await block("admit",7,2)).toMatchObject({ok:true});
+  expect(await block("admit",5,2)).toMatchObject({ok:true});
+  expect(await block("admit",5,2)).toEqual({error:"not_paid"});
+  expect(await blocks()).toMatchObject({open:[],waiting:0});
+  expect(await q(admin,"select public.pos_report($1,true) as r",[event])).toMatchObject({persons:7,admittedPersons:7});
+});

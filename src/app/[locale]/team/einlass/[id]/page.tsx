@@ -41,6 +41,9 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
       <Link aria-current={!desk ? "page" : undefined} className={!desk ? "btn-primary" : "btn-ghost"} href={`/team/einlass/${id}${rehearsal ? "?probe=1" : ""}`}>{t("admissionLane")}</Link>
       <Link aria-current={desk ? "page" : undefined} className={desk ? "btn-primary" : "btn-ghost"} href={`/team/einlass/${id}?${rehearsal ? "probe=1&" : ""}tageskasse=1`}>{t("desk")}</Link>
     </nav>
+    {!desk && <EntryConsole key="entry-console" desk={desk} eventId={id} rehearsal={rehearsal} initial={state} statusUrl={`${base}/status?team=1${rehearsal ? "&probe=1" : ""}${deskSuffix}`}
+      screenUrl={`${base}?bildschirm=1${rehearsal ? "&probe=1" : ""}${deskSuffix}`}
+      guestUrl={`${base}${guestSuffix}`} qr={qr} />}
     {!("error" in kasse) && <KasseDesk key={desk ? "kasse-desk" : "kasse-entry"} eventId={id} rehearsal={rehearsal} initial={kasse} desk={desk}/>}
     {desk && !("error" in kasse) && <section className="card space-y-2">
       <a className="btn-ghost" href={`${base}?bildschirm=1${rehearsal?"&probe=1":""}${deskSuffix}`} target="_blank" rel="noopener noreferrer">{t("screenOpen")}</a>
@@ -49,8 +52,6 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
       {qr && <img className="size-44 rounded-lg" width={176} height={176} src={qr} alt={t("guestQr")} />}
     </section>}
     {desk && "error" in kasse && <p className="card border-danger">{(await getTranslations("Kasse"))("errors.unavailable")}</p>}
-    {!desk && <EntryConsole key="entry-console" desk={desk} eventId={id} rehearsal={rehearsal} initial={state} statusUrl={`${base}/status?team=1${rehearsal ? "&probe=1" : ""}${deskSuffix}`}
-      screenUrl={`${base}?bildschirm=1${rehearsal ? "&probe=1" : ""}${deskSuffix}`}
-      guestUrl={`${base}${guestSuffix}`} qr={qr} />}
+
   </div>;
 }

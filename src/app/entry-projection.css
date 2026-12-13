@@ -15,10 +15,10 @@
 .tc-entry-caption{font-size:clamp(.8rem,2.25vmin,1.65rem);color:#e6d9f6}
 .tc-entry-track{position:relative;width:min(62vw,580px);height:clamp(.7rem,2vh,1.3rem);margin:.65rem 0 .45rem;border:2px solid #e1cff1;border-radius:1rem;background:#251936}
 .tc-entry-track-rail{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
-.tc-entry-track-fill{position:absolute;inset:0;background:linear-gradient(to left,#850d21 0%,#d73030 32%,#fc802f 57%,#ffbe48 82%,#ffdc62 100%);clip-path:inset(0 0 0 calc(100% - max(4px,var(--entry-progress))));transition:clip-path .08s linear}
-.tc-entry-track[data-finished=true] .tc-entry-track-fill{background:linear-gradient(to left,#850d21,#fc802f 52%,#ffca56 85%,#68efa8)}
-.tc-entry-mascot{position:absolute;width:clamp(1.7rem,5vmin,4.2rem);right:var(--entry-progress);bottom:38%;transform:translateX(50%);transition:right .08s linear;filter:drop-shadow(0 2px 3px #10091b)}
-.tc-entry-door{position:absolute;left:0;top:50%;transform:translate(-80%,-50%);width:clamp(1.5rem,4vmin,3rem);color:#ffdc62}
+.tc-entry-track-fill{position:absolute;inset:0;background:linear-gradient(to right,#850d21 0%,#d73030 32%,#fc802f 57%,#ffbe48 82%,#ffdc62 100%);clip-path:inset(0 calc(100% - max(4px,var(--entry-progress))) 0 0);transition:clip-path .08s linear}
+.tc-entry-track[data-finished=true] .tc-entry-track-fill{background:linear-gradient(to right,#850d21,#fc802f 52%,#ffca56 85%,#68efa8)}
+.tc-entry-mascot{position:absolute;width:clamp(1.7rem,5vmin,4.2rem);left:var(--entry-progress);bottom:38%;transform:translateX(-50%);transition:left .08s linear;filter:drop-shadow(0 2px 3px #10091b)}
+.tc-entry-door{position:absolute;right:0;top:50%;transform:translate(80%,-50%);width:clamp(1.5rem,4vmin,3rem);color:#ffdc62}
 .tc-entry-track[data-finished=true] .tc-entry-door{color:var(--entry-green)}
 .tc-entry-delta{z-index:2;white-space:nowrap;pointer-events:none;text-shadow:0 .055em .13em #160b21;background:#21152c;padding:.09em .2em;border-radius:.2em;animation:tc-entry-delta 680ms both}
 .tc-entry-mobile{position:relative}

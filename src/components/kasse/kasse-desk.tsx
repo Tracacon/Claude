@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { kasseDeskAction, kasseSell, kasseState } from "@/lib/actions/kasse";
+import { PaidBlocks } from "./paid-blocks";
 import { KasseAdmin } from "./kasse-admin";
 import { euro, type KasseState } from "@/lib/kasse";
 
@@ -28,11 +29,6 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
   const tier = state.tier?.key ?? "";
   const quote = JSON.stringify([state.next, tier, state.items]);
   const saleReady = connected && state.open && state.next !== null;
-  const queueReady = (state.paidCallLimit ?? 0) > 0;
-  const activeCalls = state.paidWaiting.filter(g => g.called).length;
-  const displayFull = queueReady && activeCalls >= (state.paidCallLimit ?? 0);
-  const entryLocked = !queueReady || !connected || pending || !state.entryOpen;
-
   const refresh = useCallback(async (at = testTime) => {
     const next = await kasseState({ event: eventId, rehearsal, at: rehearsal && at ? at : null });
     setConnected(!("error" in next));
@@ -114,25 +110,7 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
       </div>}
       {issued !== null && <p className="text-2xl font-black" role="status">{t("issued", {number:issued})}</p>}
     </section>
-    {!desk ? <section className="card space-y-3">
-      <h2 className="text-xl font-bold">{t("paidAdmission")}</h2>
-      <p className="text-sm">{t("wholeGroup")}</p>
-      {!queueReady ? <p role="alert" className="error">{t("queueUpdate")}</p> :
-        <p role="status" className="font-bold">{t("activeCalls",{count:activeCalls,limit:state.paidCallLimit!})}</p>}
-      {displayFull && <p className="rounded-xl border-2 border-ink bg-sun p-3 text-ink">{t("errors.display_full")}</p>}
-      {!state.paidWaiting.length && <p>{t("noPaidWaiting")}</p>}
-      {state.paidWaiting.map(g => <div key={g.number} className="flex flex-wrap items-center justify-between gap-2 border-b border-cream/20 pb-3">
-        <span className="font-semibold">{t("paidGroup",{number:g.number,persons:g.persons})}</span>
-        <span className="text-sm font-bold">{t(g.called ? "calledGroup" : g.deferred ? "lateGroup" : "nextGroup")}</span>
-        {g.called ? <>
-          <button type="button" className="btn-primary min-h-11" disabled={entryLocked}
-            onClick={() => changeDesk("paid_admit",g.number)}>{t("admitPaid")}</button>
-          <button type="button" className="btn-ghost min-h-11" disabled={entryLocked}
-            onClick={() => changeDesk("paid_defer",g.number)}>{t("deferPaid")}</button>
-        </> : <button type="button" className="btn-ghost min-h-11" disabled={entryLocked || displayFull}
-          onClick={() => changeDesk(g.deferred ? "paid_recall" : "paid_call",g.number)}>{t(g.deferred ? "recallPaid" : "callPaid")}</button>}
-      </div>)}
-    </section> : <>
+    {!desk ? <PaidBlocks event={eventId} rehearsal={rehearsal} entryOpen={state.entryOpen && connected} limit={state.paidCallLimit ?? 0}/> : <>
     <section className="card space-y-1 text-center" aria-live="polite">
       <p className="kicker">{rehearsal ? t("practiceBadge") : t("liveBadge")} · {state.berlinTime} {t("clock")}</p>
       <p className="text-sm text-cream/75">{t("customer")}</p>

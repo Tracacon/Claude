@@ -1,5 +1,13 @@
 {
   "Kasse": {
+    "blockSize": "Ticket groups in batch",
+    "callBlock": "Call next batch",
+    "blockWaiting": "{count} paid groups are waiting to be called.",
+    "blockWait": "Next batch in {seconds}s if any groups are still due.",
+    "currentBlock": "Current batch {number}",
+    "blockEmpty": "No outstanding tickets in the current batch.",
+    "previousBlock": "Previous batch {number} · {count} outstanding",
+    "blockPriority": "Finish the current batch first. Admit late arrivals only if there is room.",
     "overview": "Ticket desk and admission live",
     "deskOpen": "Ticket desk open",
     "deskClosed": "Ticket desk closed",
@@ -71,6 +79,8 @@
     "voidReason": "Reason for voiding",
     "void": "Void booking",
     "errors": {
+      "block_wait": "The current call is still active.",
+      "block_priority": "Finish the current batch first. Admit late arrivals only if there is room.",
       "unavailable": "Connection lost or action unavailable. Check the current status.",
       "stale": "The current number changed. Please check again.",
       "tier_changed": "The price tier changed. Please make a new selection.",
