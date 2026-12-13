@@ -2369,6 +2369,9 @@
     "standFromBooking": "Dein Stand aus deiner Tischbuchung auf tracacon.de. Stimmt etwas nicht? Melde dich beim Tracacon-Team."
   },
   "DealerOutreach": {
+    "portalIntro": "Wähle die Händler aus. Die Nachricht führt zum Händlerbereich in der App. Der gemeinsame Link enthält keine persönlichen Daten.",
+    "portalShareHint": "Wähle den Chat in WhatsApp selbst aus. Die Auswahl der Händler wird nicht übertragen.",
+    "portalMessage": "Hallo zusammen! Wenn ihr bei {event} ausstellt, schalten wir euren Stand nach Zahlungseingang frei. Eure Buchung und euer Händlerprofil verwaltet ihr auf tracacon.de. Eure Angebote und Nachrichten findet ihr in der Tracacon App. Nutzt dort die E-Mail-Adresse eurer Tischbuchung. Ihr braucht kein zweites Passwort. Hier geht’s zu eurem Stand in der App 👉 {url}",
     "loadFailed": "Die Buchungsdaten konnten nicht geladen werden. Die Zahl ist nicht null.",
     "bookingCount": "Odoo-Abgleich: {count} freigegebene Buchungskontakte (eine Zeile pro Buchungs-E-Mail).",
     "accountCount": "Per Buchungs-E-Mail zugeordnet: {matched}. Ohne bestätigten Treffer: {unmatched}.",
@@ -2398,6 +2401,8 @@
     "message": "Hallo zusammen! Wenn ihr bei {event} ausstellt, könnt ihr jetzt euer Händlerprofil in der TRACACON-App beantragen. Nach Freigabe könnt ihr euch und eure Angebote in der App präsentieren. Meldet euch mit eurem bestehenden Konto an oder registriert euch kostenlos. Hier geht’s zum Antrag: {url}"
   },
   "DealerAccounts": {
+    "reviewSent": "Danke! Das Team prüft die Zuordnung deiner Buchung. Nutze bis dahin dein bestehendes Konto.",
+    "reviewButton": "Buchung prüfen lassen",
     "badge": "Händler",
     "exhibits": "Stellt aus als {name} · {event}",
     "inviteTitle": "Einladung als Händler",
@@ -2461,6 +2466,7 @@
     "source_invite": "Einladungslink"
   },
   "DealerPortal": {
+    "exception": "Meine Buchung fehlt oder ist falsch",
     "area": "Tracacon App · Händlerbereich",
     "title": "Mein Händlerbereich",
     "first": "Wähle deinen Namen für die Community und bestätige die Angaben. Deine Tischbuchung bleibt auf der Website.",

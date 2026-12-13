@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { googleAuthOrigin } from "@/lib/google-auth";
 import { portalMode } from "@/lib/dealer-portal";
 import { requireRole } from "@/lib/auth";
 import { getEvent, getEvents } from "@/lib/events";
@@ -62,7 +63,7 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
   const events = await getEvents(false, 10);
   const tp = await getTranslations("DealerPortal");
   const mode = portalMode();
-  const origin = await appOrigin();
+  const origin = mode === "active" ? googleAuthOrigin() : await appOrigin();
   const { data: pendingData, error: pendingError } = await supabase.rpc("team_dealer_requests");
   if (pendingError) console.error("team_dealer_requests", pendingError.message);
   const pending = Array.isArray(pendingData) ? (pendingData as Pending[]) : [];
@@ -123,7 +124,8 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
                   {hasPlan && <li>{outreach("planCount", { count: stands.length, matched: matchedStands })}</li>}
                 </ul>
                 <p className="text-xs text-cream/70">{outreach("countHint")}</p>
-                <BulkOutreach event={e.name} contacts={contacts} url={`${origin}/${locale}/weiter/haendler-${e.id}`} />
+                <BulkOutreach event={e.name} contacts={contacts} portal={mode === "active"}
+                  url={mode === "active" ? `${origin}/${locale}/haendler/start` : `${origin}/${locale}/weiter/haendler-${e.id}`} />
               </>
             )}
             {a.bookings.length > 0 && (
@@ -140,7 +142,7 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
                     </span>
                     {b.nickname && <Link href={`/u/${b.nickname}`} className="link text-xs">@{b.nickname}</Link>}
                     {b.nickname && <span className="text-xs text-cream/60">{t(`status_${b.status ?? "none"}`)}</span>}
-                    {b.user_id && !b.status && b.portal !== "preview" && <Decide user={b.user_id} event={e.id} approve label={t("approve")} />}
+                    {b.user_id && !b.status && (mode === "off" || b.portal !== "preview") && <Decide user={b.user_id} event={e.id} approve label={t("approve")} />}
                   </li>
                 ))}
               </ul>

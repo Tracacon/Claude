@@ -88,7 +88,12 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
               ))}
             </ul>
           )}
-          {open.length > 0 && <DealerRequestForm events={open} />}
+          {open.length > 0 && (portal ? (
+            <details className="space-y-3">
+              <summary className="cursor-pointer font-semibold">{tp("exception")}</summary>
+              <DealerRequestForm events={open} portal />
+            </details>
+          ) : <DealerRequestForm events={open} />)}
         </section>
       ) : portal ? null : (
         <section className="card space-y-3">

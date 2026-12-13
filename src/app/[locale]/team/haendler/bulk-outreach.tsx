@@ -4,14 +4,14 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { OutreachContact } from "@/lib/dealer-outreach";
 
-export function BulkOutreach({ contacts, event, url }: { contacts: OutreachContact[]; event: string; url: string }) {
+export function BulkOutreach({ contacts, event, url, portal = false }: { contacts: OutreachContact[]; event: string; url: string; portal?: boolean }) {
   const t = useTranslations("DealerOutreach");
   const [picked, setPicked] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
   const [copied, setCopied] = useState<"ok" | "manual" | null>(null);
   const selected = contacts.filter(c => picked.includes(c.key));
   const open = contacts.filter(c => c.status !== "approved" && c.status !== "rejected");
-  const message = t("message", { event, url });
+  const message = t(portal ? "portalMessage" : "message", { event, url });
   if (!contacts.length) return null;
 
   function choose(keys: string[]) {
@@ -23,7 +23,7 @@ export function BulkOutreach({ contacts, event, url }: { contacts: OutreachConta
   return (
     <section className="space-y-3 rounded-xl border border-cream/20 p-3">
       <h3 className="font-semibold">{t("title")}</h3>
-      <p className="text-sm text-cream/70">{t("intro")}</p>
+      <p className="text-sm text-cream/70">{t(portal ? "portalIntro" : "intro")}</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn-ghost" onClick={() => choose(open.map(c => c.key))} disabled={!open.length}>{t("selectOpen")}</button>
         <button type="button" className="btn-ghost" onClick={() => choose(contacts.map(c => c.key))}>{t("selectAll")}</button>
@@ -47,7 +47,7 @@ export function BulkOutreach({ contacts, event, url }: { contacts: OutreachConta
       </button>
       {ready && selected.length > 0 && (
         <div className="space-y-2 rounded-lg bg-brand/10 p-3">
-          <p className="text-sm">{t("shareHint")}</p>
+          <p className="text-sm">{t(portal ? "portalShareHint" : "shareHint")}</p>
           <textarea aria-label={t("draft")} readOnly value={message} className="input text-sm" rows={6} onFocus={e => e.currentTarget.select()} />
           <div className="flex flex-wrap gap-2">
             <a className="btn-primary" href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">{t("whatsapp")}</a>

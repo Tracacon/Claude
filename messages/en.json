@@ -2369,6 +2369,9 @@
     "standFromBooking": "Your stand from your table booking on tracacon.de. Something wrong? Contact the Tracacon team."
   },
   "DealerOutreach": {
+    "portalIntro": "Select the dealers. The message links to the dealer area in the app. The shared link contains no personal data.",
+    "portalShareHint": "Choose the chat in WhatsApp. Your selection of dealers is not shared.",
+    "portalMessage": "Hi everyone! If you are exhibiting at {event}, we will enable access to your booth after receiving payment. Manage your booking and dealer profile on tracacon.de. Find offers and messages in the Tracacon app. Use your table booking email address. No second password is needed. Open your booth in the app 👉 {url}",
     "loadFailed": "Booking data could not be loaded. The count is unknown.",
     "bookingCount": "Odoo sync: {count} released booking contacts (one row per booking email).",
     "accountCount": "Matched by booking email: {matched}. No confirmed match: {unmatched}.",
@@ -2398,6 +2401,8 @@
     "message": "Hi everyone! If you are exhibiting at {event}, you can now apply for a dealer profile in the TRACACON app. Once approved, you can show off your shop and listings. Sign in with your existing account or register for free. Apply here: {url}"
   },
   "DealerAccounts": {
+    "reviewSent": "Thanks! The team will check your booking. Keep using your existing account.",
+    "reviewButton": "Ask the team to check my booking",
     "badge": "Dealer",
     "exhibits": "Exhibiting as {name} · {event}",
     "inviteTitle": "Dealer invitation",
@@ -2461,6 +2466,7 @@
     "source_invite": "Invitation link"
   },
   "DealerPortal": {
+    "exception": "My booking is missing or incorrect",
     "area": "Tracacon app · Dealer area",
     "title": "My dealer area",
     "first": "Choose your community nickname and confirm your details. Your table booking stays on the website.",
