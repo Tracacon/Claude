@@ -251,7 +251,7 @@ window.DasKRundgang = (() => {
           box(mesh,px-(wide?post:foot)/2,pz-(wide?foot:post)/2,wide?post:foot,wide?foot:post,0,.052,paint.darkFrame);
         }
       }
-      box(mesh,x,z,w,d,y,.035,table&&p.tint!=="cyan"?[hall?"#f3efe6":"#eeebe4",0]:[t[1],4]);
+      box(mesh,x,z,w,d,y,.035,table&&p.tint!=="cyan"?[hall?"#d9d4c7":"#d6d4cb",12]:[t[1],4]);
       if(p.kind!=="booth"||p.number==null)continue;
       // Plausible TCG displays, not a claim about what an individual vendor will sell.
       const display=(Math.round(p.x*11+p.z*7)+i)%4;
@@ -562,7 +562,16 @@ window.DasKRundgang = (() => {
       vec3 colour = vColor;
       float alpha = 1.0;
       float noise = grain(floor(vUv * 117.0));
-      if(vSurface > 9.5) {
+      if(vSurface > 12.5) {
+        vec4 sprite = texture2D(uImage, vUv);
+        if(sprite.a < .105) discard;
+        alpha = sprite.a;
+      } else if(vSurface > 11.5) {
+        float grainFade = 1.0-smoothstep(3.0,13.0,vDepth);
+        colour *= .965 + grainFade * (.043*noise + .014*sin(vUv.x*94.0 + vUv.y*112.0));
+      } else if(vSurface > 10.5) {
+        colour = min(colour * vec3(1.035,1.015,1.025), vec3(.99));
+      } else if(vSurface > 9.5) {
         vec4 mask = texture2D(uImage, vUv);
         if(mask.a < .14) discard;
         alpha = mask.a;
@@ -615,10 +624,12 @@ window.DasKRundgang = (() => {
         colour *= .985 + noise*.034;
       }
       float hall = step(22.0,vPlan.x)*step(vPlan.x,35.04)*step(vPlan.y,15.77)*step(0.0,vPlan.y);
-      if(vSurface < 4.5 || vSurface > 8.5) {
+      if(vSurface < 4.5 || (vSurface > 8.5 && vSurface < 9.5)) {
         float sky = clamp((vPlan.x - 25.0) / 10.0, 0.0, 1.0) * hall;
-        colour = mix(colour * vec3(1.04,1.005,.985),
-          colour * vec3(1.16,1.18,1.21) + vec3(.022,.031,.047), sky);
+        colour = mix(colour * vec3(1.065,1.018,.965),
+          colour * vec3(1.14,1.18,1.22) + vec3(.027,.032,.049), sky);
+        // Slight warm–cool separation instead of globally brightening the whole hall.
+        colour = mix(colour * vec3(.97,.982,1.018),colour,smoothstep(.15,.55,colour.g));
       }
       float distanceFade = smoothstep(18.0, 98.0, vDepth) * mix(.27,.18,hall);
       gl_FragColor = vec4(mix(colour,mix(vec3(.52,.56,.58),vec3(.68,.70,.70),hall),distanceFade),alpha);
@@ -738,51 +749,153 @@ window.DasKRundgang = (() => {
       }
     }
 
-    function paperAvatar(a,time){
-      const sprite=TourPicture.get(a.picture), tex=sprite&&illustrationTexture(sprite);
-      if(!tex)return false;
-      const y=viewHeight(a.x,a.z), height=1.68;
-      const width=unit(height*Math.min(1.05,Math.max(.24,sprite.naturalWidth/sprite.naturalHeight)));
-      const bob=a.moving&&!reducedMotion?Math.abs(Math.sin(time/94))*.032:0;
-      const turn=Math.atan2(camera.sin,camera.cos);
-      const rx=Math.cos(turn),rz=Math.sin(turn),mesh=[];
-      const at=(u,h)=>[a.x+rx*u,y+h+bob,a.z+rz*u];
-      quad(mesh,[at(-width/2,0),at(width/2,0),at(width/2,height),at(-width/2,height)],["#fff5e4",8],1,1,1,[[0,1],[1,1],[1,0],[0,0]]);
-      gl.enable(gl.BLEND);gl.depthMask(false);gl.bindTexture(gl.TEXTURE_2D,tex);
-      draw(spriteBuffer,upload(spriteBuffer,mesh,gl.STREAM_DRAW));
-      gl.depthMask(true);gl.disable(gl.BLEND);
-      return true;
-    }
-    function solidAvatar(a,time) {
-      if(!paperAvatar(a,time)){
-        const mesh=[],h=viewHeight(a.x,a.z),yaw=a.heading??0,c=Math.cos(yaw),s=Math.sin(yaw);
-        const phase=a.moving&&!reducedMotion?Math.sin(time/94)*.09:0;
-        const projectPart=([u,y,v])=>[a.x+unit(u*c-v*s),y+h,a.z+unit(u*s+v*c)];
-        for(const [x,y,z,dx,dy,dz,color] of TourAvatar.parts(a.avatar,phase)){
-          const points=[[x,y,z],[x+dx,y,z],[x+dx,y,z+dz],[x,y,z+dz],[x,y+dy,z],[x+dx,y+dy,z],[x+dx,y+dy,z+dz],[x,y+dy,z+dz]].map(projectPart);
-          for(const [ids,shade] of [[[0,1,5,4],.94],[[3,2,6,7],.85],[[0,3,7,4],.77],[[1,2,6,5],.87],[[4,5,6,7],1.02],[[0,1,2,3],.65]])quad(mesh,ids.map(i=>points[i]),[color,0],dx,dy,shade);
+    const paperEdges=new WeakMap();
+    function silhouetteEdges(sprite){
+      if(paperEdges.has(sprite))return paperEdges.get(sprite);
+      let result=[];
+      try{
+        const h=32,w=Math.max(8,Math.min(32,Math.round(h*sprite.naturalWidth/sprite.naturalHeight)));
+        const canvas=document.createElement("canvas");
+        canvas.width=w;canvas.height=h;
+        const ctx=canvas.getContext("2d",{willReadFrequently:true});
+        ctx.drawImage(sprite,0,0,w,h);
+        const {data}=ctx.getImageData(0,0,w,h);
+        const solid=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&data[(y*w+x)*4+3]>119;
+        const add=(a,b,c,d)=>result.push([a/w,b/h,c/w,d/h]);
+        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+          if(!solid(x,y))continue;
+          if(!solid(x-1,y))add(x,y,x,y+1);
+          if(!solid(x+1,y))add(x+1,y+1,x+1,y);
+          if(!solid(x,y-1))add(x+1,y,x,y);
+          if(!solid(x,y+1))add(x,y+1,x+1,y+1);
         }
-        gl.bindTexture(gl.TEXTURE_2D,blank);
-        draw(spriteBuffer,upload(spriteBuffer,mesh,gl.STREAM_DRAW));
+        // Keep even unusual user art bounded; the front and back still show the exact mask.
+        if(result.length>320)result=result.slice(0,320);
+      }catch{ /* Face textures still render if a contour is unavailable. */ }
+      paperEdges.set(sprite,result);return result;
+    }
+    function paperAvatar(a,time,sprite,rims){
+      const y=viewHeight(a.x,a.z), height=1.68;
+      const width=height*Math.min(1.05,Math.max(.24,sprite.naturalWidth/sprite.naturalHeight));
+      const bob=a.moving&&!reducedMotion?Math.abs(Math.sin(time/94))*.032:0;
+      const yaw=a.heading??0,c=Math.cos(yaw),s=Math.sin(yaw),mesh=[];
+      const at=(u,v,d)=>{
+        const x=(u-.5)*width;
+        return [a.x+unit(x*c-d*s),y+(1-v)*height+bob,a.z+unit(x*s+d*c)];
+      };
+      const front=-.064,back=.064;
+      for(const [u,v,x,z] of silhouetteEdges(sprite)){
+        quad(rims,[at(u,v,front),at(x,z,front),at(x,z,back),at(u,v,back)],["#946849",12]);
       }
-      const tag=a.name&&project(a.x,viewHeight(a.x,a.z)+1.86,a.z);
-      if(tag&&tag.depth>.75&&tag.depth<19&&visibleFloor(stateOrigin,a)){
+      const uv=[[0,1],[1,1],[1,0],[0,0]];
+      // Only show the outward face. The reverse is paper, not a mirrored portrait.
+      const towardsFront=(camera.x-a.x)*s-(camera.z-a.z)*c >= 0;
+      const face=towardsFront?front:back;
+      // Preserve the established tint and low alpha cutoff of approved artwork.
+      const material=towardsFront?["#fff5e4",8]:["#bd8a61",13];
+      quad(mesh,uv.map(([u,v])=>at(u,v,face)),material,1,1,1,uv);
+      return mesh;
+    }
+    function avatarShadow(shade,a,y){
+      for(const [w,d,ox,oz] of [[.49,.34,.07,.029],[.28,.19,0,0]]){
+        const u=unit(w),v=unit(d),px=a.x+unit(ox),pz=a.z+unit(oz);
+        quad(shade,[[px-u,y+.022,pz-v],[px+u,y+.022,pz-v],
+          [px+u,y+.022,pz+v],[px-u,y+.022,pz+v]],["#25192a",7]);
+      }
+    }
+    const avatarBuffer=new Float32Array(400000);
+    const avatarGpu=gl.createBuffer();
+    let avatarGpuReady=false;
+    let previousDetail=new Set();
+    function appendSculpt(a,time,h,far,cursor){
+      const yaw=a.heading??0,c=Math.cos(yaw),s=Math.sin(yaw);
+      const phase=a.moving&&!reducedMotion?Math.sin(time/94):0;
+      const originX=a.x*scale,originZ=a.z*scale;
+      const sculpt=TourAvatar.mesh(a.avatar,phase,a.actor==="dani",far);
+      if(!TourAvatar.fitsVertexBuffer(avatarBuffer.length,cursor,sculpt.length))return cursor;
+      for(let i=0;i<sculpt.length;i+=6){
+        const u=sculpt[i],v=sculpt[i+2];
+        avatarBuffer[cursor++]=originX+u*c-v*s;
+        avatarBuffer[cursor++]=h+sculpt[i+1];
+        avatarBuffer[cursor++]=originZ+u*s+v*c;
+        avatarBuffer[cursor++]=sculpt[i+3];avatarBuffer[cursor++]=sculpt[i+4];avatarBuffer[cursor++]=sculpt[i+5];
+        avatarBuffer[cursor++]=0;avatarBuffer[cursor++]=0;avatarBuffer[cursor++]=11;
+      }
+      return cursor;
+    }
+    function avatarLabel(a,h){
+      const tag=a.name&&project(a.x,h+1.86,a.z);
+      if(tag&&tag.depth>.75&&tag.depth<19){
         ink.font="bold 13px system-ui";ink.textAlign="center";
         const wide=ink.measureText(a.name).width+14;
-        ink.fillStyle="#1c1323";ink.fillRect(tag.x-wide/2,tag.y-15,wide,19);
+        ink.fillStyle="#23182ce8";ink.beginPath();ink.roundRect(tag.x-wide/2,tag.y-15,wide,19,6);ink.fill();
         ink.fillStyle="#fff5df";ink.fillText(a.name,tag.x,tag.y);
       }
     }
-    let stateOrigin=DasK.spawn;
     function drawCharacters(state,time) {
-      stateOrigin=state.position;
-      for(const a of state.visitors??[]){
-        const tag=project(a.x,viewHeight(a.x,a.z)+.68,a.z);
-        if(tag&&tag.depth>1&&tag.depth<35&&visibleFloor(state.position,a))solidAvatar(a,time);
+      const queued=[];
+      for(const [i,a] of (state.visitors??[]).entries()){
+        const h=viewHeight(a.x,a.z),tag=project(a.x,h+.68,a.z);
+        if(tag&&tag.depth>1&&tag.depth<35&&tag.x>-100&&tag.x<camera.w+100&&visibleFloor(state.position,a)){
+          const key=a.offline?"stand:"+a.stand:a.id?"peer:"+a.id:"guest:"+i;
+          queued.push({a,h,depth:tag.depth,clock:time,key});
+        }
       }
-      if(state.behind&&camera.third)solidAvatar({...state.position,avatar:state.avatar,picture:state.picture,heading:state.look.yaw,moving:state.moving},time);
-      const visible=PaperStage.charactersAt(state,time)
-        .filter(a=>!a.visitor)
+      if(state.behind&&camera.third){
+        const a={...state.position,avatar:state.avatar,picture:state.picture,heading:state.look.yaw,moving:state.moving};
+        queued.push({a,h:viewHeight(a.x,a.z),depth:0,clock:time,key:"local",local:true});
+      }
+      const actors=PaperStage.charactersAt(state,time).filter(a=>!a.visitor);
+      for(const a of actors){
+        if(a.actor!=="dani")continue;
+        const h=viewHeight(a.x,a.z),spot=project(a.x,h+.9,a.z);
+        if(spot&&spot.depth>.6&&spot.depth<48&&spot.x>-90&&spot.x<camera.w+90&&visibleFloor(state.position,a)){
+          queued.push({a,h,depth:spot.depth,clock:state.daniClock??time,key:"dani",mascot:true});
+        }
+      }
+      queued.sort((a,b)=>a.depth-b.depth);
+      const shades=[], paper=[], sculpted=[];
+      for(const entry of queued){
+        const sprite=TourPicture.get(entry.a.picture),tex=sprite&&illustrationTexture(sprite);
+        if(tex)paper.push({...entry,sprite,tex});
+        else sculpted.push(entry);
+      }
+      previousDetail=TourAvatar.detailSlots(sculpted,previousDetail);
+      let cursor=0;
+      for(const {a,h,clock,key} of sculpted){
+        const far=!previousDetail.has(key);
+        const count=appendSculpt(a,clock,h,far,cursor);
+        if(count>cursor)avatarShadow(shades,a,h);
+        cursor=count;
+      }
+      gl.bindTexture(gl.TEXTURE_2D,blank);
+      if(shades.length){
+        gl.enable(gl.BLEND);gl.depthMask(false);
+        draw(spriteBuffer,upload(spriteBuffer,shades,gl.STREAM_DRAW));
+        gl.depthMask(true);gl.disable(gl.BLEND);
+      }
+      if(cursor){
+        gl.bindBuffer(gl.ARRAY_BUFFER,avatarGpu);
+        if(!avatarGpuReady){gl.bufferData(gl.ARRAY_BUFFER,avatarBuffer.byteLength,gl.DYNAMIC_DRAW);avatarGpuReady=true;}
+        gl.bufferSubData(gl.ARRAY_BUFFER,0,avatarBuffer.subarray(0,cursor));
+        draw(avatarGpu,cursor/verticesPerFace);
+      }
+      if(paper.length){
+        // Only opaque cardboard rims write depth. The semi-transparent faces are
+        // sorted back to front and blend without hiding the strokes behind them.
+        const rims=[];
+        const faces=paper.reverse().map(({a,clock,sprite,tex})=>({tex,mesh:paperAvatar(a,clock,sprite,rims)}));
+        if(rims.length)draw(spriteBuffer,upload(spriteBuffer,rims,gl.STREAM_DRAW));
+        gl.enable(gl.BLEND);gl.depthMask(false);
+        for(const {tex,mesh} of faces){
+          gl.bindTexture(gl.TEXTURE_2D,tex);
+          draw(spriteBuffer,upload(spriteBuffer,mesh,gl.STREAM_DRAW));
+        }
+        gl.depthMask(true);gl.disable(gl.BLEND);
+      }
+      for(const {a,h} of [...queued].reverse())avatarLabel(a,h);
+      const visible=actors
+        .filter(a=>a.actor!=="dani")
         .map(actor=>({actor,center:project(actor.x,1.0,actor.z),sprite:Figuren.frame(actor.actor)}))
         .filter(({center,actor,sprite})=>sprite&&center&&center.depth>(actor.visitor?1.05:.54)&&center.depth<48
           &&center.x>-90&&center.x<camera.w+90&&visibleFloor(state.position,actor))
