@@ -550,6 +550,10 @@
     "labels_price": "Please enter a valid amount, e.g. 12.50.",
     "labels_generic": "That did not work. Please try again.",
     "shop_city": "The town may be at most 60 characters long.",
+    "shop_bill_missing": "Please fill in all billing details (only the VAT ID is optional).",
+    "shop_bill_long": "One of the billing details is too long.",
+    "shop_about_required": "Please briefly say what you bring to the show.",
+    "shop_logo_required": "Please upload your logo.",
     "shop_address": "The address may be at most 120 characters long."
   },
   "Tcg": {
@@ -2520,7 +2524,7 @@
     "logoCrop": "Choose crop",
     "uploading": "Uploading …",
     "fieldName": "Shop name",
-    "fieldAbout": "About your shop",
+    "fieldAbout": "About your shop and what you bring to the show",
     "fieldAboutPlaceholder": "e.g. At shows since 2019. Focus on Pokémon singles and graded cards. Always buying!",
     "fieldLink": "Link to your online shop",
     "fieldLinkHint": "Optional: address of your own online shop (website, Cardmarket, eBay, Instagram). Shown as a link in your dealer profile. The shop in this app (My listings) is separate.",
@@ -2541,6 +2545,16 @@
     "fieldCityPlaceholder": "e.g. Stuttgart",
     "fieldAddress": "Your shop's address",
     "fieldAddressPlaceholder": "e.g. Musterstraße 1, 70173 Stuttgart",
+    "billingTitle": "Billing details",
+    "billingHint": "For your table invoice. Only the Tracacon team sees them, never visitors. Private person? Just enter your own name under “Company or name”.",
+    "billName": "Company or name",
+    "billStreet": "Street and number",
+    "billZip": "Postcode",
+    "billCity": "Town",
+    "billCountry": "Country",
+    "billPhone": "Phone (for questions about the show)",
+    "billVat": "VAT ID (optional)",
+    "billVatHint": "Only if you have one. Private persons leave it empty.",
     "fieldPlaceHint": "Both optional. Shown at your stand in the floor plan."
   },
   "ViewMode": {

@@ -7,7 +7,7 @@ import { DEALER_LOGO_BUCKET } from "@/lib/dealer-challenge";
 import { getDealerShop } from "@/lib/profiles";
 import { createClient } from "@/lib/supabase/server";
 
-const SHOP_ERRORS = ["not_dealer", "name", "about", "link", "logo", "note", "city", "address"] as const;
+const SHOP_ERRORS = ["not_dealer", "name", "about", "link", "logo", "note", "city", "address", "bill_missing", "bill_long", "about_required", "logo_required"] as const;
 export type ShopError = (typeof SHOP_ERRORS)[number] | "generic";
 export type ShopState = { ok?: boolean; error?: ShopError };
 
@@ -28,7 +28,12 @@ export async function saveDealerProfile(_prev: ShopState, fd: FormData): Promise
   if (logo && !UUID_PATTERN.test(logo)) return { error: "logo" };
   const removeLogo = fd.get("remove_logo") === "1" && !logo;
   const supabase = await createClient();
-  const before = logo || removeLogo ? await getDealerShop(me.id) : null;
+  const before = await getDealerShop(me.id);
+  // Pflicht: Logo (neu oder schon vorhanden), „Das bringe ich mit“ und die Rechnungsangaben (USt-IdNr. freiwillig)
+  if (!logo && (removeLogo || !before?.logo)) return { error: "logo_required" };
+  if (!text(fd, "about")) return { error: "about_required" };
+  const bill = ["bill_name", "bill_street", "bill_zip", "bill_city", "bill_country", "phone"].map((k) => text(fd, k));
+  if (bill.some((v) => !v)) return { error: "bill_missing" };
   const { data, error } = await supabase.rpc("dealer_profile_save", {
     p_shop_name: text(fd, "shop_name").slice(0, 60),
     p_about: text(fd, "about").slice(0, 300),
@@ -52,6 +57,15 @@ export async function saveDealerProfile(_prev: ShopState, fd: FormData): Promise
     if (place.error) console.error("dealer_profile_place_save", place.error.message);
     else if (place.data !== "ok") return { error: known(place.data) };
   }
+  const billing = await supabase.rpc("dealer_profile_billing_save", {
+    p_name: bill[0].slice(0, 100), p_street: bill[1].slice(0, 120), p_zip: bill[2].slice(0, 12), p_city: bill[3].slice(0, 60),
+    p_country: bill[4].slice(0, 60), p_phone: bill[5].slice(0, 30), p_vat: text(fd, "vat_id").slice(0, 20),
+  });
+  if (billing.error) {
+    console.error("dealer_profile_billing_save", billing.error.message);
+    return { error: "generic" };
+  }
+  if (billing.data !== "ok") return { error: known(billing.data) };
   // Altes Logo aufräumen
   if (before?.logo && before.logo !== `${me.id}/${logo}.jpg`) {
     await supabase.storage.from(DEALER_LOGO_BUCKET).remove([before.logo]);
