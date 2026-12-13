@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { ShareButton } from "./share-button";
 import { EventWalkthroughLink } from "./event-walkthrough-link";
 import { Link } from "@/i18n/navigation";
 import { dealerLogoUrl } from "@/lib/dealer-challenge";
@@ -19,6 +20,7 @@ import {
   FLOOR_TABLES,
   FLOOR_VIEWBOX,
   standLabel,
+  standPath,
 } from "@/lib/event-floor-plan";
 
 const FLOOR_WIDTH = Number(FLOOR_VIEWBOX.split(" ")[2]);
@@ -47,6 +49,7 @@ export function EventFloorPlan({ logos, infos = {}, characters = {}, id = "halle
   eventId?: string;
 }) {
   const t = useTranslations("FloorPlan");
+  const events = useTranslations("Events");
   const tD = useTranslations("DealerProfile");
   const [active, setActive] = useState<number | null>(() => (initialStand && FLOOR_DEALERS.some((d) => d.nr === initialStand) ? initialStand : null));
   const toggle = (nr: number) => setActive((cur) => (cur === nr ? null : nr));
@@ -99,6 +102,13 @@ export function EventFloorPlan({ logos, infos = {}, characters = {}, id = "halle
         <EventWalkthroughLink label={t("tour")} eventId={eventId} />
       </div>
 
+      <select aria-label={t("title")} className="input w-full min-w-0 max-w-full" value={active ?? ""}
+        onChange={(e) => setActive(e.target.value ? Number(e.target.value) : null)}>
+        <option value="">{t("title")}</option>
+        {FLOOR_DEALERS.map((d) => (
+          <option value={d.nr} key={d.nr}>{standLabel(d.nr)} · {d.name}</option>
+        ))}
+      </select>
       <div ref={scroller} className="overflow-x-auto rounded-xl border-2 border-ink bg-[#fbf8f3] p-1 sm:p-2">
         <svg viewBox={FLOOR_VIEWBOX} className="block h-auto w-full min-w-[640px]" role="img" aria-label={t("alt")} aria-describedby={`${id}-durchgang`}>
           <path d={FLOOR_PATH} fill="#e1f4ef" stroke="#7cc8b4" strokeWidth="1.5" />
@@ -278,6 +288,8 @@ export function EventFloorPlan({ logos, infos = {}, characters = {}, id = "halle
               <p className="text-sm text-cream/70">{t("infoEmpty")}</p>
             ) : null}
             <div className="flex flex-wrap gap-2">
+              {eventId && <ShareButton key={activeDealer.nr} title={`${standLabel(activeDealer.nr)} · ${activeDealer.name}`}
+                path={standPath(eventId, activeDealer.nr)} label={events("share")} copied={events("copied")} />}
               {activeInfo?.shop && (
                 <Link href={{ pathname: `/u/${activeInfo.shop.nickname}`, query: { tab: "inserate" } }} className="btn-primary flex-1 whitespace-nowrap">
                   {t("toShop", { count: activeInfo.shop.listings })}

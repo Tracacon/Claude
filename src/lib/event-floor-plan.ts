@@ -62,7 +62,7 @@ export const FLOOR_DEALERS: { nr: number; name: string; odoo?: number }[] = [
   { nr: 8, name: "Pascal Be." },
   { nr: 36, name: "Hey, Tze!", odoo: 286 },
   { nr: 30, name: "Pokémago & DOCA CARDS", odoo: 393 },
-  { nr: 42, name: "Stand 42" },
+  { nr: 42, name: "Ahmet Is." },
   { nr: 25, name: "Poke J J J", odoo: 290 },
   { nr: 14, name: "Pierre Kü.", odoo: 270 },
   { nr: 29, name: "BeNguyen", odoo: 288 },
@@ -83,10 +83,14 @@ export const FLOOR_DEALERS: { nr: number; name: string; odoo?: number }[] = [
 
 /**
  * Fortlaufende Standnummern im Plan, in der App und im 3D-Rundgang: Weg vom Eingang durch die Halle.
- * Die „interne Nummer“ (nr, Zeile in Tracacons Händlerliste) bleibt der feste Schlüssel für Buchung, Konten und
+ * Die „interne Nummer“ (nr, fester Schlüssel im Plan) bleibt der feste Schlüssel für Buchung, Konten und
  * Datenbank. Gezeigt wird überall standLabel(nr). Reihenfolge = Reihenfolge von FLOOR_DEALERS.
  */
 export const FLOOR_STAND_ORDER: readonly number[] = FLOOR_DEALERS.map((d) => d.nr);
+/** Links speichern die ID. Auf dem Schild steht die aktuelle Laufnummer. */
+export function standPath(event: string, nr: number) {
+  return `/termine/${event}?stand=${nr}#hallenplan`;
+}
 const LABELS = new Map(FLOOR_STAND_ORDER.map((nr, i) => [nr, i + 1]));
 /** Auf Schildern, Listen und Karten gezeigte Standnummer zur internen Nummer */
 export const standLabel = (nr: number): number => LABELS.get(nr) ?? nr;
