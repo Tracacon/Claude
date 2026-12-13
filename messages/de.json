@@ -1351,6 +1351,7 @@
   "Install": {
     "title": "Tracacon App aufs Handy holen",
     "text": "Mit eigenem Symbol auf dem Startbildschirm – wie eine richtige App, plus Mitteilungen.",
+    "show": "Anleitung",
     "close": "Hinweis schließen",
     "installButton": "Jetzt installieren",
     "more": "Hilfe & andere Geräte",

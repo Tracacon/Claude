@@ -66,6 +66,7 @@ export function InstallBanner() {
   const t = useTranslations("Install");
   const [mode, setMode] = useState<Mode | null>(null);
   const [deferred, setDeferred] = useState<InstallEvent | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const pathname = usePathname();
 
   useEffect(() => {
@@ -118,20 +119,28 @@ export function InstallBanner() {
     <div
       role="dialog"
       aria-labelledby="install-title"
-      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] z-40 mx-auto max-w-md rounded-2xl border border-brand/50 bg-night-2 p-4 shadow-2xl sm:bottom-6"
+      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] z-40 mx-auto max-w-md rounded-2xl border border-brand/50 bg-night-2 p-3 shadow-2xl sm:bottom-6"
     >
-      <div className="mb-3 flex items-start gap-3">
-        <img src="/icons/icon-192.png" alt="" width={44} height={44} className="size-11 shrink-0 rounded-xl" />
-        <div className="min-w-0 flex-1">
-          <p id="install-title" className="font-display font-semibold">{t("title")}</p>
-          <p className="text-sm text-cream/70">{t("text")}</p>
-        </div>
-        <button type="button" onClick={hide} className="-m-1 grid size-11 shrink-0 place-items-center rounded-lg text-cream/60 hover:bg-tint/5" aria-label={t("close")}>
+      <div className="flex items-center gap-3">
+        <img src="/icons/icon-192.png" alt="" width={36} height={36} className="size-9 shrink-0 rounded-lg" />
+        <p id="install-title" className="min-w-0 flex-1 font-display text-sm font-semibold leading-tight">{t("title")}</p>
+        {mode === "android" ? (
+          <button type="button" className="btn-primary shrink-0 !px-3 !py-1.5 text-sm" onClick={install}>{t("installButton")}</button>
+        ) : (
+          <button type="button" className="shrink-0 rounded-lg px-2 py-1.5 text-sm font-semibold text-brand-ink underline" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
+            {t("show")}
+          </button>
+        )}
+        <button type="button" onClick={hide} className="-mr-1 grid size-10 shrink-0 place-items-center rounded-lg text-cream/60 hover:bg-tint/5" aria-label={t("close")}>
           ✕
         </button>
       </div>
-      <InstallSteps mode={mode} onInstall={install} />
-      <Link href="/app" className="mt-2 block text-center text-xs text-cream/60 underline">{t("more")}</Link>
+      {expanded && mode !== "android" && (
+        <div className="mt-3 max-h-[50dvh] overflow-y-auto">
+          <InstallSteps mode={mode} />
+          <Link href="/app" className="mt-2 block text-center text-xs text-cream/60 underline">{t("more")}</Link>
+        </div>
+      )}
     </div>
   );
 }
