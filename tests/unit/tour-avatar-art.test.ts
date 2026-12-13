@@ -39,6 +39,17 @@ describe("Rundgang: Legetrick-Figuren mit räumlicher Geometrie",()=>{
     expect(a.mesh(undefined,1)).not.toEqual(near);
     expect(a.mesh(undefined,0,true)).not.toEqual(near);
   });
+  it("hat Vorder- und Rückseiten aus verschiedenen Papierlagen statt eines gespiegelten Gesichts",()=>{
+    const sculpt=a.mesh({shirt:"koralle",hair:"schwarz",style:"lang",skin:"warm"});
+    const chevrons=(test:(z:number,r:number,g:number,b:number)=>boolean)=>{
+      let hits=0;
+      for(let i=0;i<sculpt.length;i+=6) if(sculpt[i+1]>1.15 && test(sculpt[i+2],sculpt[i+3],sculpt[i+4],sculpt[i+5])) hits++;
+      return hits;
+    };
+    expect(chevrons((z,r,g,b)=>z<-.20&&r>.90&&g>.9&&b>.85)).toBeGreaterThan(30);
+    expect(chevrons((z,r,g,b)=>z>.20&&r<.3&&g<.3&&b<.3)).toBeGreaterThan(20);
+    expect(chevrons((z,r,g,b)=>z>.20&&r>.90&&g>.9&&b>.85)).toBe(0);
+  });
 });
 
 it("zeichnet die Vorschau auch ohne WebGL oder bei einem Shaderfehler",()=>{

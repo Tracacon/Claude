@@ -28,41 +28,30 @@ globalThis.TourAvatar = (() => {
     const key=[a.shirt,a.hair,a.style,a.skin,a.glasses?1:0,step,dani?1:0,far?1:0].join("|");
     const hit=cache.get(key);
     if(hit){cache.delete(key);cache.set(key,hit);return hit;}
-    const out=[], shirt=dani?"#e9d8b8":tones[a.shirt], skin=skins[a.skin], hair=hairs[a.hair];
-    const pants=dani?"#c5b29a":"#39364a", shoe=dani?"#e7d8bc":"#332c42";
-    const walk=step/phases, swing=walk*.12;
-    const fold="#49354f", dark="#35232d";
-    function poly(points,tone) {
-      const [a,b,c]=points;
-      const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-      const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
-      const length=Math.hypot(nx,ny,nz)||1;
-      const keyLight=Math.max(0,(-.42*nx+.73*ny-.54*nz)/length);
-      const bounce=Math.max(0,(.58*nx+.36*ny+.46*nz)/length);
-      const rgb=palette(tone,.76+.34*keyLight+.10*bounce);
+    const out=[], shirt=dani?"#e8c984":tones[a.shirt], skin=skins[a.skin], hair=hairs[a.hair];
+    const pants=dani?"#98705a":"#51405f", shoe="#322638", seam="#482e43";
+    const walk=step/phases, swing=walk*.13;
+    function poly(points,tone,light=1) {
+      const rgb=palette(tone,light);
       for(let i=1;i<points.length-1;i++) for(const p of [points[0],points[i],points[i+1]]) out.push(...p,...rgb);
     }
-    // Rings are [centre x, height, centre z, width radius, depth radius].
-    const sides=far?4:8;
-    function rings(tone,sections,n=sides){
-      const shape=sections.map(([x,y,z,rx,rz])=>Array.from({length:n},(_,i)=>{
-        const t=(i+.5)*Math.PI*2/n;
-        return [x+rx*Math.cos(t),y,z+rz*Math.sin(t)];
-      }));
-      poly(shape[0],tone);
-      for(let row=1;row<shape.length;row++) for(let i=0;i<n;i++){
-        const j=(i+1)%n;
-        poly([shape[row-1][j],shape[row-1][i],shape[row][i],shape[row][j]],tone);
+    const ellipse=(x,y,rx,ry,n=16,slant=0)=>Array.from({length:n},(_,i)=>{
+      const t=i*Math.PI*2/n, u=rx*Math.cos(t),v=ry*Math.sin(t);
+      return [x+u*Math.cos(slant)-v*Math.sin(slant),y+u*Math.sin(slant)+v*Math.cos(slant)];
+    });
+    const trace=(points,z)=>points.map(([x,y])=>[x,y,z]);
+    // Flat paper faces, a separate coloured stock edge, and an independently composed reverse.
+    function cut(points,front,back,tone,reverse=tone,edge=seam) {
+      const f=trace(points,front), b=trace(points,back);
+      poly([...f].reverse(),tone);poly(b,reverse,.92);
+      for(let i=0;i<points.length;i++){
+        const j=(i+1)%points.length;
+        const light=.88+.16*Math.max(0,points[j][0]-points[i][0])+.14*(i%3/2);
+        poly([f[i],f[j],b[j],b[i]],edge,light);
       }
-      poly([...shape.at(-1)].reverse(),tone);
     }
-    function oval(x,y,z,rx,ry,rz,tone,n=sides){
-      rings(tone,[[x,y-ry,z,rx*.47,rz*.47],[x,y-ry*.63,z,rx*.86,rz*.88],
-        [x,y,z,rx,rz],[x,y+ry*.65,z,rx*.85,rz*.86],[x,y+ry,z,rx*.47,rz*.49]],n);
-    }
-    function appliqué(cx,cy,z,rx,ry,tone,n=10){
-      const outline=Array.from({length:n},(_,i)=>[cx+rx*Math.cos(i*2*Math.PI/n),cy+ry*Math.sin(i*2*Math.PI/n),z]);
-      poly(outline.reverse(),tone);
+    function ink(points,z,tone,back=false){
+      const shape=trace(points,z);poly(back?shape:[...shape].reverse(),tone);
     }
     const save=()=>{
       const result=new Float32Array(out);
@@ -70,65 +59,70 @@ globalThis.TourAvatar = (() => {
       cache.set(key,result);
       return result;
     };
+    const jacket=[[-.34,.38],[.34,.38],[.32,.56],[.22,.91],[.11,.97],[-.11,.97],[-.22,.91],[-.32,.56]];
     if(far){
-      // A folded silhouette instead of distant face, fingers, trim and ears.
+      cut(ellipse(0,1.30,.405,.40,9),-.16,.24,skin,hair,hair);
+      cut(jacket,-.12,.14,shirt,shirt,shirt);
+      cut([[-.31,.04],[.31,.04],[.23,.43],[-.23,.43]],-.109,.095,pants,pants,shoe);
       for(const sign of [-1,1]){
-        const x=sign*.125,z=sign*swing;
-        rings(pants,[[x,.025,z-.044,.13,.16],[x,.60,0,.132,.108]]);
+        ink(ellipse(sign*.112,1.33,.102,.127,8,-sign*.38),-.164,"#fff9e8");
+        ink(ellipse(sign*.073,1.326,.024,.033,6),-.167,"#251b28");
       }
-      rings(shirt,[[0,.54,0,.33,.176],[0,.99,0,.35,.184],[0,1.08,0,.235,.14]]);
-      rings(skin,[[0,1.10,0,.18,.134],[0,1.37,-.014,.30,.236],[0,1.48,.01,.28,.218]]);
-      rings(dani?"#45404c":hair,[[0,1.44,.023,.34,.23],[0,dani?1.73:1.60,.045,.30,.216]]);
+      if(dani||a.style==="kappe")ink([[-.37,1.49],[.37,1.49],[.21,1.73],[-.21,1.73]],-.226,dani?"#493c54":shirt);
       return save();
     }
     for (const sign of [-1,1]) {
-      const x=sign*.125,z=sign*swing, lift=Math.max(0,-sign*walk)*.044;
-      rings(shoe,[[x,.019+lift,z-.045,.104,.153],[x,.052+lift,z-.055,.113,.17],[x,.126+lift,z-.023,.094,.132]]);
-      rings(pants,[[x,.093+lift,z+.004,.093,.092],[x,.32,z*.6,.103,.109],[x,.561,0,.101,.092]]);
-      if(!far) appliqué(x,.08+lift,z-.206,.057,.012,dani?"#f5e8ce":"#d4c7b5",6);
-    }
-    rings(shirt,[[0,.54,0,.262,.14],[0,.61,0,.28,.155],[0,.93,0,.29,.166],[0,1.035,0,.248,.143],[0,1.078,0,.16,.111]]);
-    if(!far){
-      // Small layered shapes read like collage seams rather than printed detail.
-      appliqué(0,.687,-.155,.132,.066,dani?"#d9c6a4":a.shirt==="weiss"?"#d7cabe":"#5f427a",6);
-      appliqué(0,1.004,-.144,.105,.054,dani?"#fff0cc":"#dbcbe4",8);
-      appliqué(.125,.896,-.159,.030,.026,dani?"#5b4b47":"#e6d3af",6);
+      const x=sign*.147,z=sign*swing,lift=Math.max(0,-sign*walk)*.044;
+      const leg=[[x-.105,.083+lift],[x+.105,.083+lift],[x+.089,.45],[x-.089,.45]];
+      cut(leg,z-.083,z+.118,pants,pants,"#382c42");
+      cut(ellipse(x+sign*.026,.084+lift,.144,.069,10),z-.201,z+.11,shoe,shoe,"#211b29");
+      ink(ellipse(x+sign*.035,.105+lift,.092,.012,8),z-.203,"#716078");
     }
     for (const sign of [-1,1]) {
-      const x=sign*.335,z=-sign*swing*.74;
-      rings(shirt,[[x+sign*.028,.743,z,.081,.082],[x,.87,z*.49,.105,.107],[x-sign*.079,1.023,0,.104,.107]]);
-      oval(x+sign*.028,.703,z,.071,.074,.071,skin,6);
+      const x=sign*.325,z=-sign*swing*.75;
+      const sleeve=ellipse(x,.647,.115,.218,12,sign*.40);
+      cut(sleeve,z-.119,z+.138,shirt,shirt,"#654e62");
+      cut(ellipse(x+sign*.090,.441,.093,.109,12,sign*.15),z-.136,z+.059,dani?"#a76170":skin,dani?"#a76170":skin,"#754551");
+      ink(ellipse(x+sign*.057,.463,.026,.043,8),z-.139,dani?"#d18b90":"#8d574e");
     }
-    rings(skin,[[0,1.013,0,.108,.096],[0,1.184,0,.107,.099]]);
-    oval(-.26,1.335,0,.071,.082,.061,skin,6);
-    oval(.26,1.335,0,.071,.082,.061,skin,6);
-    rings(skin,[[0,1.115,-.012,.133,.107],[0,1.184,-.017,.232,.151],[0,1.34,-.014,.269,.197],
-      [0,1.468,.001,.259,.198],[0,1.55,.007,.203,.164],[0,1.58,.009,.124,.129]]);
-    rings(hair,[[0,1.434,.033,.245,.173],[0,1.515,.008,.28,.216],[0,1.612,.01,.256,.193],[0,1.64,.049,.169,.138]]);
-    if(a.style==="lang"){
-      for(const sign of [-1,1]) oval(sign*.225,1.308,.061,.089,.242,.151,hair,6);
-    }else if(a.style==="lockig"){
-      for(const [x,y,z] of [[-.19,1.577,-.02],[-.077,1.633,-.039],[.071,1.628,-.028],[.197,1.577,-.012]]) oval(x,y,z,.095,.073,.15,hair,6);
+    cut(jacket,-.171,.158,shirt,shirt,"#68404b");
+    ink([[-.19,.916],[.19,.916],[.10,.762],[0,.801],[-.10,.762]],-.176,dani?"#ab6474":"#e6c6d9");
+    ink([[-.013,.401],[.013,.401],[.013,.811],[-.013,.811]],-.177,dani?"#8b5e60":"#8b646c");
+    for(const y of [.51,.63,.74])ink(ellipse(.045,y,.019,.019,8),-.178,"#462d43");
+    ink([[-.17,.862],[0,.774],[.17,.862],[.10,.931],[-.10,.931]],.161,dani?"#a36172":"#76607b",true);
+
+    const big=ellipse(0,1.30,.401,.396,24), face=ellipse(0,1.277,.369,.343,24);
+    cut(big,-.142,.232,skin,hair,"#9c6352");
+    cut(face,-.210,-.141,skin,skin,"#c18a68");
+    for(const sign of [-1,1]){
+      cut(ellipse(sign*.366,1.243,.056,.073,8),-.104,.043,skin,skin,"#9c6352");
     }
-    if(dani||a.style==="kappe"){
-      const top=dani?"#45404c":shirt;
-      const bill=dani?"#302c37":fold;
-      rings(bill,[[0,1.478,-.022,.324,dani?.246:.239],[0,1.526,-.025,.337,.248]]);
-      rings(top,[[0,1.52,.012,.27,.198],[0,1.643,.017,.26,.197],[0,dani?1.762:1.685,.02,.224,.175]]);
-      if(!dani) appliqué(0,1.595,-.169,.056,.031,"#ede0c1",6);
+    if(!dani&&a.style!=="kappe"){
+      const fringe=[[-.39,1.367],[-.30,1.579],[-.14,1.675],[0,1.696],[.17,1.654],[.32,1.573],[.39,1.42],[.27,1.51],[.04,1.472],[-.15,1.529],[-.30,1.423]];
+      ink(fringe,-.216,hair);
+      if(a.style==="lang"){
+        for(const sign of [-1,1])cut(ellipse(sign*.317,1.184,.100,.219,10,sign*.1),-.09,.207,hair,hair,"#49314a");
+      }else if(a.style==="lockig"){
+        for(const [x,y] of [[-.27,1.55],[-.15,1.652],[0,1.686],[.145,1.646],[.273,1.55]]){
+          ink(ellipse(x,y,.111,.084,12),-.219,hair);
+        }
+      }
+    }else{
+      const hat=dani?"#4d3a5a":shirt, band=dani?"#a65d79":"#e7c7a6";
+      const cap=[[-.394,1.49],[.394,1.49],[.341,1.618],[.244,1.711],[.123,1.76],[-.123,1.76],[-.244,1.711],[-.341,1.618]];
+      cut(cap,-.235,.260,hat,hat,"#39283f");
+      cut(ellipse(0,1.501,.415,.052,16),-.284,.259,band,band,"#6b4556");
+      if(dani)ink(ellipse(.13,1.619,.048,.045,10),-.241,"#f1ce7b");
     }
     for(const sign of [-1,1]){
-      const x=sign*.09;
-      if(a.glasses) appliqué(x,1.355,-.209,.09,.08,dark);
-      appliqué(x,1.359,-.215,.063,.078,"#fff4e4");
-      appliqué(x+sign*.008,1.358,-.217,.019,.027,dark,8);
-      if(!far) appliqué(x-.004,1.370,-.219,.006,.007,"#ffffff",6);
-      if(!a.glasses&&!far) appliqué(x,1.449,-.199,.05,.012,hair,7);
+      const x=sign*.103;
+      if(a.glasses)ink(ellipse(x,1.315,.138,.164,14,-sign*.38),-.219,"#382338");
+      ink(ellipse(x,1.318,.114,.139,16,-sign*.42),-.223,"#fff9ed");
+      ink(ellipse(x-sign*.039,1.314,.024,.037,10),-.226,"#261d2a");
     }
-    if(a.glasses) appliqué(0,1.361,-.213,.036,.011,dark,6);
-    if(!far) oval(0,1.281,-.187,.038,.047,.048,skin,6);
-    appliqué(0,1.225,-.173,dani?.078:.052,.027,"#714042",10);
-    if(dani) appliqué(0,1.232,-.175,.058,.011,"#ffedcd",8);
+    if(a.glasses)ink([[-.064,1.342],[.064,1.342],[.064,1.366],[-.064,1.366]],-.228,"#382338");
+    ink([[-.080,1.139],[-.045,1.113],[.017,1.102],[.067,1.124],[.091,1.161],[.031,1.141],[-.025,1.134]],-.222,"#6f3a43");
+    if(dani)ink([[-.044,1.138],[.046,1.145],[.027,1.126],[-.028,1.122]],-.224,"#fff4d8");
     return save();
   }
 

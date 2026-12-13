@@ -562,7 +562,12 @@ window.DasKRundgang = (() => {
       vec3 colour = vColor;
       float alpha = 1.0;
       float noise = grain(floor(vUv * 117.0));
-      if(vSurface > 11.5) {
+      if(vSurface > 12.5) {
+        vec4 sprite = texture2D(uImage, vUv);
+        if(sprite.a < .46) discard;
+        colour = sprite.rgb;
+        alpha = sprite.a;
+      } else if(vSurface > 11.5) {
         float grainFade = 1.0-smoothstep(3.0,13.0,vDepth);
         colour *= .965 + grainFade * (.043*noise + .014*sin(vUv.x*94.0 + vUv.y*112.0));
       } else if(vSurface > 10.5) {
@@ -745,17 +750,53 @@ window.DasKRundgang = (() => {
       }
     }
 
+    const paperEdges=new WeakMap();
+    function silhouetteEdges(sprite){
+      if(paperEdges.has(sprite))return paperEdges.get(sprite);
+      let result=[];
+      try{
+        const h=32,w=Math.max(8,Math.min(32,Math.round(h*sprite.naturalWidth/sprite.naturalHeight)));
+        const canvas=document.createElement("canvas");
+        canvas.width=w;canvas.height=h;
+        const ctx=canvas.getContext("2d",{willReadFrequently:true});
+        ctx.drawImage(sprite,0,0,w,h);
+        const {data}=ctx.getImageData(0,0,w,h);
+        const solid=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&data[(y*w+x)*4+3]>119;
+        const add=(a,b,c,d)=>result.push([a/w,b/h,c/w,d/h]);
+        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+          if(!solid(x,y))continue;
+          if(!solid(x-1,y))add(x,y,x,y+1);
+          if(!solid(x+1,y))add(x+1,y+1,x+1,y);
+          if(!solid(x,y-1))add(x+1,y,x,y);
+          if(!solid(x,y+1))add(x,y+1,x+1,y+1);
+        }
+        // Keep even unusual user art bounded; the front and back still show the exact mask.
+        if(result.length>320)result=result.slice(0,320);
+      }catch{ /* Face textures still render if a contour is unavailable. */ }
+      paperEdges.set(sprite,result);return result;
+    }
     function paperAvatar(a,time,sprite,tex){
       const y=viewHeight(a.x,a.z), height=1.68;
-      const width=unit(height*Math.min(1.05,Math.max(.24,sprite.naturalWidth/sprite.naturalHeight)));
+      const width=height*Math.min(1.05,Math.max(.24,sprite.naturalWidth/sprite.naturalHeight));
       const bob=a.moving&&!reducedMotion?Math.abs(Math.sin(time/94))*.032:0;
-      const turn=Math.atan2(camera.sin,camera.cos);
-      const rx=Math.cos(turn),rz=Math.sin(turn),mesh=[];
-      const at=(u,h)=>[a.x+rx*u,y+h+bob,a.z+rz*u];
-      quad(mesh,[at(-width/2,0),at(width/2,0),at(width/2,height),at(-width/2,height)],["#fff5e4",8],1,1,1,[[0,1],[1,1],[1,0],[0,0]]);
-      gl.enable(gl.BLEND);gl.depthMask(false);gl.bindTexture(gl.TEXTURE_2D,tex);
+      const yaw=a.heading??0,c=Math.cos(yaw),s=Math.sin(yaw),mesh=[];
+      const at=(u,v,d)=>{
+        const x=(u-.5)*width;
+        return [a.x+unit(x*c-d*s),y+(1-v)*height+bob,a.z+unit(x*s+d*c)];
+      };
+      const front=-.064,back=.064;
+      for(const [u,v,x,z] of silhouetteEdges(sprite)){
+        quad(mesh,[at(u,v,front),at(x,z,front),at(x,z,back),at(u,v,back)],["#946849",12]);
+      }
+      const uv=[[0,1],[1,1],[1,0],[0,0]];
+      // Only show the outward face. The reverse is paper, not a mirrored portrait.
+      const towardsFront=(camera.x-a.x)*s-(camera.z-a.z)*c >= 0;
+      const face=towardsFront?front:back;
+      const material=towardsFront?["#ffffff",13]:["#bd8a61",10];
+      quad(mesh,uv.map(([u,v])=>at(u,v,face)),material,1,1,1,uv);
+      gl.enable(gl.BLEND);gl.depthMask(true);gl.bindTexture(gl.TEXTURE_2D,tex);
       draw(spriteBuffer,upload(spriteBuffer,mesh,gl.STREAM_DRAW));
-      gl.depthMask(true);gl.disable(gl.BLEND);
+      gl.disable(gl.BLEND);
       return true;
     }
     function avatarShadow(shade,a,y){
@@ -811,18 +852,20 @@ window.DasKRundgang = (() => {
         if(a.actor!=="dani")continue;
         const h=viewHeight(a.x,a.z),spot=project(a.x,h+.9,a.z);
         if(spot&&spot.depth>.6&&spot.depth<48&&spot.x>-90&&spot.x<camera.w+90&&visibleFloor(state.position,a)){
-          queued.push({a,h,depth:spot.depth,clock:state.daniClock??time});
+          queued.push({a,h,depth:spot.depth,clock:state.daniClock??time,mascot:true});
         }
       }
       queued.sort((a,b)=>a.depth-b.depth);
       const shades=[], paper=[];
-      let cursor=0,detail=0;
+      // Keep Dani recognizable in a crowd, using one of the existing detail slots.
+      const mascot=queued.find(entry=>entry.mascot&&entry.depth<=14);
+      let cursor=0,detail=mascot?1:0;
       for(const entry of queued){
         const {a,h,depth,clock}=entry;
         const sprite=TourPicture.get(a.picture),tex=sprite&&illustrationTexture(sprite);
         if(tex){paper.push({...entry,sprite,tex});continue;}
-        const far=depth>14||detail>=detailLimit;
-        if(!far)detail++;
+        const far=entry!==mascot&&(depth>14||detail>=detailLimit);
+        if(!far&&entry!==mascot)detail++;
         const count=appendSculpt(a,clock,h,far,cursor);
         if(count>cursor)avatarShadow(shades,a,h);
         cursor=count;
