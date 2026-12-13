@@ -1,0 +1,100 @@
+"use server";
+
+import { z } from "zod";
+import { revalidatePath } from "next/cache";
+import { getMyProfile } from "@/lib/auth";
+import type { KasseReport, KasseState, KasseTier } from "@/lib/kasse";
+import { createClient } from "@/lib/supabase/server";
+
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().optional();
+const base = { event: z.uuid(), rehearsal: z.boolean() };
+type Fail = { error: string };
+
+async function role() {
+  const profile = await getMyProfile();
+  return profile?.role === "admin" ? "admin" : profile?.role === "team" ? "team" : null;
+}
+
+export async function kasseState(input: { event: string; rehearsal: boolean; at?: string | null }): Promise<KasseState | Fail> {
+  const p = z.object({ ...base, at: time }).safeParse(input);
+  if (!p.success || !(await role())) return { error: "forbidden" };
+  const { data, error } = await (await createClient()).rpc("pos_state", { p_event: p.data.event, p_rehearsal: p.data.rehearsal, p_at: p.data.at ?? null });
+  return error || !data ? { error: "unavailable" } : data as KasseState;
+}
+
+const sellSchema = z.object({
+  ...base, request: z.uuid(), number: z.number().int().min(1), method: z.enum(["bar", "karte"]), at: time, tier: z.string().max(20),
+  lines: z.array(z.object({ key: z.string().regex(/^[a-z0-9_]{1,20}$/), qty: z.number().int().min(1).max(50), cents: z.number().int().min(0).max(100000) })).min(1).max(10),
+});
+
+export async function kasseSell(input: z.input<typeof sellSchema>): Promise<{ sale: { number: number; totalCents: number; persons: number }; next: number | null; replay?: boolean } | (Fail & { next?: number | null })> {
+  const p = sellSchema.safeParse(input);
+  if (!p.success || !(await role())) return { error: "invalid" };
+  const { data, error } = await (await createClient()).rpc("pos_sell", {
+    p_event: p.data.event, p_rehearsal: p.data.rehearsal, p_request: p.data.request, p_number: p.data.number,
+    p_lines: p.data.lines, p_method: p.data.method, p_at: p.data.at ?? null, p_tier: p.data.tier,
+  });
+  return error || !data ? { error: "unavailable" } : data;
+}
+
+const voidSchema = z.object({ ...base, number: z.number().int().min(1), reason: z.string().trim().min(3).max(200) });
+
+export async function kasseVoid(input: z.input<typeof voidSchema>): Promise<{ ok: true } | Fail> {
+  const p = voidSchema.safeParse(input);
+  if (!p.success) return { error: "reason" };
+  if ((await role()) !== "admin") return { error: "forbidden" };
+  const { data, error } = await (await createClient()).rpc("pos_void", { p_event: p.data.event, p_rehearsal: p.data.rehearsal, p_number: p.data.number, p_reason: p.data.reason });
+  if (error || !data) return { error: "unavailable" };
+  revalidatePath("/", "layout");
+  return data;
+}
+
+export async function kasseReport(input: { event: string; rehearsal: boolean }): Promise<KasseReport | Fail> {
+  const p = z.object(base).safeParse(input);
+  if (!p.success || (await role()) !== "admin") return { error: "forbidden" };
+  const { data, error } = await (await createClient()).rpc("pos_report", { p_event: p.data.event, p_rehearsal: p.data.rehearsal });
+  return error || !data ? { error: "unavailable" } : data as KasseReport;
+}
+
+const tiersSchema = z.array(z.object({
+  key: z.string().regex(/^[a-z0-9_]{1,20}$/), label: z.string().trim().min(1).max(40), from: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  items: z.array(z.object({ key: z.string().regex(/^[a-z0-9_]{1,20}$/), label: z.string().trim().min(1).max(40), age: z.string().trim().max(40), cents: z.number().int().min(0).max(100000) })).min(1).max(10),
+})).min(1).max(6);
+
+export async function kasseSavePrices(input: { event: string; tiers: KasseTier[]; confirm: boolean }): Promise<{ ok: true } | Fail> {
+  const p = z.object({ event: z.uuid(), tiers: tiersSchema, confirm: z.boolean() }).safeParse(input);
+  if (!p.success) return { error: "invalid" };
+  if ((await role()) !== "admin") return { error: "forbidden" };
+  const db = await createClient();
+  const saved = await db.rpc("pos_set_prices", { p_event: p.data.event, p_tiers: p.data.tiers });
+  if (saved.error || !saved.data) return { error: "unavailable" };
+  if ("error" in saved.data) return saved.data;
+  if (p.data.confirm) {
+    const confirmed = await db.rpc("pos_confirm_prices", { p_event: p.data.event });
+    if (confirmed.error || !confirmed.data) return { error: "unavailable" };
+    if ("error" in confirmed.data) return confirmed.data;
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+const deskInput = z.object({ ...base, action: z.enum(["open","close","issue","next","miss","paid_call","paid_admit"]), number: z.number().int().positive().nullable(), request: z.uuid().nullable() });
+export async function kasseDeskAction(input: z.input<typeof deskInput>): Promise<{ ok: true; number: number | null } | Fail> {
+  const x = deskInput.safeParse(input);
+  if (!x.success || !(await role())) return { error: "forbidden" };
+  const p = x.data;
+  const { data,error } = await (await createClient()).rpc("pos_desk_action", { p_event:p.event, p_rehearsal:p.rehearsal, p_action:p.action, p_number:p.number, p_request:p.request });
+  return error || !data ? { error:"unavailable" } : data;
+}
+export async function kassePrices(input: {event: string}): Promise<{ tiers: KasseTier[]; confirmedAt: string | null } | Fail> {
+  const p = z.object({event:z.uuid()}).safeParse(input);
+  if (!p.success || (await role())!=="admin") return {error:"forbidden"};
+  const {data,error} = await (await createClient()).rpc("pos_prices",{p_event:p.data.event});
+  return error || !data ? {error:"unavailable"} : data;
+}
+export async function kasseSetControl(input: {event: string; enable:boolean}): Promise<{ok:true} | Fail> {
+  const p=z.object({event:z.uuid(),enable:z.boolean()}).safeParse(input);
+  if (!p.success || (await role())!=="admin") return {error:"forbidden"};
+  const {data,error}=await (await createClient()).rpc("pos_set_control",{p_event:p.data.event,p_enable:p.data.enable});
+  return error||!data?{error:"unavailable"}:data;
+}
