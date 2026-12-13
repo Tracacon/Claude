@@ -6,7 +6,11 @@
   const mapStage=PaperStage.make(mapScene);
   const walkStage=DasKRundgang.make(ui["walk-gl"],walkScene);
   let scene=mapScene;
-  const {stations,spawn,distance,route,canStand,closestFooting,regionAt,metresPerUnit,movePoint}=DasK;
+  const {stations,spawn,distance,regionAt,metresPerUnit}=DasK;
+  const termin=new URLSearchParams(location.search).get("termin");
+  const resumeKey=termin?"tracacon-tour-return:"+termin:null;
+  const navigation=()=>ZusammenProbe.stand()?DasK.dealerNavigation:DasK;
+  let restoredLocally=false;
   const soundKey="tracacon-das-k-ton-v1";
   const defaultLook={yaw:0,pitch:-.07};
   const normalizeAngle=angle=>Math.atan2(Math.sin(angle),Math.cos(angle));
@@ -260,15 +264,20 @@
   }
   soundButton.addEventListener("click",toggleSound);
   paintSound();
-  function start(){
+  function start(saved){
     if(panel.open)panel.close();
     mode="explore";
     game=newGame();
+    if(saved){
+      game.position={x:saved.x,z:saved.z};game.look={yaw:saved.yaw,pitch:saved.pitch};
+    }
+    restoredLocally=Boolean(saved);
     clearCourse();
     clearInput();
     near=null;
     facing=1;
-    overview=false;
+    overview=saved?.overview===true;
+    behind=saved?.behind===true;ui["camera-mode"].setAttribute("aria-pressed",String(behind));
     updateView();
     ui.interact.hidden=true;
     ui.toolbar.hidden=false;
@@ -323,14 +332,14 @@
       toast("Dieser Bereich ist für Händler reserviert.");
       return;
     }
-    if(distance(game.position,target)<.89&&target.id&&(!(target.dealer||target.stand)||DasK.clearLine(game.position,target))){
+    if(distance(game.position,target)<.89&&target.id&&(!(target.dealer||target.stand)||navigation().clearLine(game.position,target))){
       clearCourse();
       faceStage(target);
       if(interactWhenClose)showStation(target);
       else toast("Du bist da. Drück E für Infos oder tippe auf die Markierung.");
       return;
     }
-    const next=route(game.position,target);
+    const next=navigation().route(game.position,target);
     if(!next.length){
       toast("Dorthin führt von hier aus kein begehbarer Weg.");
       return;
@@ -560,7 +569,7 @@
   }
 
   function showDealer(station){
-    const arrived=distance(station,game.position)<=1.05&&DasK.clearLine(game.position,station);
+    const arrived=distance(station,game.position)<=1.05&&navigation().clearLine(game.position,station);
     if(!arrived){guideTo(station,true);return;}
     faceStage(station);
     const already=collected.has(station.id);
@@ -586,7 +595,7 @@
   }
 
   function showStand(station){
-    const arrived=distance(station,game.position)<=1.05&&DasK.clearLine(game.position,station);
+    const arrived=distance(station,game.position)<=1.05&&navigation().clearLine(game.position,station);
     if(!arrived){guideTo(station,true);return;}
     faceStage(station);
     const stand=station.stand;
@@ -599,6 +608,14 @@
     link.href=shop.href;
     // Der Rundgang läuft in einem Rahmen der App: Der Shop öffnet sich in der App selbst.
     link.target="_top";
+    link.addEventListener("click",event=>{
+      if(!resumeKey||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      event.preventDefault();
+      try{
+        sessionStorage.setItem(resumeKey,JSON.stringify({...game.position,...game.look,behind,overview,time:Date.now()}));
+      }catch{ /* no storage: browser history may still retain the iframe */ }
+      void ZusammenProbe.saveBeforeProfile().then(()=>{window.top.location.href=link.href;});
+    });
     actions(link,button("Weiter erkunden",closePanel,"quiet"));
   }
 
@@ -610,13 +627,16 @@
   }
 
   window.addEventListener("rundgang-position-korrigieren",event=>{
-    if(!mode||!event.detail||!canStand(event.detail.x,event.detail.z))return;
-    game.position={x:event.detail.x,z:event.detail.z};clearCourse();
+    if(!mode||!event.detail||!navigation().canStand(event.detail.x,event.detail.z))return;
+    if(restoredLocally&&event.detail.initial&&distance(event.detail,game.position)<.2){restoredLocally=false;return;}
+    game.position={x:event.detail.x,z:event.detail.z};
+    if(event.detail.initial&&!restoredLocally)game.look.yaw=event.detail.heading;
+    restoredLocally=false;clearCourse();
   });
 
   function move(dx,dz){
     const {x,z}=game.position;
-    game.position=movePoint(game.position,dx,dz);
+    game.position=navigation().movePoint(game.position,dx,dz);
     moving=Math.hypot(game.position.x-x,game.position.z-z)>.0005;
     const [sx]=PaperStage.project(game.position.x-x,game.position.z-z);
     if(Math.abs(sx)>.005)facing=sx>0?-1:1;
@@ -676,7 +696,7 @@
         if(walking&&!drag?.moved)lookToward(path[0],dt);
         followRoute(dt*3.35*speedFactor/metresPerUnit);
       }
-      const close=stations.filter(station=>distance(station,game.position)<=1.05&&(!(station.dealer||station.stand)||DasK.clearLine(game.position,station)))
+      const close=stations.filter(station=>distance(station,game.position)<=1.05&&(!(station.dealer||station.stand)||navigation().clearLine(game.position,station)))
         .sort((a,b)=>Number(!!a.dealer)-Number(!!b.dealer)||distance(a,game.position)-distance(b,game.position))[0];
       if(close!==near){
         near=close;
@@ -698,8 +718,8 @@
     renderer.render({
       position:game.position,targets:[],overview,facing,moving,path,near:near?.id,
       daniMoving,daniClock,look:game.look,challenge:true,quality,figures,
-      visitors:ZusammenProbe.tick(game.position,game.look,moving),
-      behind, avatar:ZusammenProbe.avatar(),
+      visitors:[...ZusammenProbe.tick(game.position,game.look,moving),...Staende.actors()],
+      behind, avatar:ZusammenProbe.avatar(), picture:ZusammenProbe.picture(), dealerAccess:!!ZusammenProbe.stand(),
     },time,dt);
     animationId=requestAnimationFrame(frame);
   }
@@ -789,6 +809,15 @@
   ui.explore.addEventListener("click",()=>{start();ZusammenProbe.join();});
   ui["challenge-launch"].addEventListener("click",()=>{start();ZusammenProbe.join();showChallenge();});
   ui["challenge-button"].addEventListener("click",showChallenge);
+  if(resumeKey)try{
+    const saved=JSON.parse(sessionStorage.getItem(resumeKey));
+    sessionStorage.removeItem(resumeKey);
+    if(saved&&Date.now()-saved.time<60*60_000&&[saved.x,saved.z,saved.yaw,saved.pitch].every(Number.isFinite)
+      &&DasK.dealerNavigation.canStand(saved.x,saved.z)){
+      start(saved);ZusammenProbe.join(true);
+    }
+    window.addEventListener("pageshow",e=>{if(e.persisted)sessionStorage.removeItem(resumeKey);});
+  }catch{ /* No recoverable tour position. */ }
   paintCollection();
   ui["editor-open"].addEventListener("click",openEditor);
   paintSpeed();

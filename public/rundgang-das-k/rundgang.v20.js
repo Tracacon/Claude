@@ -738,18 +738,35 @@ window.DasKRundgang = (() => {
       }
     }
 
-    function solidAvatar(a,time) {
-      const mesh=[],h=viewHeight(a.x,a.z),yaw=a.heading??0,c=Math.cos(yaw),s=Math.sin(yaw);
-      const phase=a.moving&&!reducedMotion?Math.sin(time/94)*.09:0;
-      const projectPart=([u,y,v])=>[a.x+unit(u*c-v*s),y+h,a.z+unit(u*s+v*c)];
-      for(const [x,y,z,dx,dy,dz,color] of TourAvatar.parts(a.avatar,phase)){
-        const points=[[x,y,z],[x+dx,y,z],[x+dx,y,z+dz],[x,y,z+dz],[x,y+dy,z],[x+dx,y+dy,z],[x+dx,y+dy,z+dz],[x,y+dy,z+dz]].map(projectPart);
-        for(const [ids,shade] of [[[0,1,5,4],.94],[[3,2,6,7],.85],[[0,3,7,4],.77],[[1,2,6,5],.87],[[4,5,6,7],1.02],[[0,1,2,3],.65]])quad(mesh,ids.map(i=>points[i]),[color,0],dx,dy,shade);
-      }
-      gl.bindTexture(gl.TEXTURE_2D,blank);
+    function paperAvatar(a,time){
+      const sprite=TourPicture.get(a.picture), tex=sprite&&illustrationTexture(sprite);
+      if(!tex)return false;
+      const y=viewHeight(a.x,a.z), height=1.68;
+      const width=unit(height*Math.min(1.05,Math.max(.24,sprite.naturalWidth/sprite.naturalHeight)));
+      const bob=a.moving&&!reducedMotion?Math.abs(Math.sin(time/94))*.032:0;
+      const turn=Math.atan2(camera.sin,camera.cos);
+      const rx=Math.cos(turn),rz=Math.sin(turn),mesh=[];
+      const at=(u,h)=>[a.x+rx*u,y+h+bob,a.z+rz*u];
+      quad(mesh,[at(-width/2,0),at(width/2,0),at(width/2,height),at(-width/2,height)],["#fff5e4",8],1,1,1,[[0,1],[1,1],[1,0],[0,0]]);
+      gl.enable(gl.BLEND);gl.depthMask(false);gl.bindTexture(gl.TEXTURE_2D,tex);
       draw(spriteBuffer,upload(spriteBuffer,mesh,gl.STREAM_DRAW));
-      const tag=a.name&&project(a.x,h+1.86,a.z);
-      if(tag&&tag.depth>.75&&tag.depth<19&&DasK.clearLine(stateOrigin,a)){
+      gl.depthMask(true);gl.disable(gl.BLEND);
+      return true;
+    }
+    function solidAvatar(a,time) {
+      if(!paperAvatar(a,time)){
+        const mesh=[],h=viewHeight(a.x,a.z),yaw=a.heading??0,c=Math.cos(yaw),s=Math.sin(yaw);
+        const phase=a.moving&&!reducedMotion?Math.sin(time/94)*.09:0;
+        const projectPart=([u,y,v])=>[a.x+unit(u*c-v*s),y+h,a.z+unit(u*s+v*c)];
+        for(const [x,y,z,dx,dy,dz,color] of TourAvatar.parts(a.avatar,phase)){
+          const points=[[x,y,z],[x+dx,y,z],[x+dx,y,z+dz],[x,y,z+dz],[x,y+dy,z],[x+dx,y+dy,z],[x+dx,y+dy,z+dz],[x,y+dy,z+dz]].map(projectPart);
+          for(const [ids,shade] of [[[0,1,5,4],.94],[[3,2,6,7],.85],[[0,3,7,4],.77],[[1,2,6,5],.87],[[4,5,6,7],1.02],[[0,1,2,3],.65]])quad(mesh,ids.map(i=>points[i]),[color,0],dx,dy,shade);
+        }
+        gl.bindTexture(gl.TEXTURE_2D,blank);
+        draw(spriteBuffer,upload(spriteBuffer,mesh,gl.STREAM_DRAW));
+      }
+      const tag=a.name&&project(a.x,viewHeight(a.x,a.z)+1.86,a.z);
+      if(tag&&tag.depth>.75&&tag.depth<19&&visibleFloor(stateOrigin,a)){
         ink.font="bold 13px system-ui";ink.textAlign="center";
         const wide=ink.measureText(a.name).width+14;
         ink.fillStyle="#1c1323";ink.fillRect(tag.x-wide/2,tag.y-15,wide,19);
@@ -763,7 +780,7 @@ window.DasKRundgang = (() => {
         const tag=project(a.x,viewHeight(a.x,a.z)+.68,a.z);
         if(tag&&tag.depth>1&&tag.depth<35&&visibleFloor(state.position,a))solidAvatar(a,time);
       }
-      if(state.behind&&camera.third)solidAvatar({...state.position,avatar:state.avatar,heading:state.look.yaw,moving:state.moving},time);
+      if(state.behind&&camera.third)solidAvatar({...state.position,avatar:state.avatar,picture:state.picture,heading:state.look.yaw,moving:state.moving},time);
       const visible=PaperStage.charactersAt(state,time)
         .filter(a=>!a.visitor)
         .map(actor=>({actor,center:project(actor.x,1.0,actor.z),sprite:Figuren.frame(actor.actor)}))
@@ -932,7 +949,7 @@ window.DasKRundgang = (() => {
       ink.setTransform(overlayRatio,0,0,overlayRatio,0,0);
       ink.clearRect(0,0,w,h);
       const yaw=state.look.yaw;
-      const shift=state.behind&&!editor?DasK.movePoint(state.position,-Math.sin(yaw)*unit(2.4),Math.cos(yaw)*unit(2.4)):state.position;
+      const shift=state.behind&&!editor?(state.dealerAccess?DasK.dealerNavigation:DasK).movePoint(state.position,-Math.sin(yaw)*unit(2.4),Math.cos(yaw)*unit(2.4)):state.position;
       const third=DasK.distance(shift,state.position)*scale>1.1;
       const pitch=third?Math.max(-.42,state.look.pitch-.20):state.look.pitch;
       const aspect=w/h, zoom=1/Math.max(.57,.53/aspect);

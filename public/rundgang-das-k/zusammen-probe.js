@@ -1,6 +1,10 @@
 window.ZusammenProbe=(()=>{
   let socket,self,last=0,isAdmin=false,lastUi=0,positionState=null, attempt=0, lastPose="", lastPacket=0, sendAt=0, mapVersion=0;
-  const peers=new Map(), muted=new Set();
+  const peers=new Map(), muted=new Set(), onlineStands=new Set();
+  const termin=new URLSearchParams(location.search).get("termin")??"";
+  const eventQuery="?termin="+encodeURIComponent(termin);
+  const avatarEndpoint="/api/rundgang/figur-konto"+eventQuery;
+  let joinedStand=null, signedIn=false, picture=null, draftPicture=null, pictureAction=null;
   const byId=id=>document.getElementById(id);
   const chat=byId("probe-chat"), form=byId("probe-form"), log=byId("probe-log");
   const input=byId("probe-message"), status=byId("probe-status"), connections=byId("probe-peer-list");
@@ -18,7 +22,45 @@ window.ZusammenProbe=(()=>{
   const selects={};
   const choices={shirt:["Oberteil","violett","tuerkis","koralle","gelb","nacht","weiss"],hair:["Haarfarbe","braun","schwarz","blond","rot","grau"],
     style:["Frisur","kurz","lang","lockig","kappe"],skin:["Farbe der Figur","sand","hell","warm","tief"]};
-  function paintAvatar(){TourAvatar.preview(canvas,draft,Number(angle.value)*Math.PI/180);}
+  let draftImage=null;
+  function paintAvatar(){
+    TourAvatar.preview(canvas,draft,Number(angle.value)*Math.PI/180);
+    if(!draftImage?.complete||!draftImage.naturalWidth)return;
+    const g=canvas.getContext("2d"), h=canvas.height*.74, w=Math.min(canvas.width*.84,h*draftImage.naturalWidth/draftImage.naturalHeight);
+    g.fillStyle="#f1e4ce";g.fillRect(0,0,canvas.width,canvas.height);
+    g.drawImage(draftImage,(canvas.width-w)/2,canvas.height*.86-h,w,h);
+  }
+  function showPicture(src){
+    draftImage=null;angle.closest("label").hidden=Boolean(src);
+    if(src){const image=new Image();draftImage=image;image.onload=()=>{if(draftImage===image)paintAvatar();};image.src=src;}
+    paintAvatar();
+  }
+  const reuse=document.createElement("input");reuse.type="file";reuse.accept="image/png,image/webp,image/jpeg";reuse.hidden=true;
+  const reuseButton=button("Fertige Legetrick-Figur hochladen",()=>reuse.click());reuseButton.hidden=true;
+  const removePicture=button("Zur Standardfigur wechseln",()=>{pictureAction=null;draftPicture=null;removePicture.hidden=true;artLabel.hidden=true;showPicture(null);});
+  removePicture.hidden=true;
+  const notice=document.createElement("p");notice.setAttribute("role","status");
+  const artConsent=document.createElement("input");artConsent.type="checkbox";
+  const artLabel=document.createElement("label");
+  artLabel.append(artConsent," Diese Figur darf für andere im Rundgang sichtbar sein, bei Händlern auch am Stand, wenn ich offline bin.");
+  artLabel.hidden=true;
+  byId("avatar-fields").before(reuseButton,reuse,removePicture,artLabel,notice);
+  function setDraftPicture(src){
+    draftPicture=src;pictureAction=src.split(",")[1];removePicture.hidden=false;artLabel.hidden=false;
+    artConsent.checked=false;showPicture(src);
+  }
+  reuse.onchange=async()=>{
+    const file=reuse.files?.[0];reuse.value="";
+    if(!file||!signedIn||photoBusy)return;
+    const generation=photoSession;
+    photoBusy=true;enablePhotos();
+    try{
+      const source=await TourPicture.draft(file);
+      if(generation!==photoSession||!dialog.open)return;
+      setDraftPicture(source);notice.textContent="Fertige Figur in der Vorschau. Ein transparentes PNG funktioniert am besten.";
+    }catch{if(generation===photoSession)notice.textContent="Bild nicht lesbar. Wähle eine PNG-, WebP- oder JPEG-Datei.";}
+    finally{if(generation===photoSession){photoBusy=false;enablePhotos();}}
+  };
   for(const [k,[label,...values]] of Object.entries(choices)){
     const row=document.createElement("label"), pick=document.createElement("select");
     row.append(label+" ",pick);
@@ -40,7 +82,7 @@ window.ZusammenProbe=(()=>{
   const photoHint=document.createElement("p"), photoStatus=document.createElement("p");
   const photoConsent=document.createElement("input"), consentLabel=document.createElement("label");
   photoSummary.textContent="KI-Figur aus eigenem Foto";
-  photoHint.textContent="Nimm ein gut beleuchtetes Foto nur von dir. Ein Selfie mit sichtbarem Oberteil reicht. Die KI schlägt Kleidung, Haare und Brille vor.";
+  photoHint.textContent="Lade ein Foto von dir allein hoch, am besten in Ganzkörperansicht. Die KI zeichnet daraus eine Legetrick-Figur. Erst nach deiner Freigabe sehen andere die Figur.";
   photoConsent.type="checkbox";
   consentLabel.append(photoConsent," Ich erlaube die Auswertung meines Fotos durch Cloudflare. TRACACON speichert das Foto nicht.");
   photoStatus.setAttribute("role","status");
@@ -54,10 +96,10 @@ window.ZusammenProbe=(()=>{
   const fromCamera=button("Foto machen",()=>photoCamera.click());
   let photoAvailable=false, photoBusy=false, photoRequest=null, photoSession=0;
   let photoSupport=0;
-  let firstPoseAt=0;
+  let firstPoseAt=0, confirmProfile=null;
   function enablePhotos(){
     fromFile.disabled=fromCamera.disabled=!photoAvailable||!photoConsent.checked||photoBusy;
-    byId("avatar-confirm").disabled=photoBusy;
+    byId("avatar-confirm").disabled=photoBusy;reuseButton.disabled=photoBusy;
   }
   photoConsent.onchange=()=>{
     if(!photoConsent.checked&&photoRequest)photoRequest.abort();
@@ -74,7 +116,7 @@ window.ZusammenProbe=(()=>{
       const img=new Image();
       img.src=url;await img.decode();
       if(img.naturalWidth<80||img.naturalHeight<80||img.naturalWidth*img.naturalHeight>65_000_000)throw Error("decode");
-      const factor=Math.min(1,768/Math.max(img.naturalWidth,img.naturalHeight));
+      const factor=Math.min(1,480/Math.max(img.naturalWidth,img.naturalHeight));
       const surface=document.createElement("canvas");
       surface.width=Math.max(1,Math.round(img.naturalWidth*factor));
       surface.height=Math.max(1,Math.round(img.naturalHeight*factor));
@@ -98,7 +140,7 @@ window.ZusammenProbe=(()=>{
     try{
       const image=await resizedJpeg(file);
       if(request.signal.aborted||generation!==photoSession)return;
-      const response=await fetch("/api/rundgang/figur",{method:"POST",body:image,cache:"no-store",signal:request.signal});
+      const response=await fetch("/api/rundgang/figur?bild=1",{method:"POST",body:image,cache:"no-store",signal:request.signal});
       if(!response.ok){
         const messages={401:"Melde dich in der App an, um ein Foto zu nutzen.",403:"Vervollständige zuerst dein App-Profil.",422:"Das Foto war nicht eindeutig. Versuch ein anderes Foto, auf dem du allein gut zu sehen bist.",429:"Gerade wurden viele Figuren erstellt. Warte kurz oder gestalte deine Figur von Hand."};
         if(response.status===429&&(await response.json().catch(()=>null))?.code==="daily_limit")
@@ -107,14 +149,22 @@ window.ZusammenProbe=(()=>{
       }
       const result=await response.json();
       if(request.signal.aborted||generation!==photoSession||!dialog.open)return;
-      const {shirt,hair,style,glasses}=result;
-      draft=asModel({...draft,shirt,hair,style,glasses});paintFields();
+      if(result.image){
+        const art=Uint8Array.from(atob(result.image),c=>c.charCodeAt(0));
+        const source=await TourPicture.draft(new Blob([art]),true);
+        if(request.signal.aborted||generation!==photoSession||!dialog.open)return;
+        setDraftPicture(source);
+      }else{
+        const {shirt,hair,style,glasses}=result;
+        draft=asModel({...draft,shirt,hair,style,glasses});paintFields();
+      }
       photoStatus.textContent="Vorschau bereit. Du kannst sie anpassen, ein anderes Foto nehmen oder die Figur übernehmen.";
     }catch(error){
       if(request.signal.aborted||generation!==photoSession)return;
       photoStatus.textContent=["file","decode","canvas","encoding"].includes(error.message) ?
         "Das Bild lässt sich nicht verwenden. Nimm ein anderes Foto oder wähle ein JPEG oder PNG." :
         error.name==="EncodingError" ? "Das Bild konnte nicht geöffnet werden. Versuch es mit einem JPEG oder PNG." :
+        error.message==="Nicht freistellbar" ? "Das KI-Bild war nicht sauber freigestellt. Versuch es mit einem anderen Foto." :
         error instanceof TypeError ? "Die Auswertung ist gerade nicht erreichbar. Deine bisherige Figur bleibt." : error.message;
     }finally{
       if(photoRequest===request){photoRequest=null;photoBusy=false;enablePhotos();}
@@ -126,6 +176,9 @@ window.ZusammenProbe=(()=>{
   byId("avatar-open").onclick=()=>{
     ++photoSession;
     draft=asModel(avatar);angle.value=0;paintFields();
+    draftPicture=picture;pictureAction=picture?"keep":null;showPicture(picture);
+    notice.textContent="";reuseButton.hidden=!signedIn;removePicture.hidden=!picture;
+    artLabel.hidden=true;artConsent.checked=false;
     photoBox.remove();photoAvailable=false;photoConsent.checked=false;photoStatus.textContent="";enablePhotos();
     dialog.showModal();
     const current=++photoSupport;
@@ -142,9 +195,36 @@ window.ZusammenProbe=(()=>{
     if(dialog.open)return;
     ++photoSession;++photoSupport;photoRequest?.abort();photoRequest=null;photoBusy=false;enablePhotos();
   });
-  byId("avatar-confirm").onclick=()=>{
+  const loadAccount=()=>fetch(avatarEndpoint,{cache:"no-store"}).then(async response=>{
+    if(!response.ok)return;
+    const saved=await response.json();signedIn=true;reuseButton.hidden=false;
+    if(saved.avatar)avatar=asModel(saved.avatar);
+    picture=TourPicture.path(saved.picture);
+    if(dialog.open&&!photoBusy&&!pictureAction){
+      draft=asModel(avatar);paintFields();draftPicture=picture;pictureAction=picture?"keep":null;
+      removePicture.hidden=!picture;showPicture(picture);
+    }
+  }).catch(()=>{});
+  if(termin)void loadAccount();
+  byId("avatar-confirm").onclick=async()=>{
     if(photoBusy)return;
-    avatar=asModel(draft);
+    if(draftPicture&&pictureAction!=="keep"&&!artConsent.checked){
+      notice.textContent="Bestätige bitte, dass andere diese Figur im Rundgang sehen dürfen.";return;
+    }
+    if(signedIn){
+      const generation=photoSession;
+      photoBusy=true;enablePhotos();
+      try{
+        const response=await fetch(avatarEndpoint,{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({avatar:draft,picture:pictureAction}),cache:"no-store"});
+        if(!response.ok)throw Error();
+        const saved=await response.json();avatar=asModel(saved.avatar);picture=TourPicture.path(saved.picture);
+        if(generation!==photoSession)return;
+      }catch{if(generation===photoSession)notice.textContent="Figur nicht gespeichert. Versuch es bitte noch einmal.";return;}
+      finally{if(generation===photoSession){photoBusy=false;enablePhotos();}}
+    }else if(draftPicture){
+      notice.textContent="Melde dich in der App an, um diese Figur zu speichern.";return;
+    }else avatar=asModel(draft);
     try{localStorage.setItem(storageKey,JSON.stringify(avatar));}catch{/* optional */}
     dialog.close();
   };
@@ -208,9 +288,9 @@ window.ZusammenProbe=(()=>{
     while(log.children.length>24)log.firstElementChild.remove();
     log.scrollTop=log.scrollHeight;
   }
-  function stop(){
+  function stop(keepStand=false){
     ++attempt;
-    roster="";const old=socket;socket=null;self=null;peers.clear();mapVersion++;muted.clear();
+    roster="";const old=socket;socket=null;self=null;peers.clear();onlineStands.clear();if(!keepStand)joinedStand=null;mapVersion++;muted.clear();
     chat.hidden=true;online(null);connections.replaceChildren();retryBox.replaceChildren();log.replaceChildren();
     review.hidden=true;review.replaceChildren();old?.close();
   }
@@ -232,12 +312,12 @@ window.ZusammenProbe=(()=>{
     reportBtn.hidden=!isAdmin;
   }).catch(()=>{});
   function offline(message){
-    peers.clear();mapVersion++;connections.replaceChildren();input.disabled=true;online(null);
+    peers.clear();onlineStands.clear();mapVersion++;connections.replaceChildren();input.disabled=true;online(null);
     status.textContent=message;
-    retryBox.replaceChildren(button("Erneut verbinden",join));
+    retryBox.replaceChildren(button("Erneut verbinden",()=>join(true)));
   }
-  async function join(){
-    stop();
+  async function join(resume=false){
+    stop(resume);
     const current=attempt;chat.hidden=false;ownName.textContent="";feedback.textContent="";
     status.textContent="Verbinde …";input.disabled=true;
     setOpen(false);
@@ -247,6 +327,8 @@ window.ZusammenProbe=(()=>{
       if(guest.status===429){offline("Viele Leute starten gerade. Versuche es in einem Moment erneut.");return;}
       if(!guest.ok)throw Error();
       const url=new URL("/api/rundgang/raum/besucher-das-k",location.href);
+      if(termin)url.searchParams.set("termin",termin);
+      if(resume)url.searchParams.set("weiter","1");
       url.protocol=location.protocol==="https:"?"wss:":"ws:";
       lastPose="";lastPacket=0;sendAt=0;
       const ws=new WebSocket(url);socket=ws;
@@ -258,13 +340,24 @@ window.ZusammenProbe=(()=>{
         if(ws!==socket)return;
         const p=JSON.parse(e.data);
         if(p.type==="hello"){
-          self=p.id; firstPoseAt=Date.now()+80; input.disabled=false;
+          self=p.id; joinedStand=Number.isInteger(p.stand)?p.stand:null;
+          if(p.saved||joinedStand){avatar=asModel(p.avatar);picture=TourPicture.path(p.picture);}
+          if(joinedStand)onlineStands.add(joinedStand);
+          if([p.x,p.z,p.heading].every(Number.isFinite))
+            window.dispatchEvent(new CustomEvent("rundgang-position-korrigieren",{detail:{...p,initial:true}}));
+          firstPoseAt=Date.now()+80; input.disabled=false;
           ownName.textContent="Du bist "+p.name;
         }
+        if(p.type==="stand-online"){
+          if(p.online)onlineStands.add(p.stand);else onlineStands.delete(p.stand);
+          mapVersion++;
+        }
+        if(p.type==="standfigur"){Staende.applyFigure(p);mapVersion++;}
+        if(p.type==="profile-saved")confirmProfile?.();
         if(p.type==="count"){status.textContent="";online(p.count);}
         if(p.type==="peer"){
           mapVersion++;
-          if(DasK.canStand(p.x,p.z)){
+          if((p.stand?DasK.dealerNavigation:DasK).canStand(p.x,p.z)){
             const old=peers.get(p.id);
             peers.set(p.id,{...p,renderX:old?.renderX??p.x,renderZ:old?.renderZ??p.z});
           }else peers.delete(p.id);
@@ -327,5 +420,13 @@ window.ZusammenProbe=(()=>{
       return {...p,x:p.renderX,z:p.renderZ};
     });
   }
-  return {tick,stop,join,mapVersion:()=>mapVersion,visitors:()=>[...peers.values()],avatar:()=>avatar};
+  function saveBeforeProfile(){
+    if(socket?.readyState!==WebSocket.OPEN)return Promise.resolve();
+    confirmProfile?.();
+    return new Promise(resolve=>{
+      const done=()=>{clearTimeout(timer);confirmProfile=null;resolve();};
+      const timer=setTimeout(done,280);confirmProfile=done;send("profile",{});
+    });
+  }
+  return {tick,stop,join, saveBeforeProfile, stand:()=>joinedStand, picture:()=>picture, standOnline:n=>onlineStands.has(n), mapVersion:()=>mapVersion,visitors:()=>[...peers.values()],avatar:()=>avatar};
 })();

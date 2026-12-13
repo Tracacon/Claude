@@ -15,7 +15,7 @@ for(const file of fs.readdirSync(path.join(root,"public/rundgang-das-k"),{recurs
  const mime=types[path.extname(file)];if(mime)assets["/rundgang-das-k/"+file]={mime,payload:fs.readFileSync(path.join(root,"public/rundgang-das-k",file)).toString("base64")};
 }
 const built=await build({entryPoints:[path.join(__dirname,"fixture-worker.js")],bundle:true,format:"esm",external:["cloudflare:workers"],define:{TOUR_FIXTURE_ASSETS:JSON.stringify(assets)},write:false});
-const settings={modules:true,script:built.outputFiles[0].text,compatibilityDate:"2026-07-30",durableObjects:{RUNDGANG_RAUM:{className:"RundgangRaum",useSQLite:true}}};
+const settings={https: true,modules:true,script:built.outputFiles[0].text,compatibilityDate:"2026-07-30",durableObjects:{RUNDGANG_RAUM:{className:"RundgangRaum",useSQLite:true}}};
 const mf=new Miniflare((convertV4MiniflareOptions??(x=>x))({...settings,name:"tour-on",bindings:{RUNDGANG_TEST:"1",ROOM_CHAT:"1",SUPABASE_SECRET_KEY:"fixture-signing-material"}}));
 const off=new Miniflare((convertV4MiniflareOptions??(x=>x))({...settings,name:"tour-off",bindings:{}}));
 const burst = new Miniflare((convertV4MiniflareOptions??(x=>x))({...settings,name:"tour-burst",bindings:{RUNDGANG_TEST:"1",ROOM_CHAT:"1",SUPABASE_SECRET_KEY:"fixture-signing-material",TOUR_BURST:"1"}}));
@@ -24,18 +24,18 @@ try{
 const origin=(await mf.ready).origin;
 const offAddr=(await off.ready).origin;
 const room="/api/rundgang/raum/besucher-das-k", guest="/api/rundgang/gast";
-assert.equal((await fetch(offAddr+room)).status,404);
-assert.equal((await fetch(origin+room,{headers:{Origin:"https://anders.example"}})).status,403);
-assert.equal((await fetch(origin+room,{headers:{Origin:origin}})).status,426);
-assert.equal((await fetch(origin+guest,{method:"POST",headers:{Origin:"https://anders.example"}})).status,403);
-assert.equal((await fetch(origin+room+"/meldungen",{headers:{Cookie:"tour-fixture=b"}})).status,403);
-assert.equal((await fetch(origin+room+"/meldungen")).status,401);
-const issued=await fetch(origin+guest,{method:"POST",headers:{Origin:origin}});
+assert.equal((await off.dispatchFetch(offAddr+room)).status,404);
+assert.equal((await mf.dispatchFetch(origin+room,{headers:{Origin:"https://anders.example"}})).status,403);
+assert.equal((await mf.dispatchFetch(origin+room,{headers:{Origin:origin}})).status,426);
+assert.equal((await mf.dispatchFetch(origin+guest,{method:"POST",headers:{Origin:"https://anders.example"}})).status,403);
+assert.equal((await mf.dispatchFetch(origin+room+"/meldungen",{headers:{Cookie:"tour-fixture=b"}})).status,403);
+assert.equal((await mf.dispatchFetch(origin+room+"/meldungen")).status,401);
+const issued=await mf.dispatchFetch(origin+guest,{method:"POST",headers:{Origin:origin}});
 assert.equal(issued.status,200);
 const cookie=issued.headers.get("set-cookie");
 assert.match(cookie,/Secure; HttpOnly; SameSite=Strict/);
 const invalid=cookie.split(";")[0].replace(/[a-f]$/,c=>c==="a"?"b":"a")+"0";
-const verify=await fetch(origin+guest,{method:"POST",headers:{Origin:origin,Cookie:invalid}});
+const verify=await mf.dispatchFetch(origin+guest,{method:"POST",headers:{Origin:origin,Cookie:invalid}});
 assert.notEqual((await verify.json()).id,(await issued.json()).id);
 // Alle 64 Plätze bekommen im gleichen Netz ein Cookie und einen eigenen WebSocket.
 const burstOrigin=(await burst.ready).origin;
@@ -75,8 +75,8 @@ for(let attempt=0;attempt<11;attempt++){
 assert.equal((await connectFromSharedNetwork(cookies[0])).status,429);
 for(const ws of sockets) { try{ws.close(1000);}catch{/* replaced */} }
 console.log("OK: 64 Gäste aus demselben Netz, getrennte Ausgabe-/Verbindungsgrenzen und Wiederbeitritt bei vollem Raum.");
-browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined,args:["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
-const aCtx=await browser.newContext({viewport:{width:1280,height:840}}),bCtx=await browser.newContext(devices["iPhone 13"]),cCtx=await browser.newContext();
+browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined,args:["--no-sandbox","--ignore-certificate-errors","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+const aCtx=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1280,height:840}}),bCtx=await browser.newContext({...devices["iPhone 13"],ignoreHTTPSErrors:true}),cCtx=await browser.newContext({ignoreHTTPSErrors:true});
 await aCtx.addCookies([{name:"tour-fixture",value:"a",url:origin}]);
 await bCtx.addCookies([{name:"tour-fixture",value:"member",url:origin}]);
 const pages=await Promise.all([aCtx,bCtx,cCtx].map(c=>c.newPage())), errors=[], incoming=[[],[],[]];
@@ -94,7 +94,7 @@ async function start(p, withAvatar=false){
       photo.getContext("2d").fillRect(0,0,120,160);
       return photo.toDataURL("image/jpeg").split(",")[1];
     });
-    await dialog.locator('input[type=file]:not([capture])').setInputFiles({
+    await dialog.locator('input[accept="image/*"]:not([capture])').setInputFiles({
       name:"Testfoto.jpg",mimeType:"image/jpeg",buffer:Buffer.from(encoded,"base64"),
     });
     await dialog.getByText("Vorschau bereit.",{exact:false}).waitFor();
@@ -146,13 +146,13 @@ assert.match(await c.locator(".panel-copy").textContent(),/seine 12 Angebote/);
 await c.locator(".stand-figure").waitFor();
 assert.ok(await c.locator(".stand-logo").evaluate(el=>el.complete&&el.naturalWidth>0&&el.src.endsWith("b=logo")),"Ersatzlogo wird geladen, wenn das erste fehlt");
 const shopLink=c.getByRole("link",{name:"Shop in der App öffnen"});
-assert.equal(await shopLink.getAttribute("href"),"/de/u/Game%20Shop?tab=inserate");
+assert.equal(await shopLink.getAttribute("href"),"/de/u/Game%20Shop?rundgang=11111111-1111-4111-8111-111111111111&tab=inserate");
 assert.equal(await shopLink.getAttribute("target"),"_top");
 await c.locator("#panel-close").click();
 assert.equal(await c.locator("#interact").textContent(),"EStand 33 · Game-Shop ansehen");
 // Konto ohne Inserate führt ins Händlerprofil; die Tischzahl stimmt mit dem Ausstellerplan überein.
 const stand30=await pages[2].frames()[1].evaluate(()=>{const s=Staende.stations.find(s=>s.stand.number===30).stand;return [Staende.tables(s),Staende.shopLink(s).label,Staende.shopLink(s).href];});
-assert.deepEqual(stand30,["5 Tische","Händlerprofil öffnen","/de/u/Doca"]);
+assert.deepEqual(stand30,["5 Tische","Händlerprofil öffnen","/de/u/Doca?rundgang=11111111-1111-4111-8111-111111111111"]);
 await b.locator("#camera-mode").click();
 assert.equal(await b.locator("#camera-mode").getAttribute("aria-pressed"),"true");
 await b.locator("#map-button").click();
@@ -195,6 +195,58 @@ const own=await aCtx.newPage();
 const latest=await start(own);
 for(const game of [latest,b,c])await population(game).waitFor();
 await a.getByText("Der Rundgang ist in einem anderen Tab geöffnet.").waitFor();
+// App-Profil verlässt den Rahmen, danach geht es ohne Startklick an derselben Stelle weiter.
+const before = incoming[0].filter(p=>p.type==="peer" && /^Gast/.test(p.name)).length;
+assert.ok(before>0);
+await c.locator("#interact").click();
+await c.getByRole("link",{name:"Shop in der App öffnen"}).click();
+await pages[2].getByRole("heading",{name:"Shop in der App"}).waitFor();
+await pages[2].getByRole("link",{name:"Zurück in den 3D-Rundgang"}).click();
+await c.locator("#play-screen").waitFor();
+await c.locator("#interact").getByText("Stand 33 · Game-Shop ansehen",{exact:true}).waitFor();
+
+// Ein echter Händler-Account übernimmt seine hochgeladene Figur und verdrängt das Offline-Duplikat.
+const dealerCtx=await browser.newContext({...devices["iPhone 13"],ignoreHTTPSErrors:true});
+await dealerCtx.addCookies([{name:"tour-fixture",value:"dealer",url:origin}]);
+const dealer=await dealerCtx.newPage();
+const dealerMessages=[];
+dealer.on("websocket",ws=>ws.on("framereceived",f=>{
+  try{dealerMessages.push(JSON.parse(f.payload.toString()));}catch{/* irrelevant */}
+}));
+const offline = () => pages[2].frames()[1].evaluate(()=>Staende.actors().find(a=>a.stand===9)??null);
+assert.ok(await offline());
+await dealer.goto(origin+"/event/rundgang");
+const d=dealer.frameLocator("iframe");
+await d.getByRole("button",{name:"Meine Figur"}).click();
+const dialog=d.getByRole("dialog",{name:"Meine Legetrick-Figur"});
+await dialog.getByRole("button",{name:"Fertige Legetrick-Figur hochladen"}).waitFor();
+const png=await dealer.frames()[1].evaluate(()=>{
+  const canvas=document.createElement("canvas");canvas.width=95;canvas.height=120;
+  const g=canvas.getContext("2d");g.fillStyle="#a83778";g.fillRect(20,15,50,90);
+  return canvas.toDataURL("image/png").split(",")[1];
+});
+await dialog.locator('input[accept="image/png,image/webp,image/jpeg"]').setInputFiles({
+  name:"Fertige-Figur.png",mimeType:"image/png",buffer:Buffer.from(png,"base64"),
+});
+await dialog.getByText("Fertige Figur in der Vorschau.",{exact:false}).waitFor();
+await dialog.getByRole("button",{name:"Figur übernehmen"}).click();
+await dialog.getByText("Bestätige bitte",{exact:false}).waitFor();
+await dialog.getByRole("checkbox",{name:/Diese Figur darf/}).check();
+await dialog.getByRole("button",{name:"Figur übernehmen"}).click();
+await dialog.waitFor({state:"hidden"});
+await d.getByRole("button",{name:"Gemeinsam starten"}).click();
+await d.getByText("Du bist Schwaben TCG",{exact:true}).waitFor();
+const hello=dealerMessages.find(p=>p.type==="hello");
+assert.equal(hello.stand,9);
+assert.match(hello.picture,/^\/api\/rundgang\/figurbild\//);
+assert.equal((await mf.dispatchFetch(origin+hello.picture)).headers.get("content-type"),"image/webp");
+assert.equal(await offline(),null);
+const grey=await dealer.frames()[1].evaluate(({x,z})=>[Boolean(DasK.restrictedAt(x,z)),DasK.canStand(x,z),DasK.dealerNavigation.canStand(x,z)],hello);
+assert.deepEqual(grey,[true,false,true]);
+await d.locator("#probe-compact").click();
+await d.getByRole("button",{name:"Zum Start"}).click();
+for(let i=0;i<60&&!(await offline());i++)await pages[2].waitForTimeout(100);
+assert.equal((await offline())?.picture,hello.picture,"Dieselbe Figur kehrt nach dem Verlassen zum Stand zurück");
 assert.deepEqual(errors,[]);
 console.log("OK: bestehender 3D-Einstieg im App-Rahmen; Gast, Mitglied und Admin im selben Raum; Bewegung, Kamera, Karte, Ansprechen, Chat, Meldung und Tabübernahme.");
 } finally {

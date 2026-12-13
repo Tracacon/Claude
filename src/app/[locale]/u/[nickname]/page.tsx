@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { isDealerProfile, parseOfferFilter, parseProfileTab, ProfileView } from "@/components/profile-view";
 import { getProfilePosts } from "@/lib/feed";
-import { redirect } from "@/i18n/navigation";
+import { Link, redirect } from "@/i18n/navigation";
 import { getMyProfile } from "@/lib/auth";
 import { getProfileBinders } from "@/lib/binders";
 import { getProfileHighlights } from "@/lib/highlights";
@@ -20,10 +20,12 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
   const { locale, nickname: raw } = await params;
   setRequestLocale(locale);
   const sp = await searchParams;
+  const tour = typeof sp.rundgang === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(sp.rundgang)
+    ? sp.rundgang : null;
   const nickname = decodeURIComponent(raw);
   const [profile, me] = await Promise.all([getPublicProfile(nickname), getMyProfile()]);
   if (!profile) notFound();
-  if (profile.is_me) redirect({ href: typeof sp.tab === "string" ? `/profil?tab=${parseProfileTab(sp.tab, isDealerProfile(profile))}` : "/profil", locale });
+  if (profile.is_me && !tour) redirect({ href: typeof sp.tab === "string" ? `/profil?tab=${parseProfileTab(sp.tab, isDealerProfile(profile))}` : "/profil", locale });
 
   const tab = parseProfileTab(sp.tab, isDealerProfile(profile));
   const highlights = profile.can_view ? await getProfileHighlights(profile.nickname) : [];
@@ -35,7 +37,10 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
   const posts = tab === "beitraege" && profile.can_view ? await getProfilePosts(profile.nickname) : [];
   return (
     <div className="space-y-6">
-      <ProfileView profile={profile} listings={listings} collection={collection} binders={binders} highlights={highlights} events={events} posts={posts} tab={tab} offerFilter={parseOfferFilter(sp.angebot)} collectionMark={parseCollectionMark(sp.filter)} collectionBinder={typeof sp.binder === "string" ? sp.binder : null} loggedIn={Boolean(me?.nickname)} basePath={`/u/${profile.nickname}`} menu={<ProfileMoreMenu profileId={profile.id} canReport={Boolean(me?.nickname)} />} />
+      {tour && <Link href={`/termine/${tour}/rundgang`} className="inline-flex min-h-11 items-center rounded-full bg-[#2c2140] px-4 font-bold text-white">
+        {locale === "en" ? "← Back to the 3D tour" : "← Zurück in den 3D-Rundgang"}
+      </Link>}
+      <ProfileView profile={profile} listings={listings} collection={collection} binders={binders} highlights={highlights} events={events} posts={posts} tab={tab} offerFilter={parseOfferFilter(sp.angebot)} collectionMark={parseCollectionMark(sp.filter)} collectionBinder={typeof sp.binder === "string" ? sp.binder : null} loggedIn={Boolean(me?.nickname)} basePath={`/u/${profile.nickname}`} tourReturn={tour} menu={<ProfileMoreMenu profileId={profile.id} canReport={Boolean(me?.nickname)} />} />
     </div>
   );
 }

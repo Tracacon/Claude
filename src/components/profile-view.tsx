@@ -111,6 +111,7 @@ export async function ProfileView({
   tab,
   loggedIn,
   basePath,
+  tourReturn,
   menu,
   offerFilter = "alle",
   collectionMark = "alle",
@@ -130,6 +131,7 @@ export async function ProfileView({
   tab: ProfileTab;
   loggedIn: boolean;
   basePath: string;
+  tourReturn?: string | null;
   /** Drei Punkte neben dem Namen (fremdes Profil: melden, Link kopieren) */
   menu?: React.ReactNode;
   offerFilter?: OfferFilter;
@@ -170,7 +172,14 @@ export async function ProfileView({
   const dealer = isDealerProfile(p) || view === "haendler";
   const tabs: readonly ProfileTab[] = dealer ? DEALER_TABS : PROFILE_TABS;
   const defaultTab: ProfileTab = dealer ? "haendler" : "beitraege";
-  const tabHref = (x: ProfileTab) => (x === defaultTab ? basePath : `${basePath}?tab=${x}`);
+  const profileHref = (tab?: ProfileTab, offer?: OfferFilter) => {
+    const query = new URLSearchParams();
+    if (tab && tab !== defaultTab) query.set("tab", tab);
+    if (offer && offer !== "alle") query.set("angebot", offer);
+    if (tourReturn) query.set("rundgang", tourReturn);
+    return query.size ? `${basePath}?${query}` : basePath;
+  };
+  const tabHref = (x: ProfileTab) => profileHref(x);
   const [{ events: dealerEvents, demo: dealerDemo }, dealerShop] = dealer
     ? await Promise.all([
         me ? getMyDealerOverview(me) : getDealerOverview(p.id).then((events) => ({ events, demo: false })),
@@ -191,7 +200,7 @@ export async function ProfileView({
         <div className="flex items-center gap-4 sm:gap-6">
           <Avatar userId={p.id} avatarId={p.avatar_id} nickname={p.nickname} size="lg" />
           <div className="flex flex-1 justify-around">
-            {stat(p.post_count ?? 0, t("posts"), `${basePath}?tab=beitraege`)}
+            {stat(p.post_count ?? 0, t("posts"), profileHref("beitraege"))}
             {stat(p.follower_count, t("followers"), `${userPath}/follower`)}
             {stat(p.following_count, t("followingCount"), `${userPath}/folgt`)}
           </div>
@@ -370,7 +379,7 @@ export async function ProfileView({
               return (
                 <Link
                   key={f}
-                  href={f === "alle" ? `${basePath}?tab=inserate` : `${basePath}?tab=inserate&angebot=${f}`}
+                  href={profileHref("inserate", f)}
                   aria-current={offerFilter === f ? "true" : undefined}
                   className={`shrink-0 rounded-full border px-3 py-1.5 text-sm ${
                     offerFilter === f ? "border-brand bg-brand/15 font-semibold text-brand-ink" : "border-line text-cream/75"
