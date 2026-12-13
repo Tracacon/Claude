@@ -55,6 +55,16 @@ describe("Foto-Avatar", () => {
     });
     expect(f.daily).toHaveBeenCalledWith("mitglied");
   });
+  it("unterscheidet leere Bildantwort und KI-Dienstfehler ohne Rohdetails", async () => {
+    f.ai.mockResolvedValueOnce({ response: "kein Bild" });
+    const empty = await POST(upload(app, 300, true));
+    expect(empty.status).toBe(502);
+    expect(await empty.json()).toEqual({ code: "ai_empty" });
+    f.ai.mockRejectedValueOnce(new Error("details nicht an den Browser"));
+    const failed = await POST(upload(app, 300, true));
+    expect(failed.status).toBe(503);
+    expect(await failed.json()).toEqual({ code: "ai_unavailable" });
+  });
   it("blockiert Gäste, unvollständige Profile und fremde Origins", async () => {
     f.profile.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: "neu", nickname: null });
     expect((await POST(upload())).status).toBe(401);
@@ -78,7 +88,9 @@ describe("Foto-Avatar", () => {
   });
   it("ruft die KI bei defektem Tageszähler nicht auf", async () => {
     f.daily.mockRejectedValueOnce(new Error("quota offline"));
-    expect((await POST(upload())).status).toBe(503);
+    const res = await POST(upload());
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ code: "quota_unavailable" });
     expect(f.ai).not.toHaveBeenCalled();
   });
   it("bleibt ohne Freigabe und bei schlechter Bildauswertung sicher", async () => {
