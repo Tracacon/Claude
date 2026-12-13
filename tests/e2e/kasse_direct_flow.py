@@ -1,0 +1,56 @@
+"""Browser check for compact cashier and exact ticket verification; use the local Kasse fixture."""
+import os
+import re
+import sys
+from playwright.sync_api import expect, sync_playwright
+
+base=sys.argv[1]
+with sync_playwright() as pw:
+    with pw.chromium.launch(executable_path=os.environ.get("CHROME_PATH"),args=["--no-sandbox"]) as browser:
+        team=browser.new_page(viewport={"width":390,"height":844},has_touch=True,is_mobile=True)
+        team.set_default_timeout(12000)
+        team.goto(base+"/de/registrieren")
+        team.get_by_label("E-Mail-Adresse").fill("entry-test@example.com")
+        team.get_by_label("Nickname").fill("DirektTeam")
+        team.get_by_label("Passwort",exact=True).fill("Sammeln-2026!")
+        team.get_by_label("Passwort wiederholen").fill("Sammeln-2026!")
+        team.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
+        team.get_by_role("checkbox",name=re.compile("Community-Regeln")).check()
+        team.get_by_role("button",name="Konto erstellen").click()
+        team.get_by_label("Bestätigungscode").fill("123456")
+        team.get_by_role("button",name="Konto aktivieren").click()
+        expect(team).to_have_url(re.compile(r"/de/profil$"))
+        team.goto(base+"/de/termine")
+        team.goto(base+"/de/team/einlass")
+        team.get_by_role("heading",name="Messe Kornwestheim").locator("..").get_by_role("link",name="Probe starten").click()
+        team.get_by_role("link",name="Tageskasse",exact=True).click()
+        team.get_by_role("button",name="Tageskasse öffnen").click()
+        expect(team.get_by_role("heading",name="Direktverkauf")).to_be_visible()
+        expect(team.get_by_role("button",name="Wartenummer ausgeben")).to_be_hidden()
+        prices=team.get_by_test_id("kasse-controls")
+        for width,height in [(390,844),(360,800),(800,1024)]:
+            team.set_viewport_size({"width":width,"height":height})
+            team.evaluate("window.scrollTo(0,0)")
+            pay=prices.get_by_role("button",name="Buchung prüfen")
+            assert pay.bounding_box()["y"]+pay.bounding_box()["height"]<=height,(width,height,pay.bounding_box())
+            assert team.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        team.set_viewport_size({"width":390,"height":844})
+        prices.get_by_role("button",name=re.compile("Erwachsene")).first.click()
+        prices.get_by_role("button",name=re.compile("Kinder")).first.click()
+        prices.get_by_role("button",name="Karte",exact=True).click()
+        prices.get_by_role("button",name="Buchung prüfen").click()
+        expect(prices.get_by_role("alertdialog")).to_contain_text(re.compile("15,90"))
+        prices.get_by_role("button",name="Zahlung bestätigen").click()
+        code=prices.locator("code").inner_text(timeout=12000)
+        assert re.fullmatch(r"TK-\d{6}-\d{4}-02-[0-9A-F]{12}",code)
+        team.get_by_role("link",name="Einlass",exact=True).click()
+        team.get_by_label("Tageskassen-Ticketcode").fill(code)
+        team.get_by_role("button",name="Ticket prüfen").click()
+        admit=team.get_by_role("button",name="Einlass bestätigen")
+        expect(admit).to_be_disabled()
+        team.get_by_role("button",name="Einlass (Grün)",exact=True).click()
+        admit.click(timeout=12000)
+        expect(team.get_by_role("status").filter(has_text="Einlass bestätigt")).to_be_visible()
+        team.get_by_role("button",name="Ticket prüfen").click()
+        expect(team.get_by_role("status").filter(has_text="bereits bestätigt")).to_be_visible()
+print("360/390px Handy und 800px Tablet: kompakter Direktverkauf, Code, offene Tür und Sperre bei erneutem Vorzeigen geprüft.")

@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { getMyProfile } from "@/lib/auth";
-import type { KasseReport, KasseState, KasseTier } from "@/lib/kasse";
+import type { KasseBlocks, KasseReport, KasseState, KasseTier } from "@/lib/kasse";
 import { createClient } from "@/lib/supabase/server";
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().optional();
@@ -23,11 +23,11 @@ export async function kasseState(input: { event: string; rehearsal: boolean; at?
 }
 
 const sellSchema = z.object({
-  ...base, request: z.uuid(), number: z.number().int().min(1), method: z.enum(["bar", "karte"]), at: time, tier: z.string().max(20),
+  ...base, request: z.uuid(), number: z.number().int().min(0).max(2147483647), method: z.enum(["bar", "karte"]), at: time, tier: z.string().max(20),
   lines: z.array(z.object({ key: z.string().regex(/^[a-z0-9_]{1,20}$/), qty: z.number().int().min(1).max(50), cents: z.number().int().min(0).max(100000) })).min(1).max(10),
 });
 
-export async function kasseSell(input: z.input<typeof sellSchema>): Promise<{ sale: { number: number; totalCents: number; persons: number }; next: number | null; replay?: boolean } | (Fail & { next?: number | null })> {
+export async function kasseSell(input: z.input<typeof sellSchema>): Promise<{ sale: { number: number; totalCents: number; persons: number; ticketCode?: string | null }; next: number | null; replay?: boolean } | (Fail & { next?: number | null })> {
   const p = sellSchema.safeParse(input);
   if (!p.success || !(await role())) return { error: "invalid" };
   const { data, error } = await (await createClient()).rpc("pos_sell", {
@@ -78,7 +78,7 @@ export async function kasseSavePrices(input: { event: string; tiers: KasseTier[]
   return { ok: true };
 }
 
-const deskInput = z.object({ ...base, action: z.enum(["open","close","issue","next","miss","paid_call","paid_admit"]), number: z.number().int().positive().nullable(), request: z.uuid().nullable() });
+const deskInput = z.object({ ...base, action: z.enum(["open","close","issue","next","miss","paid_call","paid_admit","paid_defer","paid_recall"]), number: z.number().int().positive().nullable(), request: z.uuid().nullable() });
 export async function kasseDeskAction(input: z.input<typeof deskInput>): Promise<{ ok: true; number: number | null } | Fail> {
   const x = deskInput.safeParse(input);
   if (!x.success || !(await role())) return { error: "forbidden" };
@@ -97,4 +97,31 @@ export async function kasseSetControl(input: {event: string; enable:boolean}): P
   if (!p.success || (await role())!=="admin") return {error:"forbidden"};
   const {data,error}=await (await createClient()).rpc("pos_set_control",{p_event:p.data.event,p_enable:p.data.enable});
   return error||!data?{error:"unavailable"}:data;
+}
+
+export async function kasseEntryBlocks(input: { event:string; rehearsal:boolean }): Promise<KasseBlocks | Fail> {
+  const x = z.object(base).safeParse(input);
+  if (!x.success || !(await role())) return {error:"forbidden"};
+  const {data,error} = await (await createClient()).rpc("pos_entry_blocks",{p_event:x.data.event,p_rehearsal:x.data.rehearsal});
+  return error || !data ? {error:"unavailable"} : data;
+}
+
+const blockCommand = z.object({...base,action:z.enum(["call","admit"]),
+  value:z.number().int().min(1).max(2147483647),expected:z.number().int().min(0).max(2147483647)});
+export async function kasseEntryBlockAction(input: z.input<typeof blockCommand>): Promise<{ok:true;number:number} | Fail> {
+  const x = blockCommand.safeParse(input);
+  if (!x.success || !(await role())) return {error:"forbidden"};
+  const {event,rehearsal,action,value,expected}=x.data;
+  const {data,error} = await (await createClient()).rpc("pos_entry_block_action",{p_event:event,p_rehearsal:rehearsal,p_action:action,p_value:value,p_expected:expected});
+  return error || !data ? {error:"unavailable"} : data;
+}
+
+const directTicketSchema=z.object({...base,code:z.string().trim().toUpperCase().regex(/^TK-[0-9]{6}-[0-9]{4}-[0-9]{2,3}-[0-9A-F]{12}$/),admit:z.boolean()});
+export async function kasseDirectTicket(input:z.input<typeof directTicketSchema>):Promise<{ticketCode:string;persons:number;admitted:boolean} | Fail> {
+  const x=directTicketSchema.safeParse(input);
+  if (!x.success) return {error:"ticket_invalid"};
+  if (!(await role())) return {error:"forbidden"};
+  const {event,rehearsal,code,admit}=x.data;
+  const {data,error}=await (await createClient()).rpc("pos_direct_ticket",{p_event:event,p_rehearsal:rehearsal,p_code:code,p_admit:admit});
+  return error||!data ? {error:"unavailable"} : data;
 }

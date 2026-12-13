@@ -3,7 +3,7 @@
 export type KasseItem = { key: string; label: string; age: string; cents: number };
 export type KasseTier = { key: string; label: string; from: string; items: KasseItem[] };
 export type KasseSale = {
-  number: number; queueNumber: number | null; admitted: boolean; totalCents: number; persons: number; method: "bar" | "karte"; tier: string; voided: boolean;
+  ticketCode?: string | null; number: number; queueNumber: number | null; admitted: boolean; totalCents: number; persons: number; method: "bar" | "karte"; tier: string; voided: boolean;
   at: string; cashier: string | null; lines: { label: string; age: string; qty: number; unitCents: number }[] | null;
 };
 export type KasseState = {
@@ -12,7 +12,9 @@ export type KasseState = {
   items: KasseItem[]; next: number | null; recent: KasseSale[];
   deskOpen: boolean; entryOpen: boolean; controlEnabled: boolean;
   issued: number; called: number; paid: number; admitted: number; admittedPersons: number;
-  paidWaiting: { number: number; persons: number; called: boolean }[];
+  paidCallLimit?: number;
+  directReady?: boolean; cashWaiting?: number;
+  paidWaiting: { number: number; persons: number; called: boolean; deferred?: boolean }[];
 };
 export type KasseReport = {
   sales: number; persons: number; admittedPersons: number; totalCents: number; lastNumber: number; numbersMissing: number;
@@ -55,3 +57,5 @@ export function parseEuro(text: string): number | null {
 }
 
 export const KASSE_ERRORS = ["stale", "tier_changed", "prices_unconfirmed", "inactive", "invalid", "invalid_item", "no_prices", "unavailable", "forbidden"] as const;
+
+export type KasseBlocks = {serverNow:string;current:number | null; nextAfter:string | null; waiting:number; open:{number:number;persons:number;block:number;called:boolean}[]};

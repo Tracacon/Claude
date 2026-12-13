@@ -30,17 +30,23 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   const base = `/${locale}/einlass/${id}`;
   const qr = rehearsal ? null : await QRCode.toDataURL(`https://tracacon-app.sm-f98.workers.dev${base}${guestSuffix}`, { margin: 3, width: 300 });
 
-  return <div className="space-y-4">
+  return <div className={desk ? "space-y-2" : "space-y-4"}>
     <Link href="/team/einlass" className="link">{t("backEvents")}</Link>
     <header>
       <p className="kicker">{t(rehearsal ? "practiceBadge" : "live")}</p>
-      <h1 className="text-2xl font-bold">{event.name}: {t(desk ? "desk" : "title")}</h1>
-      <p className="text-sm text-cream/75">{t(rehearsal ? "practiceHelp" : "liveHelp")}</p>
+      {desk
+        ? <h1 className="text-base font-bold">{t("desk")} <span className="text-xs font-normal text-cream/75">· {event.name}</span></h1>
+        : <><h1 className="text-2xl font-bold">{event.name}: {t("title")}</h1>
+        <p className="text-sm text-cream/75">{t(rehearsal ? "practiceHelp" : "liveHelp")}</p></>}
+
     </header>
     <nav className="flex flex-wrap gap-2" aria-label={t("queueChoice")}>
       <Link aria-current={!desk ? "page" : undefined} className={!desk ? "btn-primary" : "btn-ghost"} href={`/team/einlass/${id}${rehearsal ? "?probe=1" : ""}`}>{t("admissionLane")}</Link>
       <Link aria-current={desk ? "page" : undefined} className={desk ? "btn-primary" : "btn-ghost"} href={`/team/einlass/${id}?${rehearsal ? "probe=1&" : ""}tageskasse=1`}>{t("desk")}</Link>
     </nav>
+    {!desk && <EntryConsole key="entry-console" desk={desk} eventId={id} rehearsal={rehearsal} initial={state} statusUrl={`${base}/status?team=1${rehearsal ? "&probe=1" : ""}${deskSuffix}`}
+      screenUrl={`${base}?bildschirm=1${rehearsal ? "&probe=1" : ""}${deskSuffix}`}
+      guestUrl={`${base}${guestSuffix}`} qr={qr} />}
     {!("error" in kasse) && <KasseDesk key={desk ? "kasse-desk" : "kasse-entry"} eventId={id} rehearsal={rehearsal} initial={kasse} desk={desk}/>}
     {desk && !("error" in kasse) && <section className="card space-y-2">
       <a className="btn-ghost" href={`${base}?bildschirm=1${rehearsal?"&probe=1":""}${deskSuffix}`} target="_blank" rel="noopener noreferrer">{t("screenOpen")}</a>
@@ -49,8 +55,6 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
       {qr && <img className="size-44 rounded-lg" width={176} height={176} src={qr} alt={t("guestQr")} />}
     </section>}
     {desk && "error" in kasse && <p className="card border-danger">{(await getTranslations("Kasse"))("errors.unavailable")}</p>}
-    {!desk && <EntryConsole key="entry-console" desk={desk} eventId={id} rehearsal={rehearsal} initial={state} statusUrl={`${base}/status?team=1${rehearsal ? "&probe=1" : ""}${deskSuffix}`}
-      screenUrl={`${base}?bildschirm=1${rehearsal ? "&probe=1" : ""}${deskSuffix}`}
-      guestUrl={`${base}${guestSuffix}`} qr={qr} />}
+
   </div>;
 }
