@@ -55,17 +55,26 @@ export async function syncEvents(): Promise<SyncResult> {
   try {
     let bookings: OdooBookings | null = null;
     const started = new Date().toISOString();
-    const events = await fetchOdooEvents(since, (b) => { bookings = b; });
+    const mode = portalMode();
+    let incomplete = false;
+    const events = await fetchOdooEvents(since, (b) => {
+      bookings = b;
+      incomplete = b.some(event => event.bookings.some(row =>
+        "portal_reason" in row && row.portal_reason === "unavailable"));
+    });
     const { data, error } = await db.rpc("sync_events", { p: { since: since.toISOString(), events } });
     if (error) throw new Error(`Speichern fehlgeschlagen: ${error.message}`);
     // Tischbuchungen für die Händlerkonten (intern). Ein Fehler hier stoppt den Terminabgleich nicht.
     if (bookings) {
-      const mode = portalMode();
       const { error: bErr } = mode === "off"
         ? await db.rpc("sync_dealer_bookings", { p: bookings })
         : await db.rpc("sync_dealer_portal", { p: bookings, p_started: started, p_live: mode === "active" });
       if (bErr && mode !== "off") return { ok: false, error: "dealer_portal" };
       if (bErr) console.error("Händlerkonten aus Odoo", bErr.message);
+    }
+    // Die Termine sind gespeichert. Eine fehlende Buchungsliste ist keine leere Liste.
+    if (mode !== "off" && (incomplete || (!bookings && events.some(e => Date.parse(e.ends_at) > Date.now())))) {
+      return { ok: false, error: "dealer_portal" };
     }
     return { ok: true, count: (data as number) ?? events.length };
   } catch (e) {

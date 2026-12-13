@@ -15,6 +15,12 @@ const sync = async (rows: object[], live = true, id = 7331, time = stamp()) => {
     return (await t.db.query<{n:number}>("select public.sync_dealer_portal($1,$2,$3) n",[data,time,live])).rows[0].n;
   } finally { await t.db.exec("reset role"); }
 };
+const codeAllowed = async (email: string) => {
+  await t.db.exec("set role service_role");
+  try {
+    return (await t.db.query<{ok:boolean}>("select public.dealer_portal_code_allowed($1) ok",[email])).rows[0].ok;
+  } finally { await t.db.exec("reset role"); }
+};
 const read = async (who:string|null, expr:string, args:unknown[] = []) =>
   (await t.as<{v:unknown}>(who,"select public."+expr+" as v",args)).rows[0].v;
 const allowed = (who = user, id = first) => read(who,"is_dealer_for($1)",[id]);
@@ -38,6 +44,7 @@ describe("Odoo und Händlerzugang",()=>{
     expect(await allowed()).toBe(false);
     expect(await read(user,"enter_dealer_portal()")).toBe(false);
     expect(await account()).toMatchObject({portal:"preview",status:null});
+    expect(await codeAllowed(b.email)).toBe(false);
     expect(await read(user,"my_dealer_portal()")).toEqual([]);
     await expect(read(user,"sync_dealer_portal('[]',now(),true)")).rejects.toThrow();
     await expect(read(user,"dealer_portal_code_allowed('karten@example.com')")).rejects.toThrow();
@@ -47,6 +54,7 @@ describe("Odoo und Händlerzugang",()=>{
 
   it("schaltet ohne Antrag genau eine Messe frei und hält Kontakt- und Rechnungsdaten aus der Öffentlichkeit",async()=>{
     await sync([b]);await sync([b]);
+    expect(await codeAllowed(b.email)).toBe(true);
     expect(await allowed()).toBe(true);
     expect(await allowed(other)).toBe(false);
     expect(await allowed(user,next)).toBe(false);
@@ -75,6 +83,7 @@ describe("Odoo und Händlerzugang",()=>{
     await sync([{...b,partner_id:101}]);expect(await allowed()).toBe(false);
     await sync([{...b,portal_uid:102}]);expect(await allowed()).toBe(false);
     await sync([{...b,email:"andere@example.com"}]);expect(await allowed(other)).toBe(false);
+    expect(await codeAllowed("andere@example.com")).toBe(false);
     await sync([b]);expect(await allowed()).toBe(true);
     await t.db.query("update auth.users set email_confirmed_at=null where id=$1",[user]);
     expect(await allowed()).toBe(false);
@@ -92,16 +101,30 @@ describe("Odoo und Händlerzugang",()=>{
     await sync([b]);
     expect(await allowed()).toBe(false);
     expect(await account()).toMatchObject({status:"rejected",portal:"rejected"});
+    expect(await codeAllowed(b.email)).toBe(false);
     await read(other,"dealer_request($1,'Frei',null)",[next]);
     await read(team,"team_dealer_decide($1,$2,true)",[other,next]);
     await sync([],true,7332);
     expect(await allowed(other,next)).toBe(true);
   });
 
+  it("sendet bei widersprüchlicher Zuordnung oder an ein Teamkonto keinen Händlercode",async()=>{
+    const row={...b,email:"frei@example.org",partner_id:500,portal_uid:555};
+    await sync([row]);
+    await sync([{...row,email:"zweite@example.org"}],true,7332);
+    expect(await codeAllowed(row.email)).toBe(false);
+    expect(await codeAllowed("zweite@example.org")).toBe(false);
+    await sync([],true,7332);
+    expect(await codeAllowed(row.email)).toBe(true);
+    await sync([{...row,email:"team@example.com"}]);
+    expect(await codeAllowed("team@example.com")).toBe(false);
+  });
+
   it("verknüpft auch bei späterer erster Anmeldung und prüft das Konto jedes Mal neu",async()=>{
     const later=uid(7250);
     const row={...b,partner_id:700,portal_uid:455,email:"spaeter@example.com"};
     await sync([row]);
+    expect(await codeAllowed(row.email)).toBe(true);
     await t.member(later,"Spaeter");
     expect(await read(later,"enter_dealer_portal()")).toBe(true);
     expect(await allowed(later)).toBe(true);
@@ -109,5 +132,6 @@ describe("Odoo und Händlerzugang",()=>{
     expect(await allowed(later)).toBe(false);
     await sync([],true);
     expect(await read(later,"enter_dealer_portal()")).toBe(false);
+    expect(await codeAllowed(row.email)).toBe(false);
   });
 });

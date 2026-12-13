@@ -498,6 +498,7 @@
     "odoo_unauthorized": "Odoo rejects the API key. Please check the key.",
     "odoo_unreachable": "Odoo can't be reached right now. Try again later.",
     "odoo_bad_response": "Odoo answered unexpectedly. Is the Events app installed?",
+    "dealer_portal": "Events were saved. The dealer sync is incomplete. Check Odoo read access and the dealer account status, then sync again.",
     "sync_failed": "The events couldn't be saved.",
     "photo_required": "Choose at least one photo.",
     "caption_too_long": "The caption is too long (max. 2,200 characters).",

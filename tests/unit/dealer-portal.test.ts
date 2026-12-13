@@ -2,8 +2,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { portalBookings, portalLogo, portalMode, portalProvider, type PortalOwner, type ReleasedTable } from "@/lib/dealer-portal";
 import { dealerLogoUrl } from "@/lib/dealer-challenge";
 import { fetchOdooEvents } from "@/lib/odoo";
+import { syncEvents } from "@/lib/events";
 import { tourStands } from "@/lib/tour-stands";
+const rpc = vi.hoisted(()=>vi.fn());
 vi.mock("server-only",()=>({}));
+vi.mock("@/lib/service",()=>({serviceKey:()=>true,serviceClient:()=>({rpc})}));
+vi.mock("@/lib/env",()=>({isSupabaseConfigured:()=>true}));
+vi.mock("@/lib/supabase/server",()=>({createClient:vi.fn()}));
 
 const email="test@example.org";
 const owner:PortalOwner={id:511,partner:260,email,login:email,active:true,share:true};
@@ -46,7 +51,7 @@ describe("Odoo Händlerportal",()=>{
     expect(stands.find(s=>s.nr===9)?.logos).not.toContain("/api/rundgang/standbild?b=o0.12");
     expect(stands.find(s=>s.nr===3)?.logos).toContain("/api/rundgang/standbild?b=o0.12");
   });
-  it("nimmt nur den manuell freigegebenen Tisch. Kein Rechnungszugriff und keine Kontaktdaten im öffentlichen Termin",async()=>{
+  function odoo(unavailable?:string) {
     vi.stubEnv("TRACACON_DEALER_PORTAL","preview");
     vi.stubEnv("ODOO_URL",host);
     vi.stubEnv("ODOO_API_KEY","test-only");
@@ -54,6 +59,7 @@ describe("Odoo Händlerportal",()=>{
     const api=vi.fn(async (url:string)=>{
       const [model,method]=url.split("/").slice(-2);
       models.push(model);
+      if (unavailable === model) return new Response(null,{status:403});
       const answers:Record<string,unknown>={
         "event.event":[{id:9,name:"Kornwestheim",date_begin:"2099-01-03 09:00:00",date_end:"2099-01-03 17:00:00",is_published:true}],
         "event.event.ticket":[{id:15,event_id:9,product_id:65},{id:16,event_id:9,product_id:66}],
@@ -69,11 +75,37 @@ describe("Odoo Händlerportal",()=>{
       return Response.json(method==="fields_get"?{date_begin:{type:"datetime"}}:answers[model]??[]);
     });
     vi.stubGlobal("fetch",api);
+    return models;
+  }
+  it("nimmt nur den manuell freigegebenen Tisch. Kein Rechnungszugriff und keine Kontaktdaten im öffentlichen Termin",async()=>{
+    const models=odoo();
     const contacts=vi.fn();
     const events=await fetchOdooEvents(new Date("2026-01-01"),contacts);
     expect(contacts).toHaveBeenCalledWith([{odoo_id:9,bookings:[expect.objectContaining({email,portal_uid:511})]}]);
     expect(models).not.toContain("account.move");
     expect(JSON.stringify(events)).not.toMatch(/@example|portal_uid|partner_id|portal_reason/);
     expect(events[0].details?.dealers).toHaveLength(1);
+  });
+
+  it("unterscheidet fehlende Odoo-Leserechte von einer leeren Händlerliste",async()=>{
+    const warn=vi.spyOn(console,"warn").mockImplementation(()=>{});
+    try {
+      rpc.mockReset().mockResolvedValue({data:1,error:null});
+      odoo("sale.order");
+      expect(await syncEvents()).toEqual({ok:false,error:"dealer_portal"});
+      expect(rpc.mock.calls.map(c=>c[0])).toEqual(["sync_events"]);
+      rpc.mockClear();
+      odoo("res.users");
+      expect(await syncEvents()).toEqual({ok:false,error:"dealer_portal"});
+      expect(rpc.mock.calls.map(c=>c[0])).toEqual(["sync_events","sync_dealer_portal"]);
+      expect(rpc.mock.calls[1][1].p[0].bookings[0]).toMatchObject({portal_reason:"unavailable",portal_uid:null});
+      rpc.mockClear();
+      odoo();
+      expect(await syncEvents()).toEqual({ok:true,count:1});
+      expect(rpc.mock.calls[1][1]).toMatchObject({p_live:false});
+      vi.stubEnv("TRACACON_DEALER_PORTAL","active");
+      expect(await syncEvents()).toEqual({ok:true,count:1});
+      expect(rpc.mock.calls[3][1]).toMatchObject({p_live:true});
+    } finally { warn.mockRestore(); }
   });
 });

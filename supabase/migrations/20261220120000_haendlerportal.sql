@@ -165,10 +165,20 @@ returns boolean language sql stable security definer set search_path = '' as $$
       and b.portal_uid is not null and b.odoo_partner_id is not null and e.published and e.ends_at>now()
       and b.portal_read_at>now()-interval '24 hours'
       and not exists (select 1 from public.dealer_bookings b2 join public.events e2 on e2.id=b2.event_id
-         where e2.published and e2.ends_at>now() and b2.email=b.email
-         and (b2.odoo_partner_id is distinct from b.odoo_partner_id or b2.portal_uid is distinct from b.portal_uid))
+         where e2.published and e2.ends_at>now() and (
+           (b2.email=b.email and (b2.odoo_partner_id is distinct from b.odoo_partner_id
+             or (b2.portal_uid is not null and b2.portal_uid<>b.portal_uid)))
+           or ((b2.odoo_partner_id=b.odoo_partner_id or b2.portal_uid=b.portal_uid) and b2.email<>b.email)))
+      -- Der erste Zugang ist auch ohne App-Konto möglich. Eine bestehende
+      -- Bindung, eine Ablehnung oder ein anderes Konto verhindern den Versand.
+      and (select count(*) from auth.users u where lower(trim(u.email))=b.email) <= 1
+      and not exists (select 1 from public.dealer_portal_links l
+        left join auth.users u on lower(trim(u.email))=b.email
+        where (l.user_id=u.id or l.partner_id=b.odoo_partner_id or l.portal_uid=b.portal_uid)
+          and (l.user_id is distinct from u.id or l.partner_id<>b.odoo_partner_id or l.portal_uid<>b.portal_uid))
       and not exists (select 1 from auth.users u join public.profiles pr on pr.id=u.id
-        where lower(trim(u.email))=b.email and pr.role in ('team','admin')));
+        left join public.dealer_approvals a on a.user_id=u.id and a.event_id=b.event_id
+        where lower(trim(u.email))=b.email and (pr.role in ('team','admin') or a.status='rejected')));
 $$;
 revoke all on function public.dealer_portal_code_allowed(text) from public,anon,authenticated;
 grant execute on function public.dealer_portal_code_allowed(text) to service_role;

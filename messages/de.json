@@ -498,6 +498,7 @@
     "odoo_unauthorized": "Odoo lehnt den API-Schlüssel ab. Bitte Schlüssel prüfen.",
     "odoo_unreachable": "Odoo ist gerade nicht erreichbar. Später noch einmal versuchen.",
     "odoo_bad_response": "Odoo hat unerwartet geantwortet. Ist die App Veranstaltungen installiert?",
+    "dealer_portal": "Die Termine wurden gespeichert. Der Händlerabgleich ist unvollständig. Prüft die Odoo-Leserechte und den Status unter Händlerkonten. Startet den Abgleich danach erneut.",
     "sync_failed": "Die Termine konnten nicht gespeichert werden.",
     "photo_required": "Wähle mindestens ein Foto aus.",
     "caption_too_long": "Der Text ist zu lang (höchstens 2.200 Zeichen).",
