@@ -10,7 +10,7 @@ import { getChallengeBoard } from "@/lib/dealer-challenge-data";
 import { hasServiceKey, serviceClient } from "@/lib/service";
 import { EVENT_SLUG } from "@/lib/event-pass/model";
 import { passConfigured, rounds } from "@/lib/event-pass/data";
-import { reviewStands } from "@/lib/event-review";
+import { reviewEventLinks, reviewStands } from "@/lib/event-review";
 import type { StandInfoRow } from "@/lib/stand-infos";
 
 export const metadata = { robots: { index: false } };
@@ -39,6 +39,7 @@ export default async function ReviewPage({params}: PageProps<"/[locale]/team/ter
   if (!e?.published) notFound();
   const t = await getTranslations("ShowCheck");
   const plan = hasDasKHallPlan(e);
+  const links = reviewEventLinks(e);
   const db = await createClient();
   const [accounts, challenge, pass] = await Promise.all([
     plan ? db.rpc("event_stand_infos", {p_event:id}) : null,
@@ -54,9 +55,16 @@ export default async function ReviewPage({params}: PageProps<"/[locale]/team/ter
     <div className="card space-y-3">
       <p>{t("info")}</p>
       <p>{t("cards",{count:Number(e.listing_count)})}</p>
+      <h2 className="text-xl">{t("compare")}</h2>
+      {links.reference && <p>{t("reference", {city:links.reference.city, date:links.reference.date.split("-").reverse().join(".")})}</p>}
+      {links.mismatch && <p className="font-bold" role="alert">{t("mismatch")}</p>}
+      <p className="text-sm">{t("compareHint")}</p>
       <div className="flex flex-wrap gap-2">
         <Link className="btn-primary" href={`/termine/${id}`}>{t("visit")}</Link>
-        {e.ticket_url ? <a href={e.ticket_url} target="_blank" rel="noopener noreferrer" className="btn-ghost">{t("ticket")}</a> : <span>{t("noTicket")}</span>}
+        <a href="https://www.tracacon.de/" target="_blank" rel="noopener noreferrer" className="btn-ghost">{t("homepage")}</a>
+        {links.page ? <a href={links.page} target="_blank" rel="noopener noreferrer" className="btn-ghost">{t("odoo")}</a> : <span>{t("noPage")}</span>}
+        {links.tables && <a href={links.tables} target="_blank" rel="noopener noreferrer" className="btn-ghost">{t("tables")}</a>}
+        {links.ticket ? <a href={links.ticket} target="_blank" rel="noopener noreferrer" className="btn-ghost">{t("ticket")}</a> : <span>{e.ticket_url ? t("reviewTicket") : t("noTicket")}</span>}
         {plan && process.env.RUNDGANG_TEST === "1" && <Link className="btn-ghost" href={`/termine/${id}/rundgang`}>{t("tour")}</Link>}
         <Link className="btn-ghost" href="/team/einlass">{t("door")}</Link>
       </div>

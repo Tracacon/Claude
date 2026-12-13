@@ -23,3 +23,23 @@ Kein Store-Konto, keine Zahlung und kein Store-Release sind Teil dieser Änderun
 - Bei Anmeldung über diesen Knopf bleibt die Event-ID für bis zu 30 Minuten im selben Browser erhalten. Check-in, Stationsscan und Preis-Check haben weiter Vorrang. Bei einem neuen Profil folgt die Rolle, dann die Auswahl. Eine andere App oder ein anderer Browser übernimmt diesen Cookie nicht.
 - Unter „Aus meiner Sammlung und meinen Inseraten“ eine eigene Karte suchen, Fotos, Tauschoption, Übergabe und Termin prüfen. Vor dem Speichern mit einem zweiten Konto kontrollieren, dass die private Karte weiterhin privat ist. Nach dem Speichern das Inserat vom Event aus öffnen, Kontakt aufnehmen und einen Treffpunkt in der Trade Area vereinbaren. Nach dem Tausch das Inserat abschließen.
 - Unter Team → Termine → Messe prüfen die öffentlichen Ziele und die tatsächlich erkannten Händlerprofile prüfen. Die Anzeige liest Daten. Ein fehlendes App-Profil bedeutet keinen freien Tisch. Mehrdeutige Konten per Händlerfreigabe klären. Für DAS K außerdem Terminverknüpfung, Stationen und Zeitfenster in der Regie prüfen. Die Anzahl aktiver Stationen bestätigt weder die Aufstellung noch einen gedruckten QR-Code.
+
+## Drei Terminkarten für die Generalprobe
+
+Unter **Team → Termine → Messe prüfen** gibt es für den gewählten Termin getrennte Wege zur Startseite, zur App, zum Odoo-Termin, zu den Händlertischen und zum Ticketshop. Die App prüft den deutschen Kalendertag gegen die folgende Momentaufnahme. Sie fragt dabei keine fremden Webseiten ab und ändert keine Preise oder Buchungen. Nach einer bestätigten Verlegung auch die Vergleichsdaten in `src/lib/event-review.ts` und die Tests aktualisieren.
+
+| Odoo | Datum und Veranstaltung | Vergleichsseite | Was zu prüfen ist |
+| --- | --- | --- | --- |
+| 9 | 03.01.2027 · Kornwestheim | [DAS K](https://www.tracacon.de/event/new-year-cardshow-stuttgart-03-01-2027-9/register) | Early, regulär und Late getrennt abgleichen. Auch Endzeit im Kalender und bei EVENTIM prüfen. |
+| 10 | 03.04.2027 · Reutlingen | [Stadthalle](https://www.tracacon.de/event/reutlingen-cardshow-2027-03-04-2027-10/register) | Der Gast bleibt beim April-Termin. Er sieht keinen Kornwestheimer Hallenplan. |
+| 11 | 09.05.2027 · Nürtingen | [K3N](https://www.tracacon.de/event/tracacon-nurtingen-2027-09-05-2027-11/register) | Der Ticketlink gehört zum Mai-Termin. Die Händleransicht zeigt die Tische dieser Veranstaltung. |
+
+Vergleichsstand vom 13.12.2026 nach den öffentlich auffindbaren Veranstaltungsseiten. Ein passendes Datum bestätigt weder die Verfügbarkeit noch die Funktion der Links. [Startseite](https://www.tracacon.de/) und [Flyereinstieg](https://www.tracacon.de/app) gesondert auf beiden Handys öffnen. Von dort aus die Veranstaltung auswählen und mit der Besucheransicht vergleichen. Vor der Zahlung abbrechen. Wenn ein Ticketziel unklar ist, die Datenquelle in Odoo prüfen.
+
+### Probe im DAS K
+
+- Mit einem freigegebenen Händler an Stand 9 einsteigen, mit dem Gast das Profil öffnen und zurückkehren. Die Figur bleibt beim berechtigten Konto. Abmelden und erneut verbinden. Auf dem zweiten Handy den Status vergleichen. Im 2D-Plan die Schilder mit der [Zuordnung](STANDNUMMERN.md) und dem [Bild der Homepage](../public/hallenplan/new-year-cardshow-2027.jpg) abgleichen. Die internen IDs 42 bis 44 mit den Buchungen prüfen.
+- Anmeldung und Tausch mit zwei Testkonten proben. Der zweite Sammler sieht das Angebot erst nach Freigabe. Beim Wechsel der Privatsphäre auch den Bildzugriff prüfen. Eine bloß ausgeblendete Vorschau reicht dafür nicht.
+- Mit Testdaten Station, Gastübernahme und Wiederholung proben. Die vollständige Händler-Challenge gibt genau ein zusätzliches Los. Die 3D-Probe darf kein echtes Los erzeugen.
+- Mit zwei Teamgeräten und Anzeige die [Kasse](KASSE.md) und den [Einlass](EINLASS.md) proben. Direktverkauf, doppelten Einlassversuch, Blockwechsel, verspätete Gruppe und manuellen Stopp durchspielen. Vorverkauf und tatsächliche Personenzahl getrennt erfassen. Bei Verbindungsverlust keine Freigabe aus einem alten Bildschirm ableiten.
+- Offene Punkte mit Datum, Gerät und betroffener Funktion festhalten. Keine echten QR-Inhalte, Zugangsdaten oder Besucherlisten in den Prüfbericht kopieren.

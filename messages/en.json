@@ -1056,6 +1056,15 @@
     "saveError": "Your card was saved. The event selections could not be saved. Select up to ten events and save again."
   },
   "ShowCheck": {
+    "compare": "Compare website and app",
+    "homepage": "Homepage",
+    "odoo": "Odoo event",
+    "tables": "Dealer tables",
+    "noPage": "Missing or unrecognised Odoo link.",
+    "reviewTicket": "Check the ticket destination in Odoo. The EVENTIM link could not be verified.",
+    "reference": "Website date as of 13 Dec 2026 · {city} · {date}",
+    "mismatch": "The dates differ. Check the event and link before approval.",
+    "compareHint": "Open the event on the homepage. Compare location, date, admission times and prices with the app and EVENTIM. Check available tables separately in Odoo.",
     "title": "Event review",
     "back": "Events",
     "info": "This is a read-only overview. It does not check anyone in or enable a feature.",

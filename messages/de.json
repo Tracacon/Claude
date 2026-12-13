@@ -1056,6 +1056,15 @@
     "saveError": "Deine Karte wurde gespeichert. Die Termine konnten nicht übernommen werden. Bitte wähle höchstens zehn Termine und speichere erneut."
   },
   "ShowCheck": {
+    "compare": "Homepage und App abgleichen",
+    "homepage": "Startseite",
+    "odoo": "Odoo-Termin",
+    "tables": "Händlertische",
+    "noPage": "Odoo-Link fehlt oder ist unklar.",
+    "reviewTicket": "Ticketziel in Odoo prüfen. Kein bekannter EVENTIM-Link.",
+    "reference": "Veröffentlichtes Datum laut Homepage vom 13.12.2026 · {city} · {date}",
+    "mismatch": "Das Datum weicht ab. Bitte Termin und Verlinkung vor der Freigabe prüfen.",
+    "compareHint": "Öffne die Terminkarte auf der Startseite. Vergleiche Ort, Datum, Einlasszeiten und Preise mit der App und EVENTIM. Prüfe freie Tische separat in Odoo.",
     "title": "Messe prüfen",
     "back": "Termine",
     "info": "Diese Übersicht liest den aktuellen Stand. Sie löst weder einen Check-in noch eine Freigabe aus.",
