@@ -564,8 +564,7 @@ window.DasKRundgang = (() => {
       float noise = grain(floor(vUv * 117.0));
       if(vSurface > 12.5) {
         vec4 sprite = texture2D(uImage, vUv);
-        if(sprite.a < .46) discard;
-        colour = sprite.rgb;
+        if(sprite.a < .105) discard;
         alpha = sprite.a;
       } else if(vSurface > 11.5) {
         float grainFade = 1.0-smoothstep(3.0,13.0,vDepth);
@@ -775,7 +774,7 @@ window.DasKRundgang = (() => {
       }catch{ /* Face textures still render if a contour is unavailable. */ }
       paperEdges.set(sprite,result);return result;
     }
-    function paperAvatar(a,time,sprite,tex){
+    function paperAvatar(a,time,sprite,rims){
       const y=viewHeight(a.x,a.z), height=1.68;
       const width=height*Math.min(1.05,Math.max(.24,sprite.naturalWidth/sprite.naturalHeight));
       const bob=a.moving&&!reducedMotion?Math.abs(Math.sin(time/94))*.032:0;
@@ -786,18 +785,16 @@ window.DasKRundgang = (() => {
       };
       const front=-.064,back=.064;
       for(const [u,v,x,z] of silhouetteEdges(sprite)){
-        quad(mesh,[at(u,v,front),at(x,z,front),at(x,z,back),at(u,v,back)],["#946849",12]);
+        quad(rims,[at(u,v,front),at(x,z,front),at(x,z,back),at(u,v,back)],["#946849",12]);
       }
       const uv=[[0,1],[1,1],[1,0],[0,0]];
       // Only show the outward face. The reverse is paper, not a mirrored portrait.
       const towardsFront=(camera.x-a.x)*s-(camera.z-a.z)*c >= 0;
       const face=towardsFront?front:back;
-      const material=towardsFront?["#ffffff",13]:["#bd8a61",10];
+      // Preserve the established tint and low alpha cutoff of approved artwork.
+      const material=towardsFront?["#fff5e4",8]:["#bd8a61",13];
       quad(mesh,uv.map(([u,v])=>at(u,v,face)),material,1,1,1,uv);
-      gl.enable(gl.BLEND);gl.depthMask(true);gl.bindTexture(gl.TEXTURE_2D,tex);
-      draw(spriteBuffer,upload(spriteBuffer,mesh,gl.STREAM_DRAW));
-      gl.disable(gl.BLEND);
-      return true;
+      return mesh;
     }
     function avatarShadow(shade,a,y){
       for(const [w,d,ox,oz] of [[.49,.34,.07,.029],[.28,.19,0,0]]){
@@ -883,7 +880,19 @@ window.DasKRundgang = (() => {
         gl.bufferSubData(gl.ARRAY_BUFFER,0,avatarBuffer.subarray(0,cursor));
         draw(avatarGpu,cursor/verticesPerFace);
       }
-      for(const {a,clock,sprite,tex} of paper.reverse())paperAvatar(a,clock,sprite,tex);
+      if(paper.length){
+        // Only opaque cardboard rims write depth. The semi-transparent faces are
+        // sorted back to front and blend without hiding the strokes behind them.
+        const rims=[];
+        const faces=paper.reverse().map(({a,clock,sprite,tex})=>({tex,mesh:paperAvatar(a,clock,sprite,rims)}));
+        if(rims.length)draw(spriteBuffer,upload(spriteBuffer,rims,gl.STREAM_DRAW));
+        gl.enable(gl.BLEND);gl.depthMask(false);
+        for(const {tex,mesh} of faces){
+          gl.bindTexture(gl.TEXTURE_2D,tex);
+          draw(spriteBuffer,upload(spriteBuffer,mesh,gl.STREAM_DRAW));
+        }
+        gl.depthMask(true);gl.disable(gl.BLEND);
+      }
       for(const {a,h} of [...queued].reverse())avatarLabel(a,h);
       const visible=actors
         .filter(a=>a.actor!=="dani")
