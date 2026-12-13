@@ -283,7 +283,8 @@
     "viewAs": "Switch view",
     "viewTeam": "Team",
     "viewDealer": "Dealer",
-    "viewVisitor": "Visitor"
+    "viewVisitor": "Visitor",
+    "teamRoles": "Roles and badges"
   },
   "Home": {
     "claim": "Trading · Dealing · Connecting",
@@ -308,7 +309,8 @@
     "verifying": "Checking …",
     "noAccount": "No Tracacon account yet?",
     "register": "Sign up",
-    "hint": "You stay signed in on this device until you sign out."
+    "hint": "You stay signed in on this device until you sign out.",
+    "roleNote": "You choose your role (visitor, dealer, sponsor or creator) after signing in."
   },
   "Onboarding": {
     "introGoogle": "Choose your nickname and confirm your age and the rules. You do not need a separate password.",
@@ -322,7 +324,8 @@
     "saving": "Saving …",
     "password": "Password",
     "passwordHint": "At least 8 characters. You'll use it to sign in on any device.",
-    "password2": "Repeat password"
+    "password2": "Repeat password",
+    "roleNote": "Next you choose your role: visitor, dealer, sponsor or creator."
   },
   "Profile": {
     "title": "My profile",
@@ -810,7 +813,8 @@
     "noMail": "No email? Check your spam folder too.",
     "resend": "Send code again",
     "resent": "A new code is on its way.",
-    "showSignup": "Others may see that I'm new (the “New” bar). You can change this anytime in settings."
+    "showSignup": "Others may see that I'm new (the “New” bar). You can change this anytime in settings.",
+    "roleNote": "You choose your role (visitor, dealer, sponsor or creator) in the next step, after signing up."
   },
   "Reset": {
     "title": "Forgot password",
@@ -912,6 +916,14 @@
     "dealer": {
       "title": "Dealer",
       "text": "Exhibits at Tracacon shows"
+    },
+    "sponsor": {
+      "title": "Sponsor",
+      "text": "Supports Tracacon as a sponsor"
+    },
+    "creator": {
+      "title": "Creator",
+      "text": "Makes content around Tracacon"
     }
   },
   "Settings": {
@@ -2513,5 +2525,61 @@
     "save": "Save",
     "saved": "Saved.",
     "disclaimer": "The sales list helps you keep track of stock and sales. It is not a cash register, does not replace bookkeeping and is not tax advice."
+  },
+  "RoleChoice": {
+    "title": "Which role fits you?",
+    "intro": "Choose how you want to be part of Tracacon. You can change it later. Our team confirms dealer, sponsor and creator.",
+    "hint": "Visitor applies immediately. For the other roles you stay a visitor until confirmed.",
+    "submit": "Save role",
+    "pending": "Your request as {role} is waiting for the team to confirm. Until then you are a visitor.",
+    "rejected": "The team did not confirm your request as {role}. You stay a visitor, feel free to contact us.",
+    "decided": "The team already decided this role. Please contact us if something should change.",
+    "error": "That did not work. Please try again.",
+    "banner": "Choose your role: visitor, dealer, sponsor or creator",
+    "roles": {
+      "visitor": {
+        "title": "Visitor",
+        "text": "I come to events, trade and collect cards."
+      },
+      "dealer": {
+        "title": "Dealer",
+        "text": "I have a table at an event. You then request approval for your event."
+      },
+      "sponsor": {
+        "title": "Sponsor",
+        "text": "I support Tracacon. Once confirmed you get the sponsor badge."
+      },
+      "creator": {
+        "title": "Creator",
+        "text": "I make videos, streams or posts. Once confirmed you get the creator badge."
+      }
+    }
+  },
+  "TeamRoles": {
+    "title": "Roles and badges",
+    "intro": "Confirm requests and give or remove the sponsor and creator badges freely. Dealers are still approved per event under dealer accounts.",
+    "open": "Open requests",
+    "none": "No open requests.",
+    "wants": "wants to be {role}.",
+    "visitor": "Visitor",
+    "dealer": "Dealer",
+    "sponsor": "Sponsor",
+    "creator": "Creator",
+    "dealerNote": "Event approval happens under dealer accounts.",
+    "toDealers": "Go to dealer accounts",
+    "approve": "Confirm",
+    "done2": "Done",
+    "reject": "Decline",
+    "giveTitle": "Give badges freely",
+    "nickname": "Nickname",
+    "badge": "Badge",
+    "give": "Give",
+    "take": "Remove",
+    "done": "Saved.",
+    "error": {
+      "unknown": "There is no such nickname.",
+      "invalid": "Please enter a nickname and badge.",
+      "generic": "That did not work."
+    }
   }
 }

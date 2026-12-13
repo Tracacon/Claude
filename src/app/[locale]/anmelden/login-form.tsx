@@ -14,6 +14,7 @@ export function LoginForm({ google }: { google?: ReactNode }) {
   return (
     <div className="mx-auto max-w-md space-y-4">
       <h1 className="text-2xl font-bold">{t("title")}</h1>
+      <p className="text-sm text-cream/70">{t("roleNote")}</p>
       {google}
       <form action={action} className="card space-y-4" noValidate>
         <div>

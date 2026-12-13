@@ -27,6 +27,7 @@ export default async function OnboardingPage({ params }: PageProps<"/[locale]/wi
     <div className="mx-auto max-w-md space-y-4">
       <h1 className="text-2xl font-bold"><BrandText text={t("title")} /></h1>
       <p className="text-cream/80">{t(google ? "introGoogle" : "intro")}</p>
+      <p className="text-sm text-cream/70">{t("roleNote")}</p>
       <OnboardingForm requirePassword={!google} />
     </div>
   );

@@ -9,6 +9,8 @@ import { getProfileBinders } from "@/lib/binders";
 import { getProfileHighlights } from "@/lib/highlights";
 import { parseCollectionMark } from "@/lib/binder-shared";
 import { getProfileCollection, getProfileEvents, getProfileListings, getPublicProfile } from "@/lib/profiles";
+import { Link } from "@/i18n/navigation";
+import { getMyRoleRequest } from "@/lib/roles";
 import { getUserMenu } from "@/lib/user-menu-data";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/profil">): Promise<Metadata> {
@@ -34,8 +36,13 @@ export default async function MyProfilePage({ params, searchParams }: PageProps<
   const events = tab === "abzeichen" ? await getProfileEvents(me.nickname!) : [];
   const posts = tab === "beitraege" ? await getProfilePosts(me.nickname!) : [];
   const { menu } = await getUserMenu();
+  const roleRequest = await getMyRoleRequest();
+  const tRole = await getTranslations("RoleChoice");
   return (
     <div className="space-y-1">
+      {roleRequest === null && (
+        <Link href="/rolle" className="card mb-2 block border-brand/50 bg-brand/10 text-sm font-semibold">🏷 {tRole("banner")}</Link>
+      )}
       {/* Handy: Menü (Meine Inserate, Einstellungen, Abmelden …) oben rechts auf dem eigenen Profil */}
       {menu && (
         <div className="-mt-3 flex justify-end sm:hidden">
