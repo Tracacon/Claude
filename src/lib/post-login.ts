@@ -1,4 +1,5 @@
 import "server-only";
+import { enterPortal } from "./dealer-portal-server";
 import { attachPhysicalVisit } from "@/lib/event-pass/physical-visit";
 import { takePendingCheckin } from "@/lib/checkin";
 import { takePendingStationOrReturn } from "@/lib/stations";
@@ -14,6 +15,7 @@ export async function postLoginDestination(userId: string, fallbackLocale: strin
     .eq("id", userId)
     .maybeSingle<{ nickname: string | null; locale: "de" | "en" }>();
   if (profile?.nickname) await attachPhysicalVisit(userId).catch(() => undefined);
+  if (profile?.nickname) await enterPortal();
   const pending = profile?.nickname
     ? (await takePendingCheckin()) ?? (await takePendingStationOrReturn()) ?? (await takeFlyerPriceCheck())
     : null;

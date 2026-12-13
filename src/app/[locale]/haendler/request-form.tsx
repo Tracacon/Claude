@@ -5,10 +5,10 @@ import { useActionState } from "react";
 import { requestDealer, type DealerRequestState } from "@/lib/actions/dealer-accounts";
 
 /** Mitglied: „Händler werden“ für eine Messe beantragen. Das Team gibt den Antrag frei. */
-export function DealerRequestForm({ events }: { events: { id: string; label: string }[] }) {
+export function DealerRequestForm({ events, portal = false }: { events: { id: string; label: string }[]; portal?: boolean }) {
   const t = useTranslations("DealerAccounts");
   const [state, action, pending] = useActionState<DealerRequestState, FormData>(requestDealer, {});
-  if (state.ok) return <p role="status" className="rounded-xl border-2 border-brand bg-brand/10 p-3 text-sm font-semibold">{t("requestSent")}</p>;
+  if (state.ok) return <p role="status" className="rounded-xl border-2 border-brand bg-brand/10 p-3 text-sm font-semibold">{t(portal ? "reviewSent" : "requestSent")}</p>;
   return (
     <form action={action} className="space-y-3">
       <label className="block space-y-1 text-sm">
@@ -25,7 +25,7 @@ export function DealerRequestForm({ events }: { events: { id: string; label: str
         <span className="font-semibold">{t("requestNote")}</span>
         <textarea name="note" maxLength={300} rows={3} className="input" placeholder={t("requestNotePlaceholder")} />
       </label>
-      <button className="btn-primary w-full" disabled={pending}>{pending ? t("requestSending") : t("requestButton")}</button>
+      <button className="btn-primary w-full" disabled={pending}>{pending ? t("requestSending") : t(portal ? "reviewButton" : "requestButton")}</button>
       {state.error && <p role="alert" className="error">{t(`requestError_${state.error}`)}</p>}
     </form>
   );

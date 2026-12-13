@@ -18,6 +18,7 @@ Zwei KIs ändern nie gleichzeitig dieselben Dateien. Ist ein Bereich belegt: Dan
 | Kartenscanner, Kartenkatalog (`src/lib/card-*`, `scripts/katalog`, `scripts/scanner-messung`, `src/components/scan`) | Claude | – | frei für Absprache |
 | DAS-K-Rundgang in der App | ChatGPT | #168, #169 (übernommen) | Gemeinsamer Besucherraum und bestehender 3D-Einstieg |
 | Händlerstände im DAS-K-Rundgang (`public/rundgang-das-k/staende.v1.js`, kleine Anschlüsse in Grundriss, Bühne, Rundgang, Spiel; `src/lib/tour-stands*`, `/api/rundgang/staende`, `/api/rundgang/standbild`) | Claude | #172 (übernommen) | Auftrag von Daniel; Tische und Probe-Challenge unverändert |
+| Händlerzugang über Odoo | ChatGPT | nach #217 | Vorschau, Auftragsfreigabe, Händlerprofil und gemeinsame Anmeldung. Claude prüft vor der Übernahme. |
 | Gemeinsame Anmeldung, Google und Begrüßung | ChatGPT | #171 (übernommen) | E-Mail unverändert; App und Homepage nutzen denselben Einstieg |
 | Foto-Avatar im Rundgang | ChatGPT | #173 | Eigene Spielerfigur; keine Änderung an Händlerständen oder Shop |
 | Mitbringen und Messe prüfen | ChatGPT | Besucherweg ab Homepage | Eventauswahl, Anmeldung und schreibgeschützte Teamseite |

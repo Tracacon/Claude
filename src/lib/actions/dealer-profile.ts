@@ -1,5 +1,7 @@
 "use server";
 
+import { myPortal } from "@/lib/dealer-portal-server";
+
 import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/auth";
 import { UUID_PATTERN } from "@/lib/marketplace";
@@ -24,6 +26,8 @@ function link(raw: string) {
 /** Händler speichert Shop-Name, Beschreibung, Link, Sortiment und (schon hochgeladenes) Logo */
 export async function saveDealerProfile(_prev: ShopState, fd: FormData): Promise<ShopState> {
   const me = await requireProfile();
+  const linked = await myPortal();
+  if (linked === null || linked.length) return { error: "generic" };
   const logo = text(fd, "logo");
   if (logo && !UUID_PATTERN.test(logo)) return { error: "logo" };
   const removeLogo = fd.get("remove_logo") === "1" && !logo;

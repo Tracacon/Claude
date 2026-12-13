@@ -1,4 +1,5 @@
 import "server-only";
+import { portalBookings, portalMode, type PortalOwner } from "./dealer-portal";
 import { fixBrand } from "@/lib/brand";
 import {
   buildDealers,
@@ -15,7 +16,6 @@ import {
   type EventDetails,
   type OdooAnswer,
   type OdooDealerProfile,
-  type OdooRegistration,
 } from "@/lib/event-details";
 
 /**
@@ -289,35 +289,63 @@ async function fetchDealerExtras(call: Caller, eventIds: number[], publicUrl: st
     fields: ["event_id", "product_id", "seats_max", "seats_available", "sale_available", "is_sold_out"],
     limit: 1000,
   })) as { id: number; event_id: Many2oneId; product_id?: Many2oneId; seats_max?: unknown; seats_available?: unknown; sale_available?: unknown; is_sold_out?: unknown }[];
+  const portal = portalMode() !== "off";
+  if (portal && ticketsRaw.length >= 1000) throw new OdooError("Tischangaben unvollständig", "bad_response");
   const tickets = ticketsRaw.filter((t) => m2oId(t.product_id) === TABLE_PRODUCT_ID);
   const tableTicketIds = new Set(tickets.map((t) => t.id));
 
   type RegRaw = Record<string, unknown> & { id: number; event_id: Many2oneId; partner_id?: Many2oneId; event_ticket_id?: Many2oneId; sale_order_id?: Many2oneId };
-  const bookedRaw = ((await call("event.registration", "search_read", {
+  const rawRows = (await call("event.registration", "search_read", {
     domain: [["event_id", "in", eventIds], ["state", "in", ["open", "done"]], ["email", "!=", false]],
     fields: ["event_id", "email", "company_name", "partner_id", "event_ticket_id", "sale_status", "sale_order_id"],
     order: "id asc",
     limit: 5000,
-  })) as RegRaw[]).filter((r) => isTableBooking(r, tableTicketIds));
+  })) as RegRaw[];
+  if (portal && rawRows.length >= 5000) throw new OdooError("Buchungsabgleich unvollständig", "bad_response");
+  const bookedRaw = rawRows.filter((r) => isTableBooking(r, tableTicketIds));
 
   const orderIds = [...new Set(bookedRaw.map((r) => m2oId(r.sale_order_id)).filter((id): id is number => id !== null))];
   const orders = new Map<number, Record<string, unknown>>();
   if (orderIds.length) {
     const rows = (await call("sale.order", "search_read", {
       domain: [["id", "in", orderIds]],
-      fields: [DEALER_RELEASE_FIELD],
+      fields: portal ? [DEALER_RELEASE_FIELD, "partner_id", "state"] : [DEALER_RELEASE_FIELD],
       limit: 5000,
     })) as (Record<string, unknown> & { id: number })[];
     for (const o of rows) orders.set(o.id, o);
   }
   const regsRaw = bookedRaw.filter((r) => isDealerReleased(orders.get(m2oId(r.sale_order_id) ?? -1)));
-  const regs: OdooRegistration[] = regsRaw.map((r) => ({
+  const regs = regsRaw.map((r) => ({
+    orderPartner: (() => {
+      const o = orders.get(m2oId(r.sale_order_id) ?? -1);
+      return o?.state === "sale" ? m2oId(o.partner_id as Many2oneId) : null;
+    })(),
     id: r.id,
     event_id: m2oId(r.event_id) ?? 0,
     email: typeof r.email === "string" ? r.email : null,
     company_name: typeof r.company_name === "string" ? r.company_name : null,
     partner_id: m2oId(r.partner_id),
   }));
+
+  let owners: PortalOwner[] | null = null;
+  if (portal && regs.length > 0) {
+    // Die Konten müssen zu den freigegebenen Auftragskontakten gehören. Nie Passwörter lesen.
+    const partners = [...new Set(regs.map(r => r.partner_id).filter((id): id is number => !!id))];
+    if (partners.length) {
+      try {
+        const users = await call("res.users", "search_read", {
+          domain: [["partner_id", "in", partners], ["active", "=", true]],
+          fields: ["partner_id", "login", "email", "active", "share"], limit: 5001,
+        }) as (Record<string, unknown> & { id: number })[];
+        if (users.length <= 5000) owners = users.map(u => ({
+          id: u.id, partner: m2oId(u.partner_id as Many2oneId), email: u.email,
+          login: u.login, active: u.active, share: u.share,
+        }));
+      } catch {
+        console.warn("Odoo-Portal kann nicht geprüft werden. Keine automatische Freigabe.");
+      }
+    }
+  }
 
   let answers: OdooAnswer[] = [];
   if (regs.length) {
@@ -326,6 +354,7 @@ async function fetchDealerExtras(call: Caller, eventIds: number[], publicUrl: st
       fields: ["registration_id", "question_id", "value_answer_id", "value_text_box"],
       limit: 50000,
     })) as Record<string, unknown>[];
+    if (portal && rows.length >= 50000) throw new OdooError("Antworten unvollständig", "bad_response");
     answers = rows.map((a) => ({
       registration_id: m2oId(a.registration_id as Many2oneId) ?? 0,
       question_id: m2oId(a.question_id as Many2oneId),
@@ -346,6 +375,7 @@ async function fetchDealerExtras(call: Caller, eventIds: number[], publicUrl: st
     limit: 2000,
   })) as OdooDealerProfile[];
 
+  if (portal && profiles.length >= 2000) throw new OdooError("Profile unvollständig", "bad_response");
   const logoIds = new Map<number, number>();
   if (profiles.length) {
     const atts = (await call("ir.attachment", "search_read", {
@@ -358,8 +388,11 @@ async function fetchDealerExtras(call: Caller, eventIds: number[], publicUrl: st
 
   const result = new Map<number, Pick<EventDetails, "dealers" | "tables"> & { bookings: DealerBooking[] }>();
   for (const id of eventIds) {
+    const forEvent = regs.filter(r => r.event_id === id);
     result.set(id, {
-      bookings: dealerBookings(regs.filter((r) => r.event_id === id), profiles),
+      bookings: portal
+        ? portalBookings(forEvent, owners, profiles, answers, logoIds, publicUrl, !EVENTS_WITHOUT_OWN_DETAILS_RULE.includes(id))
+        : dealerBookings(forEvent, profiles),
       dealers: buildDealers(regs.filter((r) => r.event_id === id), answers, profiles, logoIds, publicUrl, !EVENTS_WITHOUT_OWN_DETAILS_RULE.includes(id)),
       tables: dealerTables(tickets.filter((t) => m2oId(t.event_id) === id)),
     });

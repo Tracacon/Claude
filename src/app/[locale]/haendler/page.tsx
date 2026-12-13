@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link, redirect } from "@/i18n/navigation";
+import { portalMode, websiteAccount, websiteTables } from "@/lib/dealer-portal";
+import { myPortal } from "@/lib/dealer-portal-server";
 import { getMyProfile } from "@/lib/auth";
 import { eventDay } from "@/lib/event-format";
 import { getEvents } from "@/lib/events";
@@ -26,9 +28,15 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
   setRequestLocale(locale);
   const t = await getTranslations("DealerProfile");
   const me = await getMyProfile();
+  const portal = portalMode() === "active";
+  const tp = await getTranslations("DealerPortal");
+  const linked = portal && me?.nickname ? await myPortal() : [];
   const upcoming = await getEvents(false);
   const target = (await searchParams).messe;
   const invitedFor = typeof target === "string" ? upcoming.find(e => e.id === target) : undefined;
+  if (linked?.length && (!invitedFor || linked.some(e=>e.event_id === invitedFor.id))) {
+    return redirect({href:"/haendler/profil",locale});
+  }
   if (!invitedFor && me?.nickname && (await getMyDealerOverview(me)).events.length > 0) redirect({ href: "/profil", locale });
   const events = upcoming.filter((e) => e.tables?.on_sale && e.tables.free > 0).slice(0, 5);
   const ta = await getTranslations("DealerAccounts");
@@ -45,11 +53,21 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
   return (
     <div className="mx-auto max-w-md space-y-5">
       <div className="space-y-2">
-        <span className="kicker">🏪 {t("badge")}</span>
+        <span className="kicker">{tp("area")}</span>
         <h1 className="text-3xl font-bold">{t("hubTitle")}</h1>
         <p className="text-cream/85">{t("hubIntro")}</p>
       </div>
 
+      {portal && <section className="card space-y-3">
+        <h2 className="text-xl">{tp("booking")}</h2>
+        <p>{!me ? tp("loginHint") : linked === null ? tp("offline") : tp("noLink")}</p>
+        {!me && <a className="btn-primary w-full" href={`/${locale}/haendler/start`}>{tp("open")}</a>}
+        {me && !me.nickname && <Link className="btn-primary" href="/willkommen">{tp("complete")}</Link>}
+        <div className="flex flex-wrap gap-3 text-sm">
+          <a className="link" href={websiteAccount}>{tp("website")}</a>
+          <a className="link" href={websiteTables}>{tp("book")}</a>
+        </div>
+      </section>}
       <ul className="card space-y-2 text-[15px]">
         {(["hubPoint1", "hubPoint2", "hubPoint3", "hubPoint4"] as const).map((k) => (
           <li key={k} className="flex gap-2"><span aria-hidden>✅</span><span>{t(k)}</span></li>
@@ -58,8 +76,8 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
 
       {me?.nickname ? (
         <section className="card space-y-3 border-sun bg-sun/10">
-          <h2 className="text-lg font-bold">{ta("requestTitle")}{invitedFor ? ` · ${invitedFor.name}` : ""}</h2>
-          <p className="text-sm">{ta("requestIntro")}</p>
+          <h2 className="text-lg font-bold">{portal ? tp("specialTitle") : ta("requestTitle")}{invitedFor ? ` · ${invitedFor.name}` : ""}</h2>
+          <p className="text-sm">{portal ? tp("special") : ta("requestIntro")}</p>
           {requests.length > 0 && (
             <ul className="space-y-1 text-sm">
               {requests.map((r) => (
@@ -70,9 +88,14 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
               ))}
             </ul>
           )}
-          {open.length > 0 && <DealerRequestForm events={open} />}
+          {open.length > 0 && (portal ? (
+            <details className="space-y-3">
+              <summary className="cursor-pointer font-semibold">{tp("exception")}</summary>
+              <DealerRequestForm events={open} portal />
+            </details>
+          ) : <DealerRequestForm events={open} />)}
         </section>
-      ) : (
+      ) : portal ? null : (
         <section className="card space-y-3">
           <p className="font-semibold">{t("hubLogin")}</p>
           <div className="flex flex-wrap gap-2">

@@ -1,5 +1,6 @@
 export type DealerBookingRow = {
   name: string;
+  portal?: "ready" | "linked" | "ambiguous" | "unavailable" | "contact" | "account" | "waiting" | "rejected" | "expired" | "preview";
   nickname: string | null;
   odoo_partner_id?: number | null;
   user_id?: string | null;
