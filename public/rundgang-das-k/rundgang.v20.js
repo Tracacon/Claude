@@ -910,7 +910,7 @@ window.DasKRundgang = (() => {
         ink.fillStyle="#233e37";
         ink.fillText(station.symbol,at.x,at.y+.6);
         }
-        if(active||near||at.depth<5.2){
+        if(!station.stand&&(active||near||at.depth<5.2)){
           const label=station.name;
           ink.font="750 13px system-ui";
           const measure=ink.measureText(label).width+14;
