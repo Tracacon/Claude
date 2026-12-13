@@ -22,7 +22,7 @@ import {
 } from "@/lib/event-floor-plan";
 
 const FLOOR_WIDTH = Number(FLOOR_VIEWBOX.split(" ")[2]);
-const TABLE_FILL = { purple: "#653aa5", red: "#d84b60", lime: "#b9ed74" } as const;
+const TABLE_FILL = { purple: "#653aa5", red: "#d84b60", lime: "#b9ed74", turquoise: "#52cbd4" } as const;
 
 /** Erste Position jeder Standnummer (manche Stände haben zwei Schilder): dort steht der Charakter der Händler-Challenge */
 const FIRST_BADGE = FLOOR_BADGES.filter(([nr], i) => FLOOR_BADGES.findIndex(([n]) => n === nr) === i);
