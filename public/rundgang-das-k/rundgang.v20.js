@@ -809,13 +809,13 @@ window.DasKRundgang = (() => {
     const avatarBuffer=new Float32Array(400000);
     const avatarGpu=gl.createBuffer();
     let avatarGpuReady=false;
-    const detailLimit=6;
+    let previousDetail=new Set();
     function appendSculpt(a,time,h,far,cursor){
       const yaw=a.heading??0,c=Math.cos(yaw),s=Math.sin(yaw);
       const phase=a.moving&&!reducedMotion?Math.sin(time/94):0;
       const originX=a.x*scale,originZ=a.z*scale;
       const sculpt=TourAvatar.mesh(a.avatar,phase,a.actor==="dani",far);
-      if(cursor+sculpt.length/6*9>avatarBuffer.length) return cursor;
+      if(!TourAvatar.fitsVertexBuffer(avatarBuffer.length,cursor,sculpt.length))return cursor;
       for(let i=0;i<sculpt.length;i+=6){
         const u=sculpt[i],v=sculpt[i+2];
         avatarBuffer[cursor++]=originX+u*c-v*s;
@@ -837,35 +837,36 @@ window.DasKRundgang = (() => {
     }
     function drawCharacters(state,time) {
       const queued=[];
-      for(const a of state.visitors??[]){
+      for(const [i,a] of (state.visitors??[]).entries()){
         const h=viewHeight(a.x,a.z),tag=project(a.x,h+.68,a.z);
         if(tag&&tag.depth>1&&tag.depth<35&&tag.x>-100&&tag.x<camera.w+100&&visibleFloor(state.position,a)){
-          queued.push({a,h,depth:tag.depth,clock:time});
+          const key=a.offline?"stand:"+a.stand:a.id?"peer:"+a.id:"guest:"+i;
+          queued.push({a,h,depth:tag.depth,clock:time,key});
         }
       }
       if(state.behind&&camera.third){
         const a={...state.position,avatar:state.avatar,picture:state.picture,heading:state.look.yaw,moving:state.moving};
-        queued.push({a,h:viewHeight(a.x,a.z),depth:0,clock:time});
+        queued.push({a,h:viewHeight(a.x,a.z),depth:0,clock:time,key:"local",local:true});
       }
       const actors=PaperStage.charactersAt(state,time).filter(a=>!a.visitor);
       for(const a of actors){
         if(a.actor!=="dani")continue;
         const h=viewHeight(a.x,a.z),spot=project(a.x,h+.9,a.z);
         if(spot&&spot.depth>.6&&spot.depth<48&&spot.x>-90&&spot.x<camera.w+90&&visibleFloor(state.position,a)){
-          queued.push({a,h,depth:spot.depth,clock:state.daniClock??time,mascot:true});
+          queued.push({a,h,depth:spot.depth,clock:state.daniClock??time,key:"dani",mascot:true});
         }
       }
       queued.sort((a,b)=>a.depth-b.depth);
-      const shades=[], paper=[];
-      // Keep Dani recognizable in a crowd, using one of the existing detail slots.
-      const mascot=queued.find(entry=>entry.mascot&&entry.depth<=14);
-      let cursor=0,detail=mascot?1:0;
+      const shades=[], paper=[], sculpted=[];
       for(const entry of queued){
-        const {a,h,depth,clock}=entry;
-        const sprite=TourPicture.get(a.picture),tex=sprite&&illustrationTexture(sprite);
-        if(tex){paper.push({...entry,sprite,tex});continue;}
-        const far=entry!==mascot&&(depth>14||detail>=detailLimit);
-        if(!far&&entry!==mascot)detail++;
+        const sprite=TourPicture.get(entry.a.picture),tex=sprite&&illustrationTexture(sprite);
+        if(tex)paper.push({...entry,sprite,tex});
+        else sculpted.push(entry);
+      }
+      previousDetail=TourAvatar.detailSlots(sculpted,previousDetail);
+      let cursor=0;
+      for(const {a,h,clock,key} of sculpted){
+        const far=!previousDetail.has(key);
         const count=appendSculpt(a,clock,h,far,cursor);
         if(count>cursor)avatarShadow(shades,a,h);
         cursor=count;

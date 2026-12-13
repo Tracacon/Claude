@@ -126,6 +126,20 @@ globalThis.TourAvatar = (() => {
     return save();
   }
 
+  // The near radius has a one-metre dead band; retaining a slot never raises the six-model budget.
+  function detailSlots(entries, previous, limit=6){
+    const select=new Set();
+    const eligible=entries.filter(entry=>entry.depth<=(previous.has(entry.key)?14.5:13.5));
+    const keep=(entry)=>{if(select.size<limit)select.add(entry.key);};
+    for(const entry of eligible)if(entry.mascot||entry.local)keep(entry);
+    for(const entry of eligible)if(previous.has(entry.key))keep(entry);
+    for(const entry of eligible)keep(entry);
+    return select;
+  }
+  function fitsVertexBuffer(capacity,cursor,sculptFloats){
+    return cursor+sculptFloats/6*9<=capacity;
+  }
+
   let previewGL;
   function paintSculpt(g,w,h,data,angle){
     if(previewGL===undefined){
@@ -200,5 +214,5 @@ globalThis.TourAvatar = (() => {
       g.fill();g.strokeStyle=g.fillStyle;g.lineWidth=.6;g.stroke();
     }
   }
-  return {normalize,mesh,preview,fallback};
+  return {normalize,mesh,preview,fallback,detailSlots,fitsVertexBuffer};
 })();

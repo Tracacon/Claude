@@ -3,7 +3,10 @@ import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 
 type Options = { shirt?: string; hair?: string; style?: string; skin?: string; glasses?: boolean };
+type Detail = { key: string; depth: number; mascot?: boolean; local?: boolean };
 type Avatar = {
+  detailSlots: (entries: Detail[], previous: Set<string>, limit?: number) => Set<string>;
+  fitsVertexBuffer: (capacity: number, cursor: number, sculptFloats: number) => boolean;
   normalize: (value: unknown) => Options;
   mesh: (opts?: Options, stride?: number, dani?: boolean, far?: boolean) => Float32Array;
 };
@@ -50,6 +53,33 @@ describe("Rundgang: Legetrick-Figuren mit räumlicher Geometrie",()=>{
     expect(chevrons((z,r,g,b)=>z>.20&&r<.3&&g<.3&&b<.3)).toBeGreaterThan(20);
     expect(chevrons((z,r,g,b)=>z>.20&&r>.90&&g>.9&&b>.85)).toBe(0);
   });
+  it("wechselt Detailstufen nicht beim Pendeln um 14 Meter",()=>{
+    let prior=new Set<string>();
+    const setDepth=(depth:number)=>prior=a.detailSlots([{key:"a",depth}],prior);
+    expect(setDepth(13.9).has("a")).toBe(false);
+    expect(setDepth(13.4).has("a")).toBe(true);
+    for(const depth of [13.99,14.01,13.97,14.45]) expect(setDepth(depth).has("a")).toBe(true);
+    expect(setDepth(14.55).has("a")).toBe(false);
+    expect(setDepth(14.3).has("a")).toBe(false);
+  });
+  it("reserviert Local und Dani innerhalb von sechs Plätzen, ohne an der Ranggrenze zu flackern",()=>{
+    const crowd:Detail[]=Array.from({length:8},(_,i)=>({key:String(i),depth:3+i*.3}));
+    crowd.push({key:"local",depth:0,local:true},{key:"dani",depth:9,mascot:true});
+    const prior=a.detailSlots(crowd,new Set());
+    expect(prior.size).toBe(6);
+    expect(prior.has("local")&&prior.has("dani")).toBe(true);
+    expect([...a.detailSlots([...crowd].reverse(),prior)].sort()).toEqual([...prior].sort());
+    const reduced=crowd.filter(e=>e.key!=="2");
+    expect(a.detailSlots(reduced,prior).size).toBe(6);
+    expect(a.detailSlots(reduced,prior).has("4")).toBe(true);
+  });
+  it("verweigert das ganze nächste Modell, wenn selbst das Fernmodell den Puffer überfüllt",()=>{
+    const sculpt=a.mesh(undefined,0,false,true);
+    const floats=sculpt.length/6*9;
+    expect(a.fitsVertexBuffer(400000,400000-floats,sculpt.length)).toBe(true);
+    expect(a.fitsVertexBuffer(400000,400000-floats+9,sculpt.length)).toBe(false);
+    expect(a.fitsVertexBuffer(400000,400000,sculpt.length)).toBe(false);
+  });
 });
 
 it("zeichnet die Vorschau auch ohne WebGL oder bei einem Shaderfehler",()=>{
@@ -57,15 +87,20 @@ it("zeichnet die Vorschau auch ohne WebGL oder bei einem Shaderfehler",()=>{
   for(const shaderFails of [false,true]){
     const gl={createProgram:()=>({}),createShader:()=>({}),shaderSource:()=>{},compileShader:()=>{},
       getShaderParameter:()=>false,getShaderInfoLog:()=>"Test error"};
-    let fills=0;
+    let fills=0; let draws=0;
     const gradient={addColorStop:()=>{}};
     const ctx={createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,fillRect:()=>{},save:()=>{},restore:()=>{},
-      translate:()=>{},scale:()=>{},beginPath:()=>{},moveTo:()=>{},lineTo:()=>{},closePath:()=>{},fill:()=>fills++,stroke:()=>{}};
+      translate:()=>{},scale:()=>{},beginPath:()=>{},moveTo:()=>{},lineTo:()=>{},closePath:()=>{},fill:()=>fills++,stroke:()=>{},drawImage:()=>draws++};
     const testContext: {TourAvatar?: Avatar & {preview: (canvas: unknown, opts: unknown, a: number) => void}}={
       ...{document:{createElement:()=>({getContext:()=>shaderFails?gl:null})}},
     };
     runInNewContext(avatarScript,testContext);
     testContext.TourAvatar!.preview({width:270,height:300,getContext:()=>ctx},null,.5);
     expect(fills).toBeGreaterThan(50);
+    expect(draws).toBe(0);
+    fills=0;
+    testContext.TourAvatar!.preview({width:270,height:300,getContext:()=>ctx},null,Math.PI);
+    expect(fills).toBeGreaterThan(50);
+    expect(draws).toBe(0);
   }
 });
