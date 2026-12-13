@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Charakterbilder aus dem öffentlichen Speicher der App */
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { standLabel } from "@/lib/event-floor-plan";
+import { standLabel, standPath } from "@/lib/event-floor-plan";
 import { dealerAvatarUrl, type ChallengeBoard } from "@/lib/dealer-challenge";
 
 /**
@@ -38,7 +38,9 @@ export async function DealerChallengeCard({ board, eventId, signedIn, canApply, 
                   <span aria-hidden className="absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full bg-brand text-sm text-on-brand">✓</span>
                 )}
               </span>
-              <span className="block break-words">{t("dealerLabel", { nr: standLabel(d.stand_nr), name: d.name })}</span>
+              <Link className="link block break-words" href={standPath(eventId, d.stand_nr)}>
+                {t("dealerLabel", { nr: standLabel(d.stand_nr), name: d.name })}
+              </Link>
               {signedIn && <span className="sr-only">{d.done ? t("collected") : t("open")}</span>}
             </li>
           ))}

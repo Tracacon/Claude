@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FLOOR_AREAS, FLOOR_FOOD_CHILL, FLOOR_BADGES, FLOOR_DEALERS, FLOOR_TABLES, FLOOR_VIEWBOX, standLabel } from "@/lib/event-floor-plan";
+import { FLOOR_AREAS, FLOOR_FOOD_CHILL, FLOOR_BADGES, FLOOR_DEALERS, FLOOR_TABLES, FLOOR_VIEWBOX, standLabel, standPath } from "@/lib/event-floor-plan";
 
 describe("Ausstellerplan New Year Cardshow", () => {
   const [, , width, height] = FLOOR_VIEWBOX.split(" ").map(Number);
@@ -27,7 +27,7 @@ describe("Ausstellerplan New Year Cardshow", () => {
     expect(FLOOR_TABLES.filter(t => t.nr === 42)).toHaveLength(2);
     expect(FLOOR_TABLES.filter(t => t.nr === 30)).toHaveLength(3);
     expect(FLOOR_TABLES.filter(t => t.nr === 33)).toHaveLength(7);
-    expect(standLabel(6)).toBe(13); // Verlinkte Standnummer bleibt stabil.
+    expect(standLabel(6)).toBe(13);
   });
 
   it("verbindet den rechten Rand vom Restaurant mit der Chill Area, ohne einen Tisch zu verdecken", () => {
@@ -63,4 +63,16 @@ describe("fortlaufende Standnummern", () => {
     const order = JSON.parse(file.match(/const ORDER = (\[[\d,\s]+\])/)![1]) as number[];
     expect(order).toEqual(FLOOR_DEALERS.map((d) => d.nr));
   });
+});
+
+it("gleicht alle Teamlisteneinträge und Standlinks mit der beschlossenen Reihenfolge ab", () => {
+  const table = readFileSync("docs/STANDNUMMERN.md", "utf8");
+  expect(FLOOR_DEALERS).toHaveLength(43);
+  for (const { nr, name } of FLOOR_DEALERS) {
+    expect(table).toContain(`| ${nr} | ${standLabel(nr)} | ${name} |`);
+    expect(standPath("show", nr)).toBe(`/termine/show?stand=${nr}#hallenplan`);
+  }
+  expect(FLOOR_DEALERS[26]).toMatchObject({ nr: 42, name: "Ahmet Is." });
+  expect(FLOOR_DEALERS[5]).toMatchObject({ nr: 34, name: "About Mew" });
+  expect(FLOOR_DEALERS[41]).toMatchObject({ nr: 20, name: "Michael Be." });
 });

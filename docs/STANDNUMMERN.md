@@ -1,7 +1,11 @@
 # Standnummern New Year Cardshow 3.1.
 
 Im Plan, in der App, im 3D-Rundgang und auf dem Homepage-Planbild stehen fortlaufende Standnummern 1 bis 43 (zeilenweise wie beim Lesen, von links nach rechts und oben nach unten: erst linke Wand, dann der linke/mittlere Block, dann der rechte Teil; siehe `FLOOR_STAND_ORDER` in `src/lib/event-floor-plan.ts`).
-Die **interne Nummer** ist die Zeile in Tracacons Händlerliste (Odoo → Dokumente, Tabelle „Händler / Tische / Bezahlt“). Sie bleibt der feste Schlüssel für Buchung, Konten und Datenbank; nur die Anzeige nutzt die neue Nummer (`standLabel`).
+Die **interne Nummer** ist der stabile Planschlüssel. Für die bisherigen Händler entspricht sie der Zeile in der Odoo-Datei „Händlerliste 01.03.“. Die zusätzlichen IDs 42, 43 und 44 vor einer Kontoverknüpfung gesondert mit den Buchungen abgleichen. Nur die Anzeige nutzt die neue Nummer. Die vor #211 vorbereitete Reihenfolge und der Entwurf #210 sind überholt.
+
+Über die Standkarte im Hallenplan lässt sich ein Link teilen. Der Parameter `stand` enthält immer die interne ID. So führt `?stand=42#hallenplan` zu Ahmet Is. an Stand 27 und `?stand=34#hallenplan` zu About Mew an Stand 6. Michael Be. hat jetzt das Schild 42. Die Links mit Odoo-Partnernummern zu befüllen wäre falsch.
+
+TRACACON (12) und Nick’s Three Corners (13) haben jeweils zwei Tische an der Trade Area. Dort bleibt ein Tisch frei. Franken Cards (4) steht gegenüber den WCs. Ahmet Is. (27) hat zwei Tische.
 Planbild neu erzeugen: `node --experimental-strip-types scripts/hallenplan/planbild.mjs`.
 
 | Interne Nummer | Standnummer im Plan | Händler |
@@ -32,7 +36,7 @@ Planbild neu erzeugen: `node --experimental-strip-types scripts/hallenplan/planb
 | 8 | 24 | Pascal Be. |
 | 36 | 25 | Hey, Tze! |
 | 30 | 26 | Pokémago & DOCA CARDS |
-| 42 | 27 | Stand 42 |
+| 42 | 27 | Ahmet Is. |
 | 25 | 28 | Poke J J J |
 | 14 | 29 | Pierre Kü. |
 | 29 | 30 | BeNguyen |
