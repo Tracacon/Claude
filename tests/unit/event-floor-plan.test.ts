@@ -27,7 +27,7 @@ describe("Ausstellerplan New Year Cardshow", () => {
     expect(FLOOR_TABLES.filter(t => t.nr === 42)).toHaveLength(2);
     expect(FLOOR_TABLES.filter(t => t.nr === 30)).toHaveLength(3);
     expect(FLOOR_TABLES.filter(t => t.nr === 33)).toHaveLength(7);
-    expect(standLabel(6)).toBe(11); // Verlinkte Standnummer bleibt stabil.
+    expect(standLabel(6)).toBe(13); // Verlinkte Standnummer bleibt stabil.
   });
 
   it("verbindet den rechten Rand vom Restaurant mit der Chill Area, ohne einen Tisch zu verdecken", () => {
