@@ -22,7 +22,13 @@ globalThis.TourPicture=(()=>{
       canvas.width=Math.round(image.naturalWidth*scale);canvas.height=Math.round(image.naturalHeight*scale);
       const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.drawImage(image,0,0,canvas.width,canvas.height);
       const {width:w,height:h}=canvas, pixels=ctx.getImageData(0,0,w,h), p=pixels.data;
-      if(fromAI){
+      // Prefer real transparency when the provider supplies it; do not strip colours again.
+      // Require substantial clear canvas and clear corners, not stray single alpha pixels.
+      let clearPixels=0;
+      if(fromAI)for(let i=3;i<p.length;i+=4)if(p[i]<=12)clearPixels++;
+      const corners=[0,w-1,(h-1)*w,w*h-1];
+      const nativeAlpha=clearPixels>=w*h*.06&&corners.filter(i=>p[i*4+3]<=12).length>=3;
+      if(fromAI&&!nativeAlpha){
         // Only remove green connected to the outside, not an enclosed green shirt or accessory.
         const seen=new Uint8Array(w*h), todo=[];
         const touch=i=>{

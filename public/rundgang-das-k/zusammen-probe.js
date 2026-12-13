@@ -26,13 +26,16 @@ window.ZusammenProbe=(()=>{
   function paintAvatar(){
     TourAvatar.preview(canvas,draft,Number(angle.value)*Math.PI/180);
     if(!draftImage?.complete||!draftImage.naturalWidth)return;
-    const g=canvas.getContext("2d"), h=canvas.height*.74, w=Math.min(canvas.width*.84,h*draftImage.naturalWidth/draftImage.naturalHeight);
+    const g=canvas.getContext("2d");
+    const scale=Math.min(canvas.width*.84/draftImage.naturalWidth,canvas.height*.82/draftImage.naturalHeight);
+    const w=draftImage.naturalWidth*scale, h=draftImage.naturalHeight*scale;
     g.fillStyle="#f1e4ce";g.fillRect(0,0,canvas.width,canvas.height);
     g.drawImage(draftImage,(canvas.width-w)/2,canvas.height*.86-h,w,h);
   }
-  function showPicture(src){
+  function showPicture(src,loaded=null){
     draftImage=null;angle.closest("label").hidden=Boolean(src);
-    if(src){const image=new Image();draftImage=image;image.onload=()=>{if(draftImage===image)paintAvatar();};image.src=src;}
+    if(loaded)draftImage=loaded;
+    else if(src){const image=new Image();draftImage=image;image.onload=()=>{if(draftImage===image)paintAvatar();};image.src=src;}
     paintAvatar();
   }
   const reuse=document.createElement("input");reuse.type="file";reuse.accept="image/png,image/webp,image/jpeg";reuse.hidden=true;
@@ -45,9 +48,9 @@ window.ZusammenProbe=(()=>{
   artLabel.append(artConsent," Diese Figur darf für andere im Rundgang sichtbar sein, bei Händlern auch am Stand, wenn ich offline bin.");
   artLabel.hidden=true;
   byId("avatar-fields").before(reuseButton,reuse,removePicture,artLabel,notice);
-  function setDraftPicture(src){
+  function setDraftPicture(src,loaded=null){
     draftPicture=src;pictureAction=src.split(",")[1];removePicture.hidden=false;artLabel.hidden=false;
-    artConsent.checked=false;showPicture(src);
+    artConsent.checked=false;showPicture(src,loaded);
   }
   reuse.onchange=async()=>{
     const file=reuse.files?.[0];reuse.value="";
@@ -87,27 +90,106 @@ window.ZusammenProbe=(()=>{
   photoHint.textContent="Lade ein Foto von dir allein hoch, am besten in Ganzkörperansicht. Die KI zeichnet daraus eine Legetrick-Figur. Erst nach deiner Freigabe sehen andere die Figur.";
   photoConsent.type="checkbox";
   consentLabel.append(photoConsent," Ich erlaube die Auswertung meines Fotos durch Cloudflare. TRACACON speichert das Foto nicht.");
+  photoStatus.id="avatar-photo-status";
   photoStatus.setAttribute("role","status");
+  canvas.after(photoStatus);
   photoStatus.setAttribute("aria-live","polite");
   const photoManual=document.createElement("p");
   photoManual.textContent="Oder stell deine Figur unten von Hand zusammen. Hautfarbe wählst du selbst.";
-  const photoPicker=document.createElement("input"), photoCamera=document.createElement("input");
-  for(const picker of [photoPicker,photoCamera]){picker.type="file";picker.accept="image/*";picker.hidden=true;}
-  photoCamera.setAttribute("capture","user");
+  const photoPicker=document.createElement("input");
+  photoPicker.type="file";photoPicker.accept="image/*";photoPicker.hidden=true;
   const fromFile=button("Foto auswählen",()=>photoPicker.click());
-  const fromCamera=button("Foto machen",()=>photoCamera.click());
+  const fromCamera=button("Foto machen",startCamera);
+  const cameraBox=document.createElement("div"), cameraView=document.createElement("video");
+  cameraBox.className="avatar-camera";
+  cameraBox.hidden=true;
+  cameraView.setAttribute("aria-label","Live-Vorschau deiner Kamera");
+  cameraView.muted=true;cameraView.playsInline=true;cameraView.autoplay=true;
+  const shutter=button("Aufnehmen und Figur erstellen",cameraPhoto);
+  const cancelCamera=button("Kamera schließen",()=>{
+    stopCamera();photoStatus.textContent="Kamera geschlossen. Es wurde kein Foto gesendet.";
+  });
+  cameraBox.append(cameraView,shutter,cancelCamera);
   let photoAvailable=false, photoBusy=false, photoRequest=null, photoSession=0;
-  let photoSupport=0;
+  let photoSupport=0, cameraVersion=0, cameraStream=null, cameraPending=false;
   let firstPoseAt=0, confirmProfile=null;
   function enablePhotos(){
-    fromFile.disabled=fromCamera.disabled=!photoAvailable||!photoConsent.checked||photoBusy;
-    byId("avatar-confirm").disabled=photoBusy;reuseButton.disabled=photoBusy;
+    const cameraOpen=cameraPending||!!cameraStream;
+    fromFile.disabled=fromCamera.disabled=!photoAvailable||!photoConsent.checked||photoBusy||cameraOpen;
+    byId("avatar-confirm").disabled=photoBusy||cameraOpen;reuseButton.disabled=photoBusy||cameraOpen;
+  }
+  function stopCamera(){
+    ++cameraVersion;
+    cameraPending=false;
+    const stream=cameraStream;cameraStream=null;
+    stream?.getTracks().forEach(track=>track.stop());
+    cameraView.srcObject=null;cameraBox.hidden=true;shutter.disabled=true;
+    enablePhotos();
+  }
+  function photoNote(message,returnToPreview=false){
+    photoStatus.textContent=message;
+    if(returnToPreview)dialog.scrollTop=0;
+  }
+  async function startCamera(){
+    if(!photoAvailable||!photoConsent.checked||photoBusy||cameraPending||cameraStream||!dialog.open)return;
+    if(!navigator.mediaDevices?.getUserMedia){
+      photoNote("Dieser Browser kann keine Kamera öffnen. Du kannst stattdessen ein Foto auswählen.");return;
+    }
+    const version=++cameraVersion;
+    cameraPending=true;cameraBox.hidden=false;shutter.disabled=true;enablePhotos();
+    photoNote("Erlaube den Kamerazugriff, wenn dein Browser danach fragt.");
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"user"},width:{ideal:1280},height:{ideal:960}},audio:false});
+      if(version!==cameraVersion||!dialog.open||!photoConsent.checked){
+        stream.getTracks().forEach(track=>track.stop());return;
+      }
+      cameraStream=stream;cameraPending=false;
+      for(const track of stream.getVideoTracks())track.addEventListener("ended",()=>{
+        if(cameraStream!==stream)return;
+        stopCamera();photoNote("Die Kamera wurde getrennt. Du kannst sie neu öffnen oder ein Foto auswählen.");
+      },{once:true});
+      const ready=()=>{if(cameraStream===stream&&cameraView.videoWidth>0)shutter.disabled=false;};
+      cameraView.onloadeddata=ready;cameraView.onplaying=ready;cameraView.srcObject=stream;
+      await cameraView.play();ready();
+      if(cameraStream!==stream)return;
+      photoNote("Kamera bereit. Erst mit „Aufnehmen und Figur erstellen“ wird ein Foto gesendet.");
+      cameraBox.scrollIntoView({block:"nearest"});
+    }catch(error){
+      if(version!==cameraVersion||!dialog.open)return;
+      stopCamera();
+      const reason=error?.name;
+      photoNote(reason==="NotAllowedError"||reason==="SecurityError"?
+        "Kein Kamerazugriff. Erlaube der TRACACON-App die Kamera in den Website-Einstellungen deines Browsers oder wähle ein Foto aus.":
+        reason==="NotFoundError"?"Keine Kamera gefunden. Du kannst stattdessen ein Foto auswählen.":
+        "Die Kamera konnte nicht starten. Schließe andere Kamera-Apps oder wähle ein Foto aus.",true);
+    }
+  }
+  async function cameraPhoto(){
+    if(!cameraStream||!cameraView.videoWidth||!photoConsent.checked||!dialog.open||photoBusy||shutter.disabled)return;
+    shutter.disabled=true;
+    const version=cameraVersion;
+    const frame=document.createElement("canvas");
+    frame.width=cameraView.videoWidth;frame.height=cameraView.videoHeight;
+    const draw=frame.getContext("2d",{alpha:false});
+    if(!draw){stopCamera();photoNote("Das Kamerabild konnte nicht aufgenommen werden.",true);return;}
+    draw.drawImage(cameraView,0,0);
+    const file=await new Promise(resolve=>frame.toBlob(resolve,"image/jpeg",.9));
+    if(version!==cameraVersion||!dialog.open||!photoConsent.checked)return;
+    stopCamera();
+    if(file)void createPhotoDraft(file);
+    else photoNote("Das Kamerabild konnte nicht gespeichert werden. Versuch es noch einmal.",true);
   }
   photoConsent.onchange=()=>{
-    if(!photoConsent.checked&&photoRequest)photoRequest.abort();
+    if(!photoConsent.checked){
+      const inFlight=!!photoRequest;
+      photoRequest?.abort();stopCamera();
+      if(inFlight)photoNote("Foto-Auswertung abgebrochen. Deine bisherige Figur bleibt.",true);
+    }
     enablePhotos();
   };
-  photoBox.append(photoSummary,photoHint,consentLabel,fromCamera,fromFile,photoPicker,photoCamera,photoStatus,photoManual);
+  window.addEventListener("pagehide",stopCamera);
+  photoBox.addEventListener("toggle",()=>{if(!photoBox.open&&(cameraStream||cameraPending))stopCamera();});
+  photoBox.append(photoSummary,photoHint,consentLabel,fromCamera,fromFile,photoPicker,cameraBox,photoManual);
   photoBox.className="avatar-photo";
   photoBox.open=true;
 
@@ -151,29 +233,26 @@ window.ZusammenProbe=(()=>{
       }
       const result=await response.json();
       if(request.signal.aborted||generation!==photoSession||!dialog.open)return;
-      if(result.image){
-        const art=Uint8Array.from(atob(result.image),c=>c.charCodeAt(0));
-        const {src}=await TourPicture.draft(new Blob([art]),true);
-        if(request.signal.aborted||generation!==photoSession||!dialog.open)return;
-        setDraftPicture(src);
-      }else{
-        const {shirt,hair,style,glasses}=result;
-        draft=asModel({...draft,shirt,hair,style,glasses});paintFields();
-      }
-      photoStatus.textContent="Vorschau bereit. Du kannst sie anpassen, ein anderes Foto nehmen oder die Figur übernehmen.";
+      if(typeof result?.image!=="string"||!result.image)throw Error("Keine Bildfigur zurückgegeben. Deine bisherige Figur bleibt. Versuch es erneut.");
+      const art=Uint8Array.from(atob(result.image),c=>c.charCodeAt(0));
+      const {src}=await TourPicture.draft(new Blob([art]),true);
+      const preview=new Image();preview.src=src;await preview.decode();
+      if(request.signal.aborted||generation!==photoSession||!dialog.open)return;
+      setDraftPicture(src,preview);
+      photoNote("Neue Figur aus deinem Foto. Prüfe die Vorschau oben und wähle dann „Figur übernehmen“.",true);
     }catch(error){
       if(request.signal.aborted||generation!==photoSession)return;
-      photoStatus.textContent=["file","decode","canvas","encoding"].includes(error.message) ?
+      photoNote(["file","decode","canvas","encoding"].includes(error.message) ?
         "Das Bild lässt sich nicht verwenden. Nimm ein anderes Foto oder wähle ein JPEG oder PNG." :
         error.name==="EncodingError" ? "Das Bild konnte nicht geöffnet werden. Versuch es mit einem JPEG oder PNG." :
-        error.message==="Nicht freistellbar" ? "Das KI-Bild war nicht sauber freigestellt. Versuch es mit einem anderen Foto." :
-        error instanceof TypeError ? "Die Auswertung ist gerade nicht erreichbar. Deine bisherige Figur bleibt." : error.message;
+        error.message==="Nicht freistellbar" ? "Die KI konnte die Figur nicht sauber freistellen. Deine bisherige Figur bleibt. Versuch es mit einem anderen Foto." :
+        error instanceof TypeError ? "Die Auswertung ist gerade nicht erreichbar. Deine bisherige Figur bleibt." : error.message,true);
     }finally{
       if(photoRequest===request){photoRequest=null;photoBusy=false;enablePhotos();}
     }
   }
-  for(const picker of [photoPicker,photoCamera])picker.onchange=()=>{
-    const file=picker.files?.[0];picker.value="";void createPhotoDraft(file);
+  photoPicker.onchange=()=>{
+    const file=photoPicker.files?.[0];photoPicker.value="";void createPhotoDraft(file);
   };
   byId("avatar-open").onclick=()=>{
     ++photoSession;
@@ -182,7 +261,7 @@ window.ZusammenProbe=(()=>{
     notice.textContent="";reuseButton.hidden=!signedIn;removePicture.hidden=!picture;
     artLabel.hidden=true;artConsent.checked=false;
     photoBox.remove();photoAvailable=false;photoConsent.checked=false;photoStatus.textContent="";enablePhotos();
-    dialog.showModal();
+    dialog.showModal();dialog.scrollTop=0;
     const current=++photoSupport;
     fetch("/api/rundgang/figur",{cache:"no-store"}).then(response=>{
       if(current!==photoSupport||!dialog.open)return;
@@ -195,7 +274,7 @@ window.ZusammenProbe=(()=>{
   };
   dialog.addEventListener("close",()=>{
     if(dialog.open)return;
-    ++photoSession;++photoSupport;photoRequest?.abort();photoRequest=null;photoBusy=false;enablePhotos();
+    ++photoSession;++photoSupport;photoRequest?.abort();photoRequest=null;photoBusy=false;stopCamera();
   });
   const loadAccount=()=>fetch(avatarEndpoint,{cache:"no-store"}).then(async response=>{
     if(!response.ok)return;
@@ -230,7 +309,8 @@ window.ZusammenProbe=(()=>{
     try{localStorage.setItem(storageKey,JSON.stringify(avatar));}catch{/* optional */}
     dialog.close();
   };
-  byId("avatar-cancel").onclick=()=>dialog.close();
+  dialog.addEventListener("cancel",stopCamera);
+  byId("avatar-cancel").onclick=()=>{stopCamera();dialog.close();};
   angle.addEventListener("input",paintAvatar);
   let swipe;
   canvas.addEventListener("pointerdown",e=>{swipe=e.clientX;canvas.setPointerCapture(e.pointerId);});
