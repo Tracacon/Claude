@@ -1,8 +1,10 @@
-# Standnummern New Year Cardshow 3.1.
+# Standnummern New Year Cardshow · 3. Januar 2027
 
-Im Plan, in der App, im 3D-Rundgang und auf dem Homepage-Planbild stehen fortlaufende Standnummern 1 bis 40 (Weg vom Eingang durch die Halle, siehe `FLOOR_STAND_ORDER` in `src/lib/event-floor-plan.ts`).
-Die **interne Nummer** ist die Zeile in Tracacons Händlerliste (Odoo → Dokumente, Tabelle „Händler / Tische / Bezahlt“). Sie bleibt der feste Schlüssel für Buchung, Konten und Datenbank; nur die Anzeige nutzt die neue Nummer (`standLabel`).
-Planbild neu erzeugen: `node --experimental-strip-types scripts/hallenplan/planbild.mjs`.
+Im Hallenplan der App und im 3D-Rundgang stehen die öffentlichen Standnummern **1 bis 43** (siehe `FLOOR_STAND_ORDER` in `src/lib/event-floor-plan.ts`). Die bisherigen Nummern 1–40 sind unverändert. Damit sind keine Änderungen an QR-Codes, Links oder Buchungen verbunden.
+
+## Bestehende Zuordnung zur Odoo-Liste
+
+In Odoo unter „Dokumente“ nach „01.03. Händlerliste“ suchen. Die Bezeichnung ist missverständlich; diese Liste gehört zur Messe am 3. Januar. Links in der App verwenden die interne Plan-ID und nicht die sichtbare Standnummer, etwa `stand=34` für Stand 4. In der folgenden Bestandsliste entspricht die interne Nummer der Odoo-Zeile.
 
 | Interne Nummer | Standnummer im Plan | Händler |
 |---|---|---|
@@ -10,7 +12,7 @@ Planbild neu erzeugen: `node --experimental-strip-types scripts/hallenplan/planb
 | 3 | 15 | Hooked Cards |
 | 4 | 13 | Robin Gi. |
 | 5 | 14 | Dejan |
-| 6 | 11 | Nick3Corners |
+| 6 | 11 | Nick’s Three Corners |
 | 7 | 6 | Tayfun |
 | 8 | 22 | Pascal Be. |
 | 9 | 9 | Schwaben TCG |
@@ -46,3 +48,17 @@ Planbild neu erzeugen: `node --experimental-strip-types scripts/hallenplan/planb
 | 39 | 35 | Manuel Ha. |
 | 40 | 10 | Atelier Love Murrat |
 | 41 | 38 | Patriks Trödelladen |
+
+## Ergänzungen zum aktualisierten Hallenplan
+
+Die internen IDs in dieser Tabelle sind **Plan-IDs**, noch keine bestätigten Zeilen der Odoo-Liste.
+
+| Öffentliche Standnummer | Interne Plan-ID | Stand und Lage |
+|---|---|---|
+| 41 | 44 | TRACACON: zwei türkis markierte Tische an der Trade Area |
+| 42 | 42 | Zwei Tische. Händlername noch nicht bestätigt. |
+| 43 | 43 | Franken Cards: zwei Tische gegenüber den WCs, am früheren Platz von Nick’s Three Corners |
+
+**Stand 11 · Nick’s Three Corners (interne Nummer 6):** zwei Tische an der Trade Area neben TRACACON. Daneben bleibt ein Tisch frei, ohne Standnummer.
+
+Planbild neu erzeugen: `node --experimental-strip-types scripts/hallenplan/planbild.mjs`.
