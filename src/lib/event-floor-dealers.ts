@@ -11,6 +11,7 @@ const LOGO_HOSTS = new Set(["tracacon.de", "www.tracacon.de", "tracacon.odoo.com
 // Geprüfte Abweichungen zwischen Buchungsname/Standplan und Shopprofil.
 // Keine Zuordnung nur nach Vornamen, ähnlich klingenden Namen oder Logo-Dateinummern.
 const SHOP_ALIASES: Record<number, readonly string[]> = {
+  6: ["Nick3Corners"],
   19: ["711", "711 Games"],
   22: ["Tims Pokémon Laden"],
   24: ["VERLEIHNIX - Games & More"],

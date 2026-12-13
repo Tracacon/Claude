@@ -17,6 +17,7 @@ window.PaperStage = (() => {
   const cloth = {
     rose: ["#ca746e", "#8d514f", "#643c44"],
     violet: ["#9484ab", "#6a5a85", "#534963"],
+    cyan: ["#52cbd4", "#32949b", "#216770"],
     mint: ["#84c5aa", "#4d887c", "#3b695e"],
     gold: ["#d9b677", "#a4834e", "#6c543a"],
   };
@@ -270,9 +271,9 @@ window.PaperStage = (() => {
             prism(ctx,px-(wide?.026:.145),pz-(wide?.145:.026),wide?.052:.29,wide?.29:.052,.035,feet);
           }
         }else prism(ctx,left+.06,north+.05,w-.12,d-.1,height-.10,tint);
-        const deck=kind==="booth"||kind==="trade"?["#ece9e1","#aba99f","#928c81"]:tint;
+        const deck=(kind==="booth"||kind==="trade")&&p.tint!=="cyan"?["#ece9e1","#aba99f","#928c81"]:tint;
         prism(ctx,left-.012,north-.018,w+.024,d+.036,.055,deck,height-.055,true);
-        if(kind==="trade")break;
+        if(kind==="trade"||p.number==null)break;
         const length=Math.max(w,d);
         const num=Math.max(1,Math.floor(length/.44));
         for(let i=0;i<num;i++){
