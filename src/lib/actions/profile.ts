@@ -8,6 +8,7 @@ import { attachPhysicalVisit } from "@/lib/event-pass/physical-visit";
 import { takePendingCheckin } from "@/lib/checkin";
 import { takePendingStationOrReturn } from "@/lib/stations";
 import { takeFlyerPriceCheck } from "@/lib/event-pass/price-entry";
+import { enterPortal, portalOnboarding } from "@/lib/dealer-portal-server";
 import { requireProfile, requireUser } from "@/lib/auth";
 import { mapDbError } from "@/lib/db-errors";
 import { POST_BUCKET } from "@/lib/feed-shared";
@@ -33,7 +34,7 @@ export async function completeOnboarding(_prev: FormState, formData: FormData): 
   // Der Provider kommt vom bestätigten Supabase-Konto, nie vom Formular.
   const { data: auth } = await supabase.auth.getUser();
   if (auth.user?.id !== user.id) return { errors: { _form: "not_authenticated" }, values };
-  if (auth.user.app_metadata.provider === "google") {
+  if (auth.user.app_metadata.provider === "google" || await portalOnboarding(auth.user)) {
     const parsed = googleOnboardingSchema.safeParse(shared);
     if (!parsed.success) return { errors: toFieldErrors(parsed.error), values };
   } else {
@@ -64,7 +65,8 @@ export async function completeOnboarding(_prev: FormState, formData: FormData): 
   revalidatePath("/", "layout");
   const locale = await getLocale();
   await attachPhysicalVisit(user.id).catch(() => undefined);
-  return redirect({ href: (await takePendingCheckin()) ?? (await takePendingStationOrReturn()) ?? (await takeFlyerPriceCheck()) ?? "/rolle", locale }, RedirectType.replace);
+  const dealer = await enterPortal();
+  return redirect({ href: (await takePendingCheckin()) ?? (await takePendingStationOrReturn()) ?? (await takeFlyerPriceCheck()) ?? (dealer ? "/haendler" : "/rolle"), locale }, RedirectType.replace);
 }
 
 function passwordErrorCode(code?: string) {

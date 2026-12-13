@@ -4,6 +4,7 @@ import { redirect } from "@/i18n/navigation";
 import { getMyProfile, requireUser } from "@/lib/auth";
 import { OnboardingForm } from "./onboarding-form";
 import { createClient } from "@/lib/supabase/server";
+import { portalOnboarding } from "@/lib/dealer-portal-server";
 import { BrandText } from "@/components/brand-text";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/willkommen">): Promise<Metadata> {
@@ -22,13 +23,15 @@ export default async function OnboardingPage({ params }: PageProps<"/[locale]/wi
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   const google = data.user?.app_metadata.provider === "google";
+  const portal = await portalOnboarding(data.user);
+  const tp = await getTranslations("DealerPortal");
   const t = await getTranslations("Onboarding");
   return (
     <div className="mx-auto max-w-md space-y-4">
       <h1 className="text-2xl font-bold"><BrandText text={t("title")} /></h1>
-      <p className="text-cream/80">{t(google ? "introGoogle" : "intro")}</p>
-      <p className="text-sm text-cream/70">{t("roleNote")}</p>
-      <OnboardingForm requirePassword={!google} />
+      <p className="text-cream/80">{portal ? tp("first") : t(google ? "introGoogle" : "intro")}</p>
+      {!portal && <p className="text-sm text-cream/70">{t("roleNote")}</p>}
+      <OnboardingForm requirePassword={!google && !portal} />
     </div>
   );
 }

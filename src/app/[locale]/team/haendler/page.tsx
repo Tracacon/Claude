@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { portalMode } from "@/lib/dealer-portal";
 import { requireRole } from "@/lib/auth";
 import { getEvent, getEvents } from "@/lib/events";
 import { dealerOutreach, type DealerBookingRow } from "@/lib/dealer-outreach";
@@ -16,7 +17,7 @@ type Status = "pending" | "approved" | "rejected";
 type Accounts = {
   bookings: DealerBookingRow[];
   invites: { code: string; name: string; nickname: string | null; created_at: string }[];
-  approvals?: { user_id: string; name: string; nickname: string | null; status: Status; source: "request" | "booking" | "invite" }[];
+  approvals?: { user_id: string; name: string; nickname: string | null; status: Status; source: "request" | "booking" | "invite" | "odoo" }[];
 };
 type Pending = {
   user_id: string; event_id: string; event: string; nickname: string | null;
@@ -59,6 +60,8 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
   const [t, outreach] = await Promise.all([getTranslations("DealerAccounts"), getTranslations("DealerOutreach")]);
   const supabase = await createClient();
   const events = await getEvents(false, 10);
+  const tp = await getTranslations("DealerPortal");
+  const mode = portalMode();
   const origin = await appOrigin();
   const { data: pendingData, error: pendingError } = await supabase.rpc("team_dealer_requests");
   if (pendingError) console.error("team_dealer_requests", pendingError.message);
@@ -76,7 +79,7 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-bold">{t("teamTitle")}</h1>
-        <p className="text-sm text-cream/70">{t("teamIntro")}</p>
+        <p className="text-sm text-cream/70">{mode === "off" ? t("teamIntro") : tp(mode === "preview" ? "teamPreview" : "teamLive")}</p>
         <Link href="/team/haendler-challenge" className="link text-sm">{t("toChallengeTeam")}</Link>
       </div>
       <section className="card space-y-3 border-sun">
@@ -110,6 +113,11 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
             {failed ? <p role="alert" className="text-sm">{outreach("loadFailed")}</p> : (
               <>
                 <ul className="space-y-1 text-sm">
+                  {mode !== "off" && <li className="font-semibold">{tp("summary",{
+                    linked:a.bookings.filter(b=>b.portal==="linked").length,
+                    ready:a.bookings.filter(b=>b.portal==="preview").length,
+                    review:a.bookings.filter(b=>b.portal!=="linked" && b.portal!=="preview").length
+                  })}</li>}
                   <li>{outreach("bookingCount", { count: a.bookings.length })}</li>
                   <li>{outreach("accountCount", { matched: linked, unmatched: a.bookings.length - linked })}</li>
                   {hasPlan && <li>{outreach("planCount", { count: stands.length, matched: matchedStands })}</li>}
@@ -127,11 +135,12 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
                     <span aria-hidden>{b.status === "approved" ? "✅" : b.nickname ? "🟡" : "⬜"}</span>
                     <span className="min-w-0 flex-1 break-words">
                       {b.name}
+                      {mode !== "off" && <span className="block text-xs">{tp(`check_${b.portal ?? "unavailable"}`)}</span>}
                       {hasPlan && standOf(b.odoo_partner_id) && <span className="text-xs text-cream/60"> · {t("standShort", { nr: standLabel(standOf(b.odoo_partner_id)!) })}</span>}
                     </span>
                     {b.nickname && <Link href={`/u/${b.nickname}`} className="link text-xs">@{b.nickname}</Link>}
                     {b.nickname && <span className="text-xs text-cream/60">{t(`status_${b.status ?? "none"}`)}</span>}
-                    {b.user_id && !b.status && <Decide user={b.user_id} event={e.id} approve label={t("approve")} />}
+                    {b.user_id && !b.status && b.portal !== "preview" && <Decide user={b.user_id} event={e.id} approve label={t("approve")} />}
                   </li>
                 ))}
               </ul>

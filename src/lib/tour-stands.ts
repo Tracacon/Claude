@@ -74,7 +74,7 @@ export function tourStands(
     const accounts = byStand.length ? byStand : byBooking;
     const account = accounts.length === 1 ? accounts[0] : null;
     const logos = [
-      storageRef("l", account?.logo),
+      account?.logo?.startsWith("https://") ? odooRef(account.logo) : storageRef("l", account?.logo),
       ...(planLogos[stand.nr] ?? []).map((group) => group[0]).map((src) => (src.startsWith("/") ? src : odooRef(src))),
     ].filter((src): src is string => src !== null);
     const figure = board?.dealers.find((d) => d.stand_nr === stand.nr);
@@ -82,7 +82,7 @@ export function tourStands(
       nr: stand.nr,
       name: stand.name,
       tische: FLOOR_TABLES.filter((t) => t.nr === stand.nr).length,
-      logos,
+      logos: [...new Set(logos)],
       figur: storageRef("f", figure?.avatar),
       shop: account ? { nickname: account.nickname, name: account.shop_name, angebote: account.listings } : null,
     };

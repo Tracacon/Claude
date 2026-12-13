@@ -323,7 +323,16 @@ from (values
 ('20261219090000','f','team_badge_set',''),
 ('20261219090000','f','team_badge_holders',''),
 ('20261219090000','f','profile_badges',''),
-('20261219100000','r','entry_capacity_stop(uuid,boolean,integer,boolean)','')
+('20261219100000','r','entry_capacity_stop(uuid,boolean,integer,boolean)',''),
+('20261220090000','r','dealer_profile_billing_save(text,text,text,text,text,text,text)',''),
+('20261220090000','r','dealer_profile_billing()',''),
+('20261220120000','t','dealer_portal_links',''),
+('20261220120000','t','dealer_portal_checkpoint',''),
+('20261220120000','c','dealer_bookings','portal_live'),
+('20261220120000','r','sync_dealer_portal(jsonb,timestamp with time zone,boolean)',''),
+('20261220120000','r','enter_dealer_portal()',''),
+('20261220120000','r','my_dealer_portal()',''),
+('20261220120000','r','dealer_portal_code_allowed(text)','')
 ) as x(m, k, o, c)
 where case k
   when 't' then to_regclass('public.' || o) is null

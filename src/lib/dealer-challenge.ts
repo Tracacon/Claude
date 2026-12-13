@@ -1,3 +1,5 @@
+import { portalLogo } from "./dealer-portal";
+
 /** Händler-Challenge: Händler zeigen sich als Charakter im Hallenplan, Besucher sammeln an jedem Stand ein Abzeichen. */
 
 /** Rundes Charakterbild, öffentlich lesbar (zufälliger Dateiname) */
@@ -7,7 +9,7 @@ export const DEALER_TEMPLATE_BUCKET = "haendler-vorlagen";
 
 /** Logo im Händlerprofil, öffentlich lesbar (zufälliger Dateiname) */
 export const DEALER_LOGO_BUCKET = "haendler-logos";
-export const dealerLogoUrl = (path: string) =>
+export const dealerLogoUrl = (path: string) => portalLogo(path) ??
   `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${DEALER_LOGO_BUCKET}/${path}`;
 
 export const dealerAvatarUrl = (path: string) =>
