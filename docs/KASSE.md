@@ -27,3 +27,10 @@ Die Tageskasse und der Einlass bleiben getrennte Steuerungen. Am Einlass steht *
 4. Nachzügler erst nach Erledigung des aktuellen Blocks und nur bei freier Kapazität abhaken, bevor ein weiterer Block gestartet wird. Die Gruppenzahl ist kein Hallenbelegungszähler. Einlassstopp sperrt Aufruf und Bestätigung.
 
 Für die reine Probe keine echten Buchungen oder Tickets verwenden. Die Migration für Blockaufrufe setzt Kasse (#200) und Aufrufkorrektur (#201) voraus. EVENTIM bleibt getrennt.
+
+### Direktverkauf (Normalbetrieb)
+
+- Tageskasse öffnen. Artikel antippen, Zahlart wählen und erst nach extern bestätigter Zahlung buchen. Keine Wartenummer nötig. Den Ticketcode zum Vorzeigen weitergeben, etwa abschreiben oder abfotografieren lassen. Er ist **kein Kassenbeleg**. Die jüngsten Codes bleiben im Team unter „Letzte Buchungen“ abrufbar.
+- Am Einlass „Direktticket prüfen“ öffnen, den vollständigen Code eingeben und bei offener Tür die Gruppe bestätigen. Ein zweiter Einlass mit demselben Code wird abgelehnt. EVENTIM unverändert separat prüfen.
+- Bei Andrang „Wartenummern · nur bei Andrang“ öffnen und erst dann Nummern ausgeben. Solange unbediente Nummern warten, blockiert die Kasse Direktbuchungen; niemand wird dadurch überholt. Nach der letzten abgearbeiteten Nummer steht der Direktverkauf wieder zur Verfügung.
+- Dafür nach der Block-Migration auch `20261218120000_kasse_direktverkauf.sql` in der Probe anwenden. Mit gemischter Gruppe, geschlossenem Einlass, Wiederöffnung und wiederholtem Ticketcode proben. Eine echte Geräteprobe bleibt nötig.

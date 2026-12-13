@@ -3,7 +3,7 @@
 export type KasseItem = { key: string; label: string; age: string; cents: number };
 export type KasseTier = { key: string; label: string; from: string; items: KasseItem[] };
 export type KasseSale = {
-  number: number; queueNumber: number | null; admitted: boolean; totalCents: number; persons: number; method: "bar" | "karte"; tier: string; voided: boolean;
+  ticketCode?: string | null; number: number; queueNumber: number | null; admitted: boolean; totalCents: number; persons: number; method: "bar" | "karte"; tier: string; voided: boolean;
   at: string; cashier: string | null; lines: { label: string; age: string; qty: number; unitCents: number }[] | null;
 };
 export type KasseState = {
@@ -13,6 +13,7 @@ export type KasseState = {
   deskOpen: boolean; entryOpen: boolean; controlEnabled: boolean;
   issued: number; called: number; paid: number; admitted: number; admittedPersons: number;
   paidCallLimit?: number;
+  directReady?: boolean; cashWaiting?: number;
   paidWaiting: { number: number; persons: number; called: boolean; deferred?: boolean }[];
 };
 export type KasseReport = {

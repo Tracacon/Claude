@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { kasseDeskAction, kasseSell, kasseState } from "@/lib/actions/kasse";
+import { DirectTicket } from "./direct-ticket";
 import { PaidBlocks } from "./paid-blocks";
 import { KasseAdmin } from "./kasse-admin";
 import { euro, type KasseState } from "@/lib/kasse";
@@ -18,7 +19,7 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [method, setMethod] = useState<Method | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const [done, setDone] = useState<{ number: number; totalCents: number } | null>(null);
+  const [done, setDone] = useState<{ number: number; totalCents: number; ticketCode?:string|null; persons:number } | null>(null);
   const [error, setError] = useState("");
   const [testTime, setTestTime] = useState(rehearsal ? "12:00" : "");
   const [issued, setIssued] = useState<number | null>(null);
@@ -27,8 +28,10 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
   const [pending, start] = useTransition();
   const request = useRef<string | null>(null);
   const tier = state.tier?.key ?? "";
-  const quote = JSON.stringify([state.next, tier, state.items]);
-  const saleReady = connected && state.open && state.next !== null;
+  const waiting = state.cashWaiting ?? 0;
+  const saleNumber = state.next ?? (state.directReady && waiting===0 ? 0 : null);
+  const quote = JSON.stringify([saleNumber, tier, state.items]);
+  const saleReady = connected && state.open && saleNumber !== null;
   const refresh = useCallback(async (at = testTime) => {
     const next = await kasseState({ event: eventId, rehearsal, at: rehearsal && at ? at : null });
     setConnected(!("error" in next));
@@ -54,8 +57,8 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
   function reset() { setCounts({}); setMethod(null); setConfirming(false); request.current = null; setError(""); }
 
   function confirm() {
-    if (!method || !ready || state.next === null) return;
-    const number = state.next;
+    if (!method || !ready || saleNumber === null) return;
+    const number = saleNumber;
     request.current ??= crypto.randomUUID();
     start(async () => {
       try {
@@ -68,7 +71,7 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
           if (res.error === "stale" || res.error === "tier_changed") setCounts({});
           return;
         }
-        setDone({ number: res.sale.number, totalCents: res.sale.totalCents });
+        setDone(res.sale);
         setCounts({}); setMethod(null); setConfirming(false); request.current = null; setError("");
         await refresh();
       } catch {
@@ -95,94 +98,108 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
     });
   }
 
+  const errorBox = <>
+    {!connected && <p className="error">{t("errors.unavailable")}</p>}
+    {error && <p className="error" role="alert">{t.has(`errors.${error}`) ? t(`errors.${error}`) : t("errors.unavailable")}</p>}
+  </>;
+  const canOpen = !pending && connected && (state.deskOpen || rehearsal || state.controlEnabled && state.pricesConfirmed);
+  async function copyTicket(code:string) {
+    try { await navigator.clipboard.writeText(code); } catch { setError("copyFailed"); }
+  }
+
   return <div className="space-y-4">
-    <section className="card space-y-3">
-      <h2 className="text-xl font-bold">{t("overview")}</h2>
-      <p className="font-semibold">{t(state.deskOpen ? "deskOpen" : "deskClosed")} · {t(state.entryOpen ? "entryOpen" : "entryClosed")}</p>
-      <p>{t("figures", {issued:state.issued,called:state.called,paid:state.paid,admitted:state.admittedPersons})}</p>
-      {!connected && <p className="error">{t("errors.unavailable")}</p>}
-      {error && <p className="error" role="alert">{t.has(`errors.${error}`) ? t(`errors.${error}`) : t("errors.unavailable")}</p>}
-      {desk && <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn-ghost min-h-11" disabled={pending || !connected || !state.deskOpen && !rehearsal && (!state.controlEnabled || !state.pricesConfirmed)} onClick={() => changeDesk(state.deskOpen ? "close" : "open")}>{t(state.deskOpen ? "closeDesk" : "openDesk")}</button>
-        <button type="button" className="btn-primary min-h-11" disabled={pending || !connected} onClick={() => changeDesk("issue")}>{t("issue")}</button>
-        <button type="button" className="btn-ghost min-h-11" disabled={pending || !connected || !state.deskOpen || state.next !== null} onClick={() => changeDesk("next")}>{t("callNext")}</button>
-        {state.next !== null && <button type="button" className="btn-ghost min-h-11" disabled={pending || !connected} onClick={() => changeDesk("miss",state.next)}>{t("skip")}</button>}
-      </div>}
-      {issued !== null && <p className="text-2xl font-black" role="status">{t("issued", {number:issued})}</p>}
-    </section>
-    {!desk ? <PaidBlocks event={eventId} rehearsal={rehearsal} entryOpen={state.entryOpen && connected} limit={state.paidCallLimit ?? 0}/> : <>
-    <section className="card space-y-1 text-center" aria-live="polite">
-      <p className="kicker">{rehearsal ? t("practiceBadge") : t("liveBadge")} · {state.berlinTime} {t("clock")}</p>
-      <p className="text-sm text-cream/75">{t("customer")}</p>
-      <p className="text-7xl font-extrabold tabular-nums" data-testid="kasse-next">{state.next ?? "–"}</p>
-      {state.tier ? <p className="font-bold">{t("tier", { name: state.tier.label })}
-        {state.nextTier ? <span className="block text-sm font-normal text-cream/75">{t("nextTier", { name: state.nextTier.label, from: state.nextTier.from })}</span> : null}</p>
-        : <p className="error">{t("noPrices")}</p>}
-    </section>
-
-    {rehearsal && <label className="block text-sm">{t("testTime")}
-      <input type="time" className="input mt-1" value={testTime} onChange={(e) => { setTestTime(e.target.value); void refresh(e.target.value); }} />
-    </label>}
-
-    {!state.open && <p className="card border-danger">{t(rehearsal ? "deskWaiting" : state.pricesConfirmed ? "closedHours" : "pricesUnconfirmed")}</p>}
-    {done && <p className="card border-ok bg-ok/15 font-bold" role="status">{t("done", { number: done.number, total: euro(done.totalCents, locale) })}</p>}
-
-    <ul className="grid gap-2" aria-label={t("prices")}>
-      {state.items.map((i) => <li key={i.key} className="flex items-stretch gap-2">
-        <button type="button" disabled={!saleReady || pending} onClick={() => change(i.key, 1)}
-          className="btn-primary min-h-16 flex-1 flex-col items-start text-left">
-          <span className="text-lg font-bold">{i.label} · {euro(i.cents, locale)}</span>
-          <span className="text-sm font-normal">{i.age}</span>
-        </button>
-        <div className="flex w-24 items-center justify-between rounded-2xl border-[3px] border-ink px-2" aria-label={`${i.label}`}>
-          <button type="button" className="min-h-11 min-w-8 text-2xl" aria-label={t("less", { name: i.label })} disabled={!counts[i.key] || pending} onClick={() => change(i.key, -1)}>−</button>
-          <span className="text-xl font-bold tabular-nums">{cart === quote ? counts[i.key] ?? 0 : 0}</span>
-        </div>
-      </li>)}
-    </ul>
-
-    <fieldset className="grid grid-cols-2 gap-2">
-      <legend className="label">{t("method")}</legend>
-      {(["bar", "karte"] as const).map((m) => <button key={m} type="button" aria-pressed={method === m} disabled={!saleReady || pending}
-        className={method === m ? "btn-primary min-h-14" : "btn-ghost min-h-14"} onClick={() => { setMethod(m); setConfirming(false); request.current = null; }}>{t(`methods.${m}`)}</button>)}
-    </fieldset>
-
-    <section className="card space-y-3">
-      <p className="text-3xl font-extrabold tabular-nums">{euro(total, locale)}</p>
-      <p className="text-sm text-cream/75">{lines.length ? lines.map((l) => `${l.qty}× ${l.label}`).join(", ") : t("nothingChosen")}</p>
-      {(!confirming || cart !== quote || state.next === null)
-        ? <div className="flex gap-2">
-          <button type="button" className="btn-primary min-h-14 flex-1" disabled={!ready} onClick={() => setConfirming(true)}>{t("confirm")}</button>
-          <button type="button" className="btn-ghost min-h-14" disabled={pending || (!lines.length && !method)} onClick={reset}>{t("reset")}</button>
-        </div>
-        : <div className="space-y-2 rounded-2xl border-[3px] border-brand p-3" role="alertdialog" aria-label={t("confirmTitle")}>
-          <p className="font-bold">{t("confirmText", { number: state.next, persons, total: euro(total, locale), method: t(`methods.${method ?? "bar"}`) })}</p>
-          <p className="text-sm text-cream/75">{t("confirmHint")}</p>
-          <div className="flex gap-2">
-            <button type="button" className="btn-primary min-h-14 flex-1" disabled={!ready} onClick={confirm}>{t("confirmYes", { number: state.next })}</button>
-            <button type="button" className="btn-ghost min-h-14" disabled={pending} onClick={() => setConfirming(false)}>{t("back")}</button>
+    {!desk ? <>
+      {state.directReady && <DirectTicket event={eventId} rehearsal={rehearsal} entryOpen={state.entryOpen && connected} afterAdmit={refresh}/>}
+      <PaidBlocks event={eventId} rehearsal={rehearsal} entryOpen={state.entryOpen && connected} limit={state.paidCallLimit ?? 0}/>
+      <p className="text-sm">{t("figures", {issued:state.issued,called:state.called,paid:state.paid,admitted:state.admittedPersons})}</p>
+    </> : <>
+      <section className="card space-y-2" aria-label={t("prices")} data-testid="kasse-controls">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold">{state.next !== null ? `${t("customer")} ${state.next}` : waiting ? t("queueMode") : t("directMode")}</h2>
+            <p className="text-xs">{state.tier?.label ?? t("noPrices")} · {state.berlinTime} · {t(state.deskOpen ? "deskOpen" : "deskClosed")}</p>
           </div>
+          <button type="button" className={state.deskOpen ? "btn-ghost min-h-11" : "btn-primary min-h-11"} disabled={!canOpen}
+            onClick={()=>changeDesk(state.deskOpen ? "close" : "open")}>{t(state.deskOpen ? "closeDesk" : "openDesk")}</button>
+        </div>
+        {state.next !== null && <span className="sr-only" data-testid="kasse-next">{state.next}</span>}
+        {errorBox}
+        {!state.open && state.deskOpen && <p className="text-xs">{t(rehearsal ? "deskWaiting" : state.pricesConfirmed ? "closedHours" : "pricesUnconfirmed")}</p>}
+        {waiting>0 && state.next===null && <p className="text-sm">{t("errors.queue_waiting")}</p>}
+        <ul className="grid gap-1">
+          {state.items.map(i=><li key={i.key} className="flex items-stretch gap-1">
+            <button type="button" disabled={!saleReady || pending} onClick={()=>change(i.key,1)} className="btn-ghost min-h-11 flex-1 justify-between px-2 text-left">
+              <span className="font-bold">{i.label} <small className="block font-normal">{i.age}</small></span><strong>{euro(i.cents,locale)}</strong>
+            </button>
+            <button type="button" className="btn-ghost min-h-11 min-w-11 px-2" aria-label={t("less",{name:i.label})}
+              disabled={!saleReady || pending || cart!==quote || !counts[i.key]} onClick={()=>change(i.key,-1)}>−</button>
+            <span className="w-6 self-center text-center font-bold tabular-nums">{cart===quote ? counts[i.key] ?? 0 : 0}</span>
+          </li>)}
+        </ul>
+        <div className="grid grid-cols-[1fr_auto_auto] items-center gap-1.5" role="group" aria-label={t("method")}>
+          <div><strong className="text-xl tabular-nums">{euro(total,locale)}</strong><small className="block">{t("personCount",{persons})}</small></div>
+          {(["bar","karte"] as const).map(m=><button type="button" key={m} aria-pressed={method===m} disabled={!saleReady || pending}
+            className={method===m ? "btn-primary min-h-11" : "btn-ghost min-h-11"} onClick={()=>{setMethod(m);setConfirming(false);request.current=null;}}>{t(`methods.${m}`)}</button>)}
+        </div>
+        {(!confirming || cart!==quote || saleNumber===null)
+          ? <div className="flex gap-2">
+            <button type="button" className="btn-primary min-h-11 flex-1 whitespace-nowrap px-2 py-1 text-sm leading-tight" disabled={!ready} onClick={()=>setConfirming(true)}>{t("confirm")}</button>
+            <button type="button" className="btn-ghost min-h-11 whitespace-nowrap px-2 py-1 text-sm leading-tight" disabled={pending || (!lines.length && !method)} onClick={reset}>{t("reset")}</button>
+          </div>
+          : <div className="space-y-1 rounded-xl border-2 border-brand p-2" role="alertdialog" aria-label={t("confirmTitle")}>
+            <p className="text-sm font-bold">{t("bookingSummary",{persons,total:euro(total,locale),method:t(`methods.${method??"bar"}`)})}</p>
+            <div className="flex gap-2">
+              <button type="button" className="btn-primary min-h-11 flex-1 whitespace-nowrap px-2 py-1 text-sm leading-tight" disabled={!ready} onClick={confirm}>{t(saleNumber===0 ? "confirmDirect" : "confirmYes",{number:saleNumber})}</button>
+              <button type="button" className="btn-ghost min-h-11" disabled={pending} onClick={()=>setConfirming(false)}>{t("back")}</button>
+            </div>
+          </div>}
+        {done && <div className="rounded-xl border-2 border-ok bg-ok/15 px-2 py-1 text-sm" role="status">
+          {done.ticketCode ? <>
+            <strong>{t("ticketToShow",{persons:done.persons})}</strong>
+            <div className="flex flex-wrap items-center justify-between gap-x-2">
+              <code className="break-all font-bold select-all">{done.ticketCode}</code>
+              <button type="button" className="btn-ghost min-h-11" onClick={()=>void copyTicket(done.ticketCode!)}>{t("copyTicket")}</button>
+            </div>
+          </> : t("done",{number:done.number,total:euro(done.totalCents,locale)})}
         </div>}
-    </section>
+      </section>
 
-    <section className="space-y-2">
-      <h2 className="text-lg font-bold">{t("recent")}</h2>
-      {!state.recent.length && <p className="text-sm text-cream/75">{t("noneYet")}</p>}
-      <ul className="grid gap-1">
-        {state.recent.map((s) => <li key={s.number} className={`card flex flex-wrap items-center gap-x-3 py-2 ${s.voided ? "opacity-60" : ""}`}>
-          <span className="text-lg font-bold tabular-nums">{s.queueNumber === null ? `#${s.number}` : `${t("customer")} ${s.queueNumber}`}</span>
-          {s.queueNumber !== null && <span className="text-xs text-cream/75">{t("receiptNo")} #{s.number}</span>}
-          {s.admitted && s.queueNumber !== null && <span className="rounded-full bg-ok/20 px-2 text-xs font-bold">{entryText("admittedNumber",{number:s.queueNumber})}</span>}
-          <span className={s.voided ? "line-through" : ""}>{euro(s.totalCents, locale)} · {t(`methods.${s.method}`)}</span>
-          <span className="text-sm text-cream/75">{s.lines?.map((l) => `${l.qty}× ${l.label}`).join(", ")}</span>
-          {s.voided && <span className="rounded-full bg-danger/30 px-2 text-xs font-bold">{t("voided")}</span>}
-        </li>)}
-      </ul>
-      <p className="text-sm text-cream/75">{t("correctionHint")}</p>
-    </section>
+      <details className="card space-y-2" open={waiting>0 || state.next!==null || issued!==null || undefined}>
+        <summary className="cursor-pointer font-bold">{t("queueEmergency")}</summary>
+        <p className="text-xs">{t("queueOnly")}</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-primary min-h-11" disabled={pending || !connected} onClick={()=>changeDesk("issue")}>{t("issue")}</button>
+          <button type="button" className="btn-ghost min-h-11" disabled={pending || !connected || !state.deskOpen || state.next!==null || (state.directReady && !waiting)} onClick={()=>changeDesk("next")}>{t("callNext")}</button>
+          {state.next!==null && <button type="button" className="btn-ghost min-h-11" disabled={pending || !connected} onClick={()=>changeDesk("miss",state.next)}>{t("skip")}</button>}
+        </div>
+        {issued!==null && <p className="text-xl font-black" role="status">{t("issued",{number:issued})}</p>}
+      </details>
 
-    <p className="text-xs text-cream/75">{t("notOfficial")}</p>
-    {state.isAdmin && <KasseAdmin event={eventId} rehearsal={rehearsal} controlEnabled={state.controlEnabled} afterChange={refresh} />}
+      <details className="card space-y-2">
+        <summary className="cursor-pointer font-bold">{t("recent")}</summary>
+        <p className="text-sm">{t("figures",{issued:state.issued,called:state.called,paid:state.paid,admitted:state.admittedPersons})}</p>
+        {!state.recent.length && <p className="text-sm">{t("noneYet")}</p>}
+        <ul className="grid gap-2">
+          {state.recent.map(s=><li key={s.number} className={`border-b border-cream/20 pb-2 text-sm ${s.voided?"opacity-60":""}`}>
+            <strong>{s.queueNumber===null ? `#${s.number}` : `${t("customer")} ${s.queueNumber}`}</strong> · {euro(s.totalCents,locale)} · {t(`methods.${s.method}`)}
+            {s.admitted && s.queueNumber!==null && <span> · {entryText("admittedNumber",{number:s.queueNumber})}</span>}
+            {s.voided && <span> · {t("voided")}</span>}
+            {s.ticketCode && !s.voided && <div className="flex flex-wrap items-center gap-x-2">
+              <code className="break-all select-all">{s.ticketCode}</code>
+              <button type="button" className="btn-ghost min-h-11" onClick={()=>void copyTicket(s.ticketCode!)}>{t("copyTicket")}</button>
+            </div>}
+          </li>)}
+        </ul>
+        <p className="text-xs">{t("correctionHint")}</p>
+      </details>
+      <details className="card space-y-2">
+        <summary className="cursor-pointer font-bold">{t("deskOptions")}</summary>
+        {rehearsal && <label className="block text-sm">{t("testTime")}
+          <input type="time" className="input mt-1" value={testTime} onChange={(e)=>{setTestTime(e.target.value);void refresh(e.target.value).catch(()=>setConnected(false));}}/>
+        </label>}
+        <p className="text-xs">{t("notOfficial")}</p>
+        {state.isAdmin && <KasseAdmin event={eventId} rehearsal={rehearsal} controlEnabled={state.controlEnabled} afterChange={refresh}/>}
+      </details>
     </>}
   </div>;
 }
