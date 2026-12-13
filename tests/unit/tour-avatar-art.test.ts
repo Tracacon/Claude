@@ -1,0 +1,42 @@
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import { describe, expect, it } from "vitest";
+
+type Options = { shirt?: string; hair?: string; style?: string; skin?: string; glasses?: boolean };
+type Avatar = {
+  normalize: (value: unknown) => Options;
+  mesh: (opts?: Options, stride?: number, dani?: boolean, far?: boolean) => Float32Array;
+};
+const context: { TourAvatar?: Avatar } = {};
+runInNewContext(readFileSync(new URL("../../public/rundgang-das-k/avatar-shape.js", import.meta.url), "utf8"), context);
+const a=context.TourAvatar!;
+
+describe("Rundgang: Legetrick-Figuren mit räumlicher Geometrie",()=>{
+  it("behält die bestehenden Konto- und Multiplayer-Merkmale",()=>{
+    expect(a.normalize({shirt:"koralle",hair:"rot",style:"lockig",skin:"tief",glasses:true})).toEqual({
+      shirt:"koralle",hair:"rot",style:"lockig",skin:"tief",glasses:true,
+    });
+    expect(a.normalize({shirt:"__proto__",style:"unbekannt"})).toEqual(a.normalize(null));
+  });
+  it("bleibt für alle Frisuren, Schritte und Dani innerhalb des WebGL-Budgets",()=>{
+    for(const style of ["kurz","lang","kappe","lockig"]){
+      for(const stride of [-1,0,1]){
+        for(const dani of [false,true]){
+          const mesh=a.mesh({style,glasses:true},stride,dani,false);
+          expect(mesh.length%18).toBe(0);
+          expect(mesh.length/6*9).toBeLessThan(40000);
+          expect(mesh.every(Number.isFinite)).toBe(true);
+        }
+      }
+    }
+  });
+  it("hat echten Tiefenraum, ein günstigeres Fernmodell und unterschiedliche Schritte",()=>{
+    const near=a.mesh(undefined,0);
+    const depth=near.filter((_,i)=>i%6===2);
+    expect(Math.max(...depth)-Math.min(...depth)).toBeGreaterThan(.34);
+    expect(a.mesh(undefined,0,false,true).length).toBeLessThan(near.length);
+    expect(a.mesh(undefined,0)).toBe(near);
+    expect(a.mesh(undefined,1)).not.toEqual(near);
+    expect(a.mesh(undefined,0,true)).not.toEqual(near);
+  });
+});

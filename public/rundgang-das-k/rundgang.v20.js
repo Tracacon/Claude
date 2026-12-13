@@ -251,7 +251,7 @@ window.DasKRundgang = (() => {
           box(mesh,px-(wide?post:foot)/2,pz-(wide?foot:post)/2,wide?post:foot,wide?foot:post,0,.052,paint.darkFrame);
         }
       }
-      box(mesh,x,z,w,d,y,.035,table&&p.tint!=="cyan"?[hall?"#f3efe6":"#eeebe4",0]:[t[1],4]);
+      box(mesh,x,z,w,d,y,.035,table&&p.tint!=="cyan"?[hall?"#d9d4c7":"#d6d4cb",12]:[t[1],4]);
       if(p.kind!=="booth"||p.number==null)continue;
       // Plausible TCG displays, not a claim about what an individual vendor will sell.
       const display=(Math.round(p.x*11+p.z*7)+i)%4;
@@ -562,7 +562,12 @@ window.DasKRundgang = (() => {
       vec3 colour = vColor;
       float alpha = 1.0;
       float noise = grain(floor(vUv * 117.0));
-      if(vSurface > 9.5) {
+      if(vSurface > 11.5) {
+        float grainFade = 1.0-smoothstep(3.0,13.0,vDepth);
+        colour *= .965 + grainFade * (.043*noise + .014*sin(vUv.x*94.0 + vUv.y*112.0));
+      } else if(vSurface > 10.5) {
+        colour = min(colour * vec3(1.035,1.015,1.025), vec3(.99));
+      } else if(vSurface > 9.5) {
         vec4 mask = texture2D(uImage, vUv);
         if(mask.a < .14) discard;
         alpha = mask.a;
@@ -615,10 +620,12 @@ window.DasKRundgang = (() => {
         colour *= .985 + noise*.034;
       }
       float hall = step(22.0,vPlan.x)*step(vPlan.x,35.04)*step(vPlan.y,15.77)*step(0.0,vPlan.y);
-      if(vSurface < 4.5 || vSurface > 8.5) {
+      if(vSurface < 4.5 || (vSurface > 8.5 && vSurface < 9.5)) {
         float sky = clamp((vPlan.x - 25.0) / 10.0, 0.0, 1.0) * hall;
-        colour = mix(colour * vec3(1.04,1.005,.985),
-          colour * vec3(1.16,1.18,1.21) + vec3(.022,.031,.047), sky);
+        colour = mix(colour * vec3(1.065,1.018,.965),
+          colour * vec3(1.14,1.18,1.22) + vec3(.027,.032,.049), sky);
+        // Slight warm–cool separation instead of globally brightening the whole hall.
+        colour = mix(colour * vec3(.97,.982,1.018),colour,smoothstep(.15,.55,colour.g));
       }
       float distanceFade = smoothstep(18.0, 98.0, vDepth) * mix(.27,.18,hall);
       gl_FragColor = vec4(mix(colour,mix(vec3(.52,.56,.58),vec3(.68,.70,.70),hall),distanceFade),alpha);
@@ -753,23 +760,44 @@ window.DasKRundgang = (() => {
       gl.depthMask(true);gl.disable(gl.BLEND);
       return true;
     }
+    function avatarShadow(a,y){
+      const shade=[];
+      for(const [w,d,ox,oz] of [[.49,.34,.07,.029],[.28,.19,0,0]]){
+        const u=unit(w),v=unit(d),px=a.x+unit(ox),pz=a.z+unit(oz);
+        quad(shade,[[px-u,y+.022,pz-v],[px+u,y+.022,pz-v],
+          [px+u,y+.022,pz+v],[px-u,y+.022,pz+v]],[ "#25192a",7]);
+      }
+      gl.enable(gl.BLEND);gl.depthMask(false);gl.bindTexture(gl.TEXTURE_2D,blank);
+      draw(spriteBuffer,upload(spriteBuffer,shade,gl.STREAM_DRAW));
+      gl.depthMask(true);gl.disable(gl.BLEND);
+    }
+    const avatarBuffer=new Float32Array(40000);
     function solidAvatar(a,time) {
+      const h=viewHeight(a.x,a.z);
+      avatarShadow(a,h);
       if(!paperAvatar(a,time)){
-        const mesh=[],h=viewHeight(a.x,a.z),yaw=a.heading??0,c=Math.cos(yaw),s=Math.sin(yaw);
-        const phase=a.moving&&!reducedMotion?Math.sin(time/94)*.09:0;
-        const projectPart=([u,y,v])=>[a.x+unit(u*c-v*s),y+h,a.z+unit(u*s+v*c)];
-        for(const [x,y,z,dx,dy,dz,color] of TourAvatar.parts(a.avatar,phase)){
-          const points=[[x,y,z],[x+dx,y,z],[x+dx,y,z+dz],[x,y,z+dz],[x,y+dy,z],[x+dx,y+dy,z],[x+dx,y+dy,z+dz],[x,y+dy,z+dz]].map(projectPart);
-          for(const [ids,shade] of [[[0,1,5,4],.94],[[3,2,6,7],.85],[[0,3,7,4],.77],[[1,2,6,5],.87],[[4,5,6,7],1.02],[[0,1,2,3],.65]])quad(mesh,ids.map(i=>points[i]),[color,0],dx,dy,shade);
+        const yaw=a.heading??0,c=Math.cos(yaw),s=Math.sin(yaw);
+        const phase=a.moving&&!reducedMotion?Math.sin(time/94):0;
+        const originX=a.x*scale,originZ=a.z*scale;
+        const far=(project(a.x,h+.9,a.z)?.depth??0)>14;
+        const sculpt=TourAvatar.mesh(a.avatar,phase,a.actor==="dani",far);
+        let cursor=0;
+        for(let i=0;i<sculpt.length;i+=6){
+          const u=sculpt[i],v=sculpt[i+2];
+          avatarBuffer[cursor++]=originX+u*c-v*s;
+          avatarBuffer[cursor++]=h+sculpt[i+1];
+          avatarBuffer[cursor++]=originZ+u*s+v*c;
+          avatarBuffer[cursor++]=sculpt[i+3];avatarBuffer[cursor++]=sculpt[i+4];avatarBuffer[cursor++]=sculpt[i+5];
+          avatarBuffer[cursor++]=0;avatarBuffer[cursor++]=0;avatarBuffer[cursor++]=11;
         }
         gl.bindTexture(gl.TEXTURE_2D,blank);
-        draw(spriteBuffer,upload(spriteBuffer,mesh,gl.STREAM_DRAW));
+        draw(spriteBuffer,upload(spriteBuffer,avatarBuffer.subarray(0,cursor),gl.STREAM_DRAW));
       }
       const tag=a.name&&project(a.x,viewHeight(a.x,a.z)+1.86,a.z);
       if(tag&&tag.depth>.75&&tag.depth<19&&visibleFloor(stateOrigin,a)){
         ink.font="bold 13px system-ui";ink.textAlign="center";
         const wide=ink.measureText(a.name).width+14;
-        ink.fillStyle="#1c1323";ink.fillRect(tag.x-wide/2,tag.y-15,wide,19);
+        ink.fillStyle="#23182ce8";ink.beginPath();ink.roundRect(tag.x-wide/2,tag.y-15,wide,19,6);ink.fill();
         ink.fillStyle="#fff5df";ink.fillText(a.name,tag.x,tag.y);
       }
     }
@@ -778,11 +806,19 @@ window.DasKRundgang = (() => {
       stateOrigin=state.position;
       for(const a of state.visitors??[]){
         const tag=project(a.x,viewHeight(a.x,a.z)+.68,a.z);
-        if(tag&&tag.depth>1&&tag.depth<35&&visibleFloor(state.position,a))solidAvatar(a,time);
+        if(tag&&tag.depth>1&&tag.depth<35&&tag.x>-100&&tag.x<camera.w+100&&visibleFloor(state.position,a))solidAvatar(a,time);
       }
       if(state.behind&&camera.third)solidAvatar({...state.position,avatar:state.avatar,picture:state.picture,heading:state.look.yaw,moving:state.moving},time);
-      const visible=PaperStage.charactersAt(state,time)
-        .filter(a=>!a.visitor)
+      const actors=PaperStage.charactersAt(state,time).filter(a=>!a.visitor);
+      for(const actor of actors){
+        if(actor.actor!=="dani")continue;
+        const spot=project(actor.x,viewHeight(actor.x,actor.z)+.9,actor.z);
+        if(spot&&spot.depth>.6&&spot.depth<48&&spot.x>-90&&spot.x<camera.w+90&&visibleFloor(state.position,actor)){
+          solidAvatar(actor,state.daniClock??time);
+        }
+      }
+      const visible=actors
+        .filter(a=>a.actor!=="dani")
         .map(actor=>({actor,center:project(actor.x,1.0,actor.z),sprite:Figuren.frame(actor.actor)}))
         .filter(({center,actor,sprite})=>sprite&&center&&center.depth>(actor.visitor?1.05:.54)&&center.depth<48
           &&center.x>-90&&center.x<camera.w+90&&visibleFloor(state.position,actor))
