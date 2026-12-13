@@ -1350,6 +1350,7 @@
   "Install": {
     "title": "Get the Tracacon App on your phone",
     "text": "With its own icon on your home screen – like a real app, plus notifications.",
+    "show": "Show steps",
     "close": "Close",
     "installButton": "Install now",
     "more": "Help & other devices",
