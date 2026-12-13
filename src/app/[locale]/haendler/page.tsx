@@ -21,13 +21,15 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/haendler
  * Händler landen direkt in ihrem Händlerprofil. Alle anderen sehen, was das Händlerprofil kann,
  * können „Händler werden“ beantragen (das Team gibt frei) und sehen, auf welchen Messen noch Tische frei sind.
  */
-export default async function DealerHubPage({ params }: PageProps<"/[locale]/haendler">) {
+export default async function DealerHubPage({ params, searchParams }: PageProps<"/[locale]/haendler">) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("DealerProfile");
   const me = await getMyProfile();
-  if (me?.nickname && (await getMyDealerOverview(me)).events.length > 0) redirect({ href: "/profil", locale });
   const upcoming = await getEvents(false);
+  const target = (await searchParams).messe;
+  const invitedFor = typeof target === "string" ? upcoming.find(e => e.id === target) : undefined;
+  if (!invitedFor && me?.nickname && (await getMyDealerOverview(me)).events.length > 0) redirect({ href: "/profil", locale });
   const events = upcoming.filter((e) => e.tables?.on_sale && e.tables.free > 0).slice(0, 5);
   const ta = await getTranslations("DealerAccounts");
   let requests: MyRequest[] = [];
@@ -37,7 +39,7 @@ export default async function DealerHubPage({ params }: PageProps<"/[locale]/hae
     requests = Array.isArray(data) ? (data as MyRequest[]) : [];
   }
   const asked = new Set(requests.map((r) => r.event_id));
-  const open = upcoming.filter((e) => !asked.has(e.id)).slice(0, 10)
+  const open = (invitedFor ? [invitedFor] : upcoming).filter((e) => !asked.has(e.id)).slice(0, 10)
     .map((e) => ({ id: e.id, label: [e.name, eventDay(e, locale)].filter(Boolean).join(" · ") }));
 
   return (
@@ -56,7 +58,7 @@ export default async function DealerHubPage({ params }: PageProps<"/[locale]/hae
 
       {me?.nickname ? (
         <section className="card space-y-3 border-sun bg-sun/10">
-          <h2 className="text-lg font-bold">{ta("requestTitle")}</h2>
+          <h2 className="text-lg font-bold">{ta("requestTitle")}{invitedFor ? ` · ${invitedFor.name}` : ""}</h2>
           <p className="text-sm">{ta("requestIntro")}</p>
           {requests.length > 0 && (
             <ul className="space-y-1 text-sm">
@@ -75,7 +77,7 @@ export default async function DealerHubPage({ params }: PageProps<"/[locale]/hae
           <p className="font-semibold">{t("hubLogin")}</p>
           <div className="flex flex-wrap gap-2">
             {/* Kein Vorabladen: /weiter merkt sich das Ziel in einem Cookie */}
-            <a href={`/${locale}/weiter/haendler`} className="btn-primary flex-1">{t("hubLoginButton")}</a>
+            <a href={`/${locale}/weiter/haendler${invitedFor ? `-${invitedFor.id}` : ""}`} className="btn-primary flex-1">{t("hubLoginButton")}</a>
             <Link href="/registrieren" className="btn-ghost flex-1">{t("hubRegister")}</Link>
           </div>
           <p className="hint mt-0">{t("hubLoginHint")}</p>

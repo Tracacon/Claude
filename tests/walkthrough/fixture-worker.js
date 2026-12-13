@@ -36,9 +36,9 @@ const handler = {
         if(new URL(inner.url).searchParams.get("termin")!=="11111111-1111-4111-8111-111111111111")return new Response(null,{status:404});
         return Response.json({staende:[
           {nr:9,name:"Schwaben TCG",tische:6,logos:[],figur:null,shop:{nickname:"Schwaben",name:"Schwaben TCG",angebote:0}},
-          {nr:33,name:"Game-Shop",tische:5,logos:["/api/rundgang/standbild?b=fehlt","/api/rundgang/standbild?b=logo"],figur:"/api/rundgang/standbild?b=figur",shop:{nickname:"Game Shop",name:"Game-Shop",angebote:12}},
+          {nr:33,name:"Game-Shop",tische:7,logos:["/api/rundgang/standbild?b=fehlt","/api/rundgang/standbild?b=logo"],figur:"/api/rundgang/standbild?b=figur",shop:{nickname:"Game Shop",name:"Game-Shop",angebote:12}},
           {nr:19,name:"7-Eleven Games",tische:6,logos:[],figur:null,shop:null},
-          {nr:30,name:"Pokémago & DOCA CARDS",tische:5,logos:[],figur:null,shop:{nickname:"Doca",name:null,angebote:0}},
+          {nr:30,name:"Pokémago & DOCA CARDS",tische:3,logos:[],figur:null,shop:{nickname:"Doca",name:null,angebote:0}},
         ]});
       }
       if(path==="/api/rundgang/standbild"){

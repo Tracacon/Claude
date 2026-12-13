@@ -132,16 +132,16 @@ for(const i of [1,2]){
  const subject=incoming[i].filter(p=>p.type==="peer"&&p.name===nickname);
  assert.ok(new Set(subject.map(p=>p.z.toFixed(3))).size>=4,"both peers observe motion");
 }
-// Händlerstände: alle 40 Stände stehen in der Karte; mit Daten aus der App tragen sie den Händlernamen.
+// Händlerstände: alle 43 Stände stehen in der Karte; mit Daten aus der App tragen sie den Händlernamen.
 await c.locator("#map-button").click();
 await c.locator("#route-map").waitFor();
-assert.equal(await c.locator(".stand-map-stop").count(),40);
+assert.equal(await c.locator(".stand-map-stop").count(),43);
 assert.equal(await c.getByRole("button",{name:"Stand 12",exact:true}).count(),1,"Stand ohne Daten bleibt neutral");
 // Ein Klick auf den Stand führt hin und öffnet das Infofenster mit Logo, Charakter und dem Weg in den Shop.
-await c.getByRole("button",{name:"Stand 33 · Game-Shop"}).click();
+await c.getByRole("button",{name:"Stand 1 · Game-Shop"}).click();
 await c.locator("#fast-button").click();
 await c.getByRole("heading",{name:"Game-Shop"}).waitFor({timeout:60000});
-assert.equal(await c.locator("#panel-kicker").textContent(),"Händlerstand 33 · 5 Tische");
+assert.equal(await c.locator("#panel-kicker").textContent(),"Händlerstand 1 · 7 Tische");
 assert.match(await c.locator(".panel-copy").textContent(),/seine 12 Angebote/);
 await c.locator(".stand-figure").waitFor();
 assert.ok(await c.locator(".stand-logo").evaluate(el=>el.complete&&el.naturalWidth>0&&el.src.endsWith("b=logo")),"Ersatzlogo wird geladen, wenn das erste fehlt");
@@ -149,10 +149,10 @@ const shopLink=c.getByRole("link",{name:"Shop in der App öffnen"});
 assert.equal(await shopLink.getAttribute("href"),"/de/u/Game%20Shop?rundgang=11111111-1111-4111-8111-111111111111&tab=inserate");
 assert.equal(await shopLink.getAttribute("target"),"_top");
 await c.locator("#panel-close").click();
-assert.equal(await c.locator("#interact").textContent(),"EStand 33 · Game-Shop ansehen");
+assert.equal(await c.locator("#interact").textContent(),"EStand 1 · Game-Shop ansehen");
 // Konto ohne Inserate führt ins Händlerprofil; die Tischzahl stimmt mit dem Ausstellerplan überein.
 const stand30=await pages[2].frames()[1].evaluate(()=>{const s=Staende.stations.find(s=>s.stand.number===30).stand;return [Staende.tables(s),Staende.shopLink(s).label,Staende.shopLink(s).href];});
-assert.deepEqual(stand30,["5 Tische","Händlerprofil öffnen","/de/u/Doca?rundgang=11111111-1111-4111-8111-111111111111"]);
+assert.deepEqual(stand30,["3 Tische","Händlerprofil öffnen","/de/u/Doca?rundgang=11111111-1111-4111-8111-111111111111"]);
 await b.locator("#camera-mode").click();
 assert.equal(await b.locator("#camera-mode").getAttribute("aria-pressed"),"true");
 await b.locator("#map-button").click();
@@ -203,7 +203,7 @@ await c.getByRole("link",{name:"Shop in der App öffnen"}).click();
 await pages[2].getByRole("heading",{name:"Shop in der App"}).waitFor();
 await pages[2].getByRole("link",{name:"Zurück in den 3D-Rundgang"}).click();
 await c.locator("#play-screen").waitFor();
-await c.locator("#interact").getByText("Stand 33 · Game-Shop ansehen",{exact:true}).waitFor();
+await c.locator("#interact").getByText("Stand 1 · Game-Shop ansehen",{exact:true}).waitFor();
 
 // Ein echter Händler-Account übernimmt seine hochgeladene Figur und verdrängt das Offline-Duplikat.
 const dealerCtx=await browser.newContext({...devices["iPhone 13"],ignoreHTTPSErrors:true});

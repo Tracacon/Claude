@@ -13,7 +13,7 @@ window.DasKRundgang = (() => {
   };
   const boothColours = {
     rose:["#b06361","#e0a399"], violet:["#867695","#bbadd0"],
-    mint:["#638e81","#a8c9af"], gold:["#a28555","#d9ba84"],
+    cyan:["#267e87","#52cbd4"], mint:["#638e81","#a8c9af"], gold:["#a28555","#d9ba84"],
   };
   const tint = (hex, light=1) => {
     const n = parseInt(hex.slice(1),16);
@@ -251,8 +251,8 @@ window.DasKRundgang = (() => {
           box(mesh,px-(wide?post:foot)/2,pz-(wide?foot:post)/2,wide?post:foot,wide?foot:post,0,.052,paint.darkFrame);
         }
       }
-      box(mesh,x,z,w,d,y,.035,table?[hall?"#f3efe6":"#eeebe4",0]:[t[1],4]);
-      if(p.kind!=="booth")continue;
+      box(mesh,x,z,w,d,y,.035,table&&p.tint!=="cyan"?[hall?"#f3efe6":"#eeebe4",0]:[t[1],4]);
+      if(p.kind!=="booth"||p.number==null)continue;
       // Plausible TCG displays, not a claim about what an individual vendor will sell.
       const display=(Math.round(p.x*11+p.z*7)+i)%4;
       const top=y+.036,panel=["#333b41",0],paper=["#dbdfdb",0];
