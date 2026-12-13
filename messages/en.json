@@ -2447,8 +2447,8 @@
     "fieldName": "Shop name",
     "fieldAbout": "About your shop",
     "fieldAboutPlaceholder": "e.g. At shows since 2019. Focus on Pokémon singles and graded cards. Always buying!",
-    "fieldLink": "Website or Instagram",
-    "fieldLinkHint": "Optional. Shown as a link in your dealer profile.",
+    "fieldLink": "Link to your online shop",
+    "fieldLinkHint": "Optional: address of your own online shop (website, Cardmarket, eBay, Instagram). Shown as a link in your dealer profile. The shop in this app (My listings) is separate.",
     "backToProfile": "Back to profile",
     "hubTitle": "For dealers",
     "hubIntro": "Your dealer profile in the Tracacon app: your shop window for visitors and your overview of all shows.",
@@ -2478,6 +2478,7 @@
   "Labels": {
     "badge": "Selling at the stand",
     "backToProfile": "Back to profile",
+    "toolsSoon": "Coming soon: print labels with QR codes and scan sales at your stand.",
     "toolsTitle": "Record sales at your stand",
     "toolsIntro": "Selling something at the show? Scan your Tracacon label and confirm the sale. The app updates your stock in the marketplace.",
     "toolScan": "Scan item label",

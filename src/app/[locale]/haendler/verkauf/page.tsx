@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { LabelCamera } from "@/components/labels/label-camera";
-import { Link } from "@/i18n/navigation";
-import { requireProfile } from "@/lib/auth";
+import { Link, redirect } from "@/i18n/navigation";
+import { canUseStandTools, requireProfile } from "@/lib/auth";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/haendler/verkauf">): Promise<Metadata> {
   const { locale } = await params;
@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/haendler
 export default async function SaleScanPage({ params }: PageProps<"/[locale]/haendler/verkauf">) {
   const { locale } = await params;
   setRequestLocale(locale);
-  await requireProfile();
+  if (!canUseStandTools(await requireProfile())) redirect({ href: "/profil", locale });
   const t = await getTranslations("Labels");
   return (
     <div className="mx-auto max-w-md space-y-4">

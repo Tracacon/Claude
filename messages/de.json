@@ -2447,8 +2447,8 @@
     "fieldName": "Shop-Name",
     "fieldAbout": "Über deinen Shop",
     "fieldAboutPlaceholder": "z. B. Seit 2019 auf Messen unterwegs. Schwerpunkt Pokémon-Einzelkarten und Graded. Ankauf jederzeit!",
-    "fieldLink": "Website oder Instagram",
-    "fieldLinkHint": "Optional. Erscheint als Link in deinem Händlerprofil.",
+    "fieldLink": "Link zu eurem Online-Shop",
+    "fieldLinkHint": "Optional: Adresse eures eigenen Online-Shops (Website, Cardmarket, eBay, Instagram). Erscheint als Link in deinem Händlerprofil. Der Shop hier in der App (Meine Inserate) ist davon unabhängig.",
     "backToProfile": "Zurück zum Profil",
     "hubTitle": "Für Händler",
     "hubIntro": "Dein Händlerprofil in der Tracacon App: dein Schaufenster für Besucher und deine Übersicht über alle Messen.",
@@ -2478,6 +2478,7 @@
   "Labels": {
     "badge": "Verkauf am Stand",
     "backToProfile": "Zurück zum Profil",
+    "toolsSoon": "Bald verfügbar: Etiketten mit QR-Code drucken und Verkäufe am Stand scannen.",
     "toolsTitle": "Verkäufe am Stand erfassen",
     "toolsIntro": "Verkaufst du etwas auf der Messe? Scanne dein Tracacon-Etikett und bestätige den Verkauf. Die App passt den Bestand im Marktplatz an.",
     "toolScan": "Produktetikett scannen",

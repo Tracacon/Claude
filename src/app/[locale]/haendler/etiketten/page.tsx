@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { LabelSheet } from "@/components/labels/label-sheet";
-import { Link } from "@/i18n/navigation";
-import { requireProfile } from "@/lib/auth";
+import { Link, redirect } from "@/i18n/navigation";
+import { canUseStandTools, requireProfile } from "@/lib/auth";
 import { appOrigin, getLabelItems } from "@/lib/labels";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/haendler/etiketten">): Promise<Metadata> {
@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/haendler
 export default async function LabelsPage({ params }: PageProps<"/[locale]/haendler/etiketten">) {
   const { locale } = await params;
   setRequestLocale(locale);
-  await requireProfile();
+  if (!canUseStandTools(await requireProfile())) redirect({ href: "/profil", locale });
   const t = await getTranslations("Labels");
   const [items, origin] = await Promise.all([getLabelItems(), appOrigin()]);
 
