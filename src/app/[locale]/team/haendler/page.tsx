@@ -3,15 +3,18 @@ import { headers } from "next/headers";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { requireRole } from "@/lib/auth";
-import { getEvents } from "@/lib/events";
+import { getEvent, getEvents } from "@/lib/events";
+import { dealerOutreach, type DealerBookingRow } from "@/lib/dealer-outreach";
+import { hasDasKHallPlan } from "@/lib/event-hall-plan";
 import { FLOOR_DEALERS, standLabel } from "@/lib/event-floor-plan";
 import { createClient } from "@/lib/supabase/server";
 import { decideDealer } from "@/lib/actions/dealer-accounts";
+import { BulkOutreach } from "./bulk-outreach";
 import { InviteForm } from "./invite-form";
 
 type Status = "pending" | "approved" | "rejected";
 type Accounts = {
-  bookings: { name: string; nickname: string | null; odoo_partner_id?: number | null; user_id?: string | null; status?: Status | null }[];
+  bookings: DealerBookingRow[];
   invites: { code: string; name: string; nickname: string | null; created_at: string }[];
   approvals?: { user_id: string; name: string; nickname: string | null; status: Status; source: "request" | "booking" | "invite" }[];
 };
@@ -53,7 +56,7 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
   const { locale } = await params;
   setRequestLocale(locale);
   await requireRole("team", "admin");
-  const t = await getTranslations("DealerAccounts");
+  const [t, outreach] = await Promise.all([getTranslations("DealerAccounts"), getTranslations("DealerOutreach")]);
   const supabase = await createClient();
   const events = await getEvents(false, 10);
   const origin = await appOrigin();
@@ -61,9 +64,12 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
   if (pendingError) console.error("team_dealer_requests", pendingError.message);
   const pending = Array.isArray(pendingData) ? (pendingData as Pending[]) : [];
   const rows = await Promise.all(events.map(async (e) => {
-    const { data, error } = await supabase.rpc("team_dealer_accounts", { p_event: e.id });
+    const [{ data, error }, detail] = await Promise.all([
+      supabase.rpc("team_dealer_accounts", { p_event: e.id }),
+      getEvent(e.id),
+    ]);
     if (error) console.error("team_dealer_accounts", error.message);
-    return { e, a: (data as Accounts | null) ?? { bookings: [], invites: [] } };
+    return { e, failed: Boolean(error || !data), hasPlan: Boolean(detail && hasDasKHallPlan(detail)), a: (data as Accounts | null) ?? { bookings: [], invites: [] } };
   }));
 
   return (
@@ -95,20 +101,33 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
         </ul>
       </section>
       {rows.length === 0 && <p className="card text-sm text-cream/70">{t("noEvents")}</p>}
-      {rows.map(({ e, a }) => {
-        const linked = a.bookings.filter((b) => b.nickname).length;
+      {rows.map(({ e, a, failed, hasPlan }) => {
+        const stands = hasPlan ? FLOOR_DEALERS : [];
+        const { contacts, matchedStands, linked } = dealerOutreach(a.bookings, stands, standLabel);
         return (
           <section key={e.id} className="card space-y-3">
             <h2 className="font-semibold">{e.name}</h2>
-            <p className="text-sm">{t("linkedCount", { linked, total: a.bookings.length })}</p>
+            {failed ? <p role="alert" className="text-sm">{outreach("loadFailed")}</p> : (
+              <>
+                <ul className="space-y-1 text-sm">
+                  <li>{outreach("bookingCount", { count: a.bookings.length })}</li>
+                  <li>{outreach("accountCount", { matched: linked, unmatched: a.bookings.length - linked })}</li>
+                  {hasPlan && <li>{outreach("planCount", { count: stands.length, matched: matchedStands })}</li>}
+                </ul>
+                <p className="text-xs text-cream/70">{outreach("countHint")}</p>
+                <BulkOutreach event={e.name} contacts={contacts} url={`${origin}/${locale}/weiter/haendler-${e.id}`} />
+              </>
+            )}
             {a.bookings.length > 0 && (
-              <ul className="grid gap-1 text-sm sm:grid-cols-2">
-                {a.bookings.map((b) => (
-                  <li key={b.name} className="flex flex-wrap items-center gap-2">
+              <details>
+              <summary className="cursor-pointer font-semibold">{outreach("bookingDetails")}</summary>
+              <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
+                {a.bookings.map((b, index) => (
+                  <li key={`${b.odoo_partner_id ?? "booking"}-${index}`} className="flex flex-wrap items-center gap-2">
                     <span aria-hidden>{b.status === "approved" ? "✅" : b.nickname ? "🟡" : "⬜"}</span>
                     <span className="min-w-0 flex-1 break-words">
                       {b.name}
-                      {standOf(b.odoo_partner_id) && <span className="text-xs text-cream/60"> · {t("standShort", { nr: standLabel(standOf(b.odoo_partner_id)!) })}</span>}
+                      {hasPlan && standOf(b.odoo_partner_id) && <span className="text-xs text-cream/60"> · {t("standShort", { nr: standLabel(standOf(b.odoo_partner_id)!) })}</span>}
                     </span>
                     {b.nickname && <Link href={`/u/${b.nickname}`} className="link text-xs">@{b.nickname}</Link>}
                     {b.nickname && <span className="text-xs text-cream/60">{t(`status_${b.status ?? "none"}`)}</span>}
@@ -116,6 +135,7 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
                   </li>
                 ))}
               </ul>
+              </details>
             )}
             {a.invites.length > 0 && (
               <div className="space-y-1">
