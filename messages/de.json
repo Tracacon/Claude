@@ -279,6 +279,7 @@
     "refreshing": "Wird neu geladen …",
     "savedSearches": "Meine Suchaufträge",
     "messagesCount": "{count, plural, one {Nachrichten, # ungelesen} other {Nachrichten, # ungelesen}}",
+    "openAdmin": "Admin-Bereich öffnen",
     "viewAs": "Ansicht wechseln",
     "viewTeam": "Team",
     "viewDealer": "Händler",

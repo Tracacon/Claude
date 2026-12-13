@@ -279,6 +279,7 @@
     "refreshing": "Refreshing …",
     "savedSearches": "My saved searches",
     "messagesCount": "{count, plural, one {Messages, # unread} other {Messages, # unread}}",
+    "openAdmin": "Open admin area",
     "viewAs": "Switch view",
     "viewTeam": "Team",
     "viewDealer": "Dealer",

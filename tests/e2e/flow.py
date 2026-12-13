@@ -195,7 +195,7 @@ with sync_playwright() as p:
     step("Inzwischen vergebener Nickname: neue Wahl auf der Begrüßungsseite")
     m.get_by_role("button", name="Profilmenü").click()
     expect(m.get_by_role("menu")).to_be_visible()
-    expect(m.get_by_role("link", name="Verwaltung")).to_have_count(0)
+    expect(m.get_by_role("button", name="Admin-Bereich öffnen")).to_have_count(0)
     m.keyboard.press("Escape")
     m.goto(f"{BASE}/de/admin")
     expect(m).to_have_url(re.compile(r"/de$"))
@@ -211,7 +211,7 @@ with sync_playwright() as p:
     # --- Admin vergibt Rollen -----------------------------------------------
     a.goto(f"{BASE}/de/profil")
     a.get_by_role("button", name="Profilmenü").click()
-    a.get_by_role("link", name="Verwaltung").click()
+    a.get_by_role("button", name="Admin-Bereich öffnen").click()
     expect(a.get_by_role("heading", name=re.compile("Verwaltung"))).to_be_visible()
     row = a.locator("li", has_text="sammler@example.com")
     row.get_by_label("Rolle").select_option("team")
