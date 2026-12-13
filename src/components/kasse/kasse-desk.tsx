@@ -28,7 +28,10 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
   const tier = state.tier?.key ?? "";
   const quote = JSON.stringify([state.next, tier, state.items]);
   const saleReady = connected && state.open && state.next !== null;
-  const firstPaid = state.paidWaiting.find(p => !p.called);
+  const queueReady = (state.paidCallLimit ?? 0) > 0;
+  const activeCalls = state.paidWaiting.filter(g => g.called).length;
+  const displayFull = queueReady && activeCalls >= (state.paidCallLimit ?? 0);
+  const entryLocked = !queueReady || !connected || pending || !state.entryOpen;
 
   const refresh = useCallback(async (at = testTime) => {
     const next = await kasseState({ event: eventId, rehearsal, at: rehearsal && at ? at : null });
@@ -78,7 +81,7 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
     });
   }
 
-  function changeDesk(action: "open"|"close"|"issue"|"next"|"miss"|"paid_call"|"paid_admit", number: number | null = null) {
+  function changeDesk(action: "open"|"close"|"issue"|"next"|"miss"|"paid_call"|"paid_admit"|"paid_defer"|"paid_recall", number: number | null = null) {
     setError("");
     start(async () => {
       try {
@@ -113,11 +116,21 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
     </section>
     {!desk ? <section className="card space-y-3">
       <h2 className="text-xl font-bold">{t("paidAdmission")}</h2>
+      <p className="text-sm">{t("wholeGroup")}</p>
+      {!queueReady ? <p role="alert" className="error">{t("queueUpdate")}</p> :
+        <p role="status" className="font-bold">{t("activeCalls",{count:activeCalls,limit:state.paidCallLimit!})}</p>}
+      {displayFull && <p className="rounded-xl border-2 border-ink bg-sun p-3 text-ink">{t("errors.display_full")}</p>}
       {!state.paidWaiting.length && <p>{t("noPaidWaiting")}</p>}
-      {state.paidWaiting.map(g => <div key={g.number} className="flex flex-wrap items-center justify-between gap-2 border-b border-cream/20 pb-2">
+      {state.paidWaiting.map(g => <div key={g.number} className="flex flex-wrap items-center justify-between gap-2 border-b border-cream/20 pb-3">
         <span className="font-semibold">{t("paidGroup",{number:g.number,persons:g.persons})}</span>
-        <button type="button" className={g.called ? "btn-primary min-h-11" : "btn-ghost min-h-11"} disabled={!connected || pending || !state.entryOpen || !g.called && g.number!==firstPaid?.number}
-          onClick={() => changeDesk(g.called ? "paid_admit" : "paid_call",g.number)}>{t(g.called ? "admitPaid" : "callPaid")}</button>
+        <span className="text-sm font-bold">{t(g.called ? "calledGroup" : g.deferred ? "lateGroup" : "nextGroup")}</span>
+        {g.called ? <>
+          <button type="button" className="btn-primary min-h-11" disabled={entryLocked}
+            onClick={() => changeDesk("paid_admit",g.number)}>{t("admitPaid")}</button>
+          <button type="button" className="btn-ghost min-h-11" disabled={entryLocked}
+            onClick={() => changeDesk("paid_defer",g.number)}>{t("deferPaid")}</button>
+        </> : <button type="button" className="btn-ghost min-h-11" disabled={entryLocked || displayFull}
+          onClick={() => changeDesk(g.deferred ? "paid_recall" : "paid_call",g.number)}>{t(g.deferred ? "recallPaid" : "callPaid")}</button>}
       </div>)}
     </section> : <>
     <section className="card space-y-1 text-center" aria-live="polite">

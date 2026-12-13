@@ -78,7 +78,7 @@ export async function kasseSavePrices(input: { event: string; tiers: KasseTier[]
   return { ok: true };
 }
 
-const deskInput = z.object({ ...base, action: z.enum(["open","close","issue","next","miss","paid_call","paid_admit"]), number: z.number().int().positive().nullable(), request: z.uuid().nullable() });
+const deskInput = z.object({ ...base, action: z.enum(["open","close","issue","next","miss","paid_call","paid_admit","paid_defer","paid_recall"]), number: z.number().int().positive().nullable(), request: z.uuid().nullable() });
 export async function kasseDeskAction(input: z.input<typeof deskInput>): Promise<{ ok: true; number: number | null } | Fail> {
   const x = deskInput.safeParse(input);
   if (!x.success || !(await role())) return { error: "forbidden" };

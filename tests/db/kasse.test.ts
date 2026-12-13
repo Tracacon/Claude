@@ -42,6 +42,7 @@ beforeAll(async () => {
 
 it("schützt Buchung, Freigabe und Preise durch Rollen; Wiederholung der Migration bleibt gefahrlos", async () => {
   await t.db.exec(readFileSync(new URL("../../supabase/migrations/20261218090000_kasse.sql",import.meta.url),"utf8"));
+  await t.db.exec(readFileSync(new URL("../../supabase/migrations/20261218100000_kasse_aufrufe.sql",import.meta.url),"utf8"));
   await expect(state(member)).rejects.toThrow(/forbidden/);
   await expect(sell(member,1,kid)).rejects.toThrow(/forbidden/);
   await expect(q(member,"select public.pos_desk_action($1,true,'open',null,null) as r",[event])).rejects.toThrow(/forbidden/);

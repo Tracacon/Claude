@@ -12,7 +12,8 @@ export type KasseState = {
   items: KasseItem[]; next: number | null; recent: KasseSale[];
   deskOpen: boolean; entryOpen: boolean; controlEnabled: boolean;
   issued: number; called: number; paid: number; admitted: number; admittedPersons: number;
-  paidWaiting: { number: number; persons: number; called: boolean }[];
+  paidCallLimit?: number;
+  paidWaiting: { number: number; persons: number; called: boolean; deferred?: boolean }[];
 };
 export type KasseReport = {
   sales: number; persons: number; admittedPersons: number; totalCents: number; lastNumber: number; numbersMissing: number;

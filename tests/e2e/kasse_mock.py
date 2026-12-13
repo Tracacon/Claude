@@ -36,7 +36,8 @@ class KasseHandler(EntryHandler):
                     pricesConfirmed=True,open=x.counter_open,deskOpen=x.counter_open,entryOpen=x.door_open,controlEnabled=False,
                     issued=x.issued,called=x.called,paid=len(x.groups),admitted=sum(g["admitted"] for g in x.groups.values()),
                     admittedPersons=sum(g["persons"] for g in x.groups.values() if g["admitted"]),next=x.current,
-                    paidWaiting=[dict(number=n,persons=g["persons"],called=g["called"]) for n,g in x.groups.items() if not g["admitted"]],
+                    paidCallLimit=20,
+                    paidWaiting=[dict(number=n,persons=g["persons"],called=g["called"],deferred=g.get("deferred",False)) for n,g in x.groups.items() if not g["admitted"]],
                     tier={"key":"regular","label":"Regulär","from":"11:00"},nextTier=None,recent=[],
                     items=[dict(key="adult",label="Erwachsene",age="ab 18",cents=1490),dict(key="kid",label="Kinder",age="bis 11",cents=100)]))
             if name=="pos_sell":
@@ -55,6 +56,8 @@ class KasseHandler(EntryHandler):
             elif a=="issue": x.issued+=1; n=x.issued
             elif a=="next": x.current=x.called+1; x.called=x.current; n=x.current
             elif a=="paid_call": x.groups[n]["called"]=True
+            elif a=="paid_defer": x.groups[n].update(called=False,deferred=True)
+            elif a=="paid_recall": x.groups[n].update(called=True,deferred=False)
             elif a=="paid_admit": x.groups[n]["admitted"]=True
             return self.send(200,{"ok":True,"number":n})
 
