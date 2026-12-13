@@ -8,6 +8,7 @@ import { getCardInfo, searchByCode } from "@/lib/cards";
 import { mapDbError } from "@/lib/db-errors";
 import { RedirectType } from "next/navigation";
 import { parseEuroToCents, PHOTO_BUCKET, RETURN_PATTERN, STATUSES, TCGS_WITH_CARD_LOOKUP, UUID_PATTERN, photoPaths } from "@/lib/marketplace";
+import { bringReturn } from "@/lib/bring";
 import { pushSearchMatches } from "@/lib/push";
 import { setsForCode } from "@/lib/set-codes";
 import { createClient } from "@/lib/supabase/server";
@@ -102,16 +103,18 @@ async function saveBinder(listingId: string, binder: string | null, formData: Fo
 /** Rücksprungziel aus dem Formular, nur eigene erlaubte Seiten */
 function returnTarget(formData: FormData) {
   const r = String(formData.get("return_to") ?? "");
-  return RETURN_PATTERN.test(r) ? r : null;
+  return RETURN_PATTERN.test(r) ? r : bringReturn(r);
 }
 
 /** Termine, zu denen die Karte mitgebracht wird (Kästchen "events" im Formular) */
 async function saveListingEvents(listingId: string, formData: FormData) {
-  if (formData.get("events_field") !== "1") return;
-  const ids = [...new Set(formData.getAll("events").map(String).filter((x) => UUID_PATTERN.test(x)))].slice(0, 10);
+  if (formData.get("events_field") !== "1") return true;
+  const ids = [...new Set(formData.getAll("events").map(String).filter((x) => UUID_PATTERN.test(x)))];
+  if (ids.length > 10) return false;
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_listing_events", { p_listing: listingId, p_events: ids });
   if (error) console.error("set_listing_events", error.message);
+  return !error;
 }
 
 export async function createListing(_prev: ListingFormState, formData: FormData): Promise<ListingFormState> {
@@ -128,7 +131,7 @@ export async function createListing(_prev: ListingFormState, formData: FormData)
   await saveCardDetails(data as string, listing.tcg, card, title_auto, bulk);
   if (title_auto) await setTitleAuto(data as string, true);
   await saveBinder(data as string, binder, formData);
-  await saveListingEvents(data as string, formData);
+  const eventsSaved = await saveListingEvents(data as string, formData);
   // Passende Suchaufträge anderer Mitglieder: Mitteilung aufs Handy
   pushSearchMatches(data as string);
 
@@ -136,7 +139,9 @@ export async function createListing(_prev: ListingFormState, formData: FormData)
   // Liegt die neue Karte in einem Binder, geht es zurück zum Binder. Das Formular wechselt
   // selbst dorthin (zurück bzw. ersetzend), damit "Zurück" nicht wieder im Formular landet.
   const me = await requireProfile();
-  const target = binder ? `/u/${me.nickname}/binder/${binder}` : returnTarget(formData);
+  if (!eventsSaved) return {done: `/marktplatz/${data as string}/bearbeiten?terminfehler=1`};
+  const requested = returnTarget(formData);
+  const target = binder && !bringReturn(requested ?? "") ? `/u/${me.nickname}/binder/${binder}` : requested;
   return { done: target ?? `/marktplatz/${data as string}` };
 }
 
@@ -159,9 +164,10 @@ export async function updateListing(_prev: ListingFormState, formData: FormData)
   await saveBinder(id, binder, formData);
 
   await removePhotoFiles(profile.id, (data as string[] | null) ?? []);
-  await saveListingEvents(id, formData);
+  const eventsSaved = await saveListingEvents(id, formData);
   pushSearchMatches(id);
   revalidatePath("/", "layout");
+  if (!eventsSaved) return {done: `/marktplatz/${id}/bearbeiten?terminfehler=1`};
   const target = returnTarget(formData);
   return { done: target ?? `/marktplatz/${id}` };
 }

@@ -6,6 +6,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { connection } from "next/server";
 import { ListingCard } from "@/components/listing-card";
 import { Link } from "@/i18n/navigation";
+import { startBring } from "@/lib/actions/bring";
 import { getMyProfile } from "@/lib/auth";
 import { eventDay, eventSheet, eventWhen } from "@/lib/event-format";
 import { ensureEventsFresh, getEvent, getEventListings, type EventDetail } from "@/lib/events";
@@ -151,6 +152,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
             </a>
           )}
           {planLabel && <a href="#hallenplan" className="btn-ghost">{planLabel}</a>}
+          {!e.is_past && <a className="btn-ghost" href="#mitbringen">{t("bringCard")}</a>}
           {entryStatus && entryLabels && <Link href={`/einlass/${id}`} className="btn-ghost">🚪 {entryLabels("guest")}</Link>}
           {deskStatus && entryLabels && <Link href={`/einlass/${id}?tageskasse=1`} className="btn-ghost">{entryLabels("deskGuest")}</Link>}
           {!e.is_past && (
@@ -235,17 +237,17 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
         </section>
       )}
 
-      <section className="space-y-3">
+      <section id="mitbringen" className="scroll-mt-24 space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="text-xl font-bold">{t("bringing")}</h2>
             <p className="text-sm text-cream/70">{t("bringingIntro")}</p>
           </div>
-          {!e.is_past && profile?.nickname && (
-            <Link href={{ pathname: "/marktplatz/neu", query: { termin: e.id } }} className="btn-primary">
-              + {t("bringCard")}
-            </Link>
-          )}
+          {!e.is_past && (profile?.nickname
+            ? <Link href={`/termine/${e.id}/mitbringen`} className="btn-primary">+ {t("bringCard")}</Link>
+            : <form action={startBring.bind(null,e.id)}>
+                <button className="btn-primary">{t("bringLogin")}</button>
+              </form>)}
         </div>
         <p className="text-sm text-cream/60" role="status">{tm("results", { count: total })}</p>
         {items.length === 0 ? (

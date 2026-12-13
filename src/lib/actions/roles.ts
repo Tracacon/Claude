@@ -6,6 +6,7 @@ import { redirect } from "@/i18n/navigation";
 import { requireProfile, requireRole } from "@/lib/auth";
 import { UUID_PATTERN } from "@/lib/marketplace";
 import { BADGE_ROLES, WISHED_ROLES } from "@/lib/roles";
+import { takeBring } from "@/lib/bring-login";
 import { createClient } from "@/lib/supabase/server";
 
 const text = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -21,7 +22,7 @@ export async function saveRole(fd: FormData) {
   if (error) console.error("role_request_save", error.message);
   revalidatePath("/", "layout");
   if (data !== "ok") return redirect({ href: `/rolle?fehler=${data === "decided" ? "entschieden" : "1"}`, locale });
-  return redirect({ href: role === "dealer" ? "/haendler" : "/profil", locale });
+  return redirect({ href: (await takeBring()) ?? (role === "dealer" ? "/haendler" : "/profil"), locale });
 }
 
 /** Team: gewünschte Rolle bestätigen oder ablehnen */

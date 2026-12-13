@@ -5,6 +5,7 @@ import { ListingForm } from "@/components/listing-form";
 import { redirect } from "@/i18n/navigation";
 import { canUseScanner, requireProfile } from "@/lib/auth";
 import { ensureEventsFresh, getEvents, getListingEvents } from "@/lib/events";
+import { bringSelection } from "@/lib/bring";
 import { getListing } from "@/lib/listings";
 import { getMyBinders } from "@/lib/binders";
 import { centsToInput, RETURN_PATTERN } from "@/lib/marketplace";
@@ -30,14 +31,19 @@ export default async function EditListingPage({ params, searchParams }: PageProp
   const sp = await searchParams;
   const back = sp.zurueck;
   const wantOffer = typeof sp.angebot === "string" && ["collection", "trade", "sell", "sell_or_trade", "gift"].includes(sp.angebot) ? sp.angebot : null;
-  const returnTo = typeof back === "string" && RETURN_PATTERN.test(back) ? back : undefined;
-  const [, upcoming, chosen, binders] = await Promise.all([ensureEventsFresh(), getEvents(false, 8), getListingEvents(l.id), getMyBinders()]);
+  const originalReturn = typeof back === "string" && RETURN_PATTERN.test(back) ? back : undefined;
+  const [, upcoming, chosen, binders] = await Promise.all([ensureEventsFresh(), getEvents(false, 30), getListingEvents(l.id), getMyBinders()]);
   // Bereits gewählte Termine immer anzeigen, auch wenn sie nicht unter den nächsten acht sind
   const events = [...upcoming, ...chosen.filter((c) => !upcoming.some((u) => u.id === c.id)).map((c) => ({ ...c, timezone: null }))];
+  const bring = bringSelection(chosen.map(e => e.id),sp.termin,events);
+  const returnTo = bring.target ?? originalReturn;
+  const tb = await getTranslations("Bring");
   const t = await getTranslations("Listing");
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">{t("editTitle")}</h1>
+      {bring.target && <p className="card" role="status">{bring.full ? tb("full") : tb("reviewHint")}</p>}
+      {sp.terminfehler === "1" && <p className="error" role="alert">{tb("saveError")}</p>}
       {returnTo && <BackTarget href={returnTo} />}
       <ListingForm
         userId={profile.id}
@@ -49,7 +55,7 @@ export default async function EditListingPage({ params, searchParams }: PageProp
           description: l.description ?? "",
           tcg: l.tcg,
           kind: l.kind,
-          offer: wantOffer ?? (l.status === "collection" ? "collection" : l.offer),
+          offer: wantOffer ?? (l.status === "collection" ? (bring.target ? "trade" : "collection") : l.offer),
           quantity: String(l.quantity ?? 1),
           price: centsToInput(l.price_cents),
           negotiable: l.negotiable,
@@ -58,11 +64,11 @@ export default async function EditListingPage({ params, searchParams }: PageProp
           variant: l.variant ?? "",
           grading: l.grading ?? "",
           city: l.city ?? "",
-          handover_event: l.handover_event,
+          handover_event: bring.target ? true : l.handover_event,
           handover_pickup: l.handover_pickup,
           handover_shipping: l.handover_shipping,
           photos: data.photos,
-          events: chosen.map((e) => e.id),
+          events: bring.selected,
           card_code: cardCodeOf(l.card_ref, l.card_set),
           card_no: l.card_number ?? "",
           binder: l.binder_id ?? "",

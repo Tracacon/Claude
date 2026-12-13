@@ -31,6 +31,7 @@ export default async function TeamEventsPage({ params }: PageProps<"/[locale]/te
   setRequestLocale(locale);
   await requireRole("team", "admin");
   const t = await getTranslations("Events");
+  const review = await getTranslations("ShowCheck");
   const format = await getFormatter();
 
   const supabase = await createClient();
@@ -93,6 +94,7 @@ export default async function TeamEventsPage({ params }: PageProps<"/[locale]/te
                 </p>
                 <p className="text-sm text-cream/60">{t("checkinCount", { count: Number(r.checkin_count) })}</p>
               </div>
+              {r.published && <Link href={`/team/termine/${r.id}/probe`} className="btn-ghost">{review("title")}</Link>}
               <Link href={`/team/termine/${r.id}/aushang`} className="btn-ghost">
                 {r.has_code ? t("poster") : t("posterCreate")}
               </Link>
