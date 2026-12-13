@@ -8,6 +8,7 @@ import { FormError } from "@/components/form-error";
 import { ImageCropper } from "@/components/image-cropper";
 import { PhotoSourceSheet } from "@/components/photo-source-sheet";
 import { Link } from "@/i18n/navigation";
+import type { DealerBilling } from "@/lib/profiles";
 import { saveDealerProfile, type ShopState } from "@/lib/actions/dealer-profile";
 import { DEALER_LOGO_BUCKET } from "@/lib/dealer-challenge";
 import { canvasToJpeg, loadImage } from "@/lib/image";
@@ -16,7 +17,7 @@ import { createClient } from "@/lib/supabase/client";
 /** Händler pflegt sein Schaufenster: Logo (rund zugeschnitten), Shop-Name, Beschreibung, Link, Sortiment */
 export function DealerShopForm({ userId, initial }: {
   userId: string;
-  initial: { shopName: string; about: string; link: string; city: string; address: string; tcgs: string[]; products: string[]; logoUrl: string | null };
+  initial: { shopName: string; about: string; link: string; city: string; address: string; billing: DealerBilling; tcgs: string[]; products: string[]; logoUrl: string | null };
 }) {
   const t = useTranslations("DealerProfile");
   const [state, action, pending] = useActionState<ShopState, FormData>(saveDealerProfile, {});
@@ -72,7 +73,7 @@ export function DealerShopForm({ userId, initial }: {
       <input type="hidden" name="remove_logo" value={removed ? "1" : ""} />
 
       <div className="space-y-2">
-        <span className="font-semibold">{t("fieldLogo")}</span>
+        <span className="font-semibold">{t("fieldLogo")} *</span>
         <p className="hint mt-0">{t("fieldLogoHint")}</p>
         <div className="flex flex-wrap items-center gap-3">
           <button
@@ -101,8 +102,8 @@ export function DealerShopForm({ userId, initial }: {
       </label>
 
       <label className="block space-y-1">
-        <span className="font-semibold">{t("fieldAbout")}</span>
-        <textarea name="about" maxLength={300} rows={4} className="input" defaultValue={initial.about} placeholder={t("fieldAboutPlaceholder")} />
+        <span className="font-semibold">{t("fieldAbout")} *</span>
+        <textarea name="about" required maxLength={300} rows={4} className="input" defaultValue={initial.about} placeholder={t("fieldAboutPlaceholder")} />
       </label>
 
       <label className="block space-y-1">
@@ -122,6 +123,29 @@ export function DealerShopForm({ userId, initial }: {
           <span className="hint">{t("fieldPlaceHint")}</span>
         </label>
       </div>
+
+      <fieldset className="space-y-3">
+        <legend className="font-semibold">{t("billingTitle")}</legend>
+        <p className="hint mt-0">{t("billingHint")}</p>
+        {([
+          ["bill_name", "billName", initial.billing.name, 100, "organization"],
+          ["bill_street", "billStreet", initial.billing.street, 120, "street-address"],
+          ["bill_zip", "billZip", initial.billing.zip, 12, "postal-code"],
+          ["bill_city", "billCity", initial.billing.city, 60, "address-level2"],
+          ["bill_country", "billCountry", initial.billing.country, 60, "country-name"],
+          ["phone", "billPhone", initial.billing.phone, 30, "tel"],
+        ] as const).map(([name, label, value, max, ac]) => (
+          <label key={name} className="block space-y-1">
+            <span className="font-semibold">{t(label)} *</span>
+            <input name={name} required maxLength={max} className="input" defaultValue={value} autoComplete={ac} />
+          </label>
+        ))}
+        <label className="block space-y-1">
+          <span className="font-semibold">{t("billVat")}</span>
+          <input name="vat_id" maxLength={20} className="input" defaultValue={initial.billing.vat} placeholder="DE123456789" autoCapitalize="characters" />
+          <span className="hint">{t("billVatHint")}</span>
+        </label>
+      </fieldset>
 
       <DealerTagPicker tcgs={initial.tcgs} products={initial.products} />
 

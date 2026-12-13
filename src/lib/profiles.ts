@@ -115,6 +115,16 @@ export async function getDealerShop(profileId: string): Promise<DealerShop | nul
   return (data as DealerShop | null) ?? null;
 }
 
+export type DealerBilling = { name: string; street: string; zip: string; city: string; country: string; phone: string; vat: string };
+
+/** Eigene Rechnungsangaben fürs Formular (nur für den Händler selbst); leer, solange nichts gespeichert ist */
+export async function getMyDealerBilling(): Promise<DealerBilling> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("dealer_profile_billing");
+  const r = error ? null : (data as Partial<Record<keyof DealerBilling, string | null>> | null);
+  return { name: r?.name ?? "", street: r?.street ?? "", zip: r?.zip ?? "", city: r?.city ?? "", country: r?.country ?? "Deutschland", phone: r?.phone ?? "", vat: r?.vat ?? "" };
+}
+
 /** Eigener Ort und Shop-Adresse fürs Formular; leer, solange nichts gespeichert ist (oder die SQL-Datei noch fehlt) */
 export async function getMyDealerPlace(): Promise<{ city: string; address: string }> {
   const supabase = await createClient();

@@ -550,6 +550,10 @@
     "labels_price": "Bitte gib einen gültigen Betrag ein, z. B. 12,50.",
     "labels_generic": "Das hat nicht geklappt. Bitte versuch es noch einmal.",
     "shop_city": "Der Ort darf höchstens 60 Zeichen lang sein.",
+    "shop_bill_missing": "Bitte fülle alle Rechnungsangaben aus (nur die USt-IdNr. ist freiwillig).",
+    "shop_bill_long": "Eine der Rechnungsangaben ist zu lang.",
+    "shop_about_required": "Bitte schreibe kurz, was du zur Messe mitbringst.",
+    "shop_logo_required": "Bitte lade dein Logo hoch.",
     "shop_address": "Die Adresse darf höchstens 120 Zeichen lang sein."
   },
   "Tcg": {
@@ -2520,7 +2524,7 @@
     "logoCrop": "Ausschnitt wählen",
     "uploading": "Lädt hoch …",
     "fieldName": "Shop-Name",
-    "fieldAbout": "Über deinen Shop",
+    "fieldAbout": "Über deinen Shop und was du zur Messe mitbringst",
     "fieldAboutPlaceholder": "z. B. Seit 2019 auf Messen unterwegs. Schwerpunkt Pokémon-Einzelkarten und Graded. Ankauf jederzeit!",
     "fieldLink": "Link zu eurem Online-Shop",
     "fieldLinkHint": "Optional: Adresse eures eigenen Online-Shops (Website, Cardmarket, eBay, Instagram). Erscheint als Link in deinem Händlerprofil. Der Shop hier in der App (Meine Inserate) ist davon unabhängig.",
@@ -2541,6 +2545,16 @@
     "fieldCityPlaceholder": "z. B. Stuttgart",
     "fieldAddress": "Adresse deines Shops",
     "fieldAddressPlaceholder": "z. B. Musterstraße 1, 70173 Stuttgart",
+    "billingTitle": "Rechnungsangaben",
+    "billingHint": "Für deine Rechnung zur Tischbuchung. Nur das Tracacon-Team sieht sie, Besucher nie. Privatperson? Trag bei „Firma oder Name“ einfach deinen Namen ein.",
+    "billName": "Firma oder Name",
+    "billStreet": "Straße und Hausnummer",
+    "billZip": "PLZ",
+    "billCity": "Ort",
+    "billCountry": "Land",
+    "billPhone": "Telefon (für Rückfragen zur Messe)",
+    "billVat": "USt-IdNr. (freiwillig)",
+    "billVatHint": "Nur wenn du eine hast. Privatpersonen lassen das Feld leer.",
     "fieldPlaceHint": "Beides freiwillig. Erscheint bei deinem Stand im Hallenplan."
   },
   "ViewMode": {
