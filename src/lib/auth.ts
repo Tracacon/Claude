@@ -105,6 +105,13 @@ export async function requireRole(...roles: AppRole[]) {
  * Notschalter: Server-Variable SCANNER_FUER_ALLE=0 bei Cloudflare schließt den Scanner wieder für Mitglieder
  * (Team und Admins scannen weiter).
  */
+/** Stand-Werkzeuge (Etiketten drucken, Verkauf scannen, Verkaufsliste): vorerst nur für das Team, für Händler ausgeblendet. Eingeschaltet für alle mit STAND_WERKZEUGE_FUER_ALLE=1. */
+export function canUseStandTools(profile: Pick<Profile, "role" | "real_role"> | null | undefined) {
+  if (!profile) return false;
+  const role = profile.real_role ?? profile.role;
+  return role === "team" || role === "admin" || process.env.STAND_WERKZEUGE_FUER_ALLE === "1";
+}
+
 export function canUseScanner(profile: Pick<Profile, "role"> | null | undefined) {
   if (!profile) return false;
   return profile.role === "team" || profile.role === "admin" || process.env.SCANNER_FUER_ALLE !== "0";

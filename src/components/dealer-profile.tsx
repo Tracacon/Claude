@@ -2,6 +2,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { DealerOfferForm } from "@/components/dealer-offer-form";
 import { Link } from "@/i18n/navigation";
+import { canUseStandTools, getMyProfile } from "@/lib/auth";
 import { dealerAvatarUrl, dealerLogoUrl } from "@/lib/dealer-challenge";
 import { DEALER_PRODUCTS, DEALER_TCGS } from "@/lib/event-details";
 import { FLOOR_DEALERS, FLOOR_TABLES, standLabel } from "@/lib/event-floor-plan";
@@ -62,6 +63,7 @@ export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, lis
   const t = await getTranslations("DealerProfile");
   const tLabels = await getTranslations("Labels");
   const locale = await getLocale();
+  const standTools = isMe && canUseStandTools(await getMyProfile());
   const upcoming = events.filter(isUpcoming).reverse(); // nächste zuerst
   const past = events.filter((ev) => !isUpcoming(ev));
   const shop = shopCard(events, ownShop);
@@ -126,7 +128,8 @@ export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, lis
             <Link href={shopHref} className="btn-primary flex-1 whitespace-nowrap">🛍️ {isMe ? t("myShop") : t("toShop")}</Link>
             {isMe && <Link href="/haendler/profil" className="btn-ghost flex-1 whitespace-nowrap">✏️ {t("editShop")}</Link>}
           </div>
-          {isMe && (
+          {isMe && !standTools && <p className="rounded-lg border-2 border-dashed border-ink bg-night-3/50 p-2.5 text-sm" data-testid="stand-werkzeuge-bald">🏷️ {tLabels("toolsSoon")}</p>}
+          {standTools && (
             <div className="space-y-2 rounded-xl border-2 border-ink bg-night-3/50 p-3" data-testid="stand-werkzeuge">
               <p className="font-bold">🏷️ {tLabels("toolsTitle")}</p>
               <p className="text-sm text-cream/75">{tLabels("toolsIntro")}</p>
