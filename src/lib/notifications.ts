@@ -28,7 +28,7 @@ export type AppNotification = {
   request_open: boolean;
 };
 
-export type MiniProfile = { id: string; nickname: string; avatar_id: string | null; created_at?: string };
+export type MiniProfile = { id: string; nickname: string; avatar_id: string | null };
 
 export async function getNotifications(limit = 50): Promise<AppNotification[]> {
   if (!isSupabaseConfigured()) return [];
@@ -74,5 +74,5 @@ export async function getNewMembers(limit = 20): Promise<MiniProfile[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("new_members", { p_limit: limit });
   if (error) console.error("new_members", error.message);
-  return (data ?? []) as MiniProfile[];
+  return ((data ?? []) as MiniProfile[]).map(({ id, nickname, avatar_id }) => ({ id, nickname, avatar_id }));
 }

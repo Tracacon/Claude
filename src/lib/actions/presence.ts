@@ -26,3 +26,15 @@ export async function updatePresenceSettings(_prev: PresenceState, formData: For
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+/** Eine getrennte, jederzeit widerrufbare Einwilligung für die öffentliche Webseite. */
+export async function updateWebsiteSignup(_prev: PresenceState, formData: FormData): Promise<PresenceState> {
+  await requireProfile();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_website_signup", {
+    p_show: formData.get("show_website_signup") === "on",
+  });
+  if (error) return { error: mapDbError(error) };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
