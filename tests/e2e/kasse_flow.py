@@ -26,6 +26,7 @@ with sync_playwright() as pw:
         event = team.get_by_role("heading", name="Messe Kornwestheim").locator("..")
         event.get_by_role("link", name="Probe starten").click()
         team.get_by_role("link", name="Tageskasse", exact=True).click()
+        team.get_by_text("Wartenummern · nur bei Andrang",exact=True).click()
         team.get_by_role("button", name="Wartenummer ausgeben").click()
         expect(team.get_by_text("Wartenummer 1", exact=True)).to_be_visible(timeout=12000)
         team.get_by_role("button", name="Wartenummer ausgeben").click()

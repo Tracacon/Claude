@@ -30,12 +30,15 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   const base = `/${locale}/einlass/${id}`;
   const qr = rehearsal ? null : await QRCode.toDataURL(`https://tracacon-app.sm-f98.workers.dev${base}${guestSuffix}`, { margin: 3, width: 300 });
 
-  return <div className="space-y-4">
+  return <div className={desk ? "space-y-2" : "space-y-4"}>
     <Link href="/team/einlass" className="link">{t("backEvents")}</Link>
     <header>
       <p className="kicker">{t(rehearsal ? "practiceBadge" : "live")}</p>
-      <h1 className="text-2xl font-bold">{event.name}: {t(desk ? "desk" : "title")}</h1>
-      <p className="text-sm text-cream/75">{t(rehearsal ? "practiceHelp" : "liveHelp")}</p>
+      {desk
+        ? <h1 className="text-base font-bold">{t("desk")} <span className="text-xs font-normal text-cream/75">· {event.name}</span></h1>
+        : <><h1 className="text-2xl font-bold">{event.name}: {t("title")}</h1>
+        <p className="text-sm text-cream/75">{t(rehearsal ? "practiceHelp" : "liveHelp")}</p></>}
+
     </header>
     <nav className="flex flex-wrap gap-2" aria-label={t("queueChoice")}>
       <Link aria-current={!desk ? "page" : undefined} className={!desk ? "btn-primary" : "btn-ghost"} href={`/team/einlass/${id}${rehearsal ? "?probe=1" : ""}`}>{t("admissionLane")}</Link>

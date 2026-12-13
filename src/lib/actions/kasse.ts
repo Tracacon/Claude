@@ -23,11 +23,11 @@ export async function kasseState(input: { event: string; rehearsal: boolean; at?
 }
 
 const sellSchema = z.object({
-  ...base, request: z.uuid(), number: z.number().int().min(1), method: z.enum(["bar", "karte"]), at: time, tier: z.string().max(20),
+  ...base, request: z.uuid(), number: z.number().int().min(0).max(2147483647), method: z.enum(["bar", "karte"]), at: time, tier: z.string().max(20),
   lines: z.array(z.object({ key: z.string().regex(/^[a-z0-9_]{1,20}$/), qty: z.number().int().min(1).max(50), cents: z.number().int().min(0).max(100000) })).min(1).max(10),
 });
 
-export async function kasseSell(input: z.input<typeof sellSchema>): Promise<{ sale: { number: number; totalCents: number; persons: number }; next: number | null; replay?: boolean } | (Fail & { next?: number | null })> {
+export async function kasseSell(input: z.input<typeof sellSchema>): Promise<{ sale: { number: number; totalCents: number; persons: number; ticketCode?: string | null }; next: number | null; replay?: boolean } | (Fail & { next?: number | null })> {
   const p = sellSchema.safeParse(input);
   if (!p.success || !(await role())) return { error: "invalid" };
   const { data, error } = await (await createClient()).rpc("pos_sell", {
@@ -114,4 +114,14 @@ export async function kasseEntryBlockAction(input: z.input<typeof blockCommand>)
   const {event,rehearsal,action,value,expected}=x.data;
   const {data,error} = await (await createClient()).rpc("pos_entry_block_action",{p_event:event,p_rehearsal:rehearsal,p_action:action,p_value:value,p_expected:expected});
   return error || !data ? {error:"unavailable"} : data;
+}
+
+const directTicketSchema=z.object({...base,code:z.string().trim().toUpperCase().regex(/^TK-[0-9]{6}-[0-9]{4}-[0-9]{2,3}-[0-9A-F]{12}$/),admit:z.boolean()});
+export async function kasseDirectTicket(input:z.input<typeof directTicketSchema>):Promise<{ticketCode:string;persons:number;admitted:boolean} | Fail> {
+  const x=directTicketSchema.safeParse(input);
+  if (!x.success) return {error:"ticket_invalid"};
+  if (!(await role())) return {error:"forbidden"};
+  const {event,rehearsal,code,admit}=x.data;
+  const {data,error}=await (await createClient()).rpc("pos_direct_ticket",{p_event:event,p_rehearsal:rehearsal,p_code:code,p_admit:admit});
+  return error||!data ? {error:"unavailable"} : data;
 }

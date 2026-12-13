@@ -14,6 +14,7 @@ class KasseHandler(EntryHandler):
     counter_open=False
     door_open=False
     groups={}
+    tickets={}
     called=0
     receipt=0
     block=0
@@ -21,7 +22,7 @@ class KasseHandler(EntryHandler):
     revision=0
 
     def rpc_inner(self,name,data):
-        if name not in ("pos_state","pos_desk_action","pos_sell","entry_command_v3","entry_status_v3","pos_entry_blocks","pos_entry_block_action"):
+        if name not in ("pos_state","pos_desk_action","pos_sell","entry_command_v3","entry_status_v3","pos_entry_blocks","pos_entry_block_action","pos_direct_ticket"):
             return super().rpc_inner(name,data)
         user=self.me()
         if not user or not is_team(user["id"]):
@@ -53,21 +54,35 @@ class KasseHandler(EntryHandler):
                     for g in candidates[:n]: g.update(block=x.block,called=True)
                 elif a=="admit": x.groups[n].update(admitted=True)
                 return self.send(200,{"ok":True,"number":n})
+            if name=="pos_direct_ticket":
+                code=data["p_code"]
+                if code not in x.tickets: return self.send(200,{"error":"ticket_invalid"})
+                t=x.tickets[code]
+                if data["p_admit"]:
+                    if not x.door_open: return self.send(200,{"error":"entry_closed"})
+                    if t["admitted"]: return self.send(200,{"error":"ticket_used"})
+                    t["admitted"]=True
+                return self.send(200,t)
             if name=="pos_state":
                 return self.send(200,dict(serverNow=now_iso(),berlinTime="12:00",rehearsal=True,isAdmin=True,
                     pricesConfirmed=True,open=x.counter_open,deskOpen=x.counter_open,entryOpen=x.door_open,controlEnabled=False,
-                    issued=x.issued,called=x.called,paid=len(x.groups),admitted=sum(g["admitted"] for g in x.groups.values()),
-                    admittedPersons=sum(g["persons"] for g in x.groups.values() if g["admitted"]),next=x.current,
+                    issued=x.issued,called=x.called,paid=len(x.groups)+len(x.tickets),admitted=sum(g["admitted"] for g in x.groups.values()),
+                    admittedPersons=sum(g["persons"] for g in [*x.groups.values(),*x.tickets.values()] if g["admitted"]),next=x.current,
+                    directReady=True,cashWaiting=max(0,x.issued-len(x.groups)),
                     paidCallLimit=20,
                     paidWaiting=[dict(number=n,persons=g["persons"],called=g["called"],deferred=g.get("deferred",False)) for n,g in x.groups.items() if not g["admitted"]],
                     tier={"key":"regular","label":"Regulär","from":"11:00"},nextTier=None,recent=[],
-                    items=[dict(key="adult",label="Erwachsene",age="ab 18",cents=1490),dict(key="kid",label="Kinder",age="bis 11",cents=100)]))
+                    items=[dict(key="adult",label="Erwachsene",age="ab 18",cents=1490),dict(key="youth",label="Jugendliche",age="12–17",cents=490),dict(key="kid",label="Kinder",age="bis 11",cents=100)]))
             if name=="pos_sell":
                 n=data["p_number"]
-                assert x.counter_open and x.current==n
+                assert x.counter_open and (x.current==n or (n==0 and x.current is None))
                 x.receipt+=1
                 persons=sum(i["qty"] for i in data["p_lines"])
                 total=sum(i["qty"]*i["cents"] for i in data["p_lines"])
+                if n==0:
+                    code=f"TK-130126-1542-{persons:02d}-{x.receipt:012X}"
+                    x.tickets[code]=dict(ticketCode=code,persons=persons,admitted=False)
+                    return self.send(200,{"sale":dict(number=0,receipt=x.receipt,persons=persons,totalCents=total,ticketCode=code),"next":None})
                 x.groups[n]=dict(persons=persons,called=False,admitted=False)
                 x.current=n+1 if n<x.issued else None
                 if x.current is not None: x.called=x.current
