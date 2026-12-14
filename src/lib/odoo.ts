@@ -1,5 +1,7 @@
 import "server-only";
 import { portalBookings, portalMode, type PortalOwner } from "./dealer-portal";
+import { approvedFloorBrands } from "./event-floor-dealers";
+import { hasDasKHallPlan } from "./event-hall-plan";
 import { fixBrand } from "@/lib/brand";
 import {
   buildDealers,
@@ -246,7 +248,7 @@ export async function fetchOdooEvents(since: Date, onBookings?: (b: OdooBookings
   const upcoming = out.filter((e) => new Date(e.ends_at).getTime() >= Date.now() - 86400_000);
   if (upcoming.length) {
     const rawById = new Map(raw.map((e) => [e.id, e]));
-    let extras: Map<number, Pick<EventDetails, "dealers" | "tables"> & { bookings: DealerBooking[] }> | null = null;
+    let extras: Map<number, Pick<EventDetails, "dealers" | "tables" | "floor_brands"> & { bookings: DealerBooking[] }> | null = null;
     try {
       extras = await fetchDealerExtras(call, upcoming.map((e) => e.odoo_id), cfg.publicUrl);
     } catch (e) {
@@ -264,7 +266,8 @@ export async function fetchOdooEvents(since: Date, onBookings?: (b: OdooBookings
         })),
       };
       const x = extras?.get(e.odoo_id);
-      if (extras) Object.assign(details, { dealers: x?.dealers ?? [], tables: x?.tables ?? null });
+      if (extras) Object.assign(details, { dealers: x?.dealers ?? [], tables: x?.tables ?? null,
+        ...(hasDasKHallPlan(e) ? {floor_brands: x?.floor_brands ?? {}} : {}) });
       else continue; // Teilangaben würden die gespeicherte Händlerliste löschen
       e.details = details;
     }
@@ -386,14 +389,17 @@ async function fetchDealerExtras(call: Caller, eventIds: number[], publicUrl: st
     for (const a of atts) logoIds.set(a.res_id, a.id);
   }
 
-  const result = new Map<number, Pick<EventDetails, "dealers" | "tables"> & { bookings: DealerBooking[] }>();
+  const result = new Map<number, Pick<EventDetails, "dealers" | "tables" | "floor_brands"> & { bookings: DealerBooking[] }>();
   for (const id of eventIds) {
     const forEvent = regs.filter(r => r.event_id === id);
+    const requireDetails = !EVENTS_WITHOUT_OWN_DETAILS_RULE.includes(id);
     result.set(id, {
       bookings: portal
         ? portalBookings(forEvent, owners, profiles, answers, logoIds, publicUrl, !EVENTS_WITHOUT_OWN_DETAILS_RULE.includes(id))
         : dealerBookings(forEvent, profiles),
-      dealers: buildDealers(regs.filter((r) => r.event_id === id), answers, profiles, logoIds, publicUrl, !EVENTS_WITHOUT_OWN_DETAILS_RULE.includes(id)),
+      dealers: buildDealers(forEvent, answers, profiles, logoIds, publicUrl, requireDetails),
+      ...(id === 9 ? {floor_brands: approvedFloorBrands(forEvent, rows =>
+        buildDealers(rows, answers, profiles, logoIds, publicUrl, requireDetails))} : {}),
       tables: dealerTables(tickets.filter((t) => m2oId(t.event_id) === id)),
     });
   }

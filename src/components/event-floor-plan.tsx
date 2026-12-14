@@ -8,6 +8,7 @@ import { EventWalkthroughLink } from "./event-walkthrough-link";
 import { Link } from "@/i18n/navigation";
 import { dealerLogoUrl } from "@/lib/dealer-challenge";
 import type { StandInfo } from "@/lib/stand-infos";
+import type { FloorBrands } from "@/lib/event-details";
 import type { FloorLogos } from "@/lib/event-floor-dealers";
 import type { FloorCharacters } from "@/lib/dealer-challenge";
 import {
@@ -37,8 +38,9 @@ const TABLE_COUNT = FLOOR_TABLES.reduce((m, t) => (t.nr ? m.set(t.nr, (m.get(t.n
  * Logo und Standnummer (die Laufwege bleiben frei). Darunter die Händlerleiste zum Durchwischen: Händler antippen,
  * seine Tische leuchten auf und der Kasten zeigt, was er mitbringt. Stand im Plan antippen wählt denselben Händler.
  */
-export function EventFloorPlan({ logos, infos = {}, characters = {}, id = "hallenplan", initialStand = null, eventId }: {
+export function EventFloorPlan({ logos, brands = {}, infos = {}, characters = {}, id = "hallenplan", initialStand = null, eventId }: {
   logos: FloorLogos;
+  brands?: FloorBrands;
   /** Eigene Angaben der Händler je Standnummer (Händlerleiste) */
   infos?: Record<number, StandInfo>;
   /** Stand, der beim Öffnen schon aufleuchtet (z. B. „Mein Stand im Hallenplan“ aus dem Händlerprofil) */
@@ -53,6 +55,7 @@ export function EventFloorPlan({ logos, infos = {}, characters = {}, id = "halle
   const tD = useTranslations("DealerProfile");
   const [active, setActive] = useState<number | null>(() => (initialStand && FLOOR_DEALERS.some((d) => d.nr === initialStand) ? initialStand : null));
   const toggle = (nr: number) => setActive((cur) => (cur === nr ? null : nr));
+  const nameFor = (nr: number, fallback: string) => brands[nr]?.name ?? fallback;
   const activeDealer = FLOOR_DEALERS.find((d) => d.nr === active);
   const [unavailable, setUnavailable] = useState<ReadonlySet<string>>(() => new Set());
   const sourcesFor = (nr: number) => (logos[nr] ?? [])
@@ -62,7 +65,8 @@ export function EventFloorPlan({ logos, infos = {}, characters = {}, id = "halle
   /** Bilder eines Stands, das selbst hochgeladene Logo zuerst */
   const logosFor = (nr: number) => {
     const own = infos[nr]?.logo ? dealerLogoUrl(infos[nr].logo!) : null;
-    return own && !unavailable.has(own) ? [own, ...sourcesFor(nr)] : sourcesFor(nr);
+    const all = [brands[nr]?.logo, own, ...sourcesFor(nr)];
+    return [...new Set(all.filter((src): src is string => !!src && !unavailable.has(src)))];
   };
   const activeInfo = active === null ? null : infos[active] ?? null;
   const scroller = useRef<HTMLDivElement>(null);
@@ -106,7 +110,7 @@ export function EventFloorPlan({ logos, infos = {}, characters = {}, id = "halle
         onChange={(e) => setActive(e.target.value ? Number(e.target.value) : null)}>
         <option value="">{t("title")}</option>
         {FLOOR_DEALERS.map((d) => (
-          <option value={d.nr} key={d.nr}>{standLabel(d.nr)} · {d.name}</option>
+          <option value={d.nr} key={d.nr}>{standLabel(d.nr)} · {nameFor(d.nr, d.name)}</option>
         ))}
       </select>
       <div ref={scroller} className="overflow-x-auto rounded-xl border-2 border-ink bg-[#fbf8f3] p-1 sm:p-2">
@@ -160,7 +164,7 @@ export function EventFloorPlan({ logos, infos = {}, characters = {}, id = "halle
                 className={tb.nr ? "cursor-pointer" : undefined}
                 onClick={tb.nr ? () => toggle(tb.nr!) : undefined}
               >
-                <title>{dealer ? `${standLabel(dealer.nr)} · ${dealer.name}` : t("freeTable")}</title>
+                <title>{dealer ? `${standLabel(dealer.nr)} · ${nameFor(dealer.nr, dealer.name)}` : t("freeTable")}</title>
               </rect>
             );
           })}
@@ -185,7 +189,7 @@ export function EventFloorPlan({ logos, infos = {}, characters = {}, id = "halle
                 ) : (
                   <text textAnchor="middle" dominantBaseline="central" fill="#120d17" fontSize="10.5" fontWeight="900" fontFamily="system-ui, sans-serif">{standLabel(nr)}</text>
                 )}
-                <title>{`${standLabel(nr)} · ${FLOOR_DEALERS.find((d) => d.nr === nr)?.name ?? ""}`}</title>
+                <title>{`${standLabel(nr)} · ${nameFor(nr, FLOOR_DEALERS.find((d) => d.nr === nr)?.name ?? "")}`}</title>
               </g>
             );
           })}
@@ -246,7 +250,7 @@ export function EventFloorPlan({ logos, infos = {}, characters = {}, id = "halle
                   <img src={characters[d.nr].src} alt="" loading="lazy" className="size-8 shrink-0 rounded-full border border-ink object-cover" />
                 ) : null}
                 <span className="grid h-6 min-w-7 place-items-center rounded-md bg-brand px-1 text-xs font-black text-on-brand">{standLabel(d.nr)}</span>
-                <span className="whitespace-nowrap">{d.name}</span>
+                <span className="whitespace-nowrap">{nameFor(d.nr, d.name)}</span>
               </button>
             </div>
           );
@@ -263,10 +267,10 @@ export function EventFloorPlan({ logos, infos = {}, characters = {}, id = "halle
                 </span>
               ))}
               <div className="min-w-0">
-                <h3 className="break-words text-xl font-bold normal-case">{activeDealer.name}</h3>
+                <h3 className="break-words text-xl font-bold normal-case">{nameFor(activeDealer.nr, activeDealer.name)}</h3>
                 <p className="text-sm text-cream/75">
                   {t("standLine", { nr: standLabel(activeDealer.nr), count: TABLE_COUNT.get(activeDealer.nr) ?? 0 })}
-                  {activeInfo?.shopName && activeInfo.shopName.toLowerCase() !== activeDealer.name.toLowerCase() ? ` · ${activeInfo.shopName}` : ""}
+                  {activeInfo?.shopName && activeInfo.shopName.toLowerCase() !== nameFor(activeDealer.nr, activeDealer.name).toLowerCase() ? ` · ${activeInfo.shopName}` : ""}
                 </p>
               </div>
             </div>
@@ -288,7 +292,7 @@ export function EventFloorPlan({ logos, infos = {}, characters = {}, id = "halle
               <p className="text-sm text-cream/70">{t("infoEmpty")}</p>
             ) : null}
             <div className="flex flex-wrap gap-2">
-              {eventId && <ShareButton key={activeDealer.nr} title={`${standLabel(activeDealer.nr)} · ${activeDealer.name}`}
+              {eventId && <ShareButton key={activeDealer.nr} title={`${standLabel(activeDealer.nr)} · ${nameFor(activeDealer.nr, activeDealer.name)}`}
                 path={standPath(eventId, activeDealer.nr)} label={events("share")} copied={events("copied")} />}
               {activeInfo?.shop && (
                 <Link href={{ pathname: `/u/${activeInfo.shop.nickname}`, query: { tab: "inserate" } }} className="btn-primary flex-1 whitespace-nowrap">

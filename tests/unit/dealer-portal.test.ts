@@ -51,7 +51,7 @@ describe("Odoo Händlerportal",()=>{
     expect(stands.find(s=>s.nr===9)?.logos).not.toContain("/api/rundgang/standbild?b=o0.12");
     expect(stands.find(s=>s.nr===3)?.logos).toContain("/api/rundgang/standbild?b=o0.12");
   });
-  function odoo(unavailable?:string) {
+  function odoo(unavailable?:string, released = true) {
     vi.stubEnv("TRACACON_DEALER_PORTAL","preview");
     vi.stubEnv("ODOO_URL",host);
     vi.stubEnv("ODOO_API_KEY","test-only");
@@ -61,14 +61,14 @@ describe("Odoo Händlerportal",()=>{
       models.push(model);
       if (unavailable === model) return new Response(null,{status:403});
       const answers:Record<string,unknown>={
-        "event.event":[{id:9,name:"Kornwestheim",date_begin:"2099-01-03 09:00:00",date_end:"2099-01-03 17:00:00",is_published:true}],
+        "event.event":[{id:9,name:"Kornwestheim",date_begin:"2099-01-03 09:00:00",date_end:"2099-01-03 17:00:00",is_published:true,website_url:"/event/kornwestheim-9"}],
         "event.event.ticket":[{id:15,event_id:9,product_id:65},{id:16,event_id:9,product_id:66}],
         "event.registration":[
           {...table,event_ticket_id:15,sale_status:"sold",sale_order_id:40},
           {...table,id:31,email:"ohnehaken@example.org",event_ticket_id:15,sale_status:"sold",sale_order_id:41},
           {...table,id:32,email:"gast@example.org",event_ticket_id:16,sale_status:"sold",sale_order_id:40},
           {...table,id:33,email:"offen@example.org",event_ticket_id:15,sale_status:"draft",sale_order_id:40}],
-        "sale.order":[{id:40,state:"sale",partner_id:260,x_haendler_freigegeben:true},{id:41,partner_id:60,state:"sale",x_haendler_freigegeben:false}],
+        "sale.order":[{id:40,state:"sale",partner_id:260,x_haendler_freigegeben:released},{id:41,partner_id:60,state:"sale",x_haendler_freigegeben:false}],
         "res.users":[{...owner,partner_id:260}],
         "x_haendlerprofil":[profile],"ir.attachment":[{id:12,res_id:77}],
       };
@@ -85,6 +85,20 @@ describe("Odoo Händlerportal",()=>{
     expect(models).not.toContain("account.move");
     expect(JSON.stringify(events)).not.toMatch(/@example|portal_uid|partner_id|portal_reason/);
     expect(events[0].details?.dealers).toHaveLength(1);
+  });
+
+  it("liefert Planname und Logo nach dem Haken auch ohne ein App-Konto",async()=>{
+    odoo("res.users");
+    const [approved] = await fetchOdooEvents(new Date("2026-01-01"));
+    const brands = approved.details?.floor_brands;
+    expect(brands?.[3]).toMatchObject({name:profile.x_name, logo:host+"/web/image/12/160x160"});
+    expect(tourStands([],null,[],brands).find(s=>s.nr===3)).toMatchObject({
+      name:profile.x_name, logos:expect.arrayContaining(["/api/rundgang/standbild?b=o0.12"]), shop:null,
+    });
+    expect(JSON.stringify(brands)).not.toMatch(/@example|portal_uid|partner_id/);
+    odoo("res.users",false);
+    const [notApproved] = await fetchOdooEvents(new Date("2026-01-01"));
+    expect(notApproved.details?.floor_brands).toEqual({});
   });
 
   it("unterscheidet fehlende Odoo-Leserechte von einer leeren Händlerliste",async()=>{

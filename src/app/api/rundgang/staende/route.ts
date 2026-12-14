@@ -15,5 +15,5 @@ export async function GET(request: Request) {
   const event = await getEvent(id);
   if (!event || !hasDasKHallPlan(event)) return stop(404);
   const [board, shops] = await Promise.all([getChallengeBoard(id), getStandShops(id)]);
-  return Response.json({ staende: tourStands(event.details?.dealers ?? [], board, shops) }, { headers });
+  return Response.json({ staende: tourStands(event.details?.dealers ?? [], board, shops, event.details?.floor_brands) }, { headers });
 }

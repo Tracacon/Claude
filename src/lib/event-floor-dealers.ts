@@ -1,4 +1,4 @@
-import type { Dealer } from "./event-details";
+import type { buildDealers, Dealer, FloorBrands, OdooRegistration } from "./event-details";
 import { FLOOR_DEALERS } from "./event-floor-plan";
 
 /** Ein oder mehrere Händler pro Stand; jede Gruppe hat ihre eigenen Ersatzquellen. */
@@ -36,8 +36,31 @@ function approvedLogo(value: string | null) {
   return null;
 }
 
+/** Die Eingabe enthält nur bestätigte, in Odoo freigegebene Tischbuchungen dieses Termins. */
+export function approvedFloorBrands(
+  registrations: readonly OdooRegistration[],
+  build: (rows: OdooRegistration[]) => ReturnType<typeof buildDealers>,
+): FloorBrands {
+  const keys = new Map<number, number>();
+  for (const {odoo} of FLOOR_DEALERS) if (odoo !== undefined) keys.set(odoo, (keys.get(odoo) ?? 0) + 1);
+  const out: FloorBrands = {};
+  for (const {nr, odoo} of FLOOR_DEALERS) {
+    if (odoo === undefined || keys.get(odoo) !== 1 || nr === 30 || PRIVATE_STANDS.has(nr)) continue;
+    const rows = registrations.filter(r => r.partner_id === odoo);
+    const emails = new Set(rows.map(r => r.email?.trim().toLowerCase()).filter(Boolean));
+    const email = [...emails][0];
+    if (!email || emails.size !== 1 || registrations.some(r =>
+      r.email?.trim().toLowerCase() === email && r.partner_id !== odoo)) continue;
+    const matches = build(rows);
+    if (matches.length !== 1) continue;
+    const match = matches[0];
+    out[nr] = {name: match.name, logo: approvedLogo(match.logo_url)};
+  }
+  return out;
+}
+
 /** Nur für DAS K aufrufen, mit den bereits zur Veröffentlichung freigegebenen Händlerprofilen dieses Termins. */
-export function floorLogos(dealers: readonly Pick<Dealer, "name" | "logo_url">[]): FloorLogos {
+export function floorLogos(dealers: readonly Pick<Dealer, "name" | "logo_url">[], brands: FloorBrands = {}): FloorLogos {
   const sources: FloorLogos = {};
   for (const stand of FLOOR_DEALERS) {
     if (PRIVATE_STANDS.has(stand.nr)) continue;
@@ -48,7 +71,8 @@ export function floorLogos(dealers: readonly Pick<Dealer, "name" | "logo_url">[]
       const keys = new Set(group.map(normalized));
       const uploads = new Set(dealers.filter(d => keys.has(normalized(d.name)))
         .map(d => approvedLogo(d.logo_url)).filter((url): url is string => url !== null));
-      const urls = uploads.size === 1 ? [...uploads] : [];
+      const verified = approvedLogo(i === 0 ? (brands[stand.nr]?.logo ?? null) : null);
+      const urls = verified ? [verified] : uploads.size === 1 ? [...uploads] : [];
       if (i === 0 && LOCAL_LOGOS.has(stand.nr)) urls.push(`/hallenplan/das-k-2027/stand-${stand.nr}.webp`);
       return urls;
     }).filter(urls => urls.length > 0);

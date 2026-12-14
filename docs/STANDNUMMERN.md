@@ -59,3 +59,9 @@ Planbild neu erzeugen: `node --experimental-strip-types scripts/hallenplan/planb
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to /home/user/claude/package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
+
+## Name und Logo nach Freigabe
+
+Der Odoo-Haken am bestätigten Tischauftrag aktualisiert beim erfolgreichen Terminabgleich auch Name und öffentlich freigegebenes Logo für eindeutig zugeordnete Stände im **interaktiven** Hallenplan, Messepass und App-Rundgang. Dafür muss der Händler noch kein App-Konto angelegt haben. Ein Profil- oder Shop-Link bleibt dagegen an ein gültiges App-Profil gebunden. Ohne öffentliche Zustimmung, bei nicht eindeutiger Zuordnung oder wenn kein Logo hochgeladen ist, bleiben die bestehenden freigegebenen Planangaben bzw. die Standnummer sichtbar. Privatnamen bleiben gekürzt, der geteilte Stand wird nicht überschrieben.
+
+Das JPG auf der Homepage und gedruckte Pläne sind Momentaufnahmen. Für tagesaktuelle Angaben auf den interaktiven Hallenplan verlinken; extern veröffentlichte Solo-Rundgänge ohne App-Anbindung erhalten diese Daten ebenfalls nicht automatisch.
