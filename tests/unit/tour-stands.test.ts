@@ -54,6 +54,38 @@ describe("Händlerstände im 3D-Rundgang", () => {
     expect(standImageSource(`l.${A}.${B}`, undefined)).toBeNull();
   });
 
+  it("lädt ein freigegebenes Odoo-Logo auch bei gestörtem Bildproxy aus der öffentlichen Planquelle", async () => {
+    const booth = { stand: { number: 34, tables: 3 } };
+    const game = readFileSync("public/rundgang-das-k/staende.v1.js", "utf8");
+    const worker = readFileSync("custom-worker.js", "utf8");
+    await new Promise<void>((ready) => runInNewContext(game, {
+      URLSearchParams, window: {},
+      location: { search: `?termin=${A}` },
+      DasK: { stations: [booth] },
+      fetch: async (url: string) => {
+        if (url.startsWith("/api/rundgang/standfiguren?")) {
+          ready();
+          return { ok: false };
+        }
+        return { ok: true, json: async () => ({ staende: [{
+          nr: 34, name: "About Mew", tische: 3,
+          logos: ["/api/rundgang/standbild?b=o0.5760", "https://example.org/tracker", "//example.org/tracker", "/hallenplan/logo.webp"],
+          figur: "/api/rundgang/standbild?b=f.fixture",
+        }] }) };
+      },
+    }));
+    expect(booth.stand).toMatchObject({
+      name: "About Mew",
+      logos: [
+        "https://www.tracacon.de/web/image/5760/160x160",
+        "/api/rundgang/standbild?b=o0.5760",
+        "/hallenplan/logo.webp",
+      ],
+      figur: "/api/rundgang/standbild?b=f.fixture",
+    });
+    expect(worker.match(/img-src [^;]+/)?.[0]).toBe("img-src 'self' data: blob: https://www.tracacon.de/web/image/");
+  });
+
   it("Rundgang und Ausstellerplan haben je Stand dieselbe Tischzahl und gleich viele freie Tische", () => {
     const game = readFileSync("public/rundgang-das-k/grundriss.v18.js", "utf8");
     const rows = [...game.matchAll(/^\s*\[\d+,"\w+",[\d.]+,[\d.]+,[\d.]+,[\d.]+,(null|\d+),(?:true|false)\],?$/gm)];
