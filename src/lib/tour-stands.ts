@@ -1,4 +1,4 @@
-import type { Dealer } from "./event-details";
+import type { Dealer, FloorBrands } from "./event-details";
 import type { ChallengeBoard } from "./dealer-challenge";
 import { floorLogos } from "./event-floor-dealers";
 import { FLOOR_DEALERS, FLOOR_TABLES } from "./event-floor-plan";
@@ -65,8 +65,9 @@ export function tourStands(
   dealers: readonly Pick<Dealer, "name" | "logo_url">[],
   board: ChallengeBoard | null,
   shops: readonly StandShop[],
+  brands: FloorBrands = {},
 ): TourStand[] {
-  const planLogos = floorLogos(dealers);
+  const planLogos = floorLogos(dealers, brands);
   return FLOOR_DEALERS.map((stand) => {
     // Sicher zugeordnet ist ein Konto über den freigegebenen Challenge-Stand, sonst über den Odoo-Kontakt der Buchung.
     const byStand = shops.filter((s) => s.stand_nr === stand.nr);
@@ -74,13 +75,14 @@ export function tourStands(
     const accounts = byStand.length ? byStand : byBooking;
     const account = accounts.length === 1 ? accounts[0] : null;
     const logos = [
+      odooRef(brands[stand.nr]?.logo ?? ""),
       account?.logo?.startsWith("https://") ? odooRef(account.logo) : storageRef("l", account?.logo),
       ...(planLogos[stand.nr] ?? []).map((group) => group[0]).map((src) => (src.startsWith("/") ? src : odooRef(src))),
     ].filter((src): src is string => src !== null);
     const figure = board?.dealers.find((d) => d.stand_nr === stand.nr);
     return {
       nr: stand.nr,
-      name: stand.name,
+      name: brands[stand.nr]?.name ?? stand.name,
       tische: FLOOR_TABLES.filter((t) => t.nr === stand.nr).length,
       logos: [...new Set(logos)],
       figur: storageRef("f", figure?.avatar),

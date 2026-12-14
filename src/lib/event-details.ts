@@ -49,7 +49,11 @@ export type DescBlock = { type: "h" | "p" | "li"; box?: boolean; parts: TextPart
 
 export type DealerTables = { total: number; free: number; on_sale: boolean };
 
+export type FloorBrand = { name: string | null; logo: string | null };
+export type FloorBrands = Record<number, FloorBrand>;
+
 export type EventDetails = {
+  floor_brands?: FloorBrands;
   cover_url?: string | null;
   description?: DescBlock[];
   dealers?: Dealer[];

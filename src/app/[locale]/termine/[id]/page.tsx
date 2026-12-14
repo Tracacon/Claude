@@ -183,7 +183,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
         </p>
       </section>
 
-      {planLabel && <EventFloorPlan key={typeof sp.stand === "string" ? sp.stand : "plan"} eventId={e.id} logos={floorLogos(dealers)} infos={standInfos(dealers, standRows)} characters={floorCharacters(board)} initialStand={typeof sp.stand === "string" && /^\d{1,3}$/.test(sp.stand) ? Number(sp.stand) : null} />}
+      {planLabel && <EventFloorPlan key={typeof sp.stand === "string" ? sp.stand : "plan"} eventId={e.id} logos={floorLogos(dealers, details.floor_brands)} brands={details.floor_brands} infos={standInfos(dealers, standRows)} characters={floorCharacters(board)} initialStand={typeof sp.stand === "string" && /^\d{1,3}$/.test(sp.stand) ? Number(sp.stand) : null} />}
       {board && (board.dealers.length > 0 || !e.is_past) && (
         <DealerChallengeCard board={board} eventId={e.id} signedIn={!!profile?.nickname} canApply={!e.is_past} />
       )}

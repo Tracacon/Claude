@@ -15,6 +15,8 @@ import { Link } from "@/i18n/navigation";
 import { HallPlan } from "./hall-plan";
 import { EventFloorPlan } from "@/components/event-floor-plan";
 import { hasDasKHallPlan } from "@/lib/event-hall-plan";
+import { getStandInfoRows } from "@/lib/stand-infos-data";
+import { standInfos } from "@/lib/stand-infos";
 import { floorLogos } from "@/lib/event-floor-dealers";
 import { RefreshTicket } from "./forms";
 import { FlyerTicket } from "./flyer-ticket";
@@ -32,7 +34,9 @@ export async function FlyerPass({ probe, scan }: { probe?: string; scan?: string
   if (probe && !pool.length) notFound();
   const event = eventId ? await getEvent(eventId) : null;
   const showDealerPlan = !rehearsal && event && hasDasKHallPlan(event);
-  const dealerPlanLabel = showDealerPlan ? (await getTranslations("FloorPlan"))("title") : null;
+  const [dealerPlanLabel, standRows] = showDealerPlan
+    ? await Promise.all([getTranslations("FloorPlan").then(t => t("title")), getStandInfoRows(event.id)])
+    : [null, []] as const;
   const visitRound = visit?.number == null ? null : pool.find(r => r.bucket === visit.bucket) ?? null;
   const ticket = visit && visitRound && visit.number != null ? {
     number: Number(visit.number), round_id: visitRound.id,
@@ -111,7 +115,7 @@ export async function FlyerPass({ probe, scan }: { probe?: string; scan?: string
       </div>
     </section>
     <HallPlan showTour={!showDealerPlan} />
-    {showDealerPlan && <EventFloorPlan id="haendlerplan" logos={floorLogos(event.details?.dealers ?? [])} />}
+    {showDealerPlan && <EventFloorPlan id="haendlerplan" logos={floorLogos(event.details?.dealers ?? [], event.details?.floor_brands)} brands={event.details?.floor_brands} infos={standInfos(event.details?.dealers ?? [], standRows)} eventId={event.id} />}
     {!rehearsal && <VisitStations knownGuest={Boolean(visit && !profile?.nickname)} />}
   </div>;
 }
