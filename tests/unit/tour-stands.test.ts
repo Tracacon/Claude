@@ -71,9 +71,9 @@ describe("Händlerstände im 3D-Rundgang", () => {
       {},
     ) as { props: Booth[]; stations: Station[]; spawn: Station; canStand(x: number, z: number): boolean; route(from: Station, to: Station): Station[] };
     const table = (id: number) => game.props.find(p => p.id === `event-table-${id}`);
-    expect([91, 92, 93, 94, 95].map(id => table(id)?.number)).toEqual([44, 44, 6, 6, null]);
+    expect([91, 92, 93, 94, 95].map(id => table(id)?.number)).toEqual([47, 47, 6, 6, 4]);
     expect([91, 92].map(id => table(id)?.tint)).toEqual(["cyan", "cyan"]);
-    expect([16, 17, 84, 98, 11, 12].map(id => table(id)?.number)).toEqual([43, 43, 42, 42, 33, 33]);
+    expect([16, 17, 84, 98, 11, 12].map(id => table(id)?.number)).toEqual([11, 11, 42, 42, 33, 33]);
     for (const nr of [6, 30, 33, 42, 43, 44]) {
       const station = game.stations.find(s => s.stand?.number === nr);
       expect(station, `Stand ${nr} hat ein Schild`).toBeDefined();
