@@ -10,12 +10,21 @@ window.Staende = (() => {
   let version = 0;
   const label = nr => (globalThis.StandNr ? globalThis.StandNr.label(nr) : nr);
 
+  // Öffentliche, freigegebene Odoo-Logos dürfen zusätzlich von genau derselben Quelle
+  // wie im Hallenplan kommen. Eigene Shop-Uploads und Figuren bleiben auf der App-Domain.
+  function logoSources(src) {
+    if (typeof src !== "string" || !src.startsWith("/") || src.startsWith("//")) return [];
+    const odoo = /^\/api\/rundgang\/standbild\?b=o[0-2]\.([1-9]\d{0,9})$/.exec(src);
+    return odoo ? [`https://www.tracacon.de/web/image/${odoo[1]}/160x160`, src] : [src];
+  }
+
   function image(src) {
     if (!src) return null;
     let entry = images.get(src);
     if (!entry) {
       entry = new Image();
       entry.decoding = "async";
+      entry.referrerPolicy = "no-referrer";
       entry.addEventListener("load", () => { version++; }, { once: true });
       entry.src = src;
       images.set(src, entry);
@@ -92,6 +101,7 @@ window.Staende = (() => {
       const picture = document.createElement("img");
       picture.className = className;
       picture.alt = alt;
+      picture.referrerPolicy = "no-referrer";
       let next = 0;
       picture.addEventListener("error", () => { if (next < sources.length) picture.src = sources[next++]; else picture.remove(); });
       picture.src = sources[next++];
@@ -130,7 +140,7 @@ window.Staende = (() => {
         stand.name = entry.name.trim().slice(0, 60);
         // Nur zeigen, wenn Ausstellerplan und Rundgang dieselbe Tischzahl haben.
         stand.tische = entry.tische === stand.tables ? stand.tables : null;
-        stand.logos = Array.isArray(entry.logos) ? entry.logos.filter(src => typeof src === "string" && src.startsWith("/") && !src.startsWith("//")).slice(0, 4) : [];
+        stand.logos = Array.isArray(entry.logos) ? entry.logos.slice(0, 4).flatMap(logoSources) : [];
         stand.figur = typeof entry.figur === "string" && entry.figur.startsWith("/api/rundgang/standbild?") ? entry.figur : null;
         const shop = entry.shop;
         stand.shop = shop && typeof shop.nickname === "string" && shop.nickname
