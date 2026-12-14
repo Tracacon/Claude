@@ -4,9 +4,9 @@ import { FLOOR_DEALERS } from "@/lib/event-floor-plan";
 
 it("zeigt Standnummern, fehlende Konten und Challenge unabhängig voneinander",()=>{
   const plan=reviewStands([], [42]);
-  expect(plan).toHaveLength(43);
-  expect(plan[26]).toMatchObject({label:27,nr:42,participating:true,nickname:null});
-  expect(plan[41]).toMatchObject({label:42,nr:20,participating:false});
+  expect(plan).toHaveLength(45);
+  expect(plan[27]).toMatchObject({label:28,nr:42,participating:true,nickname:null});
+  expect(plan[43]).toMatchObject({label:44,nr:20,participating:false});
 });
 it("übernimmt ausschließlich eindeutige Treffer und beachtet die Freigabe am Stand",()=>{
   const id=FLOOR_DEALERS.find(s=>s.nr===9)!.odoo!;

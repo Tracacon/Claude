@@ -18,7 +18,7 @@ test("jeder Stand hat einen sicheren Händlerplatz, graue Flächen bleiben für 
   expect(hall.route(stand, hall.dealerSpots[9])).toEqual([]);
 });
 
-test("für jeden der 43 Stände stimmen Schild, Buchung und beide Besucherwege überein", async () => {
+test("für jeden der 45 Stände stimmen Schild, Buchung und beide Besucherwege überein", async () => {
   const { FLOOR_DEALERS, FLOOR_TABLES, standLabel } = await import("@/lib/event-floor-plan");
   const box = Object.create(null);
   for (const script of ["standnummern.v1", "grundriss.v18"]) {
@@ -26,7 +26,7 @@ test("für jeden der 43 Stände stimmen Schild, Buchung und beide Besucherwege �
   }
   const hall = box.DasK;
   const stands = hall.stations.filter((s: { stand?: object }) => s.stand);
-  expect(stands).toHaveLength(43);
+  expect(stands).toHaveLength(45);
   expect(stands.map((s: { stand: { number: number } }) => s.stand.number)).toEqual(FLOOR_DEALERS.map(d => d.nr));
   for (const target of stands) {
     const id = target.stand.number;
