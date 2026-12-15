@@ -1,6 +1,6 @@
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { pricesFor, trendVs30, type CardPrices } from "@/lib/card-prices-shared";
-import { cardmarketFilter, cardmarketProductUrl, cardmarketSearchUrl } from "@/lib/cardmarket";
+import { isLowOutlier, pricesFor, referencePrice, trendVs30, type CardPrices } from "@/lib/card-prices-shared";
+import { cardmarketFilter, cardmarketGameForTcg, cardmarketProductUrl, cardmarketSearchUrl } from "@/lib/cardmarket";
 
 const ExternalIcon = () => (
   <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -8,16 +8,25 @@ const ExternalIcon = () => (
   </svg>
 );
 
-/** Link zur Karte bei Cardmarket: direkt über die Produktnummer, sonst Suche nach dem Namen */
+/** Link zur Karte bei Cardmarket: direkt über die Produktnummer (mit Filtern), sonst ehrliche Suche ohne erfundene Filter */
 export function cardmarketHref(
   prices: CardPrices | null,
   name: string | null,
   locale: string,
-  filter: { language?: string | null; variant?: string | null; condition?: string | null } = {},
+  filter: { language?: string | null; variant?: string | null; condition?: string | null; tcg?: string | null; number?: string | null } = {},
 ) {
-  // Auf der Seite der Karte gleich nach Sprache, Zustand und Variante filtern
-  if (prices?.idProduct) return cardmarketFilter(cardmarketProductUrl(prices.idProduct, locale), filter);
-  return name ? cardmarketSearchUrl(name, locale) : null;
+  const game = cardmarketGameForTcg(filter.tcg ?? "pokemon") ?? "Pokemon";
+  if (prices?.idProduct) {
+    return cardmarketFilter(cardmarketProductUrl(prices.idProduct, locale, game), {
+      language: filter.language,
+      variant: filter.variant,
+      condition: filter.condition,
+    });
+  }
+  const cleanName = name?.trim() || "";
+  const cleanNumber = filter.number?.trim() || "";
+  const term = cleanName && cleanNumber && !cleanName.includes(cleanNumber) ? `${cleanName} ${cleanNumber}` : (cleanName || cleanNumber);
+  return term ? cardmarketSearchUrl(term, locale, game) : null;
 }
 
 /**
@@ -30,6 +39,8 @@ export function CardPriceBox({
   variant,
   language,
   condition,
+  tcg,
+  number,
   compact = false,
 }: {
   prices: CardPrices | null;
@@ -40,13 +51,19 @@ export function CardPriceBox({
   language?: string | null;
   /** Zustand der Karte: Cardmarket zeigt dann nur Angebote in diesem oder besserem Zustand */
   condition?: string | null;
+  /** Spiel für den Suchlink (Standard: Pokémon) */
+  tcg?: string | null;
+  /** Kartennummer für genauere Suche, falls keine Produktnummer vorliegt */
+  number?: string | null;
   compact?: boolean;
 }) {
   const t = useTranslations("Prices");
   const format = useFormatter();
   const locale = useLocale();
-  const href = cardmarketHref(prices, name, locale, { language, variant, condition });
+  const href = cardmarketHref(prices, name, locale, { language, variant, condition, tcg, number });
   const picked = prices ? pricesFor(prices, variant) : null;
+  const ref = picked ? referencePrice(picked.set) : null;
+  const outlier = picked ? isLowOutlier(picked.set) : false;
   const eur = (v: number | null) => (v === null ? "–" : format.number(v, { style: "currency", currency: "EUR" }));
 
   const link = href && (
@@ -70,8 +87,8 @@ export function CardPriceBox({
       <div className="space-y-0.5">
         {picked && (
           <p className="flex flex-wrap gap-x-3 text-sm">
-            {picked.set.trend !== null && <span>{t("shortTrend")} <b>{eur(picked.set.trend)}</b></span>}
-            {picked.set.low !== null && <span>{t("lowFrom", { price: eur(picked.set.low) })}</span>}
+            {ref !== null && <span>{t("shortReference")} <b>{eur(ref.price)}</b></span>}
+            {picked.set.low !== null && <span className="text-cream/70">{t("shortLow", { price: eur(picked.set.low) })}</span>}
             {picked.set.avg30 !== null && <span>{t("shortAvg30")} <b>{eur(picked.set.avg30)}</b></span>}
           </p>
         )}
@@ -98,8 +115,9 @@ export function CardPriceBox({
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-xl border-2 border-ink bg-brand/15 p-2.5">
-          <p className="text-sm font-semibold">{t("trend")}</p>
-          <p className="font-display text-2xl font-bold">{eur(set.trend)}</p>
+          <p className="text-sm font-semibold">{t("reference")}</p>
+          <p className="font-display text-2xl font-bold">{eur(ref?.price ?? null)}</p>
+          {ref && <p className="text-xs text-cream/70">{t(ref.basis)}</p>}
           {diff !== null && diff !== 0 && (
             <p className={`text-xs font-bold ${diff < 0 ? "text-danger" : "text-ok"}`}>
               {diff < 0 ? "↘ " : "↗ "}
@@ -111,6 +129,7 @@ export function CardPriceBox({
           <p className="text-sm font-semibold">{t("low")}</p>
           <p className="font-display text-2xl font-bold">{set.low === null ? "–" : t("lowFrom", { price: eur(set.low) })}</p>
           <p className="text-xs text-cream/60">{t("anyCondition")}</p>
+          {outlier && <p className="mt-1 text-xs font-semibold text-sun">{t("lowOutlier")}</p>}
         </div>
       </div>
       <div className="text-sm">
