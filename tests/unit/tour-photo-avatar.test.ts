@@ -60,6 +60,7 @@ describe("Foto-Avatar", () => {
     const sent = JSON.parse(init.body);
     expect(sent.model).toBe("gemini-nano-banana-3");
     expect(sent.store).toBe(false);
+    expect(sent.input[0].text).toContain("complete the missing lower body");
     expect(f.ai).not.toHaveBeenCalled();
     expect(f.daily).toHaveBeenCalledWith("mitglied");
     vi.unstubAllGlobals();

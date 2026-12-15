@@ -108,7 +108,7 @@ window.ZusammenProbe=(()=>{
   const photoHint=document.createElement("p"), photoStatus=document.createElement("p");
   const photoConsent=document.createElement("input"), consentLabel=document.createElement("label");
   photoSummary.textContent="KI-Figur aus eigenem Foto";
-  photoHint.textContent="Lade ein Foto von dir allein hoch, am besten in Ganzkörperansicht. Die KI zeichnet daraus eine Legetrick-Figur. Erst nach deiner Freigabe sehen andere die Figur.";
+  photoHint.textContent="Mach ein Selfie oder lade ein Foto von dir allein hoch (Kopf und Oberkörper reichen – die KI ergänzt den Rest deiner Legetrick-Figur). Erst nach deiner Freigabe sehen andere die Figur.";
   photoConsent.type="checkbox";
   consentLabel.append(photoConsent," Ich erlaube die Auswertung meines Fotos durch Google (Gemini). Tracacon speichert das Foto nicht.");
   photoStatus.id="avatar-photo-status";
