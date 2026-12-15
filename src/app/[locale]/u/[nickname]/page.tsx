@@ -37,7 +37,7 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
   const posts = tab === "beitraege" && profile.can_view ? await getProfilePosts(profile.nickname) : [];
   return (
     <div className="space-y-6">
-      {tour && <Link href={`/termine/${tour}/rundgang`} className="inline-flex min-h-11 items-center rounded-full bg-[#2c2140] px-4 font-bold text-white">
+      {tour && <Link href={`/termine/${tour}/rundgang`} className="inline-flex min-h-11 items-center rounded-full border-2 border-ink bg-brand px-4 font-bold text-on-brand shadow-cta transition hover:bg-brand-light">
         {locale === "en" ? "← Back to the 3D tour" : "← Zurück in den 3D-Rundgang"}
       </Link>}
       <ProfileView profile={profile} listings={listings} collection={collection} binders={binders} highlights={highlights} events={events} posts={posts} tab={tab} offerFilter={parseOfferFilter(sp.angebot)} collectionMark={parseCollectionMark(sp.filter)} collectionBinder={typeof sp.binder === "string" ? sp.binder : null} loggedIn={Boolean(me?.nickname)} basePath={`/u/${profile.nickname}`} tourReturn={tour} menu={<ProfileMoreMenu profileId={profile.id} canReport={Boolean(me?.nickname)} />} />

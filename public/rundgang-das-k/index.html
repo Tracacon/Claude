@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#11181f">
+  <meta name="theme-color" content="#120d17">
   <meta name="description" content="Ein begehbarer 3D-Rundgang im Tracacon-Legetrick-Stil durch das DAS K in Kornwestheim.">
-  <title>TRACACON · Messerundgang im DAS K</title>
+  <title>Tracacon · Messerundgang im DAS K</title>
   <link rel="icon" href="assets/dani.webp">
-  <link rel="stylesheet" href="spiel.v19.css?v=4">
+  <link rel="stylesheet" href="spiel.v19.css?v=5">
   <link rel="stylesheet" href="editor.css?v=8">
   <script defer src="haendler-v15.js"></script>
   <script defer src="standnummern.v1.js?v=2"></script>
@@ -21,7 +21,7 @@
   <script defer src="editor.js?v=8"></script>
   <script defer src="lokalmusik.v19.js"></script>
   <script defer src="zusammen-probe.js?v=210"></script>
-<script defer src="spiel.v20.js?v=208"></script>
+<script defer src="spiel.v20.js?v=209"></script>
 <link rel="stylesheet" href="zusammen-probe.css?v=8">
 </head>
 <body>
@@ -47,12 +47,13 @@
         <h1 id="title">Rundgang<br><em>im DAS K.</em></h1>
         <p class="intro">Schau dir die New Year Cardshow in Kornwestheim schon vor der Messe an. Erkunde die Händlergänge und die Trade Area in deinem Tempo. Vielleicht flitzt Dani an dir vorbei.</p>
         <p>Du bist als Gast mit einem zufälligen Namen sichtbar. Der Chat ist für alle im Raum. Teile keine persönlichen Daten.</p>
+        <p id="stand-target-hint" class="stand-target-hint" hidden></p>
         <div class="launch-actions">
           <button id="explore" type="button" class="button primary">Gemeinsam starten</button>
 
           <button id="avatar-open" type="button" class="button quiet">Meine Figur</button>
           <button id="challenge-launch" type="button" class="button quiet">Händler-Challenge ausprobieren</button>
-          <a class="button quiet" href="https://www.tracacon.de/event/new-year-cardshow-stuttgart-03-01-2027-9/register">Messeinfos &amp; Tickets</a>
+          <a class="button quiet" href="https://www.tracacon.de/event/new-year-cardshow-stuttgart-03-01-2027-9/register" target="_blank" rel="noopener noreferrer">Messeinfos &amp; Tickets</a>
           <button id="editor-open" type="button" class="button editor-launch" hidden>Grundriss bearbeiten</button>
         </div>
       </div>

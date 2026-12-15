@@ -299,6 +299,14 @@ export function EventFloorPlan({ logos, brands = {}, infos = {}, characters = {}
                   {t("toShop", { count: activeInfo.shop.listings })}
                 </Link>
               )}
+              {eventId && (
+                <EventWalkthroughLink
+                  label={t("viewStandIn3d")}
+                  eventId={eventId}
+                  stand={standLabel(activeDealer.nr)}
+                  className={`${activeInfo?.shop ? "btn-ghost" : "btn-primary"} inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap`}
+                />
+              )}
               <button type="button" className="btn-ghost flex-1 whitespace-nowrap" onClick={next}>{t("nextStand")} ›</button>
             </div>
           </div>

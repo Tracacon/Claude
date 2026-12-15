@@ -810,9 +810,31 @@
   for(const name of ["pointercancel","lostpointercapture"]){
     walkScene.addEventListener(name,event=>{if(drag?.id===event.pointerId)drag=null;});
   }
-  const editorEnabled=new URLSearchParams(location.search).get("editor")==="1";
+  const params=new URLSearchParams(location.search);
+  const sprache=params.get("sprache")==="en"?"en":"de";
+  const editorEnabled=params.get("editor")==="1";
   ui["editor-open"].hidden=!editorEnabled;
-  ui.explore.addEventListener("click",()=>{start();ZusammenProbe.join();});
+  function findPublicStand(raw){
+    if(typeof raw!=="string"||!/^[1-9]\d{0,2}$/.test(raw.trim()))return null;
+    const publicNr=Number(raw.trim());
+    const order=globalThis.StandNr?.order;
+    if(!Array.isArray(order)||publicNr<1||publicNr>order.length)return null;
+    const internalNr=order[publicNr-1];
+    const station=Staende.stations.find(s=>s.stand?.number===internalNr);
+    return station?{publicNr,station}:null;
+  }
+  const requestedStand=findPublicStand(params.get("stand"));
+  if(requestedStand&&ui["stand-target-hint"]){
+    ui["stand-target-hint"].textContent=sprache==="en"
+      ?"Selected stand: Stand "+requestedStand.publicNr+" · Start the tour to be guided straight there."
+      :"Ausgewählter Stand: Stand "+requestedStand.publicNr+" · Starte den Rundgang, um direkt dorthin geführt zu werden.";
+    ui["stand-target-hint"].hidden=false;
+  }
+  ui.explore.addEventListener("click",()=>{
+    start();
+    ZusammenProbe.join();
+    if(requestedStand)guideTo(requestedStand.station,true);
+  });
   ui["challenge-launch"].addEventListener("click",()=>{start();ZusammenProbe.join();showChallenge();});
   ui["challenge-button"].addEventListener("click",showChallenge);
   if(resumeKey)try{
