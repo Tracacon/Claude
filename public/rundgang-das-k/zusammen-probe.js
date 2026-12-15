@@ -147,18 +147,23 @@ window.ZusammenProbe=(()=>{
     cameraView.srcObject=null;cameraBox.hidden=true;shutter.disabled=true;
     enablePhotos();
   }
-  function photoNote(message,returnToPreview=false){
+  function photoNote(message,returnToPreview=false,state=""){
     photoStatus.textContent=message;
-    if(returnToPreview)dialog.scrollTop=0;
+    if(state)photoStatus.dataset.state=state;
+    else delete photoStatus.dataset.state;
+    if(returnToPreview){
+      dialog.scrollTop=0;
+      photoStatus.scrollIntoView({block:"nearest"});
+    }
   }
   async function startCamera(){
     if(!photoAvailable||!photoConsent.checked||photoBusy||cameraPending||cameraStream||!dialog.open)return;
     if(!navigator.mediaDevices?.getUserMedia){
-      photoNote("Dieser Browser kann keine Kamera öffnen. Du kannst stattdessen ein Foto auswählen.");return;
+      photoNote("Dieser Browser kann keine Kamera öffnen. Du kannst stattdessen ein Foto auswählen.",false,"error");return;
     }
     const version=++cameraVersion;
     cameraPending=true;cameraBox.hidden=false;shutter.disabled=true;enablePhotos();
-    photoNote("Erlaube den Kamerazugriff, wenn dein Browser danach fragt.");
+    photoNote("Erlaube den Kamerazugriff, wenn dein Browser danach fragt.",false,"busy");
     try{
       const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"user"},width:{ideal:1280},height:{ideal:960}},audio:false});
       if(version!==cameraVersion||!dialog.open||!photoConsent.checked){
@@ -167,10 +172,10 @@ window.ZusammenProbe=(()=>{
       cameraStream=stream;cameraPending=false;
       for(const track of stream.getVideoTracks())track.addEventListener("ended",()=>{
         if(cameraStream!==stream)return;
-        stopCamera();photoNote("Die Kamera wurde getrennt. Du kannst sie neu öffnen oder ein Foto auswählen.");
+        stopCamera();photoNote("Die Kamera wurde getrennt. Du kannst sie neu öffnen oder ein Foto auswählen.",true,"error");
       },{once:true});
       const ready=()=>{if(cameraStream===stream&&cameraView.videoWidth>0)shutter.disabled=false;};
-      cameraView.onloadeddata=ready;cameraView.onplaying=ready;cameraView.srcObject=stream;
+      cameraView.onloadedmetadata=ready;cameraView.onloadeddata=ready;cameraView.onplaying=ready;cameraView.onresize=ready;cameraView.srcObject=stream;
       await cameraView.play();ready();
       if(cameraStream!==stream)return;
       photoNote("Kamera bereit. Erst mit „Aufnehmen und Figur erstellen“ wird ein Foto gesendet.");
@@ -180,9 +185,9 @@ window.ZusammenProbe=(()=>{
       stopCamera();
       const reason=error?.name;
       photoNote(reason==="NotAllowedError"||reason==="SecurityError"?
-        "Kein Kamerazugriff. Erlaube der TRACACON-App die Kamera in den Website-Einstellungen deines Browsers oder wähle ein Foto aus.":
+        "Kein Kamerazugriff. Erlaube der Tracacon App die Kamera in den Website-Einstellungen deines Browsers oder wähle ein Foto aus.":
         reason==="NotFoundError"?"Keine Kamera gefunden. Du kannst stattdessen ein Foto auswählen.":
-        "Die Kamera konnte nicht starten. Schließe andere Kamera-Apps oder wähle ein Foto aus.",true);
+        "Die Kamera konnte nicht starten. Schließe andere Kamera-Apps oder wähle ein Foto aus.",true,"error");
     }
   }
   async function cameraPhoto(){
@@ -192,13 +197,13 @@ window.ZusammenProbe=(()=>{
     const frame=document.createElement("canvas");
     frame.width=cameraView.videoWidth;frame.height=cameraView.videoHeight;
     const draw=frame.getContext("2d",{alpha:false});
-    if(!draw){stopCamera();photoNote("Das Kamerabild konnte nicht aufgenommen werden.",true);return;}
+    if(!draw){stopCamera();photoNote("Das Kamerabild konnte nicht aufgenommen werden.",true,"error");return;}
     draw.drawImage(cameraView,0,0);
     const file=await new Promise(resolve=>frame.toBlob(resolve,"image/jpeg",.9));
     if(version!==cameraVersion||!dialog.open||!photoConsent.checked)return;
     stopCamera();
     if(file)void createPhotoDraft(file);
-    else photoNote("Das Kamerabild konnte nicht gespeichert werden. Versuch es noch einmal.",true);
+    else photoNote("Das Kamerabild konnte nicht gespeichert werden. Versuch es noch einmal.",true,"error");
   }
   photoConsent.onchange=()=>{
     if(!photoConsent.checked){
@@ -242,21 +247,21 @@ window.ZusammenProbe=(()=>{
     const generation=photoSession, request=new AbortController();
     photoRequest=request;photoBusy=true;enablePhotos();
     showPendingPhoto(true);
-    photoNote("Foto wird vorbereitet …",true);
+    photoNote("Foto wird vorbereitet …",true,"busy");
     let expired=false;
     const timeout=setTimeout(()=>{
       if(photoRequest!==request||generation!==photoSession)return;
       expired=true;request.abort();
       showPendingPhoto(false);photoRequest=null;photoBusy=false;enablePhotos();
-      photoNote("Die Foto-KI antwortet nicht rechtzeitig. Deine bisherige Figur bleibt. Versuch es später erneut. (FOTO-ZEIT)",true);
+      photoNote("Die Foto-KI antwortet nicht rechtzeitig. Deine bisherige Figur bleibt. Versuch es später erneut. (FOTO-ZEIT)",true,"error");
     },60_000);
     let phase="photo";
     try{
       const image=await resizedJpeg(file);
       if(request.signal.aborted||generation!==photoSession)return;
       phase="service";
-      photoNote("Foto wird gesendet. Die KI zeichnet deine Figur …",true);
-      const response=await fetch("/api/rundgang/figur?bild=1",{method:"POST",body:image,cache:"no-store",signal:request.signal});
+      photoNote("Foto wird gesendet. Die KI zeichnet deine Figur …",true,"busy");
+      const response=await fetch("/api/rundgang/figur?bild=1",{method:"POST",headers:{"Content-Type":"image/jpeg"},body:image,cache:"no-store",signal:request.signal});
       if(!response.ok){
         const code=(await response.json().catch(()=>null))?.code;
         const serviceErrors={
@@ -274,14 +279,14 @@ window.ZusammenProbe=(()=>{
       if(request.signal.aborted||generation!==photoSession||!dialog.open)return;
       phase="preview";
       if(typeof result?.image!=="string"||!result.image)throw Error("Keine Bildfigur zurückgegeben. Deine bisherige Figur bleibt. (FOTO-ANTWORT)");
-      photoNote("Die KI hat ein Bild geliefert. Vorschau wird vorbereitet …",true);
+      photoNote("Die KI hat ein Bild geliefert. Vorschau wird vorbereitet …",true,"busy");
       const art=Uint8Array.from(atob(result.image),c=>c.charCodeAt(0));
       const {src}=await TourPicture.draft(new Blob([art]),true);
       const preview=new Image();preview.src=src;await preview.decode();
       if(request.signal.aborted||generation!==photoSession||!dialog.open)return;
       showPendingPhoto(false);
       setDraftPicture(src,preview);
-      photoNote("Neue Figur aus deinem Foto. Prüfe die Vorschau oben und wähle dann „Figur übernehmen“.",true);
+      photoNote("Neue Figur aus deinem Foto. Prüfe die Vorschau oben und wähle dann „Figur übernehmen“.",true,"ok");
     }catch(error){
       if(expired||request.signal.aborted||generation!==photoSession)return;
       let message;
@@ -290,7 +295,7 @@ window.ZusammenProbe=(()=>{
       else if(error.message?.includes("(FOTO-")||!([TypeError,SyntaxError].some(kind=>error instanceof kind)||error instanceof DOMException))message=error.message;
       else message=phase==="preview"?"Die App konnte das KI-Bild nicht anzeigen. Deine bisherige Figur bleibt. (FOTO-VORSCHAU)":
         "Die Auswertung ist gerade nicht erreichbar. Deine bisherige Figur bleibt. (FOTO-NETZ)";
-      photoNote(message,true);
+      photoNote(message,true,"error");
     }finally{
       clearTimeout(timeout);
       if(photoRequest===request){photoRequest=null;photoBusy=false;showPendingPhoto(false);enablePhotos();}
@@ -305,16 +310,20 @@ window.ZusammenProbe=(()=>{
     draftPicture=picture;pictureAction=picture?"keep":null;showPicture(picture);
     notice.textContent="";reuseButton.hidden=!signedIn;removePicture.hidden=!picture;
     artLabel.hidden=true;artConsent.checked=false;
-    photoBox.remove();photoAvailable=false;photoConsent.checked=false;photoStatus.textContent="";enablePhotos();
+    photoBox.remove();photoAvailable=false;photoConsent.checked=false;photoNote("");enablePhotos();
     dialog.showModal();dialog.scrollTop=0;
     const current=++photoSupport;
-    fetch("/api/rundgang/figur",{cache:"no-store"}).then(response=>{
+    fetch("/api/rundgang/figur",{cache:"no-store"}).then(async response=>{
       if(current!==photoSupport||!dialog.open)return;
       if(response.status===404||(!response.ok&&response.status!==401&&response.status!==403))return;
+      const info=response.ok?await response.json().catch(()=>null):null;
+      if(current!==photoSupport||!dialog.open)return;
       byId("avatar-fields").before(photoBox);
-      photoAvailable=response.ok;enablePhotos();
-      photoStatus.textContent=response.ok?"":response.status===401?"Für ein Foto musst du in der App angemeldet sein.":
-        response.status===403?"Für ein Foto musst du zuerst dein App-Profil vervollständigen.":"Die Foto-Funktion ist gerade nicht verfügbar.";
+      photoAvailable=response.ok&&info?.artEnabled!==false;enablePhotos();
+      if(photoAvailable)photoNote("");
+      else if(response.ok)photoNote("Die Foto-KI ist gerade nicht aktiv. Du kannst deine Figur unten von Hand zusammenstellen.",false,"error");
+      else photoNote(response.status===401?"Für ein Foto musst du in der App angemeldet sein.":
+        response.status===403?"Für ein Foto musst du zuerst dein App-Profil vervollständigen.":"Die Foto-Funktion ist gerade nicht verfügbar.",false,"error");
     }).catch(()=>{/* Ohne bestätigte Verfügbarkeit bleibt nur die Handwahl. */});
   };
   dialog.addEventListener("close",()=>{
