@@ -44,26 +44,38 @@ describe("Foto-Avatar", () => {
     expect(await res.json()).toEqual(model);
     expect(f.perUser).toHaveBeenCalledWith({ key: role });
   });
-  it("sendet nur die Bildvorlage an die limitierte Bildgenerierung und liefert die Vorschau", async () => {
+  it("sendet nur die Bildvorlage an Google und liefert die Vorschau", async () => {
     const image = "a".repeat(240);
-    f.ai.mockResolvedValueOnce({ image });
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ output_image: { data: image } }));
+    vi.stubGlobal("fetch", fetchMock);
     const res = await POST(upload(app, 300, true));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ image });
-    expect(f.ai).toHaveBeenCalledWith("@cf/black-forest-labs/flux-2-klein-4b", {
-      multipart: { body: expect.any(ReadableStream), contentType: expect.stringMatching(/^multipart\/form-data; boundary=/) },
-    });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/interactions");
+    expect(init.headers["x-goog-api-key"]).toBe("test-key");
+    expect(JSON.parse(init.body).model).toBe("gemini-nano-banana-3");
+    expect(f.ai).not.toHaveBeenCalled();
     expect(f.daily).toHaveBeenCalledWith("mitglied");
+    vi.unstubAllGlobals();
   });
-  it("unterscheidet leere Bildantwort und KI-Dienstfehler ohne Rohdetails", async () => {
-    f.ai.mockResolvedValueOnce({ response: "kein Bild" });
+  it("unterscheidet leere Bildantwort und Dienstfehler ohne Rohdetails", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({ output_text: "kein Bild" })).mockRejectedValueOnce(new Error("details nicht an den Browser")));
     const empty = await POST(upload(app, 300, true));
     expect(empty.status).toBe(502);
     expect(await empty.json()).toEqual({ code: "ai_empty" });
-    f.ai.mockRejectedValueOnce(new Error("details nicht an den Browser"));
     const failed = await POST(upload(app, 300, true));
     expect(failed.status).toBe(503);
     expect(await failed.json()).toEqual({ code: "ai_unavailable" });
+    vi.unstubAllGlobals();
+  });
+  it("verbraucht ohne Google-Schlüssel kein Tageskontingent", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "");
+    const res = await POST(upload(app, 300, true));
+    expect(res.status).toBe(503);
+    expect(f.daily).not.toHaveBeenCalled();
   });
   it("blockiert Gäste, unvollständige Profile und fremde Origins", async () => {
     f.profile.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: "neu", nickname: null });

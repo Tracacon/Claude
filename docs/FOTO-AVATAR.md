@@ -1,7 +1,7 @@
 # Eigene Legetrick-Figur im Rundgang
 
 Unter „Meine Figur“ können angemeldete Besucher und Händler mit vollständigem Profil
-ein eigenes Foto aufnehmen oder auswählen. Nach ausdrücklicher Freigabe schlägt Workers AI
+ein eigenes Foto aufnehmen oder auswählen. Nach ausdrücklicher Freigabe zeichnet Google Nano Banana 3 (Gemini API) die Figur; Workers AI schlägt
 Haarfarbe, Frisur, Oberteil und Brille vor. Figurenfarbe bleibt eine manuelle Wahl.
 Vorschlag drehen, ändern, erneut versuchen oder übernehmen. Die bestätigte Figur
 wird für diesen Browser gespeichert und über das vorhandene Mehrspielerformat angezeigt;
@@ -9,11 +9,11 @@ sie ist kein neues Profilbild und ändert keinen Händlerstand.
 
 Nur eine verkleinerte, neu als JPEG gespeicherte Fassung ohne Bild-Metadaten wird
 für die Auswertung übertragen. Die App speichert das Foto nicht; an den Raum gehen
-nur bestätigte Farben, Formen und Brille. Der Anbieter beschreibt die Verarbeitung
-unter [Your Data and Workers AI](https://developers.cloudflare.com/workers-ai/platform/data-usage/).
+nur bestätigte Farben, Formen und Brille. Die Bildfigur (`?bild=1`) erzeugt Google Nano Banana 3 über die Gemini API (bezahlte Stufe, dort werden Inhalte laut Google nicht zur Produktverbesserung genutzt, vor Start prüfen). Der Vorschlag ohne Bild nutzt weiter Cloudflare Workers AI.
 Als Gast bleibt die manuelle Figur verfügbar; bei Fehler oder Limit ebenso.
 
 ## Freigabe
+- Neu nötig: Geheimnis `GEMINI_API_KEY` in Cloudflare (bezahlter Google-AI-Studio-Zugang, ca. 0,03 bis 0,07 $ je Bild). Optional `GEMINI_BILD_MODELL` (Standard `gemini-nano-banana-3`; die ID stammt aus Drittquellen, Googles eigene Modellseite listete sie bei der Prüfung noch nicht: vor Aktivierung prüfen). Ohne Schlüssel liefert die Bildfigur einen Dienstfehler, die Standardfigur bleibt.
 - Keine SQL-Datei. Der Schalter `RUNDGANG_FOTO_TEST=1` bleibt für Produktion ohne bewusste
   Aktivierung aus. Die Minutenbremsen gelten je Cloudflare-Standort. Zusätzlich
   begrenzt ein zentraler, atomarer Cloudflare-Zähler die KI-Aufrufe auf 5 je Konto
@@ -34,9 +34,8 @@ Als Gast bleibt die manuelle Figur verfügbar; bei Fehler oder Limit ebenso.
 
 **Freiwillige Foto-Figur im 3D-Rundgang.** Wenn du ein eigenes Foto auswählst und
 der Auswertung zustimmst, verkleinert dein Browser das Bild und entfernt dessen
-Metadaten. Die verkleinerte Datei wird zur Analyse sichtbarer Merkmale an Cloudflare
-Workers AI übertragen. Daraus werden Vorschläge für Frisur, Haarfarbe, Oberteil und
-Brille berechnet. Wir nutzen dafür keine Gesichtserkennung und speichern das Foto
+Metadaten. Die verkleinerte Datei wird zum Zeichnen der Figur an Google (Gemini API, Nano Banana 3) übertragen. Google zeichnet daraus eine Spielfigur
+mit sichtbarer Frisur, Haarfarbe, Oberteil und Brille. Wir nutzen dafür keine Gesichtserkennung und speichern das Foto
 nicht in der Tracacon App. Erst wenn du die Figur übernimmst, ist sie im Rundgang für
 andere als Spielfigur sichtbar; sie sehen nicht dein Foto. Deine Figur wird in
 diesem Browser gespeichert und kann dort geändert oder über die Browserdaten
