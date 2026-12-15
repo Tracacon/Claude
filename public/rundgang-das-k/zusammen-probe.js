@@ -110,7 +110,7 @@ window.ZusammenProbe=(()=>{
   photoSummary.textContent="KI-Figur aus eigenem Foto";
   photoHint.textContent="Lade ein Foto von dir allein hoch, am besten in Ganzkörperansicht. Die KI zeichnet daraus eine Legetrick-Figur. Erst nach deiner Freigabe sehen andere die Figur.";
   photoConsent.type="checkbox";
-  consentLabel.append(photoConsent," Ich erlaube die Auswertung meines Fotos durch Cloudflare. TRACACON speichert das Foto nicht.");
+  consentLabel.append(photoConsent," Ich erlaube die Auswertung meines Fotos durch Google (Gemini). TRACACON speichert das Foto nicht.");
   photoStatus.id="avatar-photo-status";
   photoStatus.setAttribute("role","status");
   photoPreview.after(photoStatus);
