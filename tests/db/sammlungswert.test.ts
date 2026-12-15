@@ -14,6 +14,14 @@ type ValuationPayload = {
     card_ref: string | null;
     cache: { normal_trend_cents: number | null; normal_low_cents: number | null } | null;
   }[];
+  public_summary: {
+    total_cents: number;
+    total_cards: number;
+    valued_cards: number;
+    unvalued_cards: number;
+    unvalued_items: number;
+    by_binder: { binder_id: string | null; total_cents: number; card_count: number; valued_cards: number }[];
+  } | null;
 };
 
 let t: Awaited<ReturnType<typeof createDb>>;
@@ -95,9 +103,9 @@ describe("Sammlungswert in der Datenbank (Paket B)", () => {
     expect(ownerView.public_enabled).toBe(false);
     expect(ownerView.items.map((x) => x.id)).toEqual(expect.arrayContaining([publicCardId, privateCardId]));
 
-    // Fremde Mitglieder und Gäste erhalten strikt allowed=false und leere Liste
-    expect(await getValuation(ben, "AnaWert")).toEqual({ allowed: false, is_owner: false, public_enabled: null, items: [] });
-    expect(await getValuation(null, "AnaWert")).toEqual({ allowed: false, is_owner: false, public_enabled: null, items: [] });
+    // Fremde Mitglieder und Gäste erhalten strikt allowed=false und keinerlei Daten
+    expect(await getValuation(ben, "AnaWert")).toEqual({ allowed: false, is_owner: false, public_enabled: null, items: [], public_summary: null });
+    expect(await getValuation(null, "AnaWert")).toEqual({ allowed: false, is_owner: false, public_enabled: null, items: [], public_summary: null });
   });
 
   it("speichert eigenen Schätzwert nur für eigene Karten und validiert Grenzen", async () => {
@@ -139,18 +147,28 @@ describe("Sammlungswert in der Datenbank (Paket B)", () => {
     ).rejects.toThrow();
   });
 
-  it("schließt private Binder selbst bei öffentlichem Schalter strikt aus und respektiert private Profile", async () => {
+  it("schließt private Binder und Einzelwerte selbst bei öffentlichem Schalter strikt aus und respektiert private Profile", async () => {
     await t.as(ana, "select public.set_collection_value_visibility(true)");
 
     const guestView = await getValuation(null, "AnaWert");
     expect(guestView.allowed).toBe(true);
     expect(guestView.is_owner).toBe(false);
     expect(guestView.public_enabled).toBeNull();
-    // Nur die öffentliche Karte darf enthalten sein – der private Binder „Tresor“ niemals!
-    expect(guestView.items.map((x) => x.id)).toEqual([publicCardId]);
+    // Für Nicht-Eigentümer gibt es keinerlei Einzelkarten / Einzelwerte im RPC-Payload!
+    expect(guestView.items).toEqual([]);
+    // Nur die öffentliche Enton-Karte (800 Cent) zählt – der private Binder „Tresor“ (45000 Cent) niemals!
+    expect(guestView.public_summary?.total_cents).toBe(800);
+    expect(guestView.public_summary?.total_cards).toBe(1);
+    expect(guestView.public_summary?.valued_cards).toBe(1);
+    expect(guestView.public_summary?.by_binder.map((b) => b.binder_id)).not.toContain(privateBinderId);
 
     const otherMemberView = await getValuation(ben, "AnaWert");
-    expect(otherMemberView.items.map((x) => x.id)).toEqual([publicCardId]);
+    expect(otherMemberView.items).toEqual([]);
+    expect(otherMemberView.public_summary?.total_cents).toBe(800);
+
+    // Schalter wieder aus → Zugriff sofort ohne Umgehung gesperrt
+    await t.as(ana, "select public.set_collection_value_visibility(false)");
+    expect(await getValuation(null, "AnaWert")).toEqual({ allowed: false, is_owner: false, public_enabled: null, items: [], public_summary: null });
 
     // Privates Profil (Cem): selbst mit show_collection_value=true sehen Nicht-Follower nichts
     await createListing(cem, {
@@ -164,7 +182,7 @@ describe("Sammlungswert in der Datenbank (Paket B)", () => {
       photos: [],
     });
     await t.as(cem, "select public.set_collection_value_visibility(true)");
-    expect(await getValuation(ben, "CemWert")).toEqual({ allowed: false, is_owner: false, public_enabled: null, items: [] });
+    expect(await getValuation(ben, "CemWert")).toEqual({ allowed: false, is_owner: false, public_enabled: null, items: [], public_summary: null });
     expect((await getValuation(cem, "CemWert")).items.length).toBe(1);
   });
 
