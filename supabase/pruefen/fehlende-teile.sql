@@ -332,7 +332,17 @@ from (values
 ('20261220120000','r','sync_dealer_portal(jsonb,timestamp with time zone,boolean)',''),
 ('20261220120000','r','enter_dealer_portal()',''),
 ('20261220120000','r','my_dealer_portal()',''),
-('20261220120000','r','dealer_portal_code_allowed(text)','')
+('20261220120000','r','dealer_portal_code_allowed(text)',''),
+('20261221090000','c','profiles','show_collection_value'),
+('20261221090000','c','listings','estimated_value_cents'),
+('20261221090000','t','card_price_cache',''),
+('20261221090000','t','collection_value_history',''),
+('20261221090000','r','set_collection_value_visibility(boolean)',''),
+('20261221090000','r','set_listing_estimated_value(uuid,integer)',''),
+('20261221090000','r','upsert_card_price_cache(text,integer,integer,integer,integer,integer,integer,integer,integer,integer,integer,integer,timestamp with time zone)',''),
+('20261221090000','r','get_collection_valuation_data(text)',''),
+('20261221090000','r','record_collection_value_snapshot(bigint,integer,integer)',''),
+('20261221090000','r','my_collection_value_history(integer)','')
 ) as x(m, k, o, c)
 where case k
   when 't' then to_regclass('public.' || o) is null
