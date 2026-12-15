@@ -55,7 +55,7 @@ globalThis.TourPicture=(()=>{
       out.getContext("2d").drawImage(canvas,left,top,out.width,out.height,0,0,out.width,out.height);
       const prefix="data:image/webp;base64,";
       const limit=99_000;
-      let target=out;
+      let target=out, format="image/webp";
       for(const maxEdge of [420,360,300,240,192,144,96,64]){
         const edge=Math.max(out.width,out.height);
         if(maxEdge<edge){
@@ -70,10 +70,16 @@ globalThis.TourPicture=(()=>{
           render.drawImage(out,0,0,width,height);
         }else if(target!==out||maxEdge!==420)continue;
         for(const q of [.89,.72,.57,.42]){
-          const data=target.toDataURL("image/webp",q);
-          // Some browsers silently substitute PNG for an unsupported encoder.
-          if(!data.startsWith(prefix))throw Error("Dieser Browser kann die Figur nicht als WebP speichern. Nutze bitte einen anderen Browser, zum Beispiel Chrome. (FOTO-WEBP)");
-          if(data.length<limit)return {src:data,transparent:clear>w*h*.01};
+          const data=target.toDataURL(format,q);
+          if(data.startsWith(prefix)&&format==="image/webp"){
+            if(data.length<limit)return {src:data,transparent:clear>w*h*.01};
+          }else if(data.startsWith("data:image/png;base64,")){
+            // Some browsers silently substitute PNG. Keep the transparency and
+            // retry with fewer pixels, since PNG ignores the quality setting.
+            format="image/png";
+            if(data.length<limit)return {src:data,transparent:clear>w*h*.01};
+            break;
+          }else throw Error("Die App konnte das fertige Figurenbild nicht speichern. Deine bisherige Figur bleibt. (FOTO-FORMAT)");
         }
       }
       throw Error("Die App konnte das fertige Figurenbild nicht klein genug speichern. Deine bisherige Figur bleibt. (FOTO-BILDGROESSE)");
