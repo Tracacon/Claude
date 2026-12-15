@@ -811,6 +811,7 @@
     walkScene.addEventListener(name,event=>{if(drag?.id===event.pointerId)drag=null;});
   }
   const params=new URLSearchParams(location.search);
+  const sprache=params.get("sprache")==="en"?"en":"de";
   const editorEnabled=params.get("editor")==="1";
   ui["editor-open"].hidden=!editorEnabled;
   function findPublicStand(raw){
@@ -824,7 +825,9 @@
   }
   const requestedStand=findPublicStand(params.get("stand"));
   if(requestedStand&&ui["stand-target-hint"]){
-    ui["stand-target-hint"].textContent="Ausgewählter Stand: Stand "+requestedStand.publicNr+" · Starte den Rundgang, um direkt dorthin geführt zu werden.";
+    ui["stand-target-hint"].textContent=sprache==="en"
+      ?"Selected stand: Stand "+requestedStand.publicNr+" · Start the tour to be guided straight there."
+      :"Ausgewählter Stand: Stand "+requestedStand.publicNr+" · Starte den Rundgang, um direkt dorthin geführt zu werden.";
     ui["stand-target-hint"].hidden=false;
   }
   ui.explore.addEventListener("click",()=>{
