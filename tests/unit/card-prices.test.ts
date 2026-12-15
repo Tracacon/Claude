@@ -188,7 +188,26 @@ describe("Richtwert, Ausreißer und Sammlungsbewertung (Paket A)", () => {
       status: "collection", offer: "sell", quantity: 2, listingPriceCents: 9999, prices: enton, variant: "reverse_holo",
     })).toEqual({ totalCents: 2500, unitCents: 1250, source: "cardmarket", basis: "trend" });
 
-    // 4. Wenn nur EU-Mindestangebot existiert → unbewertet (null)
+    // 4. done, removed und fehlender Status zählen NICHT als aktiver Inserat-Verkaufspreis
+    for (const status of ["done", "removed", null, undefined] as const) {
+      expect(resolveCollectionItemValue({
+        status, offer: "sell", quantity: 1, listingPriceCents: 9999, prices: enton,
+      })).toEqual({ totalCents: 800, unitCents: 800, source: "cardmarket", basis: "trend" });
+    }
+    expect(resolveCollectionItemValue({
+      status: "reserved", offer: "sell", quantity: 1, listingPriceCents: 1200, prices: enton,
+    })).toEqual({ totalCents: 1200, unitCents: 1200, source: "listing_price" });
+
+    // 5. Reverse Holo ohne Reverse-Daten fällt im Sammlungswert NICHT auf Normal zurück (unbewertet)
+    expect(resolveCollectionItemValue({
+      status: "collection", quantity: 1, variant: "reverse_holo", prices: { ...enton, reverse: null },
+    })).toBeNull();
+    // Mit eigenem Schätzwert greift dieser weiterhin auch bei fehlenden Reverse-Daten
+    expect(resolveCollectionItemValue({
+      status: "collection", quantity: 2, variant: "reverse_holo", estimatedValueCents: 450, prices: { ...enton, reverse: null },
+    })).toEqual({ totalCents: 900, unitCents: 450, source: "estimated" });
+
+    // 6. Wenn nur das ungefilterte niedrigste Angebot existiert → unbewertet (null)
     expect(resolveCollectionItemValue({
       status: "collection", quantity: 1, prices: { updated: null, idProduct: 1, normal: { trend: null, low: 0.2, avg1: null, avg7: null, avg30: null }, reverse: null },
     })).toBeNull();

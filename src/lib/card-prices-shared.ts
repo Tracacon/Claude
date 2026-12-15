@@ -85,14 +85,16 @@ export type CollectionValuationInput = {
 
 /**
  * Berechnet den Wert eines Sammlungseintrags in fester Reihenfolge:
- * 1. Inserat-Verkaufspreis (nie bei „Zu verschenken“ oder reinen Sammlungseinträgen; bei Menge > 1 ohne Doppelmultiplikation)
+ * 1. Inserat-Verkaufspreis (nur bei status "active"/"reserved" und "sell"/"sell_or_trade", nie bei Geschenk/done/removed/leerem Status; bei Menge > 1 ohne Doppelmultiplikation)
  * 2. Eigener Schätzwert pro Stück × Stückzahl
- * 3. Cardmarket-Richtwert (ohne EU-Mindestangebot) × Stückzahl
+ * 3. Cardmarket-Richtwert der passenden Variante (ohne EU-/ungefiltertes Tiefstangebot; Reverse Holo fällt bei fehlenden Reverse-Daten NICHT auf Normal zurück) × Stückzahl
  * 4. sonst null (unbewertet)
  */
 export function resolveCollectionItemValue(item: CollectionValuationInput): CollectionItemValuation | null {
   const qty = typeof item.quantity === "number" && Number.isInteger(item.quantity) && item.quantity > 0 ? item.quantity : 1;
-  const isSaleListing = item.status !== "collection" && (item.offer === "sell" || item.offer === "sell_or_trade");
+  const isSaleListing =
+    (item.status === "active" || item.status === "reserved") &&
+    (item.offer === "sell" || item.offer === "sell_or_trade");
 
   if (isSaleListing && positive(item.listingPriceCents)) {
     const raw = Math.round(item.listingPriceCents);
@@ -106,8 +108,12 @@ export function resolveCollectionItemValue(item: CollectionValuationInput): Coll
     return { totalCents: unitCents * qty, unitCents, source: "estimated" };
   }
 
-  const picked = item.prices ? pricesFor(item.prices, item.variant) : null;
-  const ref = picked ? referencePrice(picked.set) : null;
+  const priceSet = item.prices
+    ? item.variant === "reverse_holo"
+      ? item.prices.reverse
+      : item.prices.normal
+    : null;
+  const ref = priceSet ? referencePrice(priceSet) : null;
   if (ref) {
     const unitCents = Math.round(ref.price * 100);
     return { totalCents: unitCents * qty, unitCents, source: "cardmarket", basis: ref.basis };
