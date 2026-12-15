@@ -53,11 +53,30 @@ globalThis.TourPicture=(()=>{
       if(right-left<20||bottom-top<20)throw Error("Keine Figur sichtbar");
       const out=document.createElement("canvas");out.width=right-left+1;out.height=bottom-top+1;
       out.getContext("2d").drawImage(canvas,left,top,out.width,out.height,0,0,out.width,out.height);
-      for(const q of [.89,.72,.57,.42]){
-        const data=out.toDataURL("image/webp",q);
-        if(data.startsWith("data:image/webp;base64,")&&data.length<99_000)return {src:data,transparent:clear>w*h*.01};
+      const prefix="data:image/webp;base64,";
+      const limit=99_000;
+      let target=out;
+      for(const maxEdge of [420,360,300,240,192,144,96,64]){
+        const edge=Math.max(out.width,out.height);
+        if(maxEdge<edge){
+          const width=Math.max(1,Math.round(out.width*maxEdge/edge));
+          const height=Math.max(1,Math.round(out.height*maxEdge/edge));
+          if(target.width===width&&target.height===height)continue;
+          target=document.createElement("canvas");
+          target.width=width;target.height=height;
+          const render=target.getContext("2d");
+          render.imageSmoothingQuality="high";
+          // Scale from the original crop each time; preserve shape and alpha.
+          render.drawImage(out,0,0,width,height);
+        }else if(target!==out||maxEdge!==420)continue;
+        for(const q of [.89,.72,.57,.42]){
+          const data=target.toDataURL("image/webp",q);
+          // Some browsers silently substitute PNG for an unsupported encoder.
+          if(!data.startsWith(prefix))throw Error("Dieser Browser kann die Figur nicht als WebP speichern. Nutze bitte einen anderen Browser, zum Beispiel Chrome. (FOTO-WEBP)");
+          if(data.length<limit)return {src:data,transparent:clear>w*h*.01};
+        }
       }
-      throw Error("Bild zu groß");
+      throw Error("Die App konnte das fertige Figurenbild nicht klein genug speichern. Deine bisherige Figur bleibt. (FOTO-BILDGROESSE)");
     }finally{URL.revokeObjectURL(address);}
   }
   return {path,get,draft};
