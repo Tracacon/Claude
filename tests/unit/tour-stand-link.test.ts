@@ -1,0 +1,49 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { FLOOR_STAND_ORDER, standLabel } from "@/lib/event-floor-plan";
+import { parsePublicStand, tourBackHref, tourHref, tourIframeSrc } from "@/lib/tour-stand-link";
+
+describe("2D→3D Standübergang und Marken-/Link-Prüfung", () => {
+  it("löst gültige öffentliche Standnummern exakt zur internen Hallenplan-Nummer auf", () => {
+    const first = parsePublicStand("1");
+    expect(first).toEqual({ publicStand: 1, internalStand: FLOOR_STAND_ORDER[0] });
+    expect(standLabel(first!.internalStand)).toBe(1);
+
+    const lastPublic = FLOOR_STAND_ORDER.length;
+    const last = parsePublicStand(String(lastPublic));
+    expect(last).toEqual({ publicStand: lastPublic, internalStand: FLOOR_STAND_ORDER[lastPublic - 1] });
+    expect(standLabel(last!.internalStand)).toBe(lastPublic);
+  });
+
+  it("fällt bei unbekannten oder ungültigen Standnummern sauber auf den normalen Einstieg zurück", () => {
+    for (const invalid of ["", "0", "-1", "46", "999", "1.5", "1a", "abc", null, undefined, ["1"]]) {
+      expect(parsePublicStand(invalid)).toBeNull();
+    }
+    expect(tourHref("ev-1", 999)).toBe("/termine/ev-1/rundgang");
+    expect(tourHref("ev-1", 0)).toBe("/termine/ev-1/rundgang");
+    expect(tourHref("ev-1", null)).toBe("/termine/ev-1/rundgang");
+    expect(tourIframeSrc("ev-1", "de", 999)).toBe("/rundgang-das-k/index.html?termin=ev-1&sprache=de");
+    expect(tourBackHref("ev-1", 999)).toBe("/termine/ev-1#hallenplan");
+    expect(tourBackHref("ev-1", null)).toBe("/termine/ev-1#hallenplan");
+  });
+
+  it("baut konsistente Vorwärts- und Rücksprung-Links mit öffentlicher bzw. interner Nummer", () => {
+    const firstInternal = FLOOR_STAND_ORDER[0];
+    expect(tourHref("ev-1", 1)).toBe("/termine/ev-1/rundgang?stand=1");
+    expect(tourIframeSrc("ev-1", "de", 1)).toBe("/rundgang-das-k/index.html?termin=ev-1&sprache=de&stand=1");
+    expect(tourBackHref("ev-1", firstInternal)).toBe(`/termine/ev-1?stand=${firstInternal}#hallenplan`);
+  });
+
+  it("hält Ticketlink außerhalb des Iframes, nutzt Tracacon im Titel und lässt die bewusste Startaktion stehen", () => {
+    const html = readFileSync(new URL("../../public/rundgang-das-k/index.html", import.meta.url), "utf8");
+    const script = readFileSync(new URL("../../public/rundgang-das-k/spiel.v20.js", import.meta.url), "utf8");
+
+    expect(html).toContain("<title>Tracacon · Messerundgang im DAS K</title>");
+    expect(html).not.toContain("<title>TRACACON");
+    expect(html).toMatch(/<a[^>]+href="https:\/\/www\.tracacon\.de\/event\/[^"]+"[^>]+target="_blank"[^>]+rel="noopener noreferrer"/);
+    expect(html).toContain('id="stand-target-hint"');
+    expect(html).toContain('id="explore"');
+    // Kein automatischer Start ohne Klick auf „Gemeinsam starten“ (bewusste Mehrspieler-Freigabe bleibt erhalten)
+    expect(script).toMatch(/ui\.explore\.addEventListener\("click",[\s\S]*if\(requestedStand\)guideTo\(requestedStand\.station,true\)/);
+  });
+});
