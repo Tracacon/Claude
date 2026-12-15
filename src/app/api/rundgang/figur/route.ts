@@ -13,6 +13,7 @@ type Bindings = {
     idFromName: (name: string) => unknown;
     get: (id: unknown) => { reserve: (account: string) => Promise<boolean> };
   };
+  GEMINI_API_KEY?: string;
   AI?: { run: (model: string, input: unknown) => Promise<unknown> };
   RL_RUNDGANG_FOTO?: Limiter;
   RL_RUNDGANG_FOTO_GESAMT?: Limiter;
@@ -26,7 +27,7 @@ async function availability() {
   let env: Bindings;
   try { env = getCloudflareContext().env as unknown as Bindings; } catch { return { status: 503 }; }
   if (!env.AI || !env.RL_RUNDGANG_FOTO || !env.RL_RUNDGANG_FOTO_GESAMT || !env.RUNDGANG_FOTO_KONTINGENT) return { status: 503 };
-  return { status: 200, id: profile.id, ai: env.AI, userLimit: env.RL_RUNDGANG_FOTO, totalLimit: env.RL_RUNDGANG_FOTO_GESAMT, dailyQuota: env.RUNDGANG_FOTO_KONTINGENT };
+  return { status: 200, id: profile.id, geminiKey: env.GEMINI_API_KEY || process.env.GEMINI_API_KEY, ai: env.AI, userLimit: env.RL_RUNDGANG_FOTO, totalLimit: env.RL_RUNDGANG_FOTO_GESAMT, dailyQuota: env.RUNDGANG_FOTO_KONTINGENT };
 }
 
 export async function GET() {
@@ -68,6 +69,9 @@ export async function POST(request: Request) {
     return problem(400, "source_invalid");
   }
 
+  const art = new URL(request.url).searchParams.get("bild") === "1";
+  if (art && !ready.geminiKey) return problem(503, "ai_unavailable");
+
   try {
     const quota = ready.dailyQuota.get(ready.dailyQuota.idFromName("fotofiguren"));
     if (!(await quota.reserve(ready.id))) return problem(429, "daily_limit");
@@ -76,9 +80,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    if (new URL(request.url).searchParams.get("bild") === "1") {
-      const key = process.env.GEMINI_API_KEY;
-      if (!key) return problem(503, "ai_unavailable");
+    if (art) {
+      const key = ready.geminiKey!;
       const reply = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
         method: "POST",
         headers: { "x-goog-api-key": key, "Content-Type": "application/json" },

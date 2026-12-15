@@ -71,6 +71,12 @@ describe("Foto-Avatar", () => {
     expect(await failed.json()).toEqual({ code: "ai_unavailable" });
     vi.unstubAllGlobals();
   });
+  it("verbraucht ohne Google-Schlüssel kein Tageskontingent", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "");
+    const res = await POST(upload(app, 300, true));
+    expect(res.status).toBe(503);
+    expect(f.daily).not.toHaveBeenCalled();
+  });
   it("blockiert Gäste, unvollständige Profile und fremde Origins", async () => {
     f.profile.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: "neu", nickname: null });
     expect((await POST(upload())).status).toBe(401);

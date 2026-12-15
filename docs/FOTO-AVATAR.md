@@ -34,8 +34,8 @@ Als Gast bleibt die manuelle Figur verfügbar; bei Fehler oder Limit ebenso.
 
 **Freiwillige Foto-Figur im 3D-Rundgang.** Wenn du ein eigenes Foto auswählst und
 der Auswertung zustimmst, verkleinert dein Browser das Bild und entfernt dessen
-Metadaten. Die verkleinerte Datei wird zum Zeichnen der Figur an Google (Gemini API, Nano Banana 3) übertragen. Daraus werden Vorschläge für Frisur, Haarfarbe, Oberteil und
-Brille berechnet. Wir nutzen dafür keine Gesichtserkennung und speichern das Foto
+Metadaten. Die verkleinerte Datei wird zum Zeichnen der Figur an Google (Gemini API, Nano Banana 3) übertragen. Google zeichnet daraus eine Spielfigur
+mit sichtbarer Frisur, Haarfarbe, Oberteil und Brille. Wir nutzen dafür keine Gesichtserkennung und speichern das Foto
 nicht in der Tracacon App. Erst wenn du die Figur übernimmst, ist sie im Rundgang für
 andere als Spielfigur sichtbar; sie sehen nicht dein Foto. Deine Figur wird in
 diesem Browser gespeichert und kann dort geändert oder über die Browserdaten
