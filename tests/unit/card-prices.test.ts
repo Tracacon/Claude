@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 const { parsePricing, getCardPrices } = await import("@/lib/card-prices");
-const { pricesFor, trendVs30 } = await import("@/lib/card-prices-shared");
-const { cardmarketProductUrl } = await import("@/lib/cardmarket");
+const { isLowOutlier, pricesFor, referencePrice, resolveCollectionItemValue, trendVs30 } = await import("@/lib/card-prices-shared");
+const { cardmarketGameForTcg, cardmarketListingLink, cardmarketProductUrl } = await import("@/lib/cardmarket");
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -138,5 +138,110 @@ describe("Cardmarket-Link ohne Preis (One Piece, japanische Karten)", async () =
     expect(isOnePieceId("bandai-ja:OP01-023.png")).toBe(true);
     expect(hasPriceSource("jp-36723")).toBe(false);
     expect(hasPriceSource("sv03.5-199")).toBe(true);
+  });
+});
+
+describe("Richtwert, Ausreißer und Sammlungsbewertung (Paket A)", () => {
+  const enton = {
+    updated: "2026-12-15T08:00:00.000Z",
+    idProduct: 12345,
+    normal: { trend: 8.0, low: 0.2, avg1: 7.5, avg7: 7.9, avg30: 8.2 },
+    reverse: { trend: 12.5, low: 9.0, avg1: null, avg7: null, avg30: 11.0 },
+  };
+
+  it("verwendet nie das EU-Mindestangebot (low) als Richtwert", () => {
+    expect(referencePrice({ trend: null, low: 0.2, avg1: null, avg7: null, avg30: null })).toBeNull();
+    expect(referencePrice(enton.normal)).toEqual({ price: 8.0, basis: "trend" });
+    expect(referencePrice({ trend: null, low: 0.2, avg1: 6.0, avg7: 7.0, avg30: 8.5 })).toEqual({ price: 8.5, basis: "avg30" });
+    expect(referencePrice({ trend: null, low: 0.2, avg1: 6.0, avg7: 7.0, avg30: null })).toEqual({ price: 7.0, basis: "avg7" });
+    expect(referencePrice({ trend: null, low: 0.2, avg1: 6.0, avg7: null, avg30: null })).toEqual({ price: 6.0, basis: "avg1" });
+  });
+
+  it("erkennt extreme Ausreißer beim EU-Mindestangebot ohne Fehlalarme bei Cent-Karten", () => {
+    expect(isLowOutlier(enton.normal)).toBe(true);
+    expect(isLowOutlier(parsePricing(glurak)!.normal!)).toBe(false);
+    expect(isLowOutlier({ trend: 0.05, low: 0.02, avg1: null, avg7: null, avg30: null })).toBe(false);
+    expect(isLowOutlier({ trend: null, low: 0.2, avg1: null, avg7: null, avg30: null })).toBe(false);
+  });
+
+  it("bewertet in fester Reihenfolge: Inserat-Verkaufspreis, eigener Schätzwert, Richtwert (nie low)", () => {
+    // 1. Inserat-Verkaufspreis hat Vorrang (ohne Doppelmultiplikation bei Menge > 1)
+    expect(resolveCollectionItemValue({
+      status: "active", offer: "sell", quantity: 3, listingPriceCents: 1500, estimatedValueCents: 900, prices: enton,
+    })).toEqual({ totalCents: 1500, unitCents: 500, source: "listing_price" });
+
+    // Nur bei explizitem Stückpreis-Flag wird multipliziert
+    expect(resolveCollectionItemValue({
+      status: "active", offer: "sell_or_trade", quantity: 3, listingPriceCents: 500, listingPriceIsUnit: true, prices: enton,
+    })).toEqual({ totalCents: 1500, unitCents: 500, source: "listing_price" });
+
+    // 2. Geschenk ist KEIN Verkaufspreis → fällt auf eigenen Schätzwert bzw. Richtwert zurück
+    expect(resolveCollectionItemValue({
+      status: "active", offer: "gift", quantity: 2, listingPriceCents: 100, estimatedValueCents: 650, prices: enton,
+    })).toEqual({ totalCents: 1300, unitCents: 650, source: "estimated" });
+    expect(resolveCollectionItemValue({
+      status: "active", offer: "gift", quantity: 2, listingPriceCents: 0, prices: enton,
+    })).toEqual({ totalCents: 1600, unitCents: 800, source: "cardmarket", basis: "trend" });
+
+    // 3. Reine Sammlung ignoriert Inseratspreise und nutzt Schätzwert oder Cardmarket-Richtwert × Menge
+    expect(resolveCollectionItemValue({
+      status: "collection", offer: "sell", quantity: 2, listingPriceCents: 9999, prices: enton, variant: "reverse_holo",
+    })).toEqual({ totalCents: 2500, unitCents: 1250, source: "cardmarket", basis: "trend" });
+
+    // 4. Wenn nur EU-Mindestangebot existiert → unbewertet (null)
+    expect(resolveCollectionItemValue({
+      status: "collection", quantity: 1, prices: { updated: null, idProduct: 1, normal: { trend: null, low: 0.2, avg1: null, avg7: null, avg30: null }, reverse: null },
+    })).toBeNull();
+  });
+});
+
+describe("Cardmarket-Link für Inserate (Produkt vs. ehrliche Suche)", () => {
+  it("ordnet unterstützte TCGs zu und lässt Sport/Sonstiges aus", () => {
+    expect(cardmarketGameForTcg("pokemon")).toBe("Pokemon");
+    expect(cardmarketGameForTcg("one_piece")).toBe("OnePiece");
+    expect(cardmarketGameForTcg("yugioh")).toBe("YuGiOh");
+    expect(cardmarketGameForTcg("magic")).toBe("Magic");
+    expect(cardmarketGameForTcg("lorcana")).toBe("Lorcana");
+    expect(cardmarketGameForTcg("sports")).toBeNull();
+    expect(cardmarketGameForTcg("other")).toBeNull();
+  });
+
+  it("eindeutige Produktnummer → direkter Produktlink nur mit vorhandenen Filtern (ohne automatisches Land)", () => {
+    expect(cardmarketListingLink({
+      tcg: "pokemon", kind: "single", idProduct: 733794, cardName: "Glurak ex", language: "de", condition: "near_mint", variant: "reverse_holo",
+    }, "de")).toEqual({
+      kind: "product",
+      href: "https://www.cardmarket.com/de/Pokemon/Products?idProduct=733794&language=3&minCondition=2&isReverseHolo=Y",
+    });
+  });
+
+  it("manuelle Eingabe ohne Produktnummer → ehrlicher Suchlink mit Spiel, Name und Nummer ohne erfundene Filter", () => {
+    expect(cardmarketListingLink({
+      tcg: "pokemon", kind: "single", cardName: "Enton", cardNameEn: "Psyduck", cardNumber: "054/165", language: "de", condition: "near_mint", variant: "reverse_holo",
+    }, "de")).toEqual({
+      kind: "search",
+      href: "https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=Psyduck+054%2F165",
+    });
+
+    // Doppelte Nummer im Namen nicht wiederholen
+    expect(cardmarketListingLink({
+      tcg: "lorcana", kind: "single", title: "Elsa 207/204", cardNumber: "207/204",
+    }, "de")).toEqual({
+      kind: "search",
+      href: "https://www.cardmarket.com/de/Lorcana/Products/Search?searchString=Elsa+207%2F204",
+    });
+
+    // One Piece nutzt die eindeutige Kartennummer
+    expect(cardmarketListingLink({
+      tcg: "one_piece", kind: "single", cardName: "Marco", cardNumber: "OP01-023", condition: "near_mint",
+    }, "de")).toEqual({
+      kind: "search",
+      href: "https://www.cardmarket.com/de/OnePiece/Products/Search?searchString=OP01-023",
+    });
+
+    // Bulk, Konvolute, Zubehör und unbekannte Spiele erhalten keinen unpassenden Link
+    expect(cardmarketListingLink({ tcg: "pokemon", kind: "bulk", title: "500 Karten" }, "de")).toBeNull();
+    expect(cardmarketListingLink({ tcg: "pokemon", kind: "lot", title: "Sammlung" }, "de")).toBeNull();
+    expect(cardmarketListingLink({ tcg: "sports", kind: "single", title: "Topps" }, "de")).toBeNull();
   });
 });
