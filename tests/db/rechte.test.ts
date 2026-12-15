@@ -23,6 +23,7 @@ const PUBLIC_DEFINER_FUNCTIONS = [
   "event_sync_state",
   "explore_posts",
   "feed",
+  "get_collection_valuation_data", // Sammlungswert: nur mit Freigabe und nur für sichtbare Profile/Binder; sonst leer
   "get_event",
   "get_listing",
   "get_post",

@@ -1,0 +1,366 @@
+import "server-only";
+import { getCardPrices } from "@/lib/card-prices";
+import {
+  resolveCollectionItemValue,
+  type CardPrices,
+  type CollectionValueSource,
+  type PriceSet,
+} from "@/lib/card-prices-shared";
+import { isSupabaseConfigured } from "@/lib/env";
+import { collectionImage } from "@/lib/marketplace";
+import { createClient } from "@/lib/supabase/server";
+
+/** Cache-Einträge nach 24 Stunden sanft erneuern */
+const CACHE_MAX_AGE_MS = 24 * 60 * 60_000;
+/** Höchstens so viele fehlende/veraltete Karten pro Seitenaufruf bei TCGdex nachladen (Cloudflare-Budget) */
+const MAX_REFRESH_PER_LOAD = 8;
+
+export type CachedPriceRow = {
+  id_product: number | null;
+  normal_trend_cents: number | null;
+  normal_avg30_cents: number | null;
+  normal_avg7_cents: number | null;
+  normal_avg1_cents: number | null;
+  normal_low_cents: number | null;
+  reverse_trend_cents: number | null;
+  reverse_avg30_cents: number | null;
+  reverse_avg7_cents: number | null;
+  reverse_avg1_cents: number | null;
+  reverse_low_cents: number | null;
+  source_updated_at: string | null;
+  fetched_at: string | null;
+};
+
+export type ValuationRawItem = {
+  id: string;
+  title: string;
+  tcg: string;
+  kind: string;
+  offer: string;
+  status: string;
+  quantity: number;
+  price_cents: number | null;
+  estimated_value_cents: number | null;
+  card_ref: string | null;
+  variant: string | null;
+  binder_id: string | null;
+  owner_id: string;
+  card_image: string | null;
+  cover_photo_id: string | null;
+  cache: CachedPriceRow | null;
+};
+
+type ValuationRpcPayload = {
+  allowed: boolean;
+  is_owner: boolean;
+  public_enabled: boolean | null;
+  items: ValuationRawItem[];
+};
+
+export type CollectionBinderValue = {
+  binderId: string | null;
+  totalCents: number;
+  cardCount: number;
+  valuedCards: number;
+};
+
+export type CollectionTopItem = {
+  id: string;
+  title: string;
+  totalCents: number;
+  unitCents: number;
+  quantity: number;
+  source: CollectionValueSource;
+  image: string | null;
+  binderId: string | null;
+};
+
+export type CollectionHistoryPoint = {
+  day: string;
+  totalCents: number;
+  valuedCount: number;
+  cardCount: number;
+};
+
+export type CollectionValuation = {
+  isOwner: boolean;
+  /** Nur für den Eigentümer befüllt (zeigt ob der öffentliche Schalter aktiv ist) */
+  publicEnabled: boolean | null;
+  totalCents: number;
+  totalCards: number;
+  valuedCards: number;
+  unvaluedCards: number;
+  unvaluedItems: number;
+  byBinder: CollectionBinderValue[];
+  topItems: CollectionTopItem[];
+  lastUpdatedAt: string | null;
+  /** Anzahl Karten mit TCGdex-Referenz, deren Tagespreis noch im Cache nachgeladen wird */
+  stalePendingCount: number;
+  /** Echte historische Tageswerte – ausschließlich für den Eigentümer, sonst immer leer */
+  history: CollectionHistoryPoint[];
+};
+
+const centsToEur = (cents: number | null | undefined): number | null =>
+  typeof cents === "number" && Number.isFinite(cents) && cents > 0 ? Math.round(cents) / 100 : null;
+
+const eurToCents = (eur: number | null | undefined): number | null =>
+  typeof eur === "number" && Number.isFinite(eur) && eur > 0 ? Math.round(eur * 100) : null;
+
+function priceSetFromCents(
+  trend: number | null,
+  avg30: number | null,
+  avg7: number | null,
+  avg1: number | null,
+  low: number | null,
+): PriceSet | null {
+  const set: PriceSet = {
+    trend: centsToEur(trend),
+    avg30: centsToEur(avg30),
+    avg7: centsToEur(avg7),
+    avg1: centsToEur(avg1),
+    low: centsToEur(low),
+  };
+  return Object.values(set).some((v) => v !== null) ? set : null;
+}
+
+export function cacheRowToCardPrices(row: CachedPriceRow | null | undefined): CardPrices | null {
+  if (!row) return null;
+  const normal = priceSetFromCents(
+    row.normal_trend_cents,
+    row.normal_avg30_cents,
+    row.normal_avg7_cents,
+    row.normal_avg1_cents,
+    row.normal_low_cents,
+  );
+  const reverse = priceSetFromCents(
+    row.reverse_trend_cents,
+    row.reverse_avg30_cents,
+    row.reverse_avg7_cents,
+    row.reverse_avg1_cents,
+    row.reverse_low_cents,
+  );
+  if (!normal && !reverse && !row.id_product) return null;
+  return {
+    updated: row.source_updated_at,
+    idProduct: row.id_product,
+    normal,
+    reverse,
+  };
+}
+
+export function isRefreshableTcgdexRef(cardRef: string | null | undefined): cardRef is string {
+  return typeof cardRef === "string" && /^tcgdex:[A-Za-z0-9._-]{1,60}$/.test(cardRef);
+}
+
+export function isCacheStale(cache: CachedPriceRow | null | undefined, nowMs = Date.now()): boolean {
+  if (!cache?.fetched_at) return true;
+  const parsed = Date.parse(cache.fetched_at);
+  return Number.isNaN(parsed) || nowMs - parsed > CACHE_MAX_AGE_MS;
+}
+
+/** Reine Berechnungsfunktion für den Sammlungswert (ohne DB/Netzwerk, direkt unit-testbar). */
+export function buildCollectionValuation(
+  items: ValuationRawItem[],
+  opts: {
+    isOwner: boolean;
+    publicEnabled: boolean | null;
+    refreshedPrices?: Map<string, CardPrices | null>;
+    stalePendingCount?: number;
+    history?: CollectionHistoryPoint[];
+  },
+): CollectionValuation {
+  let totalCents = 0;
+  let totalCards = 0;
+  let valuedCards = 0;
+  let unvaluedCards = 0;
+  let unvaluedItems = 0;
+  let lastUpdatedMs = 0;
+  let lastUpdatedAt: string | null = null;
+
+  const binderMap = new Map<string | null, CollectionBinderValue>();
+  const topCandidates: CollectionTopItem[] = [];
+
+  for (const item of items) {
+    const qty = Number.isInteger(item.quantity) && item.quantity > 0 ? item.quantity : 1;
+    totalCards += qty;
+
+    const prices =
+      item.card_ref && opts.refreshedPrices?.has(item.card_ref)
+        ? (opts.refreshedPrices.get(item.card_ref) ?? null)
+        : cacheRowToCardPrices(item.cache);
+
+    const updatedCandidate = prices?.updated ?? item.cache?.fetched_at ?? null;
+    if (updatedCandidate) {
+      const ts = Date.parse(updatedCandidate);
+      if (!Number.isNaN(ts) && ts > lastUpdatedMs) {
+        lastUpdatedMs = ts;
+        lastUpdatedAt = updatedCandidate;
+      }
+    }
+
+    const valuation = resolveCollectionItemValue({
+      status: item.status,
+      offer: item.offer,
+      quantity: qty,
+      listingPriceCents: item.price_cents,
+      estimatedValueCents: item.estimated_value_cents,
+      prices,
+      variant: item.variant,
+    });
+
+    const binderKey = item.binder_id ?? null;
+    const binderBucket = binderMap.get(binderKey) ?? {
+      binderId: binderKey,
+      totalCents: 0,
+      cardCount: 0,
+      valuedCards: 0,
+    };
+    binderBucket.cardCount += qty;
+
+    if (valuation) {
+      totalCents += valuation.totalCents;
+      valuedCards += qty;
+      binderBucket.totalCents += valuation.totalCents;
+      binderBucket.valuedCards += qty;
+      topCandidates.push({
+        id: item.id,
+        title: item.title,
+        totalCents: valuation.totalCents,
+        unitCents: valuation.unitCents,
+        quantity: qty,
+        source: valuation.source,
+        image: collectionImage(item),
+        binderId: binderKey,
+      });
+    } else {
+      unvaluedCards += qty;
+      unvaluedItems += 1;
+    }
+
+    binderMap.set(binderKey, binderBucket);
+  }
+
+  const byBinder = [...binderMap.values()].sort((a, b) => b.totalCents - a.totalCents || b.cardCount - a.cardCount);
+  const topItems = topCandidates.sort((a, b) => b.totalCents - a.totalCents).slice(0, 5);
+
+  return {
+    isOwner: opts.isOwner,
+    publicEnabled: opts.isOwner ? opts.publicEnabled : null,
+    totalCents,
+    totalCards,
+    valuedCards,
+    unvaluedCards,
+    unvaluedItems,
+    byBinder,
+    topItems,
+    lastUpdatedAt,
+    stalePendingCount: opts.stalePendingCount ?? 0,
+    history: opts.isOwner ? (opts.history ?? []) : [],
+  };
+}
+
+/**
+ * Lädt den Sammlungswert eines Profils serverseitig.
+ * - Bei deaktiviertem Schalter und fremdem Betrachter liefert die Funktion strikt null (kein Daten-Leak).
+ * - Private Binder werden bereits in SQL ausgeschlossen.
+ * - Verlauf und Cache-Refresh laufen ausschließlich für den Eigentümer selbst.
+ */
+export async function getCollectionValuation(nickname: string): Promise<CollectionValuation | null> {
+  if (!isSupabaseConfigured()) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_collection_valuation_data", { p_nickname: nickname });
+  if (error) {
+    console.error("get_collection_valuation_data", error.message);
+    return null;
+  }
+  const payload = data as ValuationRpcPayload | null;
+  if (!payload?.allowed) return null;
+
+  const items = Array.isArray(payload.items) ? payload.items : [];
+  const refreshedPrices = new Map<string, CardPrices | null>();
+  let stalePendingCount = 0;
+
+  if (payload.is_owner) {
+    const staleRefs: string[] = [];
+    const seen = new Set<string>();
+    for (const item of items) {
+      // Nur Karten ohne Inseratspreis/eigenen Schätzwert brauchen den automatischen TCGdex-Cache dringend
+      const needsMarket =
+        !((item.status === "active" || item.status === "reserved") && (item.offer === "sell" || item.offer === "sell_or_trade") && (item.price_cents ?? 0) > 0) &&
+        !((item.estimated_value_cents ?? 0) > 0);
+      if (!needsMarket || !isRefreshableTcgdexRef(item.card_ref) || seen.has(item.card_ref)) continue;
+      if (isCacheStale(item.cache)) {
+        seen.add(item.card_ref);
+        staleRefs.push(item.card_ref);
+      }
+    }
+
+    const batch = staleRefs.slice(0, MAX_REFRESH_PER_LOAD);
+    stalePendingCount = Math.max(0, staleRefs.length - batch.length);
+
+    if (batch.length > 0) {
+      await Promise.all(
+        batch.map(async (ref) => {
+          const prices = await getCardPrices(ref);
+          if (!prices) return; // Vorhandene Cache-Werte bei kurzzeitigem API-Ausfall nicht überschreiben
+          refreshedPrices.set(ref, prices);
+          const { error: cacheErr } = await supabase.rpc("upsert_card_price_cache", {
+            p_card_ref: ref,
+            p_id_product: prices?.idProduct ?? null,
+            p_normal_trend_cents: eurToCents(prices?.normal?.trend),
+            p_normal_avg30_cents: eurToCents(prices?.normal?.avg30),
+            p_normal_avg7_cents: eurToCents(prices?.normal?.avg7),
+            p_normal_avg1_cents: eurToCents(prices?.normal?.avg1),
+            p_normal_low_cents: eurToCents(prices?.normal?.low),
+            p_reverse_trend_cents: eurToCents(prices?.reverse?.trend),
+            p_reverse_avg30_cents: eurToCents(prices?.reverse?.avg30),
+            p_reverse_avg7_cents: eurToCents(prices?.reverse?.avg7),
+            p_reverse_avg1_cents: eurToCents(prices?.reverse?.avg1),
+            p_reverse_low_cents: eurToCents(prices?.reverse?.low),
+            p_source_updated_at: prices?.updated ?? null,
+          });
+          if (cacheErr) console.error("upsert_card_price_cache", cacheErr.message);
+        }),
+      );
+    }
+  }
+
+  const summary = buildCollectionValuation(items, {
+    isOwner: payload.is_owner,
+    publicEnabled: payload.public_enabled,
+    refreshedPrices,
+    stalePendingCount,
+  });
+
+  if (!payload.is_owner) return summary;
+
+  // Echten Tages-Snapshot nur schreiben, wenn alle aktuellen Marktpreise im Cache vorliegen (keine halbfertigen Sprünge)
+  if (stalePendingCount === 0 && (summary.totalCards === 0 || summary.valuedCards > 0)) {
+    const { error: snapErr } = await supabase.rpc("record_collection_value_snapshot", {
+      p_total_cents: summary.totalCents,
+      p_valued_count: summary.valuedCards,
+      p_card_count: summary.totalCards,
+    });
+    if (snapErr) console.error("record_collection_value_snapshot", snapErr.message);
+  }
+
+  const { data: histRows, error: histErr } = await supabase.rpc("my_collection_value_history", { p_days: 365 });
+  if (histErr) {
+    console.error("my_collection_value_history", histErr.message);
+    return summary;
+  }
+
+  const history: CollectionHistoryPoint[] = ((histRows ?? []) as {
+    day: string;
+    total_cents: number | string;
+    valued_count: number;
+    card_count: number;
+  }[]).map((row) => ({
+    day: String(row.day),
+    totalCents: Number(row.total_cents),
+    valuedCount: Number(row.valued_count),
+    cardCount: Number(row.card_count),
+  }));
+
+  return { ...summary, history };
+}
