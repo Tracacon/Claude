@@ -57,19 +57,31 @@ describe("Foto-Avatar", () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/interactions");
     expect(init.headers["x-goog-api-key"]).toBe("test-key");
-    expect(JSON.parse(init.body).model).toBe("gemini-nano-banana-3");
+    const sent = JSON.parse(init.body);
+    expect(sent.model).toBe("gemini-nano-banana-3");
+    expect(sent.store).toBe(false);
     expect(f.ai).not.toHaveBeenCalled();
     expect(f.daily).toHaveBeenCalledWith("mitglied");
     vi.unstubAllGlobals();
   });
-  it("liest REST-Antworten aus steps, outputs und interaction.output_image sowie Cloudflare-Env", async () => {
+  it("liest REST-Antworten aus model_output-steps, outputs und interaction.output_image und verwirft Nicht-Ausgabeschritte", async () => {
     const first = "a".repeat(240);
     const second = "b".repeat(240);
     const third = "c".repeat(240);
+    const echoedInput = "d".repeat(240);
     f.envExtra = { GEMINI_API_KEY: "  cf-secret  ", GEMINI_BILD_MODELL: "gemini-nano-banana-3-test" };
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(Response.json({
-        steps: [{ type: "model_output", content: [{ type: "text", text: "ok" }, { type: "image", mime_type: "image/png", data: first }] }],
+        steps: [
+          { type: "user_input", content: [{ type: "image", mime_type: "image/jpeg", data: echoedInput }] },
+          { type: "model_output", content: [{ type: "text", text: "ok" }, { type: "image", mime_type: "image/png", data: first }] },
+        ],
+      }))
+      .mockResolvedValueOnce(Response.json({
+        steps: [
+          { type: "user_input", content: [{ type: "image", mime_type: "image/jpeg", data: echoedInput }] },
+          { type: "thought", content: [{ type: "image", mime_type: "image/png", data: echoedInput }] },
+        ],
       }))
       .mockResolvedValueOnce(Response.json({
         outputs: [{ type: "image", mime_type: "image/png", data: second }],
@@ -84,7 +96,13 @@ describe("Foto-Avatar", () => {
     expect(await r1.json()).toEqual({ image: first });
     const [, init] = fetchMock.mock.calls[0];
     expect(init.headers["x-goog-api-key"]).toBe("cf-secret");
-    expect(JSON.parse(init.body).model).toBe("gemini-nano-banana-3-test");
+    const sent = JSON.parse(init.body);
+    expect(sent.model).toBe("gemini-nano-banana-3-test");
+    expect(sent.store).toBe(false);
+
+    const nonModelStep = await POST(upload(app, 300, true));
+    expect(nonModelStep.status).toBe(502);
+    expect(await nonModelStep.json()).toEqual({ code: "ai_empty" });
 
     const r2 = await POST(upload(app, 300, true));
     expect(r2.status).toBe(200);
