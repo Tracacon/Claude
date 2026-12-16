@@ -85,7 +85,7 @@ async function start(p, withAvatar=false){
   await p.getByRole("link",{name:"Messe in 3D erkunden"}).click();
   const game=p.frameLocator("iframe");
   if(withAvatar){
-    await game.getByRole("button",{name:"Meine Figur"}).click();
+    await game.getByRole("button",{name:/Meine Figur|Figur ändern/}).click();
     const dialog=game.getByRole("dialog",{name:"Meine Legetrick-Figur"});
     await dialog.getByLabel("Oberteil").selectOption("koralle");
     await dialog.getByLabel("Haarfarbe").selectOption("schwarz");
@@ -214,7 +214,7 @@ const offline = () => pages[2].frames()[1].evaluate(()=>Staende.actors().find(a=
 assert.ok(await offline());
 await dealer.goto(origin+"/event/rundgang");
 const d=dealer.frameLocator("iframe");
-await d.getByRole("button",{name:"Meine Figur"}).click();
+await d.getByRole("button",{name:/Meine Figur|Figur ändern/}).click();
 const dialog=d.getByRole("dialog",{name:"Meine Legetrick-Figur"});
 await dialog.getByRole("button",{name:"Fertige Legetrick-Figur hochladen"}).waitFor();
 const png=await dealer.frames()[1].evaluate(()=>{

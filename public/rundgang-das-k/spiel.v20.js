@@ -836,7 +836,7 @@
     ZusammenProbe.join();
     if(requestedStand)guideTo(requestedStand.station,true);
   }
-  ui.explore.addEventListener("click",()=>startTogether());
+  ui.explore.addEventListener("click",()=>startTogether(!!ZusammenProbe.picture()));
   window.addEventListener("rundgang-gemeinsam-starten",e=>startTogether(e.detail?.showAvatar===true));
   ui["challenge-launch"].addEventListener("click",()=>{start();ZusammenProbe.join();showChallenge();});
   ui["challenge-button"].addEventListener("click",showChallenge);

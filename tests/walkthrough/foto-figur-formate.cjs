@@ -69,7 +69,7 @@ const {chromium}=require("playwright");
       });
       await page.goto(origin+"/event/rundgang");
       const game=page.frameLocator("iframe");
-      await game.getByRole("button",{name:"Meine Figur"}).click();
+      await game.getByRole("button",{name:/Meine Figur|Figur ändern/}).click();
       const dialog=game.getByRole("dialog",{name:"Meine Legetrick-Figur"});
       await dialog.getByRole("checkbox",{name:/Ich erlaube die Auswertung/}).check();
       const jpeg=await page.frames()[1].evaluate(()=>{
