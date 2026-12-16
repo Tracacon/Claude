@@ -121,10 +121,68 @@ window.Staende = (() => {
     station.stand.picture=TourPicture.path(entry.picture);
     version++;
   }
-  function actors(){
-    return stations.filter(s=>s.stand.shop&&DasK.dealerSpots[s.stand.number]&&!ZusammenProbe.standOnline(s.stand.number))
+  const dasKShow=termin==="c770cd6b-d38a-4269-ab29-d157e2c71f03";
+  const teamIllustrations={
+    dani:"dani-new-year.webp",
+    micha:"micha-ticketkontrolle.webp",
+    patrick:"patrick-ticketkontrolle.webp",
+    julian:"julian-tageskasse.webp",
+    cat:"cat-catering.webp",
+  };
+  function illustration(actor){
+    if(!dasKShow)return null;
+    if(Object.hasOwn(teamIllustrations,actor.actor))return image("/rundgang-das-k/assets/"+teamIllustrations[actor.actor]);
+    if(!actor.offline||actor.stand!==9)return null;
+    const stand=stations.find(s=>s.stand.number===9)?.stand;
+    return /^Schwaben\s+TCG$/i.test(stand?.name??"") ? image("/rundgang-das-k/assets/schwaben-tcg-legetrick.webp") : null;
+  }
+  let cateringPatrol;
+  function catering(clock){
+    if(!cateringPatrol){
+      const ids=["food","stand-30","stand-6","stand-9","stand-33","stand-34","food"];
+      const stops=ids.map(id=>DasK.stations.find(s=>s.id===id)).filter(Boolean);
+      let finish=0;
+      const legs=[];
+      const leg=(start,end,duration,moving)=>{
+        finish+=duration;
+        legs.push({start,end,duration,finish,moving});
+      };
+      for(let i=1;i<stops.length;i++){
+        let at=stops[i-1];
+        const route=DasK.route(at,stops[i]);
+        if(!route.length){legs.length=0;break;}
+        for(const next of route){
+          const duration=DasK.distance(at,next)*DasK.metresPerUnit/.00155;
+          if(duration>1)leg(at,next,duration,true);
+          at=next;
+        }
+        leg(at,at,1300,false);
+      }
+      cateringPatrol={legs,finish};
+    }
+    const {legs,finish}=cateringPatrol;
+    if(!legs.length)return null;
+    const time=(Math.max(0,Number(clock)||0)+5800)%finish;
+    const {start,end,duration,finish:edge,moving}=legs.find(l=>time<l.finish)??legs[0];
+    const t=(time-edge+duration)/duration;
+    return {actor:"cat",name:"Cat · Catering",x:start.x+(end.x-start.x)*t,
+      z:start.z+(end.z-start.z)*t,heading:Math.atan2(start.x-end.x,end.z-start.z),moving};
+  }
+  function actors(clock=0){
+    const dealers=stations.filter(s=>s.stand.shop&&DasK.dealerSpots[s.stand.number]&&!ZusammenProbe.standOnline(s.stand.number))
       .map(s=>({...DasK.dealerSpots[s.stand.number],avatar:s.stand.model,picture:s.stand.picture,
         name:s.stand.name+" · offline",stand:s.stand.number,offline:true}));
+    // Links neben dem Laufweg, beim Wegpunkt „Eingang & Ticket-Scan“. Kein echter Ticket-Scan.
+    if(dasKShow)dealers.push(
+      {actor:"micha",x:.60,z:17.2,heading:Math.PI,name:sprache==="en"?"Micha · Ticket check":"Micha · Ticketkontrolle"},
+      {actor:"patrick",x:1.90,z:17.2,heading:Math.PI,name:sprache==="en"?"Patrick · Ticket check":"Patrick · Ticketkontrolle"},
+      {actor:"julian",x:2.10,z:15.2,heading:Math.PI,name:sprache==="en"?"Julian · Box office":"Julian · Tageskasse"},
+    );
+    if(dasKShow){
+      const cat=catering(clock);
+      if(cat)dealers.push(cat);
+    }
+    return dealers;
   }
   async function load() {
     if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(termin)) return;
@@ -157,5 +215,5 @@ window.Staende = (() => {
     } catch { /* Ohne Verbindung zur App bleiben die Stände neutral. */ }
   }
   load();
-  return { stations, label, marker, tables, text, shopLink, pictures, actors, applyFigure, version: () => version };
+  return { stations, label, marker, tables, text, shopLink, pictures, actors, illustration, applyFigure, version: () => version };
 })();

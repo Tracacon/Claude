@@ -856,7 +856,7 @@ window.DasKRundgang = (() => {
       queued.sort((a,b)=>a.depth-b.depth);
       const shades=[], paper=[], sculpted=[];
       for(const entry of queued){
-        const sprite=TourPicture.get(entry.a.picture),tex=sprite&&illustrationTexture(sprite);
+        const sprite=Staende.illustration(entry.a)??TourPicture.get(entry.a.picture),tex=sprite&&illustrationTexture(sprite);
         if(tex)paper.push({...entry,sprite,tex});
         else sculpted.push(entry);
       }

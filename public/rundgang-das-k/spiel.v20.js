@@ -724,7 +724,7 @@
     renderer.render({
       position:game.position,targets:[],overview,facing,moving,path,near:near?.id,
       daniMoving,daniClock,look:game.look,challenge:true,quality,figures,
-      visitors:[...ZusammenProbe.tick(game.position,game.look,moving),...Staende.actors()],
+      visitors:[...ZusammenProbe.tick(game.position,game.look,moving),...Staende.actors(daniClock)],
       behind, avatar:ZusammenProbe.avatar(), picture:ZusammenProbe.picture(), dealerAccess:!!ZusammenProbe.stand(),
     },time,dt);
     animationId=requestAnimationFrame(frame);
