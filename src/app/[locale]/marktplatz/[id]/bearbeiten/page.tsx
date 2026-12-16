@@ -64,6 +64,7 @@ export default async function EditListingPage({ params, searchParams }: PageProp
       {bring.target && <p className="card" role="status">{bring.full ? tb("full") : tb("reviewHint")}</p>}
       {sp.terminfehler === "1" && <p className="error" role="alert">{tb("saveError")}</p>}
       {sp.wertfehler === "1" && <p className="error" role="alert">{t("estimatedValueSaveError")}</p>}
+      {sp.kartenfehler === "1" && <p className="error" role="alert">{t("cardSelectionMissingError")}</p>}
       {returnTo && <BackTarget href={returnTo} />}
       <ListingForm
         userId={profile.id}

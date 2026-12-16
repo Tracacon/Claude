@@ -344,6 +344,11 @@ export function ListingForm({
               lookup={TCGS_WITH_CARD_LOOKUP.includes(tcg)}
               canScan={canScan}
             />
+            {e.card_code && (
+              <div className="sm:col-span-2">
+                <FormError code={e.card_code} />
+              </div>
+            )}
             <div className="space-y-1.5 border-t border-line/60 pt-3 sm:col-span-2">
               <input type="hidden" name="estimated_value_field" value="1" />
               <input type="hidden" name="estimated_value_initial" value={initial.estimated_value ?? ""} />
