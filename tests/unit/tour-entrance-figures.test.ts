@@ -21,7 +21,13 @@ async function load(termin = event, online = false, dealerName = "Schwaben TCG",
       }
       return { ok: true, json: async () => ({ staende: [{
         nr: 9, name: dealerName, tische: 6, shop: { nickname: "Schwaben" },
-      }] }) };
+      }, ...(full ? [
+        { nr: 30, name: "Pokémago & DOCA CARDS", tische: 3, shop: null },
+        { nr: 23, name: "Devid De.", tische: 2, shop: null },
+        { nr: 40, name: "Atelier Love Murrat", tische: 2, shop: null },
+        { nr: 11, name: "Theo Ge.", tische: 2, shop: null },
+        { nr: 17, name: "Theodoros Pa.", tische: 2, shop: null },
+      ] : [])] }) };
     },
   });
   await ready;
@@ -71,5 +77,21 @@ describe("Figuren für die New Year Cardshow", () => {
     expect(points.every(a => map.canStand(a.x, a.z))).toBe(true);
     expect(stands.illustration(points[0])?.src).toBe("/rundgang-das-k/assets/cat-catering.webp");
     expect(stands.illustration({ actor: "dani", x: 0, z: 0, name: "Dani" })?.src).toBe("/rundgang-das-k/assets/dani-new-year.webp");
+  });
+
+  it("stellt die Händlergruppen in die Händlerfläche und lässt Danny separat fotografieren", async () => {
+    const stands = await load(event, false, "Schwaben TCG", true);
+    const map = hall();
+    const groups = stands.actors().filter(a => [11, 23, 30, 40].includes(a.stand ?? 0));
+    expect(groups.map(a => [a.stand, a.actor])).toEqual([
+      [30, "pokemago"], [30, "chan"], [23, "devid"], [11, "theodor"], [40, "atelier-a"], [40, "atelier-b"],
+    ]);
+    expect(stands.actors().some(a => a.stand === 17)).toBe(false);
+    expect(groups.every(a => map.dealerNavigation.canStand(a.x, a.z) && map.restrictedAt(a.x, a.z))).toBe(true);
+    expect((await load(event, true, "Schwaben TCG", true)).actors().filter(a => [11, 23, 30, 40].includes(a.stand ?? 0))).toEqual([]);
+    const positions = Array.from({ length: 60 }, (_, i) => stands.actors(i * 5000).find(a => a.actor === "danny")!);
+    expect(new Set(positions.map(a => Math.round(a.x))).size).toBeGreaterThan(10);
+    expect(positions.every(a => map.canStand(a.x, a.z))).toBe(true);
+    expect(stands.illustration(positions[0])?.src).toBe("/rundgang-das-k/assets/danny-fotograf.webp");
   });
 });
