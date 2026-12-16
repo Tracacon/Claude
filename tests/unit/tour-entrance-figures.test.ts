@@ -160,4 +160,28 @@ describe("Figuren für die New Year Cardshow", () => {
     expect(positions.every(a => map.canStand(a.x, a.z))).toBe(true);
     expect(stands.illustration(positions[0])?.src).toBe("/rundgang-das-k/assets/danny-fotograf.webp");
   });
+
+  it("lässt Dani und Danny den ganzen Tag an allen Ständen vorbeilaufen, Danny blitzt beim Fotografieren", async () => {
+    const stands = await load(event, false, "Schwaben TCG", true);
+    const map = hall();
+    const board = {} as { PaperStage: { charactersAt(options: object, time: number): Actor[] } };
+    const ctx: object = new Proxy({
+      createImageData: () => ({ data: new Uint8Array(144 * 144 * 4) }),
+      measureText: () => ({ width: 10 }),
+    }, { get: (target, key) => Reflect.get(target, key) ?? (() => ctx) });
+    runInNewContext(readFileSync("public/rundgang-das-k/buehne.v19.js", "utf8"), {
+      DasK: map, window: board, matchMedia: () => ({ matches: false }),
+      document: { createElement: () => ({ getContext: () => ctx }) },
+    });
+    const standList = map.stations.filter((s: { stand?: object }) => s.stand) as { x: number; z: number }[];
+    const near = (list: Actor[]) => standList.filter(s => list.some(a => map.distance(a, s) < 1.2)).length;
+    const danis = Array.from({ length: 4000 }, (_, i) => board.PaperStage.charactersAt({ daniClock: i * 250, daniMoving: true }, 0).find(a => a.actor === "dani")!);
+    expect(danis.every(a => a.moving && map.canStand(a.x, a.z))).toBe(true);
+    expect(near(danis)).toBeGreaterThanOrEqual(standList.length - 2);
+    const dannys = Array.from({ length: 3000 }, (_, i) => stands.actors(i * 400).find(a => a.actor === "danny")! as Actor & { flash?: number });
+    expect(dannys.every(a => map.canStand(a.x, a.z))).toBe(true);
+    expect(near(dannys)).toBeGreaterThanOrEqual(standList.length - 2);
+    expect(dannys.some(a => (a.flash ?? 0) > .5)).toBe(true);
+    expect(dannys.filter(a => a.moving).every(a => !a.flash)).toBe(true);
+  });
 });

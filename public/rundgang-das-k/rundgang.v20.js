@@ -827,6 +827,17 @@ window.DasKRundgang = (() => {
       return cursor;
     }
     function avatarLabel(a,h){
+      if(a.flash>0&&!reducedMotion){
+        const glow=project(a.x,h+1.2,a.z);
+        if(glow&&glow.depth>.5&&glow.depth<30){
+          const r=Math.max(18,Math.min(150,260/glow.depth));
+          const g=ink.createRadialGradient(glow.x,glow.y,0,glow.x,glow.y,r);
+          g.addColorStop(0,"rgba(255,255,255,"+Math.min(1,a.flash)+")");
+          g.addColorStop(.4,"rgba(255,248,214,"+(a.flash*.5)+")");
+          g.addColorStop(1,"rgba(255,248,214,0)");
+          ink.fillStyle=g;ink.fillRect(glow.x-r,glow.y-r,r*2,r*2);
+        }
+      }
       const tag=a.name&&project(a.x,h+1.86,a.z);
       if(tag&&tag.depth>.75&&tag.depth<19){
         ink.font="bold 13px system-ui";ink.textAlign="center";

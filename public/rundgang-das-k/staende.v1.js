@@ -155,9 +155,22 @@ window.Staende = (() => {
       {actor:"atelier-a",name:"Atelier Love",offset:-.52},{actor:"atelier-b",name:"Atelier Love",offset:0},
     ]},
   ];
+  // Rundweg über alle Stände: immer zum nächsten noch nicht besuchten Stand (Luftlinie), die Wege selbst legt DasK.route durch die Gänge.
+  function standTour(startId){
+    const todo=(DasK.stations??[]).filter(s=>s.stand&&s.id);
+    let at=(DasK.stations??[]).find(s=>s.id===startId)??todo[0];
+    const order=[];
+    while(todo.length&&at){
+      let best=0;
+      for(let i=1;i<todo.length;i++)if(DasK.distance(at,todo[i])<DasK.distance(at,todo[best]))best=i;
+      at=todo.splice(best,1)[0];
+      order.push(at.id);
+    }
+    return order;
+  }
   const patrols={
     cat:{ids:["stand-33","stand-18","stand-19","stand-11","stand-34","stand-9","stand-40","stand-15","stand-28","stand-6","stand-30","stand-33"],speed:.00265,pause:420,phase:5800},
-    danny:{ids:["entrance","stand-28","stand-34","stand-17","stand-30","trade","food","entrance"],speed:.00135,pause:2000,phase:1900},
+    danny:{ids:["entrance",...standTour("entrance"),"trade","food","entrance"],speed:.0016,pause:2600,phase:1900},
   };
   const whiteSourceArt=new Set(["patrick","cat","danny","chan","pokemago","devid","theodor","atelier-a","atelier-b"]);
   function illustration(actor){
@@ -204,7 +217,10 @@ window.Staende = (() => {
     const {start,end,duration,finish:edge,moving,heading}=legs.find(l=>time<l.finish)??legs[0];
     const t=(time-edge+duration)/duration;
     const role=actor==="cat"?"Cat · Catering":(sprache==="en"?(moving?"Danny · Photographer":"Danny · Taking a photo"):(moving?"Danny · Fotograf":"Danny · Fotografiert"));
-    return {actor,name:role,x:start.x+(end.x-start.x)*t,z:start.z+(end.z-start.z)*t,heading,moving};
+    // Danny drückt bei jedem Halt kurz nach dem Anhalten ab: Blitz mit Abklingen.
+    const waited=moving?0:time-(edge-duration);
+    const flash=actor==="danny"&&!moving?Math.max(0,1-Math.abs(waited-750)/260):0;
+    return {actor,name:role,x:start.x+(end.x-start.x)*t,z:start.z+(end.z-start.z)*t,heading,moving,flash};
   }
   function groupedDealerActors(group){
     const {stand,figures}=group,spot=DasK.dealerSpots[stand];

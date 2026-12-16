@@ -497,7 +497,30 @@ window.PaperStage = (() => {
     {x:28.25,z:3.37},{x:30.0,z:10.3},{x:27.86,z:17.63},
     {x:20.25,z:19.28},{x:16.12,z:13.42},{x:1.37,z:15.2},
   ];
-  const patrol = [hallwayStops[0],...hallwayStops.slice(1).flatMap((point,index)=>DasK.route(hallwayStops[index],point))];
+  // Dani läuft erst den großen Rundweg und danach an jedem Stand vorbei (immer durch die Gänge, Luftlinie nur für die Reihenfolge).
+  const standStops=(()=>{
+    const todo=DasK.stations.filter(s=>s.stand);
+    const order=[];
+    let at=hallwayStops[0];
+    while(todo.length){
+      let best=0;
+      for(let i=1;i<todo.length;i++)if(DasK.distance(at,todo[i])<DasK.distance(at,todo[best]))best=i;
+      at=todo.splice(best,1)[0];
+      order.push(at);
+    }
+    return order.reverse();
+  })();
+  const patrol = (()=>{
+    const way=[hallwayStops[0]];
+    let at=hallwayStops[0];
+    for(const point of [...hallwayStops.slice(1,-1),...standStops,hallwayStops.at(-1)]){
+      const leg=DasK.route(at,point);
+      if(!leg.length)continue;
+      way.push(...leg);
+      at=leg.at(-1);
+    }
+    return way;
+  })();
   let patrolLength=0;
   const patrolLegs=patrol.slice(1).map((end,index)=>{
     const start=patrol[index];
@@ -506,7 +529,7 @@ window.PaperStage = (() => {
     return {start,end,length,distance:patrolLength};
   }).filter(leg=>leg.length>.001);
   function organizer(time,moving) {
-    const progress=patrolLength?(time*.0033/DasK.metresPerUnit)%patrolLength:0;
+    const progress=patrolLength?(time*.0042/DasK.metresPerUnit)%patrolLength:0;
     const leg=patrolLegs.find(candidate=>progress<candidate.distance);
     if(!leg)return character("dani",hallwayStops[0].x,hallwayStops[0].z);
     const {start,end,length,distance}=leg;
@@ -516,7 +539,7 @@ window.PaperStage = (() => {
   }
   const atDepth = entry => entry.x*basis.yx+entry.z*basis.yz;
   function charactersAt(state,time) {
-    const visitors=(state.visitors??[]).map(v=>({...character(v.actor,v.x,v.z),visitor:true,name:v.name,heading:v.heading,moving:v.moving}));
+    const visitors=(state.visitors??[]).map(v=>({...character(v.actor,v.x,v.z),visitor:true,name:v.name,heading:v.heading,moving:v.moving,flash:v.flash}));
     if(state.figures===false)return visitors;
     const people=[organizer(state.daniClock??0,state.daniMoving===true&&!reduced)];
     if(state.challenge)for(const s of stations)if(s.dealer)people.push({...character(s.dealer.sprite,s.actor.x,s.actor.z),
