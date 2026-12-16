@@ -794,7 +794,9 @@ window.DasKRundgang = (() => {
         return [a.x+x*camera.cos,y+(1-v)*height+bob,a.z+x*camera.sin];
       };
       const uv=[[0,1],[1,1],[1,0],[0,0]], mesh=[];
-      quad(mesh,uv.map(([u,v])=>at(u,v)),["#ffffff",material],1,1,1,uv);
+      // Die eigene Figur sieht man von hinten: gespiegelt und etwas abgedunkelt, sie schaut in Laufrichtung.
+      const rueck=a.rueckansicht===true, texture=rueck?uv.map(([u,v])=>[1-u,v]):uv;
+      quad(mesh,uv.map(([u,v])=>at(u,v)),["#ffffff",material],1,1,rueck?.58:1,texture);
       return mesh;
     }
     function avatarShadow(shade,a,y){
@@ -843,7 +845,7 @@ window.DasKRundgang = (() => {
         }
       }
       if(state.behind&&camera.third){
-        const a={...state.position,avatar:state.avatar,picture:state.picture,heading:state.look.yaw,moving:state.moving};
+        const a={...state.position,avatar:state.avatar,picture:state.picture,heading:state.look.yaw,moving:state.moving,rueckansicht:true};
         queued.push({a,h:viewHeight(a.x,a.z),depth:0,clock:time,key:"local",local:true});
       }
       const actors=PaperStage.charactersAt(state,time).filter(a=>!a.visitor);
