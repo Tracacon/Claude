@@ -85,9 +85,7 @@ const {chromium}=require("playwright");
       assert.equal(receivedJpeg,true,"the original HEIC is not sent to the server");
       if(forcePng)assert.equal(decoderLoaded,true,"the browser used the same-origin HEIC decoder");
       assert.equal(writes,0,"preview does not save");
-      await dialog.getByRole("button",{name:"Figur übernehmen"}).click();
-      assert.equal(writes,0,"saving still requires publication consent");
-      await dialog.getByRole("checkbox",{name:/Diese Figur darf/}).check();
+      assert.match(await dialog.locator("#avatar-share-hint").innerText(),/für andere sichtbar/);
       const [save]=await Promise.all([
         page.waitForResponse(r=>new URL(r.url()).pathname==="/api/rundgang/figur-konto"&&r.request().method()==="POST"),
         dialog.getByRole("button",{name:"Figur übernehmen"}).click(),

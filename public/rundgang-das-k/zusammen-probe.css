@@ -52,3 +52,10 @@
 #avatar-image-preview{margin:.5rem auto;max-width:15rem;text-align:center;}
 #avatar-image-preview img{display:block;width:100%;height:min(38vh,16.75rem);object-fit:contain;background:#f1e4ce;border-radius:14px;}
 #avatar-image-preview figcaption{font-size:.875rem;font-weight:700;margin:.3rem 0;}
+
+#avatar-actions{margin:.65rem 0;padding:.65rem;border:1px solid #8a6380;border-radius:.75rem;background:#fff9e9;}
+#avatar-actions p{margin:0 0 .45rem;font-size:.88rem;line-height:1.35;}
+#avatar-dialog #avatar-actions button{min-height:44px;padding-inline:.65rem;}
+#avatar-dialog #avatar-confirm{background:#ffcf53;font-weight:750;}
+#avatar-actions #avatar-save-status{margin:.45rem 0 0;font-weight:700;}
+#avatar-save-status:empty{display:none;}

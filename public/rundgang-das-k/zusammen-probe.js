@@ -12,6 +12,9 @@ window.ZusammenProbe=(()=>{
   const leave=byId("probe-leave"), comp=byId("probe-compact"),tools=byId("probe-tools");
   const reportBtn=byId("probe-reports"),review=byId("probe-report-list");
   const dialog=byId("avatar-dialog"), canvas=byId("avatar-preview"), angle=byId("avatar-angle");
+  const confirm=byId("avatar-confirm"), cancel=byId("avatar-cancel");
+  const shareHint=byId("avatar-share-hint"), saveStatus=byId("avatar-save-status");
+  let saving=false, accountRevision=0;
   const asModel=TourAvatar.normalize;
   let avatar=asModel(null),draft=avatar, storageKey="tc-das-k-figur-v1";
   function loadAvatar(){
@@ -60,17 +63,16 @@ window.ZusammenProbe=(()=>{
   }
   const reuse=document.createElement("input");reuse.type="file";reuse.accept="image/png,image/webp,image/jpeg";reuse.hidden=true;
   const reuseButton=button("Fertige Legetrick-Figur hochladen",()=>reuse.click());reuseButton.hidden=true;
-  const removePicture=button("Zur Standardfigur wechseln",()=>{pictureAction=null;draftPicture=null;removePicture.hidden=true;artLabel.hidden=true;showPicture(null);});
+  const removePicture=button("Zur Standardfigur wechseln",()=>{
+    if(saving||photoBusy)return;
+    pictureAction=null;draftPicture=null;removePicture.hidden=true;shareHint.hidden=true;showPicture(null);
+  });
   removePicture.hidden=true;
   const notice=document.createElement("p");notice.setAttribute("role","status");
-  const artConsent=document.createElement("input");artConsent.type="checkbox";
-  const artLabel=document.createElement("label");
-  artLabel.append(artConsent," Diese Figur darf für andere im Rundgang sichtbar sein, bei Händlern auch am Stand, wenn ich offline bin.");
-  artLabel.hidden=true;
-  byId("avatar-fields").before(reuseButton,reuse,removePicture,artLabel,notice);
+  byId("avatar-fields").before(reuseButton,reuse,removePicture,notice);
   function setDraftPicture(src,loaded){
-    draftPicture=src;pictureAction=src.split(",")[1];removePicture.hidden=false;artLabel.hidden=false;
-    artConsent.checked=false;showPicture(src,loaded,true);
+    draftPicture=src;pictureAction=src.split(",")[1];removePicture.hidden=false;shareHint.hidden=false;
+    saveStatus.textContent="";showPicture(src,loaded,true);
   }
   reuse.onchange=async()=>{
     const file=reuse.files?.[0];reuse.value="";
@@ -102,8 +104,7 @@ window.ZusammenProbe=(()=>{
     for(const [k,sel] of Object.entries(selects))sel.value=draft[k];
     glasses.checked=draft.glasses;paintAvatar();
   }
-  // Eigenes Foto ist optional. Nur die bestätigten Farb-/Formwerte verlassen
-  // die lokale Vorschau in Richtung des Mehrspielerraums, nie das Foto.
+  // An den Mehrspielerraum geht nur die bestätigte Figur, nie das Originalfoto.
   const photoBox=document.createElement("details"), photoSummary=document.createElement("summary");
   const photoHint=document.createElement("p"), photoStatus=document.createElement("p");
   const photoConsent=document.createElement("input"), consentLabel=document.createElement("label");
@@ -113,7 +114,7 @@ window.ZusammenProbe=(()=>{
   consentLabel.append(photoConsent," Ich erlaube die Auswertung meines Fotos durch Google (Gemini). Tracacon speichert das Foto nicht.");
   photoStatus.id="avatar-photo-status";
   photoStatus.setAttribute("role","status");
-  photoPreview.after(photoStatus);
+  photoPreview.after(photoStatus,byId("avatar-actions"));
   photoStatus.setAttribute("aria-live","polite");
   const photoManual=document.createElement("p");
   photoManual.textContent="Oder stell deine Figur unten von Hand zusammen. Hautfarbe wählst du selbst.";
@@ -137,7 +138,10 @@ window.ZusammenProbe=(()=>{
   function enablePhotos(){
     const cameraOpen=cameraPending||!!cameraStream;
     fromFile.disabled=fromCamera.disabled=!photoAvailable||!photoConsent.checked||photoBusy||cameraOpen;
-    byId("avatar-confirm").disabled=photoBusy||cameraOpen;reuseButton.disabled=photoBusy||cameraOpen;
+    confirm.disabled=photoBusy||cameraOpen;
+    cancel.disabled=saving;
+    reuseButton.disabled=removePicture.disabled=photoBusy||cameraOpen;
+    byId("avatar-fields").inert=saving;
   }
   function stopCamera(){
     ++cameraVersion;
@@ -289,7 +293,7 @@ window.ZusammenProbe=(()=>{
     draft=asModel(avatar);angle.value=0;paintFields();
     draftPicture=picture;pictureAction=picture?"keep":null;showPicture(picture);
     notice.textContent="";reuseButton.hidden=!signedIn;removePicture.hidden=!picture;
-    artLabel.hidden=true;artConsent.checked=false;
+    shareHint.hidden=true;saveStatus.textContent="";
     photoBox.remove();photoAvailable=false;photoConsent.checked=false;photoNote("");enablePhotos();
     dialog.showModal();dialog.scrollTop=0;
     const current=++photoSupport;
@@ -310,41 +314,55 @@ window.ZusammenProbe=(()=>{
     if(dialog.open)return;
     ++photoSession;++photoSupport;++previewVersion;photoRequest?.abort();photoRequest=null;photoBusy=false;showPendingPhoto(false);stopCamera();
   });
-  const loadAccount=()=>fetch(avatarEndpoint,{cache:"no-store"}).then(async response=>{
-    if(!response.ok)return;
-    const saved=await response.json();signedIn=true;reuseButton.hidden=false;
-    if(saved.avatar)avatar=asModel(saved.avatar);
-    picture=TourPicture.path(saved.picture);
-    if(dialog.open&&!photoBusy&&!pictureAction){
-      draft=asModel(avatar);paintFields();draftPicture=picture;pictureAction=picture?"keep":null;
-      removePicture.hidden=!picture;showPicture(picture);
-    }
-  }).catch(()=>{});
+  const loadAccount=()=>{
+    const revision=accountRevision;
+    return fetch(avatarEndpoint,{cache:"no-store"}).then(async response=>{
+      if(!response.ok)return;
+      const saved=await response.json();
+      if(revision!==accountRevision||saving)return;
+      signedIn=true;reuseButton.hidden=false;
+      if(saved.avatar)avatar=asModel(saved.avatar);
+      picture=TourPicture.path(saved.picture);
+      if(dialog.open&&!photoBusy&&!pictureAction){
+        draft=asModel(avatar);paintFields();draftPicture=picture;pictureAction=picture?"keep":null;
+        removePicture.hidden=!picture;showPicture(picture);
+      }
+    }).catch(()=>{});
+  };
   if(termin)void loadAccount();
-  byId("avatar-confirm").onclick=async()=>{
-    if(photoBusy)return;
-    if(draftPicture&&pictureAction!=="keep"&&!artConsent.checked){
-      notice.textContent="Bestätige bitte, dass andere diese Figur im Rundgang sehen dürfen.";return;
-    }
-    if(signedIn){
-      const generation=photoSession;
-      photoBusy=true;enablePhotos();
+  confirm.onclick=async()=>{
+    if(confirm.disabled||!dialog.open)return;
+    const newArt=typeof pictureAction==="string"&&pictureAction!=="keep";
+    const showAvatar=!!draftPicture;
+    if(signedIn||newArt){
+      ++accountRevision;
+      saving=photoBusy=true;enablePhotos();
+      saveStatus.textContent="Figur wird gespeichert …";
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),15_000);
       try{
         const response=await fetch(avatarEndpoint,{method:"POST",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({avatar:draft,picture:pictureAction}),cache:"no-store"});
+          body:JSON.stringify({avatar:draft,picture:pictureAction}),cache:"no-store",signal:controller.signal});
+        if(response.status===401||response.status===403)throw Error("Bitte melde dich erneut in der App an, um deine Figur zu speichern.");
+        if(response.status===429)throw Error("Zu viele Speicherversuche. Warte kurz und drücke dann erneut auf „Figur übernehmen“.");
         if(!response.ok)throw Error();
-        const saved=await response.json();avatar=asModel(saved.avatar);picture=TourPicture.path(saved.picture);
-        if(generation!==photoSession)return;
-      }catch{if(generation===photoSession)notice.textContent="Figur nicht gespeichert. Versuch es bitte noch einmal.";return;}
-      finally{if(generation===photoSession){photoBusy=false;enablePhotos();}}
-    }else if(draftPicture){
-      notice.textContent="Melde dich in der App an, um diese Figur zu speichern.";return;
+        const saved=await response.json(), savedPicture=TourPicture.path(saved.picture);
+        if(!saved.avatar||(showAvatar&&!savedPicture))throw Error();
+        signedIn=true;avatar=asModel(saved.avatar);picture=savedPicture;
+      }catch(error){
+        saveStatus.textContent=error instanceof Error&&error.name==="Error"&&error.message
+          ?error.message:"Figur nicht gespeichert. Versuch es bitte noch einmal.";
+        return;
+      }finally{
+        clearTimeout(timeout);saving=photoBusy=false;enablePhotos();
+      }
     }else avatar=asModel(draft);
     try{localStorage.setItem(storageKey,JSON.stringify(avatar));}catch{/* optional */}
     dialog.close();
+    window.dispatchEvent(new CustomEvent("rundgang-gemeinsam-starten",{detail:{showAvatar}}));
   };
-  dialog.addEventListener("cancel",stopCamera);
-  byId("avatar-cancel").onclick=()=>{stopCamera();dialog.close();};
+  dialog.addEventListener("cancel",e=>{if(saving)e.preventDefault();else stopCamera();});
+  cancel.onclick=()=>{if(!saving){stopCamera();dialog.close();}};
   angle.addEventListener("input",paintAvatar);
   let swipe;
   canvas.addEventListener("pointerdown",e=>{swipe=e.clientX;canvas.setPointerCapture(e.pointerId);});
