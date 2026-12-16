@@ -10,6 +10,7 @@ import { canUseScanner, getMyProfile, getSessionUser } from "@/lib/auth";
 import { NO_BINDER } from "@/lib/binder-shared";
 import { getProfileBinders } from "@/lib/binders";
 import { getBinderLikes, getCardLikes } from "@/lib/card-likes";
+import { getOwnerCardValueMap, type OwnerCardValueInfo } from "@/lib/collection-value";
 import { CardLikeButton } from "@/components/card-like-button";
 import { collectionImage, UUID_PATTERN, type CollectionItem } from "@/lib/marketplace";
 import { getProfileCollection, getPublicProfile } from "@/lib/profiles";
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/u/[nickn
   return { title: `@${decodeURIComponent(nickname)}` };
 }
 
-function toPocket(i: CollectionItem, pocket: number): PocketCard {
+function toPocket(i: CollectionItem, pocket: number, value?: OwnerCardValueInfo): PocketCard {
   return {
     id: i.id,
     title: i.title,
@@ -30,6 +31,8 @@ function toPocket(i: CollectionItem, pocket: number): PocketCard {
     offer: i.offer,
     price_cents: i.price_cents,
     negotiable: i.negotiable,
+    value_cents: value?.cents ?? null,
+    value_source: value?.source ?? null,
   };
 }
 
@@ -43,7 +46,11 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
 
   const profile = await getPublicProfile(nickname);
   if (!profile || !profile.can_view) notFound();
-  const [binders, items] = await Promise.all([getProfileBinders(profile.nickname), getProfileCollection(profile.nickname)]);
+  const [binders, items, ownerValues] = await Promise.all([
+    getProfileBinders(profile.nickname),
+    getProfileCollection(profile.nickname),
+    profile.is_me ? getOwnerCardValueMap(profile.nickname) : Promise.resolve(new Map<string, OwnerCardValueInfo>()),
+  ]);
   const binder = loose ? null : binders.find((b) => b.id === id);
   if (!loose && !binder) notFound();
 
@@ -53,8 +60,10 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
     ? items
         .filter((i) => !i.binder_id)
         .sort((a, b) => a.created_at.localeCompare(b.created_at))
-        .map((i, n) => toPocket(i, n))
-    : items.filter((i) => i.binder_id === id && i.pocket !== null).map((i) => toPocket(i, i.pocket!));
+        .map((i, n) => toPocket(i, n, ownerValues.get(i.id)))
+    : items
+        .filter((i) => i.binder_id === id && i.pocket !== null)
+        .map((i) => toPocket(i, i.pocket!, ownerValues.get(i.id)));
   // Eigene Karten, die man in diesen Binder legen kann: ohne Binder und aus anderen Bindern
   const [likes, user, binderLikes] = await Promise.all([
     getCardLikes(cards.map((c) => c.id)),

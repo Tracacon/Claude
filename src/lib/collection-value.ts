@@ -455,3 +455,44 @@ export async function getCollectionValuation(nickname: string): Promise<Collecti
 
   return { ...summary, history };
 }
+
+export type OwnerCardValueInfo = {
+  /** Aktueller Stück- oder Inseratspreis in Cent (Vorrang: Inserat > eigener Wert > Cardmarket-Richtwert) */
+  cents: number | null;
+  source: CollectionValueSource | null;
+  estimatedValueCents: number | null;
+};
+
+/**
+ * Leichte Leseabfrage für den eigenen Binder / Bearbeiten-Dialog:
+ * Lädt die bereits bekannten Werte pro Karte aus der Datenbank ohne externe TCGdex-Abrufe oder Snapshot-Schreibvorgang.
+ */
+export async function getOwnerCardValueMap(nickname: string): Promise<Map<string, OwnerCardValueInfo>> {
+  const map = new Map<string, OwnerCardValueInfo>();
+  if (!isSupabaseConfigured()) return map;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_collection_valuation_data", { p_nickname: nickname });
+  if (error) return map;
+  const payload = data as ValuationRpcPayload | null;
+  if (!payload?.allowed || !payload.is_owner || !Array.isArray(payload.items)) return map;
+
+  for (const item of payload.items) {
+    const qty = Number.isInteger(item.quantity) && item.quantity > 0 ? item.quantity : 1;
+    const prices = cacheRowToCardPrices(item.cache);
+    const resolved = resolveCollectionItemValue({
+      status: item.status,
+      offer: item.offer,
+      listingPriceCents: item.price_cents,
+      estimatedValueCents: item.estimated_value_cents,
+      quantity: qty,
+      variant: item.variant,
+      prices,
+    });
+    map.set(item.id, {
+      cents: resolved?.totalCents ?? null,
+      source: resolved?.source ?? null,
+      estimatedValueCents: item.estimated_value_cents,
+    });
+  }
+  return map;
+}
