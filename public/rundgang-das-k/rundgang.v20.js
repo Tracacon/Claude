@@ -786,7 +786,7 @@ window.DasKRundgang = (() => {
     function paperAvatar(a,time,sprite,material=14){
       const y=viewHeight(a.x,a.z), height=1.68;
       const width=height*(sprite.naturalWidth/sprite.naturalHeight);
-      const bob=a.moving&&!reducedMotion?Math.abs(Math.sin(time/94))*.032:0;
+      const bob=a.moving?Math.abs(Math.sin(time/94))*.032:0;
       // A 2D Legetrick cutout stays readable from every aisle, with no brown back
       // or thick profile. Depth testing still hides it behind the real stands.
       const at=(u,v)=>{
@@ -812,7 +812,7 @@ window.DasKRundgang = (() => {
     let previousDetail=new Set();
     function appendSculpt(a,time,h,far,cursor){
       const yaw=a.heading??0,c=Math.cos(yaw),s=Math.sin(yaw);
-      const phase=a.moving&&!reducedMotion?Math.sin(time/94):0;
+      const phase=a.moving?Math.sin(time/94):0;
       const originX=a.x*scale,originZ=a.z*scale;
       const sculpt=TourAvatar.mesh(a.avatar,phase,a.actor==="dani",far);
       if(!TourAvatar.fitsVertexBuffer(avatarBuffer.length,cursor,sculpt.length))return cursor;
@@ -827,7 +827,7 @@ window.DasKRundgang = (() => {
       return cursor;
     }
     function avatarLabel(a,h){
-      if(a.flash>0&&!reducedMotion){
+      if(a.flash>0){
         const glow=project(a.x,h+1.2,a.z);
         if(glow&&glow.depth>.5&&glow.depth<30){
           const r=Math.max(18,Math.min(150,260/glow.depth));
@@ -927,7 +927,7 @@ window.DasKRundgang = (() => {
         const [sx,sy,sw,sh]=sprite.rect;
         const aspect=sw/sh;
         const width=unit(height*aspect);
-        const motion=actor.moving&&!reducedMotion;
+        const motion=actor.moving;
         const pass=motion?Math.floor((state.daniClock??time)/82)%8:0;
         const bounced=motion?[0,.047,.072,.036,0,.052,.076,.031][pass]:0;
         const lean=motion?unit((pass<4?1:-1)*.067):0;
