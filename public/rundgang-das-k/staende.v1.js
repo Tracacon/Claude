@@ -150,7 +150,7 @@ window.Staende = (() => {
     ]},
   ];
   const patrols={
-    cat:{ids:["food","stand-30","stand-6","stand-9","stand-33","stand-34","food"],speed:.00155,pause:1300,phase:5800},
+    cat:{ids:["stand-33","stand-18","stand-19","stand-11","stand-34","stand-9","stand-40","stand-15","stand-28","stand-6","stand-30","stand-33"],speed:.00265,pause:420,phase:5800},
     danny:{ids:["entrance","stand-28","stand-34","stand-17","stand-30","trade","food","entrance"],speed:.00135,pause:2000,phase:1900},
   };
   const whiteSourceArt=new Set(["patrick","cat","danny","chan","pokemago","devid","theodor","atelier-a","atelier-b"]);

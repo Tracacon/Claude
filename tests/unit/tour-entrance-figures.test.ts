@@ -3,7 +3,7 @@ import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 
 const event = "c770cd6b-d38a-4269-ab29-d157e2c71f03";
-type Actor = { actor?: string; stand?: number; x: number; z: number; name: string };
+type Actor = { moving?: boolean; actor?: string; stand?: number; x: number; z: number; name: string };
 const hall = () => runInNewContext(readFileSync("public/rundgang-das-k/grundriss.v18.js", "utf8") + "\nDasK");
 async function load(termin = event, online = false, dealerName = "Schwaben TCG", full = false, riceName = "Reiskanzler") {
   let loaded = () => {};
@@ -91,6 +91,31 @@ describe("Figuren für die New Year Cardshow", () => {
     expect(points.every(a => map.canStand(a.x, a.z))).toBe(true);
     expect(stands.illustration(points[0])?.src).toBe("/rundgang-das-k/assets/cat-catering.webp");
     expect(stands.illustration({ actor: "dani", x: 0, z: 0, name: "Dani" })?.src).toBe("/rundgang-das-k/assets/dani-new-year.webp");
+  });
+
+  it("lässt Cat nur bei Händlerständen stoppen und Dani quer durch die Halle laufen", async () => {
+    const stands = await load(event, false, "Schwaben TCG", true);
+    const map = hall();
+    const board = {} as { PaperStage: { charactersAt(options: object, time: number): Actor[] } };
+    const ctx: object = new Proxy({
+      createImageData: () => ({ data: new Uint8Array(144 * 144 * 4) }),
+      measureText: () => ({ width: 10 }),
+    }, { get: (target, key) => Reflect.get(target, key) ?? (() => ctx) });
+    runInNewContext(readFileSync("public/rundgang-das-k/buehne.v19.js", "utf8"), {
+      DasK: map, window: board, matchMedia: () => ({ matches: false }),
+      document: { createElement: () => ({ getContext: () => ctx }) },
+    });
+    const samples = Array.from({ length: 580 }, (_, i) => i * 231);
+    const cats = samples.map(t => stands.actors(t).find(a => a.actor === "cat")!);
+    const waiting = cats.filter(a => a.moving === false);
+    expect(waiting.length).toBeGreaterThan(4);
+    expect(waiting.every(a => map.stations.some((s: { stand?: object; x: number; z: number }) =>
+      s.stand && map.distance(a, s) < .02))).toBe(true);
+    const danis = samples.map(t => board.PaperStage.charactersAt({ daniClock: t, daniMoving: true }, t).find(a => a.actor === "dani")!);
+    expect(danis.every(a => a.moving && map.canStand(a.x, a.z))).toBe(true);
+    const regions = new Set(danis.map(a => map.regionAt(a.x, a.z)?.id));
+    for (const id of ["entrance", "foyer", "exit", "hall", "chill", "food", "trade"]) expect(regions.has(id), id).toBe(true);
+    expect(cats.every((a, i) => map.distance(a, danis[i]) < .02)).toBe(false);
   });
 
   it("stellt die Händlergruppen in die Händlerfläche und lässt Danny separat fotografieren", async () => {

@@ -72,7 +72,7 @@
   const daniKey="tracacon-das-k-dani-v1";
   const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
   let daniMoving=!reducedMotion&&readStorage(daniKey)!=="off";
-  let daniClock=0;
+  let daniClock=0, patrolClock=0;
   const pressed=new Set();
   const pointers=new Map();
   const fastKey="tracacon-das-k-fast-v1";
@@ -721,12 +721,16 @@
       const span=actuallyFast()?.97:.65;
       if(stride>=span){footstep();stride%=span;}
     }
-    if(figures&&daniMoving&&!document.hidden)daniClock+=dt*1000;
+    if(figures&&!document.hidden){
+      if(daniMoving)daniClock+=dt*1000;
+      // Cat und Danny laufen getrennt von Danis Schalter. Reduzierte Bewegung bleibt respektiert.
+      if(!reducedMotion)patrolClock+=dt*1000;
+    }
     const renderer=isWalking()?walkStage:mapStage;
     renderer.render({
       position:game.position,targets:[],overview,facing,moving,path,near:near?.id,
       daniMoving,daniClock,look:game.look,challenge:true,quality,figures,
-      visitors:[...ZusammenProbe.tick(game.position,game.look,moving),...Staende.actors(daniClock)],
+      visitors:[...ZusammenProbe.tick(game.position,game.look,moving),...Staende.actors(patrolClock)],
       behind, avatar:ZusammenProbe.avatar(), picture:ZusammenProbe.picture(), dealerAccess:!!ZusammenProbe.stand(),
     },time,dt);
     animationId=requestAnimationFrame(frame);
