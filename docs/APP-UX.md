@@ -29,3 +29,9 @@ Die Überarbeitung behält die Tracacon-Farben, das Schriftbild und den Kritzels
 | Beamer und Sonderseiten | Zweitbildschirm sowie schmale Ansichten für Aushang, Warteliste, QR-Einstieg und Einladung separat öffnen | HDMI, Schilder/Druck und Hallennetz |
 
 Gezielter lokaler Test für Navigationsleiste, Profilmenü, Erstellen-Dialog und Rollen: `tests/e2e/navigation_ux.py`. Das Raster ersetzt keine dokumentierte Abnahme der Wege, die sich nur auf echten Geräten oder im Messebetrieb prüfen lassen.
+
+## Erste Durchsicht im Browser
+
+Mit lokalen Testdaten wurden 51 Seitenansichten bei 320 px geladen. Auf diesen 51 Ansichten lief die Seite nicht horizontal aus dem Bildschirm. Das umfasst auch Reiter und Übersichten für Sammlung, Händler, Team und Admin; es ist **keine** Funktionsabnahme jeder Unterseite. Der Aufruf des App-Installationswegs wurde in diesem Durchlauf unterbrochen; echte Installation und Start aus dem Home-Bildschirm bleiben separat zu prüfen.
+
+Durchgespielt: Profilmenü mit Außenklick/Escape, Erstellen-Dialog mit Fokus-Rückgabe, Rollenabgrenzung, Kartenbearbeitung aus einem Binder, Seitenwechsel im Binder, Termine mit Hallenplan und 3D-Rückweg, E-Mail-Anmeldung mit Rückkehr zum Preis-Check. Layout-Tests und Produktionsdaten strikt trennen.

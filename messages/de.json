@@ -1682,6 +1682,10 @@
     "allCards": "Alle Tauschkarten ansehen →"
   },
   "Collection": {
+    "shelfHeading": "Sammlung",
+    "addCards": "Karten hinzufügen",
+    "backToShelf": "Filter löschen und alle Binder ansehen",
+    "browseSelectedBinder": "Binder öffnen",
     "count": "{count, plural, =1 {1 Karte} other {# Karten}}",
     "markedCount": "{count} markiert",
     "add": "Hinzufügen",
@@ -1706,6 +1710,16 @@
     "mark_verschenken": "Verschenken"
   },
   "Binder": {
+    "addCards": "Karten hinzufügen",
+    "organizeHelp": "Karten umsortieren",
+    "pagePrev": "Vorherige Binderseite",
+    "pageNext": "Nächste Binderseite",
+    "jumpToPage": "Zu einer Binderseite springen",
+    "backToCollection": "Zur Sammlung",
+    "binderSettings": "Binder-Einstellungen",
+    "pocketsUsed": "{count, plural, one {# belegtes Fach} other {# belegte Fächer}}",
+    "emptyOwnerGuide": "Dieser Binder ist leer. Füge Karten hinzu oder tippe auf ein leeres Fach.",
+    "emptyViewer": "In diesem Binder sind noch keine Karten sichtbar.",
     "back": "Zurück",
     "edit": "Binder bearbeiten",
     "newTitle": "Neuer Binder",

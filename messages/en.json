@@ -1682,6 +1682,10 @@
     "allCards": "See all trade cards →"
   },
   "Collection": {
+    "shelfHeading": "Collection",
+    "addCards": "Add cards",
+    "backToShelf": "Clear filters and view all binders",
+    "browseSelectedBinder": "Open binder",
     "count": "{count, plural, =1 {1 card} other {# cards}}",
     "markedCount": "{count} marked",
     "add": "Add",
@@ -1706,6 +1710,16 @@
     "mark_verschenken": "Giveaway"
   },
   "Binder": {
+    "addCards": "Add cards",
+    "organizeHelp": "Rearrange cards",
+    "pagePrev": "Previous binder page",
+    "pageNext": "Next binder page",
+    "jumpToPage": "Jump to a binder page",
+    "backToCollection": "Back to collection",
+    "binderSettings": "Binder settings",
+    "pocketsUsed": "{count, plural, one {# occupied pocket} other {# occupied pockets}}",
+    "emptyOwnerGuide": "This binder is empty. Add cards or tap an empty pocket.",
+    "emptyViewer": "No cards are visible in this binder yet.",
     "back": "Back",
     "edit": "Edit binder",
     "newTitle": "New binder",

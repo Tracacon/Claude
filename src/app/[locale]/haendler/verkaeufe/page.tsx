@@ -1,3 +1,5 @@
+import { AreaHeader } from "@/components/area-navigation";
+import { AreaIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { SaleRow } from "@/components/labels/sale-row";
@@ -26,16 +28,13 @@ export default async function SalesPage({ params }: PageProps<"/[locale]/haendle
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div className="space-y-2">
-        <Link href="/profil" className="text-sm underline">← {t("backToProfile")}</Link>
-        <span className="kicker block w-fit">🧾 {t("badge")}</span>
-        <h1 className="text-2xl font-bold">{t("salesTitle")}</h1>
-        <p className="text-cream/85">{t("salesIntro")}</p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Link href="/haendler/verkauf" className="btn-primary flex-1 whitespace-nowrap">📷 {t("scanTitle")}</Link>
-        <Link href="/haendler/etiketten" className="btn-ghost flex-1 whitespace-nowrap">🏷️ {t("toLabels")}</Link>
-      </div>
+      <Link href="/profil" className="link inline-flex min-h-11 items-center gap-2 text-sm"><span aria-hidden>←</span>{t("backToProfile")}</Link>
+      <AreaHeader eyebrow={t("badge")} title={t("salesTitle")} intro={t("salesIntro")}>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/haendler/verkauf" className="btn-primary min-h-11 gap-2"><AreaIcon name="scan" />{t("scanTitle")}</Link>
+          <Link href="/haendler/etiketten" className="btn-ghost min-h-11 gap-2"><AreaIcon name="ticket" />{t("toLabels")}</Link>
+        </div>
+      </AreaHeader>
       {groups.length === 0 ? (
         <p className="card text-cream/80">{t("salesEmpty")}</p>
       ) : (
@@ -43,7 +42,7 @@ export default async function SalesPage({ params }: PageProps<"/[locale]/haendle
           <section key={g.key} className="card space-y-3 p-0 sm:p-0" aria-label={g.event ?? g.day}>
             <div className="flex flex-wrap items-end justify-between gap-2 px-4 pt-4">
               <div className="min-w-0">
-                <h2 className="truncate text-xl font-bold">{g.event ?? g.day}</h2>
+                <h2 className="break-words text-xl font-bold">{g.event ?? g.day}</h2>
                 <p className="text-sm text-cream/70">{t("groupCount", { count: g.count })}{g.open > 0 ? ` · ${t("groupOpen", { count: g.open })}` : ""}</p>
               </div>
               <p className="text-right">

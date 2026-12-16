@@ -190,8 +190,16 @@ export function BinderView({
   const go = (dir: 1 | -1) => {
     const el = scroller.current;
     if (!el) return;
-    el.scrollBy({ left: dir * el.clientWidth, behavior: "smooth" });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: dir * el.clientWidth, behavior: reduceMotion ? "auto" : "smooth" });
   };
+
+  function goToPage(index: number) {
+    const el = scroller.current;
+    const first = el?.firstElementChild as HTMLElement | null | undefined;
+    if (!el || !first?.offsetWidth) return;
+    el.scrollTo({ left: clampBinderPage(index, pageCount, perView) * first.offsetWidth });
+  }
 
   /** Karte in ein Fach legen; liegt dort eine Karte, tauschen beide den Platz */
   function dropCard(cardId: string, pocket: number) {
@@ -268,7 +276,8 @@ export function BinderView({
     const flip = (dir: -1 | 1) => {
       const el = scroller.current;
       if (!el) return;
-      el.scrollBy({ left: dir * el.clientWidth, behavior: "smooth" });
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: dir * el.clientWidth, behavior: reduceMotion ? "auto" : "smooth" });
       edgeTimer.current = window.setTimeout(() => flip(dir), 1100);
     };
     const onMove = (e: PointerEvent) => {
@@ -339,48 +348,76 @@ export function BinderView({
 
   const dragged = drag ? cards.find((x) => x.id === drag.id) : null;
 
-  const pageLabel =
-    perView > 1
-      ? t("pages", { from: page + 1, to: Math.min(page + perView, pageCount), count: pageCount })
-      : t("page", { page: page + 1, count: pageCount });
+  const labelForPage = (index: number) => perView > 1
+    ? t("pages", { from: index + 1, to: Math.min(index + perView, pageCount), count: pageCount })
+    : t("page", { page: index + 1, count: pageCount });
+  const markedOptions = COLLECTION_MARKS.map((mark) => ({
+    mark, count: cards.filter((card) => matchesMark(card.mark, mark)).length,
+  })).filter(({ mark, count }) => mark === "alle" || (count > 0 && count < cards.length) || mark === highlight);
+  const pagerButton = "grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-night-2 text-cream hover:border-brand focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-40";
+  const pagerOptions = Math.max(1, pageCount - perView + 1);
 
   return (
     // Im Binder ziehen und blättern die Finger Karten – dort keine Zurück- oder Neuladen-Geste
     <div className="space-y-3" data-no-nav-gesture>
-      {sortable && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-cream/70" role="status">
-            {drag ? t("dragging") : t("sortIntro")}
-          </p>
-          {canAdd && (
-            <button type="button" onClick={() => setSheet({ pocket: null })} className="btn-primary">
-              + {t("add")}
-            </button>
+      {canAdd && (
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <button type="button" onClick={() => setSheet({ pocket: null })} className="btn-primary min-h-11">
+            + {t("addCards")}
+          </button>
+          {cards.length > 0 && (
+            <details className="rounded-xl border border-line bg-night-2 text-sm text-cream/75">
+              <summary className="min-h-11 cursor-pointer px-3 py-3 font-semibold">{t("organizeHelp")}</summary>
+              <p className="max-w-sm px-3 pb-3">{t("sortIntro")}</p>
+            </details>
           )}
         </div>
       )}
+      {drag && <p className="text-sm text-cream/80" role="status">{t("dragging")}</p>}
       <FormError code={error} />
+      {cards.length === 0 && (
+        <p className="rounded-xl border border-dashed border-line bg-night-2 px-4 py-3 text-sm text-cream/75">
+          {t(canAdd ? "emptyOwnerGuide" : "emptyViewer")}
+        </p>
+      )}
 
-      {cards.length > 0 && (
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="group" aria-label={t("highlight")}>
-          {COLLECTION_MARKS.map((m) => {
-            const n = cards.filter((x) => matchesMark(x.mark, m)).length;
-            if (m !== "alle" && n === 0) return null;
-            return (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setHighlight(m)}
-                aria-pressed={highlight === m}
-                className={`shrink-0 rounded-full border px-3 py-1.5 text-sm ${
-                  highlight === m ? "border-brand bg-brand/15 font-semibold text-brand-ink" : "border-line text-cream/75 hover:bg-tint/5"
-                }`}
-              >
-                {tC(`mark_${m}`)} ({n})
-              </button>
-            );
-          })}
+      {markedOptions.length > 1 && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t("highlight")}>
+          {markedOptions.map(({ mark, count }) => (
+            <button
+              key={mark}
+              type="button"
+              onClick={() => setHighlight(mark)}
+              aria-pressed={highlight === mark}
+              className={`min-h-11 rounded-full border px-3 py-1.5 text-sm ${
+                highlight === mark ? "border-brand bg-brand/15 font-semibold text-brand-ink" : "border-line text-cream/75 hover:bg-tint/5"
+              }`}
+            >
+              {tC(`mark_${mark}`)} ({count})
+            </button>
+          ))}
         </div>
+      )}
+
+      {pagerOptions > 1 && (
+        <nav className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2" aria-label={t("pagesLabel")}>
+          <button type="button" onClick={() => go(-1)} disabled={page === 0} className={pagerButton} aria-label={t("pagePrev")}>
+            <span aria-hidden className="text-2xl">‹</span>
+          </button>
+          <select
+            className="input min-h-11 min-w-0 text-center font-bold"
+            aria-label={t("jumpToPage")}
+            value={clampBinderPage(page, pageCount, perView)}
+            onChange={(event) => goToPage(Number(event.target.value))}
+          >
+            {Array.from({ length: pagerOptions }, (_, index) => (
+              <option key={index} value={index}>{labelForPage(index)}</option>
+            ))}
+          </select>
+          <button type="button" onClick={() => go(1)} disabled={page + perView >= pageCount} className={pagerButton} aria-label={t("pageNext")}>
+            <span aria-hidden className="text-2xl">›</span>
+          </button>
+        </nav>
       )}
 
       {/* Einband */}
@@ -564,15 +601,6 @@ export function BinderView({
         <AddToBinderSheet binderId={binderId} pocket={sheet.pocket} cards={pickable} onClose={() => setSheet(null)} canScan={canScan} />
       )}
 
-      <div className="flex items-center justify-between gap-3">
-        <button type="button" onClick={() => go(-1)} disabled={page === 0} className="btn-ghost disabled:opacity-40" aria-label={t("prev")}>
-          ‹ {t("prev")}
-        </button>
-        <span className="text-sm text-cream/70">{pageLabel}</span>
-        <button type="button" onClick={() => go(1)} disabled={page + perView >= pageCount} className="btn-ghost disabled:opacity-40" aria-label={t("next")}>
-          {t("next")} ›
-        </button>
-      </div>
     </div>
   );
 }
