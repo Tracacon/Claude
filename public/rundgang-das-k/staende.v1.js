@@ -132,12 +132,14 @@ window.Staende = (() => {
     chan:"chan-doca-cards.webp",
     pokemago:"pokemago-stand.webp",
     devid:"devid-stand.webp",
+    reiskanzler:"reiskanzler-stand.webp",
     theodor:"theo-ge-stand.webp",
     "atelier-a":"atelier-love-links.webp",
     "atelier-b":"atelier-love-rechts.webp",
   };
   // Interne Nummer und bestätigte Ausstellerbezeichnung gemeinsam prüfen.
   const dealerGroups=[
+    {stand:18,match:/^Reiskanzler$/i,figures:[{actor:"reiskanzler",name:"Reiskanzler",offset:.33}]},
     {stand:30,match:/^Pok[ée]mago\s*&\s*Do[ck]a\s+Cards$/i,figures:[
       {actor:"pokemago",name:"Pokémago",offset:0},{actor:"chan",name:"Chan · Doka Cards",offset:.52},
     ]},
