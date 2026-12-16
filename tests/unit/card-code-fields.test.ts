@@ -107,5 +107,38 @@ describe("CardCodeFields Cardmarket-Suche & Trefferauswahl (#248/#255)", () => {
         initialCardId: "tcgdex:xyp-XY123",
       }),
     ).toBe("");
+
+    // 4. Erfolgreiche Suche liefert NUR Fremdtreffer (alte ID xyp-XY123 fehlt, xy1-1 ist vorhanden):
+    //    Ohne bewusste Neuauswahl (allowFallback: false) darf pickCardHit NICHT auf xy1-1 umschalten,
+    //    und hiddenCardIdValue behält weiter xyp-XY123!
+    const foreignOnly = [hits[0]]; // nur xy1-1, kein xyp-XY123
+    const preserved = pickCardHit(foreignOnly, "xyp-XY123", { allowFallback: false });
+    expect(preserved).toBeNull();
+    expect(
+      hiddenCardIdValue({
+        foundId: preserved?.id ?? null,
+        selectedId: "xyp-XY123",
+        code: "PR-XY",
+        number: "XY123",
+        initialCode: "PR-XY",
+        initialNumber: "XY123",
+        initialCardId: "tcgdex:xyp-XY123",
+      }),
+    ).toBe("xyp-XY123");
+
+    // 5. Erst nach bewusster Auswahl des anderen Treffers (selectedId = xy1-1) wird xy1-1 übernommen
+    const consciousPick = pickCardHit(foreignOnly, "xy1-1", { allowFallback: true });
+    expect(consciousPick?.id).toBe("xy1-1");
+    expect(
+      hiddenCardIdValue({
+        foundId: consciousPick?.id ?? null,
+        selectedId: "xy1-1",
+        code: "PR-XY",
+        number: "XY123",
+        initialCode: "PR-XY",
+        initialNumber: "XY123",
+        initialCardId: "tcgdex:xyp-XY123",
+      }),
+    ).toBe("xy1-1");
   });
 });
