@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { resolveSubmittedCardHit } from "@/lib/card-hit-selection";
 import type { CardHit } from "@/lib/marketplace";
 
 vi.mock("@/components/card-scanner", () => ({
@@ -45,5 +46,16 @@ describe("CardCodeFields Cardmarket-Suche & Trefferauswahl (#248)", () => {
     expect(pickCardHit(hits, "unbekannt")?.id).toBe("xy1-1");
     expect(pickCardHit(hits, null)?.id).toBe("xy1-1");
     expect(pickCardHit([], "xyp-XY123")).toBeNull();
+  });
+
+  it("speichert beim erneuten Nachschlagen NIEMALS still Ersatztreffer 1, wenn eine gewählte Karten-ID fehlt", () => {
+    expect(resolveSubmittedCardHit(hits, "xyp-XY123")?.id).toBe("xyp-XY123");
+    expect(resolveSubmittedCardHit(hits, "tcgdex:xyp-XY123")?.id).toBe("xyp-XY123");
+    // Explizit gewählte ID fehlt in der neuen Trefferliste → null (kein stiller Rückfall auf xy1-1!)
+    expect(resolveSubmittedCardHit(hits, "xyp-XY999")).toBeNull();
+    // Ohne explizite Auswahl greift wie bisher der erste Treffer
+    expect(resolveSubmittedCardHit(hits, "")?.id).toBe("xy1-1");
+    expect(resolveSubmittedCardHit(hits, null)?.id).toBe("xy1-1");
+    expect(resolveSubmittedCardHit([], null)).toBeNull();
   });
 });

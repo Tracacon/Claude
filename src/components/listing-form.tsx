@@ -346,6 +346,7 @@ export function ListingForm({
             />
             <div className="space-y-1.5 border-t border-line/60 pt-3 sm:col-span-2">
               <input type="hidden" name="estimated_value_field" value="1" />
+              <input type="hidden" name="estimated_value_initial" value={initial.estimated_value ?? ""} />
               <label htmlFor="estimated_value" className="label">
                 {t("estimatedValue")}{optional}
               </label>

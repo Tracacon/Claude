@@ -63,6 +63,7 @@ export default async function EditListingPage({ params, searchParams }: PageProp
       <h1 className="text-2xl font-bold">{t("editTitle")}</h1>
       {bring.target && <p className="card" role="status">{bring.full ? tb("full") : tb("reviewHint")}</p>}
       {sp.terminfehler === "1" && <p className="error" role="alert">{tb("saveError")}</p>}
+      {sp.wertfehler === "1" && <p className="error" role="alert">{t("estimatedValueSaveError")}</p>}
       {returnTo && <BackTarget href={returnTo} />}
       <ListingForm
         userId={profile.id}
