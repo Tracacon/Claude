@@ -11,6 +11,19 @@ import { getMyBinders } from "@/lib/binders";
 import { centsToInput, RETURN_PATTERN } from "@/lib/marketplace";
 import { BackTarget } from "@/components/back-target";
 import { SET_CODES } from "@/lib/set-codes";
+import { createClient } from "@/lib/supabase/server";
+
+/** Lädt den privaten eigenen Schätzwert der Karte (nur Eigentümer, still null vor Migration). */
+async function getOwnEstimatedValueCents(nickname: string | null, listingId: string): Promise<number | null> {
+  if (!nickname) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_collection_valuation_data", { p_nickname: nickname });
+  if (error || !data || typeof data !== "object") return null;
+  const payload = data as { allowed?: boolean; is_owner?: boolean; items?: { id: string; estimated_value_cents: number | null }[] };
+  if (!payload.allowed || !payload.is_owner || !Array.isArray(payload.items)) return null;
+  const hit = payload.items.find((x) => x.id === listingId);
+  return hit?.estimated_value_cents ?? null;
+}
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/marktplatz/[id]/bearbeiten">): Promise<Metadata> {
   const { locale } = await params;
@@ -32,7 +45,13 @@ export default async function EditListingPage({ params, searchParams }: PageProp
   const back = sp.zurueck;
   const wantOffer = typeof sp.angebot === "string" && ["collection", "trade", "sell", "sell_or_trade", "gift"].includes(sp.angebot) ? sp.angebot : null;
   const originalReturn = typeof back === "string" && RETURN_PATTERN.test(back) ? back : undefined;
-  const [, upcoming, chosen, binders] = await Promise.all([ensureEventsFresh(), getEvents(false, 30), getListingEvents(l.id), getMyBinders()]);
+  const [, upcoming, chosen, binders, estimatedValueCents] = await Promise.all([
+    ensureEventsFresh(),
+    getEvents(false, 30),
+    getListingEvents(l.id),
+    getMyBinders(),
+    getOwnEstimatedValueCents(profile.nickname, l.id),
+  ]);
   // Bereits gewählte Termine immer anzeigen, auch wenn sie nicht unter den nächsten acht sind
   const events = [...upcoming, ...chosen.filter((c) => !upcoming.some((u) => u.id === c.id)).map((c) => ({ ...c, timezone: null }))];
   const bring = bringSelection(chosen.map(e => e.id),sp.termin,events);
@@ -71,6 +90,8 @@ export default async function EditListingPage({ params, searchParams }: PageProp
           events: bring.selected,
           card_code: cardCodeOf(l.card_ref, l.card_set),
           card_no: l.card_number ?? "",
+          card_id: l.card_ref?.replace(/^tcgdex:/, "") ?? "",
+          estimated_value: centsToInput(estimatedValueCents),
           binder: l.binder_id ?? "",
           bulk_set: l.kind === "bulk" ? (l.card_set ?? "") : "",
           bulk_count: l.bulk_count ? String(l.bulk_count) : "",

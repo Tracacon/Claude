@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { requireProfile } from "@/lib/auth";
-import { getCardInfo, searchByCode } from "@/lib/cards";
+import { CARD_ID_PATTERN, getCardInfo, searchByCode } from "@/lib/cards";
 import { mapDbError } from "@/lib/db-errors";
 import { RedirectType } from "next/navigation";
 import { parseEuroToCents, PHOTO_BUCKET, RETURN_PATTERN, STATUSES, TCGS_WITH_CARD_LOOKUP, UUID_PATTERN, photoPaths } from "@/lib/marketplace";
@@ -20,7 +20,7 @@ export type SimpleState = { ok?: boolean; error?: string };
 const FIELDS = [
   "title", "description", "tcg", "kind", "offer", "quantity", "price", "negotiable", "condition", "card_language", "variant",
   "grading", "city", "handover_event", "handover_pickup", "handover_shipping", "photos",
-  "card_code", "card_no", "binder", "bulk_set", "bulk_count", "bulk_holo",
+  "card_code", "card_no", "card_id", "estimated_value", "binder", "bulk_set", "bulk_count", "bulk_holo",
 ] as const;
 
 function readForm(formData: FormData) {
@@ -48,7 +48,39 @@ async function setTitleAuto(listingId: string, auto: boolean) {
   if (error) console.error("title_auto", error.message);
 }
 
-async function saveCardDetails(listingId: string, tcg: string, card: ListingInput["card"], titleAuto = false, bulk: ListingInput["bulk"] = null) {
+const MAX_ESTIMATED_VALUE_CENTS = 10_000_000;
+
+/** Prüft das optionale Feld „Eigener Kartenwert (€)“ vor dem Speichern. */
+function parseOptionalEstimatedValue(formData: FormData): { present: boolean; cents: number | null; error?: string } {
+  if (formData.get("estimated_value_field") !== "1") return { present: false, cents: null };
+  const raw = String(formData.get("estimated_value") ?? "").trim();
+  if (raw === "") return { present: true, cents: null };
+  const cents = parseEuroToCents(raw);
+  if (cents === null || cents < 1 || cents > MAX_ESTIMATED_VALUE_CENTS) {
+    return { present: true, cents: null, error: "invalid_price" };
+  }
+  return { present: true, cents };
+}
+
+/** Speichert oder löscht den privaten eigenen Kartenwert (owner-only RPC). */
+async function saveEstimatedValue(listingId: string, parsed: { present: boolean; cents: number | null }) {
+  if (!parsed.present) return;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_listing_estimated_value", {
+    p_listing_id: listingId,
+    p_estimated_value_cents: parsed.cents,
+  });
+  if (error) console.error("set_listing_estimated_value", error.message);
+}
+
+async function saveCardDetails(
+  listingId: string,
+  tcg: string,
+  card: ListingInput["card"],
+  titleAuto = false,
+  bulk: ListingInput["bulk"] = null,
+  selectedCardId?: string | null,
+) {
   let p: Record<string, unknown> = {};
   // Bulk: Set-Name, ungefähre Anzahl Karten, mit/ohne Holos (keine einzelne Karte nachschlagen)
   if (bulk) {
@@ -66,7 +98,10 @@ async function saveCardDetails(listingId: string, tcg: string, card: ListingInpu
     if (TCGS_WITH_CARD_LOOKUP.includes(tcg) && card.code && card.number) {
       try {
         const found = await searchByCode(card.code, card.number);
-        const info = found.hits.length > 0 ? await getCardInfo(found.hits[0].id) : null;
+        const cleanSelected =
+          typeof selectedCardId === "string" && CARD_ID_PATTERN.test(selectedCardId.trim()) ? selectedCardId.trim() : null;
+        const chosen = (cleanSelected ? found.hits.find((h) => h.id === cleanSelected) : null) ?? found.hits[0] ?? null;
+        const info = chosen ? await getCardInfo(chosen.id) : null;
         if (info) p = info;
         else if (found.sets[0]) p = { ...p, card_set: found.sets[0].name };
       } catch (e) {
@@ -121,15 +156,21 @@ export async function createListing(_prev: ListingFormState, formData: FormData)
   await requireProfile();
   const values = readForm(formData);
   const parsed = listingSchema.safeParse(values);
-  if (!parsed.success) return { errors: toFieldErrors(parsed.error), values };
+  const estimated = parseOptionalEstimatedValue(formData);
+  if (!parsed.success || estimated.error) {
+    const errors = parsed.success ? {} : toFieldErrors(parsed.error);
+    if (estimated.error) errors.estimated_value = estimated.error;
+    return { errors, values };
+  }
 
   const { card, bulk, binder, title_auto, ...listing } = parsed.data;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_listing", { p: listing });
   if (error || !data) return { errors: { _form: error ? mapDbError(error) : "generic" }, values };
   // Erst die Karte nachschlagen: Eine erkannte Karte darf im Marktplatz ohne eigenen Titel stehen
-  await saveCardDetails(data as string, listing.tcg, card, title_auto, bulk);
+  await saveCardDetails(data as string, listing.tcg, card, title_auto, bulk, values.card_id);
   if (title_auto) await setTitleAuto(data as string, true);
+  await saveEstimatedValue(data as string, estimated);
   await saveBinder(data as string, binder, formData);
   const eventsSaved = await saveListingEvents(data as string, formData);
   // Passende Suchaufträge anderer Mitglieder: Mitteilung aufs Handy
@@ -151,7 +192,12 @@ export async function updateListing(_prev: ListingFormState, formData: FormData)
   const values = readForm(formData);
   if (!UUID_PATTERN.test(id)) return { errors: { _form: "generic" }, values };
   const parsed = listingSchema.safeParse(values);
-  if (!parsed.success) return { errors: toFieldErrors(parsed.error), values };
+  const estimated = parseOptionalEstimatedValue(formData);
+  if (!parsed.success || estimated.error) {
+    const errors = parsed.success ? {} : toFieldErrors(parsed.error);
+    if (estimated.error) errors.estimated_value = estimated.error;
+    return { errors, values };
+  }
 
   const { card, bulk, binder, title_auto, ...listing } = parsed.data;
   const supabase = await createClient();
@@ -159,8 +205,9 @@ export async function updateListing(_prev: ListingFormState, formData: FormData)
   if (!title_auto) await setTitleAuto(id, false);
   const { data, error } = await supabase.rpc("update_listing", { p_id: id, p: listing });
   if (error) return { errors: { _form: mapDbError(error) }, values };
-  await saveCardDetails(id, listing.tcg, card, title_auto, bulk);
+  await saveCardDetails(id, listing.tcg, card, title_auto, bulk, values.card_id);
   if (title_auto) await setTitleAuto(id, true);
+  await saveEstimatedValue(id, estimated);
   await saveBinder(id, binder, formData);
 
   await removePhotoFiles(profile.id, (data as string[] | null) ?? []);
