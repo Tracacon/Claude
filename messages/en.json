@@ -2813,6 +2813,8 @@
     "historyChartLabel": "History of your estimated collection value",
     "historyMinMax": "Range: {min} – {max}",
     "historyBasisChanged": "Valuation basis changed",
+    "historyNoReturnBasisChanged": "Collection or estimates changed · no return shown",
+    "historyNoReturnValuationGap": "Valuation gap in range · no return shown",
     "historyFirstDay": "First daily snapshot saved ({day}: {value}). The chart appears from the second recorded day.",
     "historyEmpty": "History starts automatically once the first complete daily snapshot is recorded.",
     "detailsToggle": "Breakdown & custom estimates",

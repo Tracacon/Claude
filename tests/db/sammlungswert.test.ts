@@ -1,5 +1,5 @@
-// Sammlungswert-Sicherheit & Logik (20261221090000 + 20261221100000 + 20261221110000):
-// Rollen: anon, fremd angemeldet (ben), Follower (finn), Eigentümer (ana), privates Profil (cem).
+// Sammlungswert-Sicherheit & Logik (20261221090000 + 20261221100000 + 20261221110000 + 20261221120000):
+// Rollen: anon, fremd angemeldet (ben), fremdes Teamkonto (tara), Follower (finn), Eigentümer (ana), privates Profil (cem).
 import { beforeAll, describe, expect, it } from "vitest";
 import { createDb, uid } from "./helpers";
 
@@ -29,6 +29,7 @@ let t: Awaited<ReturnType<typeof createDb>>;
 const ana = uid(231); // öffentliches Profil
 const ben = uid(232); // fremd angemeldet (kein Follower)
 const finn = uid(234); // Follower von Ana und Cem
+const tara = uid(235); // fremdes Teamkonto (kein Follower)
 const cem = uid(233); // privates Profil (nur Follower)
 
 async function createListing(user: string, p: Record<string, unknown>) {
@@ -55,6 +56,8 @@ beforeAll(async () => {
   await t.member(ana, "AnaWert");
   await t.member(ben, "BenWert");
   await t.member(finn, "FinnWert");
+  await t.member(tara, "TaraTeam");
+  await t.db.query("update public.profiles set role = 'team' where id = $1", [tara]);
   await t.member(cem, "CemWert");
   await t.as(cem, "select public.update_privacy('followers', false)");
   await t.as(finn, "select public.follow_user($1)", [ana]);
@@ -68,6 +71,7 @@ describe("Sammlungswert in der Datenbank (Paket B + Sicherheitsreparatur)", () =
   let publicCardId: string;
   let followersCardId: string;
   let privateCardId: string;
+  let looseCardId: string;
 
   it("hält private Schätzwerte strikt getrennt von listings und blockiert direkten Tabellenzugriff für alle Rollen", async () => {
     publicBinderId = await createBinder(ana, "Öffentlich", "public");
@@ -118,6 +122,17 @@ describe("Sammlungswert in der Datenbank (Paket B + Sicherheitsreparatur)", () =
     });
     await t.as(ana, "select public.set_listing_binder($1, $2, null)", [privateCardId, privateBinderId]);
 
+    looseCardId = await createListing(ana, {
+      title: "Lose Karte ohne Binder",
+      tcg: "pokemon",
+      kind: "single",
+      offer: "trade",
+      handover_event: true,
+      status: "collection",
+      quantity: 1,
+      photos: [],
+    });
+
     // Spalte estimated_value_cents existiert nicht mehr auf der lesbaren Tabelle listings
     const colCheck = await t.db.query(
       `select 1 from information_schema.columns
@@ -128,6 +143,7 @@ describe("Sammlungswert in der Datenbank (Paket B + Sicherheitsreparatur)", () =
     // Schätzwerte setzen: nur Eigentümer darf schreiben
     await t.as(ana, "select public.set_listing_estimated_value($1, $2)", [followersCardId, 2500]);
     await t.as(ana, "select public.set_listing_estimated_value($1, $2)", [privateCardId, 45000]);
+    await t.as(ana, "select public.set_listing_estimated_value($1, $2)", [looseCardId, 1700]);
     await expect(t.as(ben, "select public.set_listing_estimated_value($1, $2)", [privateCardId, 100])).rejects.toThrow();
     await expect(t.as(finn, "select public.set_listing_estimated_value($1, $2)", [followersCardId, 100])).rejects.toThrow();
     await expect(t.as(ana, "select public.set_listing_estimated_value($1, $2)", [privateCardId, 0])).rejects.toThrow();
@@ -147,8 +163,9 @@ describe("Sammlungswert in der Datenbank (Paket B + Sicherheitsreparatur)", () =
     expect(ownerView.is_owner).toBe(true);
     expect(ownerView.public_enabled).toBe(false);
     expect(ownerView.items.find((x) => x.id === privateCardId)?.estimated_value_cents).toBe(45000);
+    expect(ownerView.items.find((x) => x.id === looseCardId)?.estimated_value_cents).toBe(1700);
 
-    for (const viewer of [null, ben, finn]) {
+    for (const viewer of [null, ben, finn, tara]) {
       expect(await getValuation(viewer, "AnaWert")).toEqual({
         allowed: false, is_owner: false, public_enabled: null, items: [], public_summary: null,
       });
@@ -181,11 +198,12 @@ describe("Sammlungswert in der Datenbank (Paket B + Sicherheitsreparatur)", () =
     expect(enton?.cache?.normal_low_cents).toBe(20);
   });
 
-  it("prüft alle 4 Rollen bei Opt-in, Opt-out, Binder-Wechsel auf privat und privatem Profil", async () => {
+  it("prüft alle Rollen (inkl. fremdes Teamkonto & lose Karten) bei Opt-in, Opt-out, Block, Binder-Wechsel und privatem Profil", async () => {
     await t.as(ana, "select public.set_collection_value_visibility(true)");
 
-    // anon + fremd angemeldet: sehen nur öffentlichen Binder (Enton 800 Cent), KEINE Einzelkarten, KEINEN Follower-/Privat-Binder
-    for (const viewer of [null, ben]) {
+    // anon + fremd angemeldet + fremdes Teamkonto: sehen NUR öffentlichen Binder (Enton 800 Cent),
+    // KEINE losen Karten (1700 Cent), KEINE Einzelkarten, KEINEN Follower-/Privat-Binder (auch kein is_team()-Bypass!)
+    for (const viewer of [null, ben, tara]) {
       const view = await getValuation(viewer, "AnaWert");
       expect(view.allowed).toBe(true);
       expect(view.is_owner).toBe(false);
@@ -195,31 +213,42 @@ describe("Sammlungswert in der Datenbank (Paket B + Sicherheitsreparatur)", () =
       expect(view.public_summary?.by_binder.map((b) => b.binder_id)).toEqual([publicBinderId]);
     }
 
-    // Follower (Finn): sieht öffentlichen + Follower-Binder (800 + 2500 = 3300 Cent), aber NICHT den privaten Binder (45000 Cent) und KEINE Einzelkarten
+    // Follower (Finn): sieht öffentlichen + Follower-Binder (800 + 2500 = 3300 Cent),
+    // aber WEDER privaten Binder (45000 Cent) NOCH lose Karte ohne Binder (1700 Cent) und KEINE Einzelkarten
     const followerView = await getValuation(finn, "AnaWert");
     expect(followerView.items).toEqual([]);
     expect(followerView.public_summary?.total_cents).toBe(3300);
     expect(followerView.public_summary?.total_cards).toBe(2);
     expect(followerView.public_summary?.by_binder.map((b) => b.binder_id)).not.toContain(privateBinderId);
+    expect(followerView.public_summary?.by_binder.map((b) => b.binder_id)).not.toContain(null);
 
-    // Wechsel des öffentlichen Binders auf privat → sofort aus allen Nicht-Eigentümer-Aggregaten verschwunden
+    // Blockierter Nutzer darf auch bei Opt-in nichts sehen
+    await t.as(ana, "select public.block_user($1)", [ben]);
+    expect(await getValuation(ben, "AnaWert")).toEqual({
+      allowed: false, is_owner: false, public_enabled: null, items: [], public_summary: null,
+    });
+    await t.as(ana, "select public.unblock_user($1)", [ben]);
+
+    // Wechsel des öffentlichen Binders auf privat → sofort aus allen Nicht-Eigentümer-Aggregaten (auch Team!) verschwunden
     await t.as(ana, "select public.save_binder($1, 'Öffentlich', 'blue', 'private', 'none')", [publicBinderId]);
     expect((await getValuation(null, "AnaWert")).public_summary?.total_cents).toBe(0);
     expect((await getValuation(ben, "AnaWert")).public_summary?.total_cents).toBe(0);
+    expect((await getValuation(tara, "AnaWert")).public_summary?.total_cents).toBe(0);
     expect((await getValuation(finn, "AnaWert")).public_summary?.total_cents).toBe(2500);
 
-    // Zurück auf public, dann Opt-out → sofort wieder gesperrt
+    // Zurück auf public, dann Opt-out → sofort wieder gesperrt (auch für fremdes Teamkonto)
     await t.as(ana, "select public.save_binder($1, 'Öffentlich', 'blue', 'public', 'none')", [publicBinderId]);
     await t.as(ana, "select public.set_collection_value_visibility(false)");
-    for (const viewer of [null, ben, finn]) {
+    for (const viewer of [null, ben, finn, tara]) {
       expect(await getValuation(viewer, "AnaWert")).toEqual({
         allowed: false, is_owner: false, public_enabled: null, items: [], public_summary: null,
       });
     }
 
-    // Privates Profil (Cem): Nicht-Follower sehen nichts, Follower sieht nach Opt-in nur sichtbares Aggregat
-    const cemCard = await createListing(cem, {
-      title: "Cems Karte",
+    // Privates Profil (Cem): Nicht-Follower (inkl. fremdes Teamkonto!) sehen nichts;
+    // Follower sieht nach Opt-in NUR sichtbare Binder, NICHT lose Karten ohne Binder
+    const cemLooseCard = await createListing(cem, {
+      title: "Cems lose Karte",
       tcg: "pokemon",
       kind: "single",
       offer: "trade",
@@ -228,14 +257,32 @@ describe("Sammlungswert in der Datenbank (Paket B + Sicherheitsreparatur)", () =
       quantity: 1,
       photos: [],
     });
-    await t.as(cem, "select public.set_listing_estimated_value($1, $2)", [cemCard, 1200]);
+    await t.as(cem, "select public.set_listing_estimated_value($1, $2)", [cemLooseCard, 900]);
+    const cemBinder = await createBinder(cem, "Cems Follower-Binder", "followers");
+    const cemBinderCard = await createListing(cem, {
+      title: "Cems Binder-Karte",
+      tcg: "pokemon",
+      kind: "single",
+      offer: "trade",
+      handover_event: true,
+      status: "collection",
+      quantity: 1,
+      photos: [],
+    });
+    await t.as(cem, "select public.set_listing_binder($1, $2, null)", [cemBinderCard, cemBinder]);
+    await t.as(cem, "select public.set_listing_estimated_value($1, $2)", [cemBinderCard, 1200]);
     await t.as(cem, "select public.set_collection_value_visibility(true)");
-    expect(await getValuation(null, "CemWert")).toEqual({ allowed: false, is_owner: false, public_enabled: null, items: [], public_summary: null });
-    expect(await getValuation(ben, "CemWert")).toEqual({ allowed: false, is_owner: false, public_enabled: null, items: [], public_summary: null });
+    for (const denied of [null, ben, tara]) {
+      expect(await getValuation(denied, "CemWert")).toEqual({
+        allowed: false, is_owner: false, public_enabled: null, items: [], public_summary: null,
+      });
+    }
     const finnOnCem = await getValuation(finn, "CemWert");
     expect(finnOnCem.allowed).toBe(true);
     expect(finnOnCem.items).toEqual([]);
     expect(finnOnCem.public_summary?.total_cents).toBe(1200);
+    expect(finnOnCem.public_summary?.total_cards).toBe(1);
+    expect(finnOnCem.public_summary?.by_binder.map((b) => b.binder_id)).toEqual([cemBinder]);
   });
 
   it("berechnet Tages-Snapshots serverseitig inkl. basis_hash, schreibt keinen 0-€-Punkt bei 0 Abdeckung und bleibt privat", async () => {
@@ -289,7 +336,7 @@ describe("Sammlungswert in der Datenbank (Paket B + Sicherheitsreparatur)", () =
       );
     });
 
-    // Ana: 800 (Enton) + 2500 (Pikachu) + 45000 (Glurak PSA 10) = 48300 Cent, 3 Karten
+    // Ana: 800 (Enton) + 2500 (Pikachu) + 45000 (Glurak PSA 10) + 1700 (lose Karte) = 50000 Cent, 4 Karten
     const ok1 = await t.as<{ capture_my_collection_value_snapshot: boolean }>(
       ana,
       "select public.capture_my_collection_value_snapshot()",
@@ -300,12 +347,12 @@ describe("Sammlungswert in der Datenbank (Paket B + Sicherheitsreparatur)", () =
       "select total_cents, valued_count, card_count, basis_hash from public.my_collection_value_history(365)",
     );
     expect(h1.rows).toHaveLength(1);
-    expect(Number(h1.rows[0].total_cents)).toBe(48300);
-    expect(h1.rows[0].card_count).toBe(3);
+    expect(Number(h1.rows[0].total_cents)).toBe(50000);
+    expect(h1.rows[0].card_count).toBe(4);
     const firstHash = h1.rows[0].basis_hash;
     expect(firstHash).toMatch(/^[0-9a-f]{32}$/);
 
-    // Manuelle Wertkorrektur bei GLEICHER Kartenanzahl (3) ändert basis_hash erkennbar
+    // Manuelle Wertkorrektur bei GLEICHER Kartenanzahl (4) ändert basis_hash erkennbar
     await t.as(ana, "select public.set_listing_estimated_value($1, $2)", [privateCardId, 50000]);
     await t.as(ana, "select public.capture_my_collection_value_snapshot()");
     const h2 = await t.as<{ total_cents: string; card_count: number; basis_hash: string }>(
@@ -313,8 +360,8 @@ describe("Sammlungswert in der Datenbank (Paket B + Sicherheitsreparatur)", () =
       "select total_cents, card_count, basis_hash from public.my_collection_value_history(365)",
     );
     expect(h2.rows).toHaveLength(1);
-    expect(Number(h2.rows[0].total_cents)).toBe(53300);
-    expect(h2.rows[0].card_count).toBe(3);
+    expect(Number(h2.rows[0].total_cents)).toBe(55000);
+    expect(h2.rows[0].card_count).toBe(4);
     expect(h2.rows[0].basis_hash).not.toBe(firstHash);
 
     // Verlauf bleibt strikt privat – weder Follower noch andere Nutzer noch Gäste können ihn lesen
@@ -322,5 +369,46 @@ describe("Sammlungswert in der Datenbank (Paket B + Sicherheitsreparatur)", () =
     await expect(t.as(null, "select * from public.my_collection_value_history(365)")).rejects.toThrow();
     await expect(t.as(finn, "select * from public.collection_value_history")).rejects.toThrow();
     await expect(t.as(finn, "select * from public.card_price_cache")).rejects.toThrow();
+  });
+
+  it("bestätigt die Rollout-Nachprüfung aus docs/SAMMLUNGSWERT.md (Spalte, Alt-RPC, Rollen, enges Aggregat)", async () => {
+    const check = await t.db.query<{
+      alte_spalte_entfernt: boolean;
+      alte_rpc_entfernt: boolean;
+      cache_nur_service_role: boolean;
+      enges_oeffentliches_aggregat: boolean;
+    }>(`
+      select
+        not exists (
+          select 1 from information_schema.columns
+          where table_schema = 'public' and table_name = 'listings' and column_name = 'estimated_value_cents'
+        ) as alte_spalte_entfernt,
+        not exists (
+          select 1 from pg_proc p
+          join pg_namespace n on n.oid = p.pronamespace
+          where n.nspname = 'public' and p.proname = 'record_collection_value_snapshot'
+        ) as alte_rpc_entfernt,
+        exists (
+          select 1 from pg_proc p
+          join pg_namespace n on n.oid = p.pronamespace
+          where n.nspname = 'public' and p.proname = 'upsert_card_price_cache'
+            and not has_function_privilege('public', p.oid, 'EXECUTE')
+            and not has_function_privilege('anon', p.oid, 'EXECUTE')
+            and not has_function_privilege('authenticated', p.oid, 'EXECUTE')
+            and has_function_privilege('service_role', p.oid, 'EXECUTE')
+        ) as cache_nur_service_role,
+        exists (
+          select 1 from pg_proc p
+          join pg_namespace n on n.oid = p.pronamespace
+          where n.nspname = 'public' and p.proname = 'get_collection_valuation_data'
+            and pg_get_functiondef(p.oid) not like '%binder_visible%'
+        ) as enges_oeffentliches_aggregat
+    `);
+    expect(check.rows[0]).toEqual({
+      alte_spalte_entfernt: true,
+      alte_rpc_entfernt: true,
+      cache_nur_service_role: true,
+      enges_oeffentliches_aggregat: true,
+    });
   });
 });

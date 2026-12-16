@@ -36,19 +36,26 @@ export type ChartPoint = {
   followsGap: boolean;
 };
 
+export type DeltaSuppressionReason = "basis_changed" | "valuation_gap" | null;
+
 export type ChartLayout = {
   points: ChartPoint[];
   /** Getrennte SVG-Linien-Segmente (Lücken bleiben echte Lücken, niemals 0 €) */
   segments: string[];
   minCents: number;
   maxCents: number;
-  deltaCents: number;
+  /** Nur belegt, wenn über den gesamten sichtbaren Zeitraum Basis unverändert und vollständig bewertet ist */
+  deltaCents: number | null;
   deltaPct: number | null;
+  /** Grund, warum keine Gewinn-/Verlust-Rendite angezeigt wird */
+  deltaSuppressedReason: DeltaSuppressionReason;
 };
 
 /**
  * Berechnet SVG-Koordinaten und Segmente aus echten Tageswerten.
  * Fehlende Tage (> 1 Kalendertag Abstand) beginnen ein neues Segment und werden niemals mit 0 € aufgefüllt.
+ * Eine Gewinn-/Verlustanzeige (Rendite) wird nur berechnet, wenn über den gesamten sichtbaren Zeitraum
+ * weder die Bewertungsgrundlage (`basisHash` / `cardCount`) geändert noch eine Bewertungslücke (`valuedCount < cardCount`) vorhanden ist.
  */
 export function buildChartLayout(
   rawPoints: CollectionHistoryPoint[],
@@ -58,7 +65,15 @@ export function buildChartLayout(
   padY = 12,
 ): ChartLayout {
   if (rawPoints.length === 0) {
-    return { points: [], segments: [], minCents: 0, maxCents: 0, deltaCents: 0, deltaPct: null };
+    return {
+      points: [],
+      segments: [],
+      minCents: 0,
+      maxCents: 0,
+      deltaCents: null,
+      deltaPct: null,
+      deltaSuppressedReason: null,
+    };
   }
 
   const times = rawPoints.map((p) => dayToUtcMs(p.day));
@@ -119,10 +134,32 @@ export function buildChartLayout(
     segments.push(current.map((p, idx) => `${idx === 0 ? "M" : "L"}${p.x} ${p.y}`).join(" "));
   }
 
-  const first = rawPoints[0].totalCents;
-  const last = rawPoints[rawPoints.length - 1].totalCents;
-  const deltaCents = last - first;
-  const deltaPct = first > 0 ? Math.round((deltaCents / first) * 1000) / 10 : null;
+  let deltaCents: number | null = null;
+  let deltaPct: number | null = null;
+  let deltaSuppressedReason: DeltaSuppressionReason = null;
 
-  return { points: chartPoints, segments, minCents, maxCents, deltaCents, deltaPct };
+  if (rawPoints.length >= 2) {
+    const firstPoint = rawPoints[0];
+    const lastPoint = rawPoints[rawPoints.length - 1];
+    const hasBasisChange = rawPoints.some(
+      (p) =>
+        p.basisHash === null ||
+        p.basisHash !== firstPoint.basisHash ||
+        p.cardCount !== firstPoint.cardCount,
+    );
+    const hasValuationGap = rawPoints.some(
+      (p) => p.valuedCount < p.cardCount || p.valuedCount !== firstPoint.valuedCount,
+    );
+
+    if (hasBasisChange) {
+      deltaSuppressedReason = "basis_changed";
+    } else if (hasValuationGap) {
+      deltaSuppressedReason = "valuation_gap";
+    } else {
+      deltaCents = lastPoint.totalCents - firstPoint.totalCents;
+      deltaPct = firstPoint.totalCents > 0 ? Math.round((deltaCents / firstPoint.totalCents) * 1000) / 10 : null;
+    }
+  }
+
+  return { points: chartPoints, segments, minCents, maxCents, deltaCents, deltaPct, deltaSuppressedReason };
 }

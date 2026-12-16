@@ -215,7 +215,7 @@ export function CollectionValueCard({
                   </span>
                   <span className="text-cream/70">
                     {t("historyPointCards", { valued: activePoint.valuedCount, total: activePoint.cardCount })}
-                    {chart.deltaCents !== 0 && (
+                    {chart.deltaCents !== null && chart.deltaCents !== 0 && (
                       <span className={`ml-2 font-bold ${chart.deltaCents > 0 ? "text-ok" : "text-danger"}`}>
                         {chart.deltaCents > 0 ? "↗ +" : "↘ "}
                         {eur(chart.deltaCents)}
@@ -268,9 +268,13 @@ export function CollectionValueCard({
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-cream/60">
                 <span>{t("historyMinMax", { min: eur(chart.minCents), max: eur(chart.maxCents) })}</span>
-                {activePoint?.basisChanged && (
+                {activePoint?.basisChanged ? (
                   <span className="font-semibold text-sun">● {t("historyBasisChanged")}</span>
-                )}
+                ) : chart.deltaSuppressedReason === "basis_changed" ? (
+                  <span>{t("historyNoReturnBasisChanged")}</span>
+                ) : chart.deltaSuppressedReason === "valuation_gap" ? (
+                  <span>{t("historyNoReturnValuationGap")}</span>
+                ) : null}
               </div>
             </div>
           ) : (
