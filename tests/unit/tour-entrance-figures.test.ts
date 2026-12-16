@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 const event = "c770cd6b-d38a-4269-ab29-d157e2c71f03";
 type Actor = { moving?: boolean; actor?: string; stand?: number; x: number; z: number; name: string };
 const hall = () => runInNewContext(readFileSync("public/rundgang-das-k/grundriss.v18.js", "utf8") + "\nDasK");
-async function load(termin = event, online = false, dealerName = "Schwaben TCG", full = false, riceName = "Reiskanzler") {
+async function load(termin = event, online = false, dealerName = "Schwaben TCG", full = false, riceName = "Reiskanzler", extraStands: { nr: number; name: string; tische: number; shop: null }[] = []) {
   let loaded = () => {};
   const ready = new Promise<void>(resolve => { loaded = resolve; });
   const window = {} as { Staende: { actors(clock?: number): Actor[]; illustration(actor: Actor): { src: string } | null } };
@@ -22,13 +22,14 @@ async function load(termin = event, online = false, dealerName = "Schwaben TCG",
       return { ok: true, json: async () => ({ staende: [{
         nr: 9, name: dealerName, tische: 6, shop: { nickname: "Schwaben" },
       }, ...(full ? [
+        { nr: 33, name: "Game-Shop", tische: 7, shop: null },
         { nr: 18, name: riceName, tische: 2, shop: null },
         { nr: 30, name: "Pokémago & DOCA CARDS", tische: 3, shop: null },
         { nr: 23, name: "Devid De.", tische: 2, shop: null },
         { nr: 40, name: "Atelier Love Murrat", tische: 2, shop: null },
         { nr: 11, name: "Theo Ge.", tische: 2, shop: null },
         { nr: 17, name: "Theodoros Pa.", tische: 2, shop: null },
-      ] : [])] }) };
+      ] : []), ...extraStands] }) };
     },
   });
   await ready;
@@ -56,6 +57,32 @@ describe("Figuren für die New Year Cardshow", () => {
     expect((await load(event, true, "Schwaben TCG", true)).actors().some(a => a.stand === 18)).toBe(false);
     expect((await load(event, false, "Schwaben TCG", true, "Anderer Händler")).actors().some(a => a.stand === 18)).toBe(false);
     expect((await load("11111111-1111-4111-8111-111111111111", false, "Schwaben TCG", true)).actors().some(a => a.stand === 18)).toBe(false);
+  });
+
+  it("stellt Barry und Marco getrennt hinter den öffentlichen Game-Shop-Stand 1", async () => {
+    const stands = await load(event, false, "Schwaben TCG", true);
+    const actors = stands.actors().filter(a => a.stand === 33);
+    const labels = runInNewContext(readFileSync("public/rundgang-das-k/standnummern.v1.js", "utf8") + "\nStandNr");
+    expect(labels.label(33)).toBe(1);
+    expect(actors.map(a => a.name)).toEqual(["Barry · Game-Shop", "Marco · Game-Shop"]);
+    const m = hall();
+    expect(actors.every(a => m.restrictedAt(a.x, a.z) && m.dealerNavigation.canStand(a.x, a.z))).toBe(true);
+    expect(m.distance(actors[0], actors[1])).toBeGreaterThan(1);
+    expect(actors.map(a => stands.illustration(a)?.src)).toEqual([
+      "/rundgang-das-k/assets/barry-game-shop.webp", "/rundgang-das-k/assets/marco-game-shop.webp",
+    ]);
+  });
+
+  it("platziert Mark nur bei einem eindeutig benannten PokéPrime-Stand", async () => {
+    const actor = (s: Awaited<ReturnType<typeof load>>) => s.actors().find(a => a.actor === "mark");
+    const stands = (names: { nr: number; name: string }[]) =>
+      load(event, false, "Schwaben TCG", true, "Reiskanzler",
+        names.map(entry => ({ ...entry, tische: 2, shop: null })));
+    expect(actor(await stands([{ nr: 21, name: "Poker Shop" }]))).toBeUndefined();
+    const named = await stands([{ nr: 21, name: "Poker Prime" }]);
+    expect(actor(named)?.stand).toBe(21);
+    expect(named.illustration(actor(named)!)?.src).toBe("/rundgang-das-k/assets/mark-pokeprime.webp");
+    expect(actor(await stands([{ nr: 21, name: "PokéPrime TCG" }, { nr: 22, name: "Poker Prime" }]))).toBeUndefined();
   });
 
   it("stellt Micha auf die begehbare Eingangsseite, nur bei diesem Event", async () => {

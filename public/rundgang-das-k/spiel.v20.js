@@ -576,7 +576,7 @@
     if(!arrived){guideTo(station,true);return;}
     faceStage(station);
     const already=collected.has(station.id);
-    openPanel("Händler-Challenge · Probe-Stand "+station.dealer.number,station.dealer.name,{text:station.info});
+    openPanel("Händler-Challenge · "+station.name,station.dealer.name,{text:station.info});
     const portrait=node("img","challenge-portrait");
     portrait.src=Figuren.url(station.dealer.sprite);
     portrait.alt="Fiktive Legetrick-Figur";

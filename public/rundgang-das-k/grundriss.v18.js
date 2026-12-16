@@ -435,6 +435,7 @@ globalThis.DasK = (() => {
     const navigation=makeNavigation(regions,partitions,[...geometry,...staffBlockers],extent,stageNav);
     const dealerNavigation=makeNavigation(regions,partitions,geometry,extent,stageNav,true);
     const dealerSpots={};
+    const standLabel=n=>globalThis.StandNr?globalThis.StandNr.label(n):n;
     for(const dealer of globalThis.HaendlerRundgang??[]){
       const table=props.find(p=>p.id===dealer.table&&p.kind==="booth"&&p.number===dealer.number);
       if(!table)continue;
@@ -445,12 +446,11 @@ globalThis.DasK = (() => {
       const [x,z]=objectPoint(table,alongX?approach:0,alongX?0:approach);
       const [actorX,actorZ]=objectPoint(table,alongX?back:0,alongX?0:back);
       if(restrictedAt(x,z)||!navigation.canStand(x,z))continue;
-      stations.push({id:dealer.id,name:"Stand "+dealer.number,mapLabel:"Stand "+dealer.number+" · Probe",symbol:"★",
+      stations.push({id:dealer.id,name:"Probe · Stand "+standLabel(dealer.number),mapLabel:"Stand "+standLabel(dealer.number)+" · Probe",symbol:"★",
         tone:"mint",info:dealer.info,x,z,dealer,actor:{x:actorX,z:actorZ}});
     }
     // Echte Händlerstände: ein Punkt je Standnummer auf der Besucherseite, bevorzugt am Tisch mit dem Nummernschild.
     const booths=props.filter(p=>p.kind==="booth"&&p.number!=null);
-    const standLabel=n=>globalThis.StandNr?globalThis.StandNr.label(n):n;
     for(const number of [...new Set(booths.map(p=>p.number))].sort((a,b)=>standLabel(a)-standLabel(b))){
       const tables=booths.filter(p=>p.number===number);
       let spot=null;
