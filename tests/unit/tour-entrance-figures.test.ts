@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 const event = "c770cd6b-d38a-4269-ab29-d157e2c71f03";
 type Actor = { actor?: string; stand?: number; x: number; z: number; name: string };
 const hall = () => runInNewContext(readFileSync("public/rundgang-das-k/grundriss.v18.js", "utf8") + "\nDasK");
-async function load(termin = event, online = false, dealerName = "Schwaben TCG", full = false) {
+async function load(termin = event, online = false, dealerName = "Schwaben TCG", full = false, riceName = "Reiskanzler") {
   let loaded = () => {};
   const ready = new Promise<void>(resolve => { loaded = resolve; });
   const window = {} as { Staende: { actors(clock?: number): Actor[]; illustration(actor: Actor): { src: string } | null } };
@@ -13,7 +13,7 @@ async function load(termin = event, online = false, dealerName = "Schwaben TCG",
     URLSearchParams, window, location: { search: "?termin=" + termin },
     DasK: full ? hall() : { stations: [{ stand: { number: 9, tables: 6 } }], dealerSpots: { 9: { x: 5, z: 8 } } },
     ZusammenProbe: { standOnline: () => online },
-    Image: class { dataset = {}; complete = true; naturalWidth = 100; addEventListener() {} },
+    Image: class { complete = true; naturalWidth = 100; addEventListener() {} },
     fetch: async (url: string) => {
       if (url.startsWith("/api/rundgang/standfiguren?")) {
         loaded();
@@ -22,6 +22,7 @@ async function load(termin = event, online = false, dealerName = "Schwaben TCG",
       return { ok: true, json: async () => ({ staende: [{
         nr: 9, name: dealerName, tische: 6, shop: { nickname: "Schwaben" },
       }, ...(full ? [
+        { nr: 18, name: riceName, tische: 2, shop: null },
         { nr: 30, name: "Pokémago & DOCA CARDS", tische: 3, shop: null },
         { nr: 23, name: "Devid De.", tische: 2, shop: null },
         { nr: 40, name: "Atelier Love Murrat", tische: 2, shop: null },
@@ -42,6 +43,19 @@ describe("Figuren für die New Year Cardshow", () => {
     expect((await load(event, true)).actors().find(a => a.stand === 9)).toBeUndefined();
     const renamed = await load(event, false, "Anderer Händler");
     expect(renamed.illustration(renamed.actors().find(a => a.stand === 9)!)).toBeNull();
+  });
+
+  it("stellt Reiskanzler hinter öffentlichen Stand 3 und entfernt das Offline-Duplikat", async () => {
+    const stands = await load(event, false, "Schwaben TCG", true);
+    const dealer = stands.actors().find(a => a.actor === "reiskanzler")!;
+    expect(dealer.stand).toBe(18);
+    const labels = runInNewContext(readFileSync("public/rundgang-das-k/standnummern.v1.js", "utf8") + "\nStandNr");
+    expect(labels.label(dealer.stand)).toBe(3);
+    expect(hall().restrictedAt(dealer.x, dealer.z)).toBeTruthy();
+    expect(stands.illustration(dealer)?.src).toBe("/rundgang-das-k/assets/reiskanzler-stand.webp");
+    expect((await load(event, true, "Schwaben TCG", true)).actors().some(a => a.stand === 18)).toBe(false);
+    expect((await load(event, false, "Schwaben TCG", true, "Anderer Händler")).actors().some(a => a.stand === 18)).toBe(false);
+    expect((await load("11111111-1111-4111-8111-111111111111", false, "Schwaben TCG", true)).actors().some(a => a.stand === 18)).toBe(false);
   });
 
   it("stellt Micha auf die begehbare Eingangsseite, nur bei diesem Event", async () => {
