@@ -7,15 +7,35 @@ import { Link } from "@/i18n/navigation";
 import { signInWithPassword, type PasswordLoginState } from "@/lib/actions/auth";
 
 /** Klassische Anmeldung mit E-Mail und Passwort. */
-export function LoginForm({ google }: { google?: ReactNode }) {
+export function LoginForm({ google, hint, guestSearch = false }: { google?: ReactNode; hint?: string; guestSearch?: boolean }) {
   const t = useTranslations("Login");
+  const n = useTranslations("Nav");
   const [state, action, pending] = useActionState<PasswordLoginState, FormData>(signInWithPassword, {});
 
   return (
     <div className="mx-auto max-w-md space-y-4">
-      <h1 className="text-2xl font-bold">{t("title")}</h1>
-      <p className="text-sm text-cream/70">{t("roleNote")}</p>
-      {google}
+      <header className="space-y-2">
+        <h1 className="text-2xl font-bold">{t("title")}</h1>
+        {hint ? (
+          <p role="status" className="card border-brand/50 bg-brand/10 text-sm">{hint}</p>
+        ) : (
+          <p className="text-sm text-cream/80">{t("intro")}</p>
+        )}
+      </header>
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
+        <span className="text-cream/80">{t("noAccount")}</span>
+        <Link href="/registrieren" className="link inline-flex min-h-11 items-center font-semibold">{t("register")}</Link>
+      </div>
+      {google && (
+        <div className="space-y-3">
+          {google}
+          <div className="flex items-center gap-3 text-sm text-cream/70">
+            <span aria-hidden="true" className="h-px flex-1 bg-cream/20" />
+            <span>{t("emailAlternative")}</span>
+            <span aria-hidden="true" className="h-px flex-1 bg-cream/20" />
+          </div>
+        </div>
+      )}
       <form action={action} className="card space-y-4" noValidate>
         <div>
           <label htmlFor="email" className="label">{t("email")}</label>
@@ -25,6 +45,9 @@ export function LoginForm({ google }: { google?: ReactNode }) {
             type="email"
             inputMode="email"
             autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            aria-invalid={state.errors?.email ? true : undefined}
             required
             defaultValue={state.email}
             className="input"
@@ -32,11 +55,11 @@ export function LoginForm({ google }: { google?: ReactNode }) {
           <FormError code={state.errors?.email} />
         </div>
         <div>
-          <div className="flex items-baseline justify-between">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
             <label htmlFor="password" className="label">{t("password")}</label>
-            <Link href="/passwort-vergessen" className="link text-sm">{t("forgot")}</Link>
+            <Link href="/passwort-vergessen" className="link inline-flex min-h-11 items-center text-sm">{t("forgot")}</Link>
           </div>
-          <input id="password" name="password" type="password" autoComplete="current-password" required className="input" />
+          <input id="password" name="password" type="password" autoComplete="current-password" aria-invalid={state.errors?.password ? true : undefined} required className="input" />
           <FormError code={state.errors?.password} />
         </div>
         <FormError code={state.errors?._form} />
@@ -45,11 +68,7 @@ export function LoginForm({ google }: { google?: ReactNode }) {
         </button>
       </form>
 
-      <div className="card flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm">{t("noAccount")}</p>
-        <Link href="/registrieren" className="btn-ghost">{t("register")}</Link>
-      </div>
-      <p className="text-xs text-cream/60">{t("hint")}</p>
+      {guestSearch && <Link href="/suche" className="btn-ghost min-h-11 w-full justify-center text-center">{n("scanEntrySearch")}</Link>}
     </div>
   );
 }

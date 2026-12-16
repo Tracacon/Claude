@@ -34,7 +34,7 @@ export function BottomNav({ loggedIn, onboarded, menu, labels, scanHref }: {
   return (
     <>
       <MainSwipe hrefs={swipeHrefs} />
-      <nav aria-label={labels.nav} className="theme-dark fixed inset-x-0 bottom-0 z-20 flex border-t-[3px] border-brand bg-bar/95 px-[env(safe-area-inset-left)] pb-[max(env(safe-area-inset-bottom),0.25rem)] backdrop-blur sm:hidden">
+      <nav aria-label={labels.nav} className="theme-dark fixed inset-x-0 bottom-0 z-20 flex border-t-[3px] border-brand bg-bar/95 px-[env(safe-area-inset-left)] pb-[max(env(safe-area-inset-bottom),0.25rem)] backdrop-blur md:hidden">
         {item("/", HomeIcon, labels.home, is("/"))}
         {item("/termine", CalendarIcon, labels.events, is("/termine"))}
         {item(scanHref, ScanIcon, labels.scan, is("/scannen"))}

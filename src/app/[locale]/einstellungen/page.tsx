@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Avatar } from "@/components/avatar";
-import { Link } from "@/i18n/navigation";
+import { AreaHeader, AreaLinkGroup, type AreaLink } from "@/components/area-navigation";
 import { getSessionUser, requireProfile } from "@/lib/auth";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/einstellungen">): Promise<Metadata> {
@@ -18,36 +18,24 @@ export default async function SettingsPage({ params }: PageProps<"/[locale]/eins
   const user = await getSessionUser();
   const t = await getTranslations("Settings");
 
-  const sections = [
-    { href: "/einstellungen/profil", icon: "👤", title: t("sectionProfile"), hint: t("sectionProfileHint") },
-    { href: "/einstellungen/privatsphaere", icon: "🔒", title: t("sectionPrivacy"), hint: t("sectionPrivacyHint") },
-    { href: "/einstellungen/konto", icon: "⚙️", title: t("sectionAccount"), hint: t("sectionAccountHint") },
-  ] as const;
+  const sections: AreaLink[] = [
+    { href: "/einstellungen/profil", icon: "person", label: t("sectionProfile"), hint: t("sectionProfileHint") },
+    { href: "/einstellungen/privatsphaere", icon: "lock", label: t("sectionPrivacy"), hint: t("sectionPrivacyHint") },
+    { href: "/einstellungen/konto", icon: "sliders", label: t("sectionAccount"), hint: t("sectionAccountHint") },
+  ];
 
   return (
-    <div className="space-y-5">
-      <h1 className="text-2xl font-bold">{t("title")}</h1>
-      <div className="flex items-center gap-3">
-        <Avatar userId={profile.id} avatarId={profile.avatar_id} nickname={profile.nickname!} size="md" />
-        <div className="min-w-0">
-          <p className="truncate font-semibold">@{profile.nickname}</p>
-          <p className="truncate text-sm text-cream/60">{user?.email}</p>
+    <div className="mx-auto max-w-xl space-y-6">
+      <AreaHeader title={t("title")}>
+        <div className="flex items-center gap-3">
+          <Avatar userId={profile.id} avatarId={profile.avatar_id} nickname={profile.nickname!} size="md" />
+          <div className="min-w-0">
+            <p className="truncate font-extrabold">@{profile.nickname}</p>
+            <p className="break-all text-sm text-cream/75">{user?.email}</p>
+          </div>
         </div>
-      </div>
-      <ul className="card divide-y divide-line p-0">
-        {sections.map((s) => (
-          <li key={s.href}>
-            <Link href={s.href} className="flex items-center gap-4 px-4 py-4 hover:bg-tint/5">
-              <span aria-hidden className="text-2xl">{s.icon}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">{s.title}</span>
-                <span className="block text-sm text-cream/60">{s.hint}</span>
-              </span>
-              <span aria-hidden className="text-xl text-cream/40">›</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      </AreaHeader>
+      <AreaLinkGroup items={sections} />
     </div>
   );
 }

@@ -14,7 +14,7 @@ import { ThemeToggle } from "./theme-toggle";
 import { PresencePing } from "./presence-ping";
 import { UserMenu } from "./user-menu";
 
-const LOGO_URL = "https://www.tracacon.de/web/image/website/1/logo/TRACACON"; // Dateiname der Bildadresse bei Odoo, wird nicht angezeigt
+const LOGO_URL = "/tracacon-wortmarke.webp"; // Wortmarke der offiziellen TRACACON-Homepage, lokal ausgeliefert
 
 export async function SiteHeader() {
   const t = await getTranslations("Nav");
@@ -46,34 +46,34 @@ export async function SiteHeader() {
           <BackButton label={t("back")} />
           {/* Logo gibt auf schmalen Handys nach, damit alle Symbole rechts daneben Platz haben */}
           <Link href="/" className="min-w-0 shrink" aria-label="Tracacon">
-            {/* Logo direkt von der Homepage, damit es immer gleich aussieht */}
+            {/* Lokale Kopie der offiziellen Wortmarke: kein zusätzlicher Abruf der Homepage */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={LOGO_URL} alt="Tracacon" width={112} height={32} className="h-8 w-auto max-w-full object-contain object-left" />
           </Link>
           <nav className="ml-auto flex shrink-0 items-center gap-1 text-sm sm:gap-2">
-            <Link href="/termine" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink sm:inline">
+            <Link href="/termine" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink md:inline">
               {t("events")}
             </Link>
-            <Link href="/marktplatz" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink sm:inline">
+            <Link href="/marktplatz" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink md:inline">
               {t("market")}
             </Link>
-            <Link href="/suche" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink sm:inline">
-              {t("search")}
+            <Link href="/suche" aria-label={t("search")} className="hidden items-center rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink md:inline-flex">
+              <SearchIcon className="size-5 lg:hidden" /><span className="hidden lg:inline">{t("search")}</span>
             </Link>
-            <Link href={scanHref} aria-label={t("scanTab")} className="hidden rounded-lg p-1.5 text-cream hover:text-brand-ink sm:inline-flex">
+            <Link href={scanHref} aria-label={t("scanTab")} className="hidden rounded-lg p-1.5 text-cream hover:text-brand-ink md:inline-flex">
               <ScanIcon className="size-[26px]" />
               <span className="ml-1 hidden font-semibold lg:inline">{t("scanTab")}</span>
             </Link>
             {onboarded && (
-              <Link href="/nachrichten" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink sm:inline">
-                {t("messages")}
+              <Link href="/nachrichten" aria-label={unread > 0 ? t("messagesCount", { count: unread }) : t("messages")} className="relative hidden items-center rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink md:inline-flex">
+                <MessageIcon className="size-5 lg:hidden" /><span className="hidden lg:inline">{t("messages")}</span>
                 {unread > 0 && (
                   <span className="ml-1 rounded-full bg-brand px-1.5 py-0.5 text-xs font-bold text-on-brand">{unread}</span>
                 )}
               </Link>
             )}
             {onboarded && <CreateMenu labels={createLabels} scan={scanLabels} />}
-            <Link href="/suche" aria-label={t("search")} className="rounded-lg p-1.5 text-cream hover:text-brand-ink sm:hidden">
+            <Link href="/suche" aria-label={t("search")} className="rounded-lg p-1.5 text-cream hover:text-brand-ink md:hidden">
               <SearchIcon className="size-[26px]" />
             </Link>
             {onboarded && (
@@ -94,7 +94,7 @@ export async function SiteHeader() {
               <Link
                 href="/nachrichten"
                 aria-label={unread > 0 ? t("messagesCount", { count: unread }) : t("messages")}
-                className="relative rounded-lg p-1.5 text-cream hover:text-brand-ink sm:hidden"
+                className="relative rounded-lg p-1.5 text-cream hover:text-brand-ink md:hidden"
               >
                 <MessageIcon className="size-[26px]" />
                 {unread > 0 && (
@@ -106,8 +106,8 @@ export async function SiteHeader() {
             )}
             {isTeam && (
               <Link href="/moderation" className="relative rounded-lg px-2 py-1.5 hover:bg-tint/5" aria-label={t("moderation")}>
-                <span className="hidden sm:inline">{t("moderation")}</span>
-                <span className="sm:hidden" aria-hidden>⚑</span>
+                <span className="hidden md:inline">{t("moderation")}</span>
+                <span className="md:hidden" aria-hidden>⚑</span>
                 {reports > 0 && (
                   <span className="ml-1 rounded-full bg-danger px-1.5 py-0.5 text-xs font-bold text-white">{reports}</span>
                 )}
@@ -121,7 +121,7 @@ export async function SiteHeader() {
               </Link>
             ) : (
               <>
-                <Link href="/registrieren" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink sm:inline">
+                <Link href="/registrieren" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink md:inline">
                   {t("register")}
                 </Link>
                 <Link href="/anmelden" className="btn-primary px-3 py-1.5">
@@ -130,7 +130,7 @@ export async function SiteHeader() {
               </>
             )}
             {/* Hell/Dunkel und Sprache: auf dem Handy unten in der Fußzeile, damit die Kopfzeile ruhig bleibt */}
-            <span className="hidden items-center gap-1 sm:flex">
+            <span className="hidden items-center gap-1 md:flex">
               <ThemeToggle labels={{ toLight: t("themeLight"), toDark: t("themeDark") }} />
               <LanguageSwitch label={t("language")} />
             </span>

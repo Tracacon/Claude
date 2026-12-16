@@ -14,5 +14,5 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
   if (showEventPriceCheck(profile)) return go(FLYER_PRICE_DESTINATION);
   if (profile?.nickname) return go("/suche");
   await rememberFlyerPriceCheck();
-  return go(profile ? "/willkommen" : "/anmelden");
+  return go(profile ? "/willkommen" : "/anmelden?weiter=preis");
 }

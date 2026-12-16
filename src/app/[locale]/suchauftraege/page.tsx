@@ -1,3 +1,4 @@
+import { AreaHeader } from "@/components/area-navigation";
 import type { Metadata } from "next";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { PushSettings } from "@/components/push-settings";
@@ -27,10 +28,7 @@ export default async function SavedSearchesPage({ params }: PageProps<"/[locale]
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">{t("title")}</h1>
-        <p className="text-sm text-cream/70">{t("intro")}</p>
-      </div>
+      <AreaHeader title={t("title")} intro={t("intro")} />
 
       <PushSettings available={isPushConfigured()} compact />
 

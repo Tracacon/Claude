@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { GoogleAuthButton } from "@/components/google-auth-button";
+import { googleAuthEnabled } from "@/lib/google-auth";
 import { getMyProfile } from "@/lib/auth";
 import { RegisterForm } from "./register-form";
 
@@ -17,5 +18,5 @@ export default async function RegisterPage({ params }: PageProps<"/[locale]/regi
   const profile = await getMyProfile();
   if (profile) redirect({ href: profile.nickname ? "/profil" : "/willkommen", locale });
 
-  return <RegisterForm google={<GoogleAuthButton />} />;
+  return <RegisterForm google={googleAuthEnabled() ? <GoogleAuthButton /> : undefined} />;
 }

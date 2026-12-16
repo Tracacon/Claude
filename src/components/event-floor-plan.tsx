@@ -38,7 +38,7 @@ const TABLE_COUNT = FLOOR_TABLES.reduce((m, t) => (t.nr ? m.set(t.nr, (m.get(t.n
  * Logo und Standnummer (die Laufwege bleiben frei). Darunter die Händlerleiste zum Durchwischen: Händler antippen,
  * seine Tische leuchten auf und der Kasten zeigt, was er mitbringt. Stand im Plan antippen wählt denselben Händler.
  */
-export function EventFloorPlan({ logos, brands = {}, infos = {}, characters = {}, id = "hallenplan", initialStand = null, eventId }: {
+export function EventFloorPlan({ logos, brands = {}, infos = {}, characters = {}, id = "hallenplan", initialStand = null, eventId, showTour = false }: {
   logos: FloorLogos;
   brands?: FloorBrands;
   /** Eigene Angaben der Händler je Standnummer (Händlerleiste) */
@@ -49,6 +49,7 @@ export function EventFloorPlan({ logos, brands = {}, infos = {}, characters = {}
   characters?: FloorCharacters;
   id?: string;
   eventId?: string;
+  showTour?: boolean;
 }) {
   const t = useTranslations("FloorPlan");
   const events = useTranslations("Events");
@@ -103,7 +104,7 @@ export function EventFloorPlan({ logos, brands = {}, infos = {}, characters = {}
           <p className="text-sm text-cream/80">{t("hint")}</p>
           <p className="text-xs text-cream/70 sm:hidden">{t("swipe")}</p>
         </div>
-        <EventWalkthroughLink label={t("tour")} eventId={eventId} />
+        {showTour && eventId && <EventWalkthroughLink label={t("tour")} eventId={eventId} />}
       </div>
 
       <select aria-label={t("title")} className="input w-full min-w-0 max-w-full" value={active ?? ""}
@@ -299,7 +300,7 @@ export function EventFloorPlan({ logos, brands = {}, infos = {}, characters = {}
                   {t("toShop", { count: activeInfo.shop.listings })}
                 </Link>
               )}
-              {eventId && (
+              {showTour && eventId && (
                 <EventWalkthroughLink
                   label={t("viewStandIn3d")}
                   eventId={eventId}

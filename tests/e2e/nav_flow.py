@@ -5,10 +5,13 @@ Aufruf: python3 tests/e2e/nav_flow.py http://127.0.0.1:8787 [screenshot-ordner]
 """
 
 import os
+import secrets
 import re
 import sys
 
 from playwright.sync_api import expect, sync_playwright
+
+FIXTURE_PASSWORD = secrets.token_urlsafe(24)
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8787"
 SHOTS = sys.argv[2] if len(sys.argv) > 2 else None
@@ -32,8 +35,8 @@ def register(page, email, nickname):
     page.goto(f"{BASE}/de/registrieren")
     page.get_by_label("E-Mail-Adresse").fill(email)
     page.get_by_label("Nickname").fill(nickname)
-    page.get_by_label("Passwort", exact=True).fill("Sammeln-2026!")
-    page.get_by_label("Passwort wiederholen").fill("Sammeln-2026!")
+    page.get_by_label("Passwort", exact=True).fill(FIXTURE_PASSWORD)
+    page.get_by_label("Passwort wiederholen").fill(FIXTURE_PASSWORD)
     page.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
     page.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
     page.get_by_role("button", name="Konto erstellen").click()
@@ -83,7 +86,7 @@ with sync_playwright() as p:
     mobile = {"viewport": {"width": 390, "height": 844}, "locale": "de-DE", "has_touch": True, "is_mobile": True}
 
     page = browser.new_context(**mobile).new_page()
-    register(page, "nutzerin@example.com", "Nutzerin")
+    register(page, "nutzerin@example.invalid", "Nutzerin")
     step("Konto registriert")
 
     # 1) Reiter wechseln, dann Einstellungen → Zurück = Profil (nicht Reiter für Reiter zurück)
@@ -91,7 +94,7 @@ with sync_playwright() as p:
     page.goto(f"{BASE}/de/profil?tab=inserate")
     page.goto(f"{BASE}/de/profil")
     page.get_by_role("button", name="Profilmenü").click()
-    page.get_by_role("menu").get_by_role("link", name="Einstellungen").click()
+    page.get_by_role("region", name="Profilmenü").get_by_role("link", name="Einstellungen").click()
     expect(page).to_have_url(re.compile(r"/de/einstellungen$"))
     back(page)
     expect(page).to_have_url(re.compile(r"/de/profil$"))
@@ -100,7 +103,7 @@ with sync_playwright() as p:
 
     # 2) Kummerkasten → Zurück = Profil
     page.get_by_role("button", name="Profilmenü").click()
-    page.get_by_role("menu").get_by_role("link", name="Kummerkasten", exact=True).click()
+    page.get_by_role("region", name="Profilmenü").get_by_role("link", name="Kummerkasten", exact=True).click()
     expect(page).to_have_url(re.compile(r"/de/kummerkasten"))
     back(page)
     expect(page).to_have_url(re.compile(r"/de/profil$"))

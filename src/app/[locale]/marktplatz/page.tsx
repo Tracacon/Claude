@@ -1,3 +1,5 @@
+import { AreaHeader } from "@/components/area-navigation";
+import { AreaIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { connection } from "next/server";
@@ -110,19 +112,17 @@ export default async function MarketPage({ params, searchParams }: PageProps<"/[
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{t("title")}</h1>
-          <p className="text-sm text-cream/70">{t("intro")}</p>
-        </div>
-        <Link href="/marktplatz/neu" className="btn-primary hidden sm:inline-flex">+ {t("sell")}</Link>
-      </div>
+      <AreaHeader title={t("title")} intro={t("intro")}>
+        <Link href="/marktplatz/neu" className="btn-primary hidden min-h-11 md:inline-flex">+ {t("sell")}</Link>
+      </AreaHeader>
 
       <form role="search" className="space-y-3">
-        <div className="flex gap-2">
-          <label htmlFor="q" className="sr-only">{t("search")}</label>
-          <input id="q" name="q" type="search" defaultValue={q} placeholder={t("searchPlaceholder")} className="input" />
-          <button type="submit" className="btn-primary shrink-0">{t("searchButton")}</button>
+        <div className="rounded-2xl border border-line bg-night-2 p-3 sm:p-4">
+          <label htmlFor="q" className="mb-1.5 flex items-center gap-2 text-sm font-extrabold"><AreaIcon name="search" className="size-4" />{t("search")}</label>
+          <div className="flex gap-2">
+            <input id="q" name="q" type="search" defaultValue={q} placeholder={t("searchPlaceholder")} className="input min-w-0" />
+            <button type="submit" className="btn-primary min-h-11 shrink-0">{t("searchButton")}</button>
+          </div>
         </div>
         {/* Gewählte Schnellfilter bleiben bei einer neuen Suche erhalten */}
         {tcg && <input type="hidden" name="spiel" value={tcg} />}
@@ -157,7 +157,7 @@ export default async function MarketPage({ params, searchParams }: PageProps<"/[
         </nav>
 
         <details open={Boolean(kind || minRaw || sort !== "newest" || (maxRaw && !QUICK_MAX.map(String).includes(maxRaw)))} className="text-sm">
-          <summary className="cursor-pointer text-cream/70">{t("moreFilters")}</summary>
+          <summary className="min-h-11 cursor-pointer rounded-xl border border-line bg-night-2 px-3 py-2.5 font-bold text-cream hover:bg-tint/5">{t("moreFilters")}</summary>
           <div className="card mt-2 space-y-3 p-4 sm:p-4">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div>

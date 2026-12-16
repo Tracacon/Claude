@@ -1,8 +1,11 @@
 """Browser-Test mit dem lokalen Supabase-Testserver: Admin-Zugang und Team-Grenze."""
 import os
+import secrets
 import re
 import sys
 from playwright.sync_api import expect, sync_playwright
+
+FIXTURE_PASSWORD = secrets.token_urlsafe(24)
 
 base = sys.argv[1]
 admin_button = "Admin-Bereich öffnen"
@@ -11,8 +14,8 @@ def register(page, email, nickname):
     page.goto(base + "/de/registrieren")
     page.get_by_label("E-Mail-Adresse").fill(email)
     page.get_by_label("Nickname").fill(nickname)
-    page.get_by_label("Passwort", exact=True).fill("Sammeln-2026!")
-    page.get_by_label("Passwort wiederholen").fill("Sammeln-2026!")
+    page.get_by_label("Passwort", exact=True).fill(FIXTURE_PASSWORD)
+    page.get_by_label("Passwort wiederholen").fill(FIXTURE_PASSWORD)
     page.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
     page.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
     page.get_by_role("button", name="Konto erstellen").click()
@@ -22,7 +25,7 @@ def register(page, email, nickname):
 
 def menu(page):
     page.get_by_role("button", name="Profilmenü").click()
-    return page.get_by_role("menu")
+    return page.get_by_role("region", name="Profilmenü")
 
 def admin_page(page):
     expect(page).to_have_url(re.compile(r"/de/admin$"))
@@ -33,8 +36,8 @@ with sync_playwright() as pw:
         phone = dict(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
         a = browser.new_page(**phone)
         member = browser.new_page(**phone)
-        register(a, "admin@example.com", "AdminProbe")
-        register(member, "team@example.com", "TeamProbe")
+        register(a, "admin@example.invalid", "AdminProbe")
+        register(member, "team@example.invalid", "TeamProbe")
 
         expect(menu(member).get_by_role("button", name=admin_button)).to_have_count(0)
         member.goto(base + "/de/admin")
@@ -42,7 +45,7 @@ with sync_playwright() as pw:
 
         menu(a).get_by_role("button", name=admin_button).click()
         admin_page(a)
-        row = a.locator("li", has_text="team@example.com")
+        row = a.locator("li", has_text="team@example.invalid")
         row.get_by_label("Rolle").select_option("team")
         row.get_by_role("button", name="Ändern").click()
         expect(row.get_by_text("Rolle geändert.")).to_be_visible()

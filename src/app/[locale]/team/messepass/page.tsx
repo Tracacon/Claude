@@ -1,3 +1,4 @@
+import { AreaHeader } from "@/components/area-navigation";
 import { notFound } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { getEvents } from "@/lib/events";
@@ -39,16 +40,17 @@ export default async function DrawControlPage() {
     idle: "", ok: regie("saved"), times: regie("timesInvalid"), locked: regie("timesLocked"),
     not_ready: regie("notReady"), unavailable: t("unavailable"),
   };
+  const teamLabel = await getTranslations("Nav");
   return <div className="mx-auto max-w-3xl">
-    <header className="mb-5">
-      <p className="font-bold uppercase tracking-widest">{regie("eyebrow")}</p>
-      <h1 className="text-5xl">{regie("title")}</h1>
-      <p className="my-3">{regie("intro")}</p>
-      <Link href="/team/messepass-test" className="inline-flex min-h-11 items-center font-black underline">{regie("testLink")}</Link>
-    </header>
+    <Link className="link mb-1 inline-flex min-h-11 items-center gap-2 text-sm" href="/team"><span aria-hidden>←</span>{teamLabel("teamTitle")}</Link>
+    <div className="mb-6">
+      <AreaHeader eyebrow={regie("eyebrow")} title={regie("title")} intro={regie("intro")}>
+        <Link href="/team/messepass-test" className="btn-ghost min-h-11">{regie("testLink")}</Link>
+      </AreaHeader>
+    </div>
     <section className="mb-5 grid gap-2 rounded-xl border-2 border-ink bg-night-2 p-4">
       <h2 className="text-2xl">{regie("visibility")}</h2>
-      <p className="font-black" role="status">{regie(live ? "live" : "closed")}</p>
+      <p className={`w-fit rounded-full border border-line px-3 py-1 text-sm font-black ${live ? "bg-ok/15 text-cream" : "bg-tint/10 text-cream/80"}`} role="status">{regie(live ? "live" : "closed")}</p>
       {!state && <p>{regie("migration")}</p>}
       {state && !publicServer && <p>{regie("serverOff")}</p>}
       {state && admin && <RegieLive active={state.live} canEnable={publicServer && pool.length === 2 && Boolean(eventId)}

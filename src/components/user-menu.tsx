@@ -1,11 +1,12 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Profilbild aus Supabase Storage */
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { signOut } from "@/lib/actions/auth";
 import { setViewMode } from "@/lib/actions/view-mode";
 import { avatarUrl } from "@/lib/social";
+import { AreaIcon, type AreaIconName } from "./area-icons";
 
 export type UserMenuData = {
   id: string;
@@ -53,6 +54,7 @@ export function UserMenu({ data, variant, bottomLabel }: { data: UserMenuData; v
     const next = typeof value === "function" ? value(open) : value;
     setOpenOn(next ? pathname : null);
   };
+  const panelId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const L = data.labels;
@@ -103,10 +105,10 @@ export function UserMenu({ data, variant, bottomLabel }: { data: UserMenuData; v
     };
   }, [open]);
 
-  const item = (href: string, icon: string, label: string, count = 0) => (
-    <Link href={href} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-tint/5">
-      <span aria-hidden className="w-6 text-center text-lg">{icon}</span>
-      <span className="flex-1">{label}</span>
+  const item = (href: string, icon: AreaIconName, label: string, count = 0) => (
+    <Link href={href} onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-2.5 py-1.5 text-sm font-bold outline-offset-[-2px] hover:bg-tint/5 focus-visible:outline-2 focus-visible:outline-brand-ink">
+      <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand/12 text-brand-ink"><AreaIcon name={icon} /></span>
+      <span className="min-w-0 flex-1 break-words">{label}</span>
       {count > 0 && <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-on-brand">{count}</span>}
     </Link>
   );
@@ -114,50 +116,53 @@ export function UserMenu({ data, variant, bottomLabel }: { data: UserMenuData; v
   const panel = (
     <div
       ref={panelRef}
-      role="menu"
+      id={panelId}
+      role="region"
       aria-label={L.menu}
       className={
         variant === "header"
-          ? "absolute right-0 top-12 z-40 max-h-[calc(100dvh-5rem)] w-72 overflow-y-auto overscroll-y-contain rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop p-2 shadow-2xl"
-          : "fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto overscroll-y-contain rounded-t-3xl border-t border-line bg-night-2 p-3 pb-[calc(env(safe-area-inset-bottom)+1rem)] shadow-2xl"
+          ? "absolute right-0 top-12 z-40 max-h-[calc(100dvh-5rem)] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto overscroll-y-contain rounded-2xl border-2 border-ink bg-night-2 p-2 shadow-pop"
+          : "fixed inset-x-0 bottom-0 z-50 max-h-[min(88dvh,calc(100dvh-env(safe-area-inset-top)-1rem))] overflow-y-auto overscroll-y-contain rounded-t-3xl border-t border-line bg-night-2 p-3 pb-[calc(env(safe-area-inset-bottom)+1rem)] shadow-2xl"
       }
     >
-      {variant === "bottom" && <div aria-hidden className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-tint/20" />}
-      <Link href="/profil" onClick={() => setOpen(false)} className="mb-1 flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-tint/5">
+      <div className="flex items-center gap-1">
+      <Link href="/profil" onClick={() => setOpen(false)} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2.5 py-2 hover:bg-tint/5">
         <Face data={data} size="size-11" />
         <span className="min-w-0">
           <span className="block truncate font-bold">@{data.nickname}</span>
           <span className="text-xs text-cream/60">{L.myProfile}</span>
         </span>
       </Link>
+        <button type="button" aria-label={L.close} onClick={() => { setOpen(false); triggerRef.current?.focus(); }} className="grid size-11 shrink-0 place-items-center rounded-full text-cream/75 hover:bg-tint/5"><AreaIcon name="close" /></button>
+      </div>
       <div className="my-1 border-t border-line" />
       {data.canSwitchView && (
         <form action={setViewMode} className="px-3 py-2">
           <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-cream/60">{L.viewAs}</span>
-          <span className="flex gap-1.5">
+          <span className="grid grid-cols-3 gap-1.5">
             {([["team", L.viewTeam, !data.view], ["haendler", L.viewDealer, data.view === "haendler"], ["besucher", L.viewVisitor, data.view === "besucher"]] as const).map(([v, label, on]) => (
-              <button key={v} name="view" value={v} aria-pressed={on} className={`flex-1 rounded-lg border-2 border-ink px-2 py-1.5 text-sm font-semibold ${on ? "bg-brand text-[#120d17]" : "hover:bg-tint/5"}`}>{label}</button>
+              <button key={v} name="view" value={v} aria-pressed={on} className={`min-h-11 break-words rounded-lg border px-1 text-xs font-extrabold ${on ? "border-brand-ink/60 bg-brand text-on-brand" : "border-line hover:bg-tint/5"}`}>{label}</button>
             ))}
           </span>
           {data.canOpenAdmin && (
-            <button type="submit" name="view" value="admin" className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border-2 border-ink bg-brand px-3 py-2 text-sm font-bold text-on-brand">
-              <span aria-hidden>🛡</span>{L.admin}
+            <button type="submit" name="view" value="admin" className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-bold text-cream hover:bg-tint/5">
+              <AreaIcon name="shield" />{L.admin}
             </button>
           )}
         </form>
       )}
       {data.canSwitchView && <div className="my-1 border-t border-line" />}
-      {item("/meine-inserate", "▦", L.myListings)}
-      {item("/suchauftraege", "🔎", L.savedSearches)}
-      {data.pass && item("/messepass", "🎪", L.pass)}
+      {item("/meine-inserate", "cards", L.myListings)}
+      {item("/suchauftraege", "search", L.savedSearches)}
+      {data.pass && item("/messepass", "ticket", L.pass)}
       <div className="my-1 border-t border-line" />
-      {item("/einstellungen", "⚙", L.settings)}
-      {item(`/kummerkasten?von=${encodeURIComponent(pathname)}`, "📮", L.feedback)}
+      {item("/einstellungen", "sliders", L.settings)}
+      {item(`/kummerkasten?von=${encodeURIComponent(pathname)}`, "message", L.feedback)}
       {/* Team: ein Eintrag, die Übersicht /team führt zu allen Team-Seiten */}
-      {isTeam && item("/team", "🧰", L.team, data.reports + data.feedback)}
+      {isTeam && item("/team", "team", L.team, data.reports + data.feedback)}
       <form action={signOut}>
-        <button type="submit" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-cream/70 hover:bg-tint/5">
-          <span aria-hidden className="w-6 text-center text-lg">⎋</span>
+        <button type="submit" className="flex min-h-11 w-full items-center gap-3 rounded-xl px-2.5 py-1.5 text-left text-sm font-bold text-cream/75 hover:bg-tint/5">
+          <span className="grid size-8 shrink-0 place-items-center"><AreaIcon name="logout" /></span>
           {L.logout}
         </button>
       </form>
@@ -166,14 +171,14 @@ export function UserMenu({ data, variant, bottomLabel }: { data: UserMenuData; v
 
   if (variant === "header") {
     return (
-      <div className="relative hidden sm:block">
+      <div className="relative hidden md:block">
         <button
           ref={triggerRef}
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
-          aria-haspopup="menu"
-          className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 hover:bg-tint/5"
+          aria-controls={open ? panelId : undefined}
+          className="flex min-h-11 items-center gap-2 rounded-full py-1 pl-1 pr-3 hover:bg-tint/5"
         >
           <span className="relative">
             <Face data={data} size="size-8" />
@@ -208,7 +213,7 @@ export function UserMenu({ data, variant, bottomLabel }: { data: UserMenuData; v
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        aria-haspopup="menu"
+        aria-controls={open ? panelId : undefined}
         aria-label={L.menu}
         className="relative grid size-11 place-items-center rounded-lg text-cream hover:bg-tint/5"
       >
@@ -219,7 +224,7 @@ export function UserMenu({ data, variant, bottomLabel }: { data: UserMenuData; v
       </button>
       {open && (
         <>
-          <button type="button" aria-label={L.close} className="fixed inset-0 z-40 bg-night/70" onClick={() => setOpen(false)} />
+          <button type="button" aria-label={L.close} tabIndex={-1} aria-hidden="true" className="fixed inset-0 z-40 bg-black/55" onClick={() => setOpen(false)} />
           {panel}
         </>
       )}

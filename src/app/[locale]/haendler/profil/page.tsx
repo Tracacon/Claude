@@ -4,6 +4,7 @@ import { myPortal } from "@/lib/dealer-portal-server";
 import { websiteAccount, websiteTables } from "@/lib/dealer-portal";
 import { DealerShopForm } from "@/components/dealer-shop-form";
 import { Link } from "@/i18n/navigation";
+import { AreaHeader } from "@/components/area-navigation";
 import { requireProfile } from "@/lib/auth";
 import { dealerLogoUrl } from "@/lib/dealer-challenge";
 import { DEALER_PRODUCTS } from "@/lib/event-details";
@@ -27,12 +28,8 @@ export default async function DealerShopEditPage({ params }: PageProps<"/[locale
   if (linked === null) return <p className="card" role="alert">{tp("offline")}</p>;
   if (linked.length) return (
     <section className="mx-auto max-w-lg space-y-4">
-      <Link href="/profil" className="link text-sm">← {t("backToProfile")}</Link>
-      <header className="space-y-2">
-        <p className="kicker">{tp("area")}</p>
-        <h1 className="text-3xl">{tp("title")}</h1>
-        <p>{tp("linked")}</p>
-      </header>
+      <Link href="/profil" className="link inline-flex min-h-11 items-center text-sm">← {t("backToProfile")}</Link>
+      <AreaHeader eyebrow={tp("area")} title={tp("title")} intro={tp("linked")} />
       <h2 className="text-xl">{tp("events")}</h2>
       <ul className="space-y-3">{linked.map(({event_id,event,shop})=>
         <li key={event_id} className="card space-y-2">
@@ -57,12 +54,8 @@ export default async function DealerShopEditPage({ params }: PageProps<"/[locale
 
   return (
     <div className="mx-auto max-w-md space-y-4">
-      <Link href="/profil" className="text-sm underline">← {t("backToProfile")}</Link>
-      <div className="space-y-2">
-        <span className="kicker">{tp("area")}</span>
-        <h1 className="text-2xl font-bold">{t("editTitle")}</h1>
-        <p className="text-cream/85">{t("editIntro")}</p>
-      </div>
+      <Link href="/profil" className="link inline-flex min-h-11 items-center text-sm">← {t("backToProfile")}</Link>
+      <AreaHeader eyebrow={tp("area")} title={t("editTitle")} intro={t("editIntro")} />
       {events.length === 0 ? (
         <p className="card text-sm">{t("editNotDealer")}</p>
       ) : (

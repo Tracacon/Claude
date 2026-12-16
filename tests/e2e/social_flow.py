@@ -5,12 +5,15 @@ Aufruf: python3 tests/e2e/social_flow.py http://127.0.0.1:8787 [screenshot-ordne
 """
 
 import os
+import secrets
 import re
 import sys
 import tempfile
 
 from PIL import Image, ImageDraw
 from playwright.sync_api import expect, sync_playwright
+
+FIXTURE_PASSWORD = secrets.token_urlsafe(24)
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8787"
 SHOTS = sys.argv[2] if len(sys.argv) > 2 else None
@@ -34,8 +37,8 @@ def register(page, email, nickname):
     page.goto(f"{BASE}/de/registrieren")
     page.get_by_label("E-Mail-Adresse").fill(email)
     page.get_by_label("Nickname").fill(nickname)
-    page.get_by_label("Passwort", exact=True).fill("Sammeln-2026!")
-    page.get_by_label("Passwort wiederholen").fill("Sammeln-2026!")
+    page.get_by_label("Passwort", exact=True).fill(FIXTURE_PASSWORD)
+    page.get_by_label("Passwort wiederholen").fill(FIXTURE_PASSWORD)
     page.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
     page.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
     page.get_by_role("button", name="Konto erstellen").click()
@@ -46,7 +49,7 @@ def register(page, email, nickname):
 
 def open_menu(page):
     page.get_by_role("button", name="Profilmenü").click()
-    expect(page.get_by_role("menu")).to_be_visible()
+    expect(page.get_by_role("region", name="Profilmenü")).to_be_visible()
 
 
 def images_loaded(page, selector):
@@ -72,11 +75,11 @@ with sync_playwright() as p:
     mobile = {"viewport": {"width": 390, "height": 844}, "locale": "de-DE", "has_touch": True}
 
     admin = browser.new_context(**mobile).new_page()
-    register(admin, "chefin@tracacon.de", "Chefin")
+    register(admin, "chefin@example.invalid", "Chefin")
     seller = browser.new_context(**mobile).new_page()
-    register(seller, "sammlerin@example.com", "Sammlerin")
+    register(seller, "sammlerin@example.invalid", "Sammlerin")
     fan = browser.new_context(**mobile).new_page()
-    register(fan, "fan@example.com", "Fan")
+    register(fan, "fan@example.invalid", "Fan")
     step("Drei Konten registriert; nach der Registrierung erscheint das eigene Profil")
 
     # --- Profilmenü ---------------------------------------------------------------
@@ -84,12 +87,12 @@ with sync_playwright() as p:
     expect(seller.get_by_role("link", name="Profil bearbeiten")).to_be_visible()
     open_menu(seller)
     for label in ["Meine Inserate", "Suchaufträge", "Einstellungen"]:
-        expect(seller.get_by_role("menu").get_by_role("link", name=re.compile(label))).to_be_visible()
-    expect(seller.get_by_role("menu").get_by_role("button", name="Abmelden")).to_be_visible()
+        expect(seller.get_by_role("region", name="Profilmenü").get_by_role("link", name=re.compile(label))).to_be_visible()
+    expect(seller.get_by_role("region", name="Profilmenü").get_by_role("button", name="Abmelden")).to_be_visible()
     shot(seller, "30-profilmenue")
-    seller.get_by_role("menu").get_by_role("link", name=re.compile("Meine Inserate")).click()
+    seller.get_by_role("region", name="Profilmenü").get_by_role("link", name=re.compile("Meine Inserate")).click()
     expect(seller).to_have_url(re.compile(r"/de/meine-inserate$"))
-    expect(seller.get_by_role("menu")).to_have_count(0)
+    expect(seller.get_by_role("region", name="Profilmenü")).to_have_count(0)
     step("Tippen auf das Profil öffnet ein Menü; ein Eintrag führt weiter und schließt es")
 
     # --- Profilbild und Angaben ---------------------------------------------------

@@ -294,7 +294,7 @@ export async function ProfileView({
       </header>
 
       <TabSwipe hrefs={tabs.map(tabHref)} current={tabs.indexOf(tab)} className="min-h-[calc(100svh-8rem)] space-y-5">
-      <nav id="profil-inhalt" className="flex scroll-mt-24 border-b border-line" aria-label={t("sections")}>
+      <nav id="profil-inhalt" className="flex scroll-mt-24 gap-0.5 rounded-2xl border border-line bg-night-2 p-1 sm:gap-1" aria-label={t("sections")}>
         {tabs.map((x) => {
           const label = x === "haendler" ? tDealer!("tab") : x === "beitraege" ? t("posts") : x === "sammlung" ? t("collection") : x === "inserate" ? t("listings") : t("badges");
           return (
@@ -304,10 +304,10 @@ export async function ProfileView({
               scroll={false}
               aria-current={tab === x ? "page" : undefined}
               aria-label={x === "inserate" ? `${label} (${p.listing_count})` : label}
-              className={`flex min-w-0 flex-1 flex-col items-center gap-1 border-b-2 py-2 text-[0.625rem] font-semibold leading-tight sm:text-xs ${tab === x ? "border-cream text-cream" : "border-transparent text-cream/70 hover:text-cream"}`}
+              className={`flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl border px-px py-1.5 text-center text-[11px] font-extrabold leading-tight outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-brand-ink sm:text-xs ${tab === x ? "border-brand-ink/35 bg-brand/18 text-cream" : "border-transparent text-cream/75 hover:bg-tint/5 hover:text-cream"}`}
             >
               <TabIcon tab={x} />
-              <span>{label}</span>
+              <span className="max-w-full break-words">{label}</span>
             </Link>
           );
         })}

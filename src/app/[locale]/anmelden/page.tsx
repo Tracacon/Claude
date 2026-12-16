@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { GoogleAuthButton } from "@/components/google-auth-button";
+import { googleAuthEnabled } from "@/lib/google-auth";
 import { getMyProfile } from "@/lib/auth";
 import { LoginForm } from "./login-form";
 
@@ -22,15 +23,10 @@ export default async function LoginPage({ params, searchParams }: PageProps<"/[l
   const profile = await getMyProfile();
   if (profile) redirect({ href: profile.nickname ? "/profil" : "/willkommen", locale });
 
-  const google = <GoogleAuthButton failed={sp.google === "fehler"} />;
+  const google = googleAuthEnabled() ? <GoogleAuthButton failed={sp.google === "fehler"} /> : undefined;
   if (!checkin && !station && !weiter) return <LoginForm google={google} />;
   const t = await getTranslations("Events");
   const tS = await getTranslations("Stations");
   const hint = checkin ? t("checkinLoginHint") : station ? tS("loginHintStation") : weiter === "preis" ? tS("loginHintPrice") : tS("loginHintPass");
-  return (
-    <div className="space-y-4">
-      <p role="status" className="card border-brand/50 bg-brand/10 text-sm">📍 {hint}</p>
-      <LoginForm google={google} />
-    </div>
-  );
+  return <LoginForm google={google} hint={hint} guestSearch={weiter === "preis" && !checkin && !station} />;
 }

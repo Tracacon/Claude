@@ -6,6 +6,7 @@ Aufruf: python3 tests/e2e/events_flow.py http://127.0.0.1:8787 [screenshot-ordne
 
 import json
 import os
+import secrets
 import re
 import sys
 import tempfile
@@ -13,6 +14,8 @@ import urllib.request
 
 from PIL import Image
 from playwright.sync_api import expect, sync_playwright
+
+FIXTURE_PASSWORD = secrets.token_urlsafe(24)
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8787"
 SHOTS = sys.argv[2] if len(sys.argv) > 2 else None
@@ -42,8 +45,8 @@ def mock(path, data=None):
 def fill_registration(page, email, nickname):
     page.get_by_label("E-Mail-Adresse").fill(email)
     page.get_by_label("Nickname").fill(nickname)
-    page.get_by_label("Passwort", exact=True).fill("Sammeln-2026!")
-    page.get_by_label("Passwort wiederholen").fill("Sammeln-2026!")
+    page.get_by_label("Passwort", exact=True).fill(FIXTURE_PASSWORD)
+    page.get_by_label("Passwort wiederholen").fill(FIXTURE_PASSWORD)
     page.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
     page.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
     page.get_by_role("button", name="Konto erstellen").click()
@@ -74,9 +77,9 @@ with sync_playwright() as p:
     mobile = {"viewport": {"width": 390, "height": 844}, "locale": "de-DE", "has_touch": True}
 
     admin = browser.new_context(**mobile).new_page()
-    register(admin, "chefin@tracacon.de", "Chefin")
+    register(admin, "chefin@example.invalid", "Chefin")
     ana = browser.new_context(**mobile).new_page()
-    register(ana, "ana@example.com", "Ana")
+    register(ana, "ana@example.invalid", "Ana")
     step("Konten angelegt (Admin und Sammlerin)")
 
     # --- Termine aus Odoo ------------------------------------------------------
@@ -98,6 +101,7 @@ with sync_playwright() as p:
     expect(guest.get_by_role("heading", name="Messe Kornwestheim")).to_be_visible()
     expect(guest.get_by_role("link", name=re.compile("Tickets bei EVENTIM"))).to_have_attribute(
         "href", "https://www.eventim.de/event/messe-kornwestheim-456/")
+    guest.get_by_text("Weitere Optionen", exact=True).click()
     expect(guest.get_by_role("link", name="Mehr auf tracacon.de")).to_have_attribute("href", "https://www.tracacon.de/event/messe-8")
     expect(guest.get_by_text("Das K., Stuttgarter Str. 65, 70806 Kornwestheim")).to_be_visible()
     expect(guest.get_by_text("Check-in vor Ort: QR-Code am Eingang scannen.")).to_be_visible()
@@ -155,7 +159,7 @@ with sync_playwright() as p:
     # --- Team: Abgleich und Aushang ----------------------------------------------
     admin.goto(f"{BASE}/de/profil")
     admin.get_by_role("button", name="Profilmenü").click()
-    admin.get_by_role("menu").get_by_role("link", name="Team", exact=True).click()
+    admin.get_by_role("region", name="Profilmenü").get_by_role("link", name="Team", exact=True).click()
     admin.get_by_role("link", name="Termine & Check-in").click()
     expect(admin.get_by_role("heading", name="Termine und Check-in")).to_be_visible()
     expect(admin.get_by_text("Zuletzt abgeglichen").first).to_be_visible()
@@ -220,7 +224,7 @@ with sync_playwright() as p:
     expect(ben).to_have_url(re.compile(r"/de/anmelden\?checkin=1$"))
     expect(ben.get_by_text("Danach wirst du automatisch eingecheckt")).to_be_visible()
     ben.goto(f"{BASE}/de/registrieren")
-    fill_registration(ben, "ben@example.com", "Ben")
+    fill_registration(ben, "ben@example.invalid", "Ben")
     expect(ben).to_have_url(re.compile(r"/de/termine/[0-9a-f-]{36}\?eingecheckt=neu&besuche=1$"))
     expect(ben.get_by_role("heading", name="Du bist eingecheckt!")).to_be_visible()
     step("Neu vor Ort: registrieren und danach automatisch eingecheckt")

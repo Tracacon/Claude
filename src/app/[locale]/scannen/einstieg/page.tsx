@@ -10,15 +10,21 @@ export default async function ScanEntry({ params }: PageProps<"/[locale]/scannen
   if (profile?.nickname && canUseScanner(profile)) redirect({ href: FLYER_PRICE_DESTINATION, locale });
 
   return (
-    <section className="card mx-auto max-w-md space-y-4">
-      <h1 className="normal-case">{t("scanEntryTitle")}</h1>
-      <p className="text-cream/80">{t(profile?.nickname ? "scanEntryPaused" : "scanEntryIntro")}</p>
-      {!profile?.nickname && (
-        <a href={`/${locale}${FLYER_PRICE_ROUTE}`} className="btn-primary">
-          {t(profile ? "scanEntryWelcome" : "scanEntryLogin")}
-        </a>
-      )}
-      <Link href="/suche" className="btn-ghost">{t("search")}</Link>
+    <section className="card mx-auto max-w-md space-y-5" aria-labelledby="price-entry-title">
+      <header className="space-y-2">
+        <h1 id="price-entry-title" className="normal-case">{t("scanEntryTitle")}</h1>
+        <p className="text-sm text-cream/85">{t(profile?.nickname ? "scanEntryPaused" : "scanEntryIntro")}</p>
+      </header>
+      <div className="grid gap-3">
+        {!profile?.nickname && (
+          <a href={`/${locale}${FLYER_PRICE_ROUTE}`} className="btn-primary min-h-11 w-full justify-center text-center">
+            {t(profile ? "scanEntryWelcome" : "scanEntryLogin")}
+          </a>
+        )}
+        <Link href="/suche" className={`${profile?.nickname ? "btn-primary" : "btn-ghost"} min-h-11 w-full justify-center text-center`}>
+          {t(profile ? "scanEntrySearchAccount" : "scanEntrySearch")}
+        </Link>
+      </div>
     </section>
   );
 }

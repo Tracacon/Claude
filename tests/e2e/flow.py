@@ -7,6 +7,7 @@ Voraussetzungen (siehe tests/e2e/README.md):
 """
 
 import os
+import secrets
 import re
 import sys
 
@@ -30,7 +31,10 @@ def shot(page, name):
         page.screenshot(path=os.path.join(SHOTS, f"{name}.png"), full_page=True)
 
 
-PASSWORD = "Sammeln-2026!"
+PASSWORD = secrets.token_urlsafe(24)
+WRONG_PASSWORD = secrets.token_urlsafe(24)
+RESET_PASSWORD = secrets.token_urlsafe(24)
+RECOVERY_PASSWORD = secrets.token_urlsafe(24)
 
 
 def fill_registration(page, email, nickname, password=PASSWORD, password2=None):
@@ -82,12 +86,12 @@ with sync_playwright() as p:
     expect(a.get_by_text("Bitte akzeptiere die Community-Regeln.")).to_be_visible()
     step("Registrierung prüft alle Pflichtangaben")
 
-    fill_registration(a, "dani@tracacon.de", "Dani_TCG", PASSWORD, "anders-12345")
+    fill_registration(a, "dani@example.invalid", "Dani_TCG", PASSWORD, WRONG_PASSWORD)
     expect(a.get_by_text("Die beiden Passwörter stimmen nicht überein.")).to_be_visible()
     expect(a.get_by_label("Nickname")).to_have_value("Dani_TCG")
     step("Ungleiche Passwörter werden gemeldet, Eingaben bleiben")
 
-    fill_registration(a, "dani@tracacon.de", "Dani_TCG")
+    fill_registration(a, "dani@example.invalid", "Dani_TCG")
     expect(a.get_by_role("heading", name="E-Mail-Adresse bestätigen")).to_be_visible()
     shot(a, "03-bestaetigen")
     a.get_by_label("Bestätigungscode").fill("000000")
@@ -122,7 +126,7 @@ with sync_playwright() as p:
 
     dup = browser.new_context(**mobile).new_page()
     dup.goto(f"{BASE}/de/registrieren")
-    fill_registration(dup, "dani@tracacon.de", "Andere_Person")
+    fill_registration(dup, "dani@example.invalid", "Andere_Person")
     expect(dup.get_by_text("Für diese E-Mail-Adresse gibt es schon ein Konto.")).to_be_visible()
     step("Doppelte Registrierung derselben E-Mail wird verhindert")
 
@@ -130,8 +134,8 @@ with sync_playwright() as p:
     phone = browser.new_context(**mobile).new_page()
     phone.goto(f"{BASE}/de/anmelden")
     expect(phone.get_by_role("heading", name="Anmelden")).to_be_visible()
-    phone.get_by_label("E-Mail-Adresse").fill("dani@tracacon.de")
-    phone.get_by_label("Passwort", exact=True).fill("falsch-falsch")
+    phone.get_by_label("E-Mail-Adresse").fill("dani@example.invalid")
+    phone.get_by_label("Passwort", exact=True).fill(WRONG_PASSWORD)
     phone.get_by_role("button", name="Anmelden", exact=True).click()
     expect(phone.get_by_text("E-Mail-Adresse oder Passwort ist falsch.")).to_be_visible()
     phone.get_by_label("Passwort", exact=True).fill(PASSWORD)
@@ -144,8 +148,8 @@ with sync_playwright() as p:
     phone.goto(f"{BASE}/de/einstellungen")
     phone.get_by_role("link", name=re.compile("^Konto")).click()
     expect(phone).to_have_url(re.compile(r"/de/einstellungen/konto$"))
-    phone.get_by_label("Neues Passwort").fill("Neues-Passwort-1")
-    phone.get_by_label("Passwort wiederholen").fill("Neues-Passwort-1")
+    phone.get_by_label("Neues Passwort").fill(RESET_PASSWORD)
+    phone.get_by_label("Passwort wiederholen").fill(RESET_PASSWORD)
     phone.get_by_role("button", name="Passwort speichern").click()
     expect(phone.get_by_text("Passwort gespeichert.")).to_be_visible()
     step("Passwort im Profil geändert")
@@ -154,36 +158,36 @@ with sync_playwright() as p:
     forgot.goto(f"{BASE}/de/anmelden")
     forgot.get_by_role("link", name="Passwort vergessen?").click()
     expect(forgot.get_by_role("heading", name="Passwort vergessen")).to_be_visible()
-    forgot.get_by_label("E-Mail-Adresse").fill("dani@tracacon.de")
+    forgot.get_by_label("E-Mail-Adresse").fill("dani@example.invalid")
     forgot.get_by_role("button", name="Code senden").click()
     forgot.get_by_label("Code aus der E-Mail").fill("123456")
     forgot.get_by_role("button", name="Weiter").click()
     expect(forgot.get_by_role("heading", name="Neues Passwort festlegen")).to_be_visible()
-    forgot.get_by_label("Neues Passwort").fill("Drittes-Passwort-3")
-    forgot.get_by_label("Passwort wiederholen").fill("Drittes-Passwort-3")
+    forgot.get_by_label("Neues Passwort").fill(RECOVERY_PASSWORD)
+    forgot.get_by_label("Passwort wiederholen").fill(RECOVERY_PASSWORD)
     forgot.get_by_role("button", name="Passwort speichern und anmelden").click()
     expect(forgot).to_have_url(re.compile(r"/de/profil$"))
     step("Passwort vergessen: Code, neues Passwort, angemeldet")
 
     again = browser.new_context(**mobile).new_page()
     again.goto(f"{BASE}/de/anmelden")
-    again.get_by_label("E-Mail-Adresse").fill("dani@tracacon.de")
-    again.get_by_label("Passwort", exact=True).fill("Drittes-Passwort-3")
+    again.get_by_label("E-Mail-Adresse").fill("dani@example.invalid")
+    again.get_by_label("Passwort", exact=True).fill(RECOVERY_PASSWORD)
     again.get_by_role("button", name="Anmelden", exact=True).click()
     expect(again).to_have_url(re.compile(r"/de/profil$"))
     step("Anmeldung mit dem neuen Passwort")
 
     ghost = browser.new_context(**mobile).new_page()
     ghost.goto(f"{BASE}/de/passwort-vergessen")
-    ghost.get_by_label("E-Mail-Adresse").fill("gibtsnicht@example.com")
+    ghost.get_by_label("E-Mail-Adresse").fill("gibtsnicht@example.invalid")
     ghost.get_by_role("button", name="Code senden").click()
-    expect(ghost.get_by_text("Falls es ein Konto mit gibtsnicht@example.com gibt")).to_be_visible()
+    expect(ghost.get_by_text("Falls es ein Konto mit gibtsnicht@example.invalid gibt")).to_be_visible()
     step("Passwort vergessen verrät nicht, ob ein Konto existiert, und legt keins an")
 
     # --- Zweiter Nutzer (Mitglied) ------------------------------------------
     member_ctx = browser.new_context(**mobile)
     m = member_ctx.new_page()
-    register(m, "sammler@example.com", "vergeben")
+    register(m, "sammler@example.invalid", "vergeben")
     expect(m).to_have_url(re.compile(r"/de/willkommen$"))
     m.get_by_label("Nickname").fill("Kartenfan")
     m.get_by_label("Passwort", exact=True).fill(PASSWORD)
@@ -194,7 +198,7 @@ with sync_playwright() as p:
     expect(m).to_have_url(re.compile(r"/de/profil$"))
     step("Inzwischen vergebener Nickname: neue Wahl auf der Begrüßungsseite")
     m.get_by_role("button", name="Profilmenü").click()
-    expect(m.get_by_role("menu")).to_be_visible()
+    expect(m.get_by_role("region", name="Profilmenü")).to_be_visible()
     expect(m.get_by_role("button", name="Admin-Bereich öffnen")).to_have_count(0)
     m.keyboard.press("Escape")
     m.goto(f"{BASE}/de/admin")
@@ -213,14 +217,14 @@ with sync_playwright() as p:
     a.get_by_role("button", name="Profilmenü").click()
     a.get_by_role("button", name="Admin-Bereich öffnen").click()
     expect(a.get_by_role("heading", name=re.compile("Verwaltung"))).to_be_visible()
-    row = a.locator("li", has_text="sammler@example.com")
+    row = a.locator("li", has_text="sammler@example.invalid")
     row.get_by_label("Rolle").select_option("team")
     row.get_by_role("button", name="Ändern").click()
     expect(row.get_by_text("Rolle geändert.")).to_be_visible()
     shot(a, "05-verwaltung")
     step("Admin macht Mitglied zum Team")
 
-    own = a.locator("li", has_text="dani@tracacon.de")
+    own = a.locator("li", has_text="dani@example.invalid")
     own.get_by_label("Rolle").select_option("member")
     own.get_by_role("button", name="Ändern").click()
     expect(own.get_by_text("Der letzte Admin kann nicht entfernt werden.")).to_be_visible()
@@ -238,7 +242,7 @@ with sync_playwright() as p:
     # --- Abmelden -------------------------------------------------------------
     a.goto(f"{BASE}/en/profil")
     a.get_by_role("button", name="Profile menu").click()
-    a.get_by_role("menu").get_by_role("button", name="Sign out").click()
+    a.get_by_role("region", name="Profilmenü").get_by_role("button", name="Sign out").click()
     expect(a).to_have_url(re.compile(r"/en$"))
     expect(a.get_by_role("link", name="Sign in", exact=True).first).to_be_visible()
     a.goto(f"{BASE}/de/profil")

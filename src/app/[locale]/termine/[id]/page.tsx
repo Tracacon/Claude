@@ -16,6 +16,8 @@ import { readEntry } from "@/lib/entry-data";
 import { BrandText } from "@/components/brand-text";
 import { EventDealers } from "@/components/event-dealers";
 import { EventFloorPlan } from "@/components/event-floor-plan";
+import { EventWalkthroughLink } from "@/components/event-walkthrough-link";
+import { linkedVisitEvent } from "@/lib/event-pass/physical-visit";
 import { standInfos } from "@/lib/stand-infos";
 import { getStandInfoRows } from "@/lib/stand-infos-data";
 import { hasDasKHallPlan } from "@/lib/event-hall-plan";
@@ -65,14 +67,18 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
   const sp = await searchParams;
   const t = await getTranslations("Events");
   const tm = await getTranslations("Market");
-  const planLabel = hasDasKHallPlan(e) ? (await getTranslations("FloorPlan"))("title") : null;
+  const floorT = hasDasKHallPlan(e) ? await getTranslations("FloorPlan") : null;
+  const planLabel = floorT?.("title");
+  const tourLabel = process.env.RUNDGANG_TEST === "1" ? floorT?.("tour") : null;
   const page = Math.max(1, Number.parseInt(typeof sp.seite === "string" ? sp.seite : "1", 10) || 1);
-  const [profile, { items, total }, board, standRows] = await Promise.all([
+  const [profile, { items, total }, board, standRows, visitEvent] = await Promise.all([
     getMyProfile(),
     getEventListings(id, page, PAGE_SIZE),
     planLabel ? getChallengeBoard(id) : Promise.resolve(null),
     planLabel ? getStandInfoRows(id) : Promise.resolve([]),
+    e.published && !e.is_past ? linkedVisitEvent().catch(() => null) : Promise.resolve(null),
   ]);
+  const passLabel = visitEvent === e.id ? (await getTranslations("EventPass"))("title") : null;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const isTeam = profile?.role === "team" || profile?.role === "admin";
 
@@ -115,6 +121,8 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
         </section>
       )}
 
+      <Link href="/termine" className="link inline-flex min-h-11 items-center gap-2 text-sm"><span aria-hidden>←</span> {t("allEvents")}</Link>
+
       <section className="card space-y-4 overflow-hidden">
         {details.cover_url && (
           <img
@@ -129,7 +137,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
             <span className="text-3xl font-black leading-none">{sheet.day}</span>
           </span>
           <div className="min-w-0">
-            <h1 className="text-2xl font-bold leading-tight"><BrandText text={e.name} /></h1>
+            <h1 className="text-2xl font-bold leading-tight [overflow-wrap:anywhere]"><BrandText text={e.name} /></h1>
             {e.subtitle && <p className="text-cream/80">{e.subtitle}</p>}
             <p className="mt-1 text-sm text-cream/70">{eventWhen(e, locale)}</p>
             {where && (
@@ -145,31 +153,41 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-3">
-          {e.ticket_url && !e.is_past && (
-            <a href={e.ticket_url} target="_blank" rel="noopener noreferrer" className="btn-primary">
-              🎟️ {t("tickets")}
-            </a>
-          )}
-          {planLabel && <a href="#hallenplan" className="btn-ghost">{planLabel}</a>}
-          {!e.is_past && <a className="btn-ghost" href="#mitbringen">{t("bringCard")}</a>}
-          {entryStatus && entryLabels && <Link href={`/einlass/${id}`} className="btn-ghost">🚪 {entryLabels("guest")}</Link>}
-          {deskStatus && entryLabels && <Link href={`/einlass/${id}?tageskasse=1`} className="btn-ghost">{entryLabels("deskGuest")}</Link>}
-          {!e.is_past && (
-            <>
-              <a href={`/${locale}/termine/${e.id}/kalender`} className="btn-ghost">📅 {t("calendarIcs")}</a>
-              <a href={googleCalendarUrl(calendarEvent)} target="_blank" rel="noopener noreferrer" className="btn-ghost">
-                {t("calendarGoogle")}
+        {(e.ticket_url && !e.is_past || planLabel || passLabel || entryStatus || deskStatus) && (
+          <div className="grid gap-2 min-[420px]:grid-cols-2 sm:flex sm:flex-wrap">
+            {e.ticket_url && !e.is_past && (
+              <a href={e.ticket_url} target="_blank" rel="noopener noreferrer" className="btn-primary min-h-11 text-center">
+                <span aria-hidden>🎟️</span> {t("tickets")}
               </a>
-            </>
-          )}
-          <ShareButton title={e.name} path={`/termine/${e.id}`} label={t("share")} copied={t("copied")} />
-          {isTeam && (
-            <Link href={`/team/termine/${e.id}/aushang`} className="btn-ghost">
-              {t("poster")}
-            </Link>
-          )}
-        </div>
+            )}
+            {planLabel && <a href="#hallenplan" className="btn-ghost min-h-11 text-center">{planLabel}</a>}
+            {tourLabel && <EventWalkthroughLink label={tourLabel} eventId={id} className="btn-ghost min-h-11 text-center" />}
+            {passLabel && <Link href="/messepass" prefetch={false} className="btn-ghost min-h-11 text-center">{passLabel}</Link>}
+            {entryStatus && entryLabels && <Link href={`/einlass/${id}`} className="btn-ghost min-h-11 text-center">🚪 {entryLabels("guest")}</Link>}
+            {deskStatus && entryLabels && <Link href={`/einlass/${id}?tageskasse=1`} className="btn-ghost min-h-11 text-center">{entryLabels("deskGuest")}</Link>}
+          </div>
+        )}
+
+        {(!e.is_past || dealers.length > 0) && (
+          <ul className="flex flex-wrap items-center gap-x-4 text-sm">
+            <li><a href="#mitbringen" className="link inline-flex min-h-11 items-center">{t("bringing")}</a></li>
+            <li><a href="#haendler" className="link inline-flex min-h-11 items-center">{t("dealersTitle")}</a></li>
+          </ul>
+        )}
+
+        <details>
+          <summary className="link min-h-11 cursor-pointer py-3 text-sm font-bold">{t("moreOptions")}</summary>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {!e.is_past && (
+              <>
+                <a href={`/${locale}/termine/${e.id}/kalender`} className="btn-ghost min-h-11">{t("calendarIcs")}</a>
+                <a href={googleCalendarUrl(calendarEvent)} target="_blank" rel="noopener noreferrer" className="btn-ghost min-h-11">{t("calendarGoogle")}</a>
+              </>
+            )}
+            <ShareButton title={e.name} path={`/termine/${e.id}`} label={t("share")} copied={t("copied")} />
+            {isTeam && <Link href={`/team/termine/${e.id}/aushang`} className="btn-ghost min-h-11">{t("poster")}</Link>}
+          </div>
+        </details>
 
         <p className="text-sm text-cream/70">
           {e.checked_in
@@ -183,7 +201,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
         </p>
       </section>
 
-      {planLabel && <EventFloorPlan key={typeof sp.stand === "string" ? sp.stand : "plan"} eventId={e.id} logos={floorLogos(dealers, details.floor_brands)} brands={details.floor_brands} infos={standInfos(dealers, standRows)} characters={floorCharacters(board)} initialStand={typeof sp.stand === "string" && /^\d{1,3}$/.test(sp.stand) ? Number(sp.stand) : null} />}
+      {planLabel && <EventFloorPlan key={typeof sp.stand === "string" ? sp.stand : "plan"} eventId={e.id} showTour={Boolean(tourLabel)} logos={floorLogos(dealers, details.floor_brands)} brands={details.floor_brands} infos={standInfos(dealers, standRows)} characters={floorCharacters(board)} initialStand={typeof sp.stand === "string" && /^\d{1,3}$/.test(sp.stand) ? Number(sp.stand) : null} />}
       {board && (board.dealers.length > 0 || !e.is_past) && (
         <DealerChallengeCard board={board} eventId={e.id} signedIn={!!profile?.nickname} canApply={!e.is_past} />
       )}
@@ -200,7 +218,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
       )}
 
       {(dealers.length > 0 || !e.is_past) && (
-        <section className="space-y-3" id="haendler">
+        <section className="scroll-mt-24 space-y-3" id="haendler">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <span className="kicker">{t("dealersKicker")}</span>
@@ -272,7 +290,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
         )}
       </section>
 
-      <Link href="/termine" className="link inline-block text-sm">← {t("allEvents")}</Link>
+      <Link href="/termine" className="link inline-flex min-h-11 items-center gap-2 text-sm"><span aria-hidden>←</span> {t("allEvents")}</Link>
     </div>
   );
 }

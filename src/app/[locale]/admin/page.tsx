@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { AreaHeader } from "@/components/area-navigation";
 import { requireRole, type AppRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { RoleSelect } from "./role-select";
@@ -48,18 +49,17 @@ export default async function AdminPage({ params, searchParams }: PageProps<"/[l
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold">{t("title")}</h1>
-        <p className="text-sm text-cream/70">{t("intro")}</p>
-      </div>
+      <AreaHeader title={t("title")} intro={t("intro")} />
 
-      <form className="flex gap-2" role="search">
-        <label htmlFor="q" className="sr-only">{t("search")}</label>
-        <input id="q" name="q" defaultValue={q} placeholder={t("search")} className="input" />
-        <button type="submit" className="btn-ghost shrink-0">{t("searchButton")}</button>
+      <form className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-night-2 p-3" role="search">
+        <div className="min-w-0 flex-1 basis-40">
+          <label htmlFor="q" className="mb-1 block text-sm font-bold">{t("search")}</label>
+          <input id="q" name="q" type="search" defaultValue={q} className="input" />
+        </div>
+        <button type="submit" className="btn-ghost min-h-11 shrink-0">{t("searchButton")}</button>
       </form>
 
-      {error && <p className="error">{error.message}</p>}
+      {error && <p className="error" role="alert">{error.message}</p>}
 
       {users.length === 0 ? (
         <p className="card text-cream/70">{t("empty")}</p>
