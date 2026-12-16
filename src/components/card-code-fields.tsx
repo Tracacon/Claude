@@ -2,12 +2,33 @@
 /* eslint-disable @next/next/no-img-element -- Kartenbilder kommen direkt aus der Kartendatenbank */
 
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useReducer, useState, useTransition } from "react";
 import { CardScanner, type ScanApply } from "@/components/card-scanner";
 import { findCardByCode } from "@/lib/actions/cards";
+import {
+  cardCodeReducer,
+  createCardCodeState,
+  hiddenCardIdValue,
+  pickCardHit,
+  resolveCardCodeView,
+  shouldPreserveExistingCard,
+  type CardCodeAction,
+  type CardCodeState,
+} from "@/lib/card-hit-selection";
 import { cardmarketListingLink } from "@/lib/cardmarket";
 import type { CardHit } from "@/lib/marketplace";
 import { setsForCode, suggestSetCodes } from "@/lib/set-codes";
+
+export {
+  cardCodeReducer,
+  createCardCodeState,
+  hiddenCardIdValue,
+  pickCardHit,
+  resolveCardCodeView,
+  shouldPreserveExistingCard,
+  type CardCodeAction,
+  type CardCodeState,
+};
 
 /** Baut den gezielten Cardmarket-Suchlink inkl. Kartennummer (z. B. "Venusaur EX XY123"). */
 export function cardHitCardmarketHref(hit: Pick<CardHit, "name" | "name_en" | "number">, locale: string): string | null {
@@ -23,53 +44,6 @@ export function cardHitCardmarketHref(hit: Pick<CardHit, "name" | "name_en" | "n
       locale,
     )?.href ?? null
   );
-}
-
-/**
- * Wählt aus den Suchtreffern den zuletzt gewählten bzw. bereits gespeicherten Treffer.
- * Bei `allowFallback = false` (Bestandskarte mit unverändertem Kürzel/Nummer ohne bewusste Neuauswahl)
- * wird NIEMALS still auf einen fremden ersten Treffer zurückgefallen.
- */
-export function pickCardHit(
-  hits: CardHit[],
-  preferredId?: string | null,
-  options?: { allowFallback?: boolean },
-): CardHit | null {
-  if (hits.length === 0) return null;
-  if (preferredId) {
-    const clean = preferredId.replace(/^tcgdex:/, "");
-    const exact = hits.find((h) => h.id === clean);
-    if (exact) return exact;
-    if (options?.allowFallback === false) return null;
-  }
-  return hits[0];
-}
-
-/**
- * Wert für das versteckte `card_id`-Feld:
- * - Sobald ein Treffer vorliegt, dessen ID.
- * - Solange die asynchrone Vorschau-Suche noch läuft oder fehlschlägt, bleibt bei unverändertem
- *   Set-Kürzel und unveränderter Nummer die bestehende `initialCardId` erhalten (schnelles Speichern
- *   umgeht den Schutz in `saveCardDetails` nicht).
- */
-export function hiddenCardIdValue(opts: {
-  foundId: string | null;
-  selectedId: string | null;
-  code: string;
-  number: string;
-  initialCode: string;
-  initialNumber: string;
-  initialCardId?: string;
-}): string {
-  if (opts.foundId) return opts.foundId;
-  const sameInputs =
-    opts.code.trim() === opts.initialCode.trim() &&
-    opts.number.trim() === opts.initialNumber.trim();
-  if (sameInputs) {
-    if (opts.selectedId) return opts.selectedId;
-    if (opts.initialCardId) return opts.initialCardId.replace(/^tcgdex:/, "");
-  }
-  return "";
 }
 
 /**
@@ -95,63 +69,45 @@ export function CardCodeFields({
 }) {
   const t = useTranslations("Listing");
   const locale = useLocale();
-  const [code, setCode] = useState(initialCode);
-  const [number, setNumber] = useState(initialNumber);
+  const [state, dispatch] = useReducer(
+    cardCodeReducer,
+    { initialCode, initialNumber, initialCardId },
+    (init) => createCardCodeState(init.initialCode, init.initialNumber, init.initialCardId),
+  );
   const [focus, setFocus] = useState(false);
-  const [hits, setHits] = useState<CardHit[]>([]);
-  const cleanInitialId = initialCardId ? initialCardId.replace(/^tcgdex:/, "") : null;
-  const [selectedId, setSelectedId] = useState<string | null>(cleanInitialId);
-  const [userPicked, setUserPicked] = useState(false);
-  const [searched, setSearched] = useState(false);
   const [pending, startTransition] = useTransition();
-  const last = useRef("");
 
+  const { code, number, hits, searched, lookupSeq } = state;
   const knownSets = setsForCode(code);
   const suggestions = focus && code.trim() && knownSets.length === 0 ? suggestSetCodes(code) : [];
-  const sameInitialInputs =
-    code.trim() === initialCode.trim() && number.trim() === initialNumber.trim();
-  const preserveExisting = Boolean(cleanInitialId && sameInitialInputs && !userPicked);
-  const found = pickCardHit(hits, selectedId, { allowFallback: !preserveExisting });
+  const { found, submittedCardId } = resolveCardCodeView(state);
 
   useEffect(() => {
     const c = code.trim();
     const n = number.trim();
-    if (!lookup || !c || !n) {
-      last.current = "";
-      return;
-    }
-    const key = `${c}|${n}`;
+    if (!lookup || !c || !n) return;
+    let cancelled = false;
+    const seq = lookupSeq;
     const timer = setTimeout(() => {
-      last.current = key;
       startTransition(async () => {
         const r = await findCardByCode(c, n);
-        if (last.current !== key) return; // inzwischen weitergetippt
+        if (cancelled) return;
         if ("error" in r) {
-          setHits([]);
-          setSearched(false);
+          dispatch({ type: "lookup_error", seq });
           return;
         }
-        setHits(r.hits);
-        setSelectedId((prev) => {
-          const matched = pickCardHit(r.hits, prev, { allowFallback: !preserveExisting });
-          if (matched) return matched.id;
-          // Bestandskarte mit unveränderten Eingaben: alte ID behalten, nicht auf Fremdtreffer umschalten
-          return preserveExisting ? prev : null;
-        });
-        setSearched(true);
+        dispatch({ type: "lookup_result", seq, hits: r.hits });
       });
     }, 400);
-    return () => clearTimeout(timer);
-  }, [code, number, lookup, preserveExisting]);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [code, number, lookupSeq, lookup]);
 
   /** Ergebnis des Scanners ins Formular übernehmen (Sprache und Variante liegen weiter unten im Formular) */
   function applyScan(r: ScanApply) {
-    setCode(r.code);
-    setNumber(r.number);
-    setHits([]);
-    setSelectedId(null);
-    setUserPicked(true);
-    setSearched(false);
+    dispatch({ type: "scan", code: r.code, number: r.number });
     const form = document.getElementById("card_code")?.closest("form");
     for (const [field, value] of [["card_language", r.language], ["variant", r.variant]] as const) {
       const select = form?.querySelector<HTMLSelectElement>(`select[name="${field}"]`);
@@ -164,15 +120,6 @@ export function CardCodeFields({
   };
 
   const cmHref = found ? cardHitCardmarketHref(found, locale) : null;
-  const submittedCardId = hiddenCardIdValue({
-    foundId: found?.id ?? null,
-    selectedId,
-    code,
-    number,
-    initialCode,
-    initialNumber,
-    initialCardId,
-  });
 
   return (
     <div className="space-y-2.5 sm:col-span-2">
@@ -185,13 +132,7 @@ export function CardCodeFields({
             id="card_code"
             name="card_code"
             value={code}
-            onChange={(e) => {
-              setCode(e.target.value);
-              setHits([]);
-              setSelectedId(null);
-              setUserPicked(false);
-              setSearched(false);
-            }}
+            onChange={(e) => dispatch({ type: "input", field: "code", value: e.target.value })}
             onFocus={() => setFocus(true)}
             onBlur={() => setTimeout(() => setFocus(false), 150)}
             onKeyDown={noEnter}
@@ -211,7 +152,7 @@ export function CardCodeFields({
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => {
-                      setCode(s.code);
+                      dispatch({ type: "input", field: "code", value: s.code });
                       setFocus(false);
                       document.getElementById("card_no")?.focus();
                     }}
@@ -232,13 +173,7 @@ export function CardCodeFields({
             id="card_no"
             name="card_no"
             value={number}
-            onChange={(e) => {
-              setNumber(e.target.value);
-              setHits([]);
-              setSelectedId(null);
-              setUserPicked(false);
-              setSearched(false);
-            }}
+            onChange={(e) => dispatch({ type: "input", field: "number", value: e.target.value })}
             onKeyDown={noEnter}
             placeholder={t("cardNoPlaceholder")}
             autoComplete="off"
@@ -291,10 +226,7 @@ export function CardCodeFields({
                         <button
                           key={h.id}
                           type="button"
-                          onClick={() => {
-                            setUserPicked(true);
-                            setSelectedId(h.id);
-                          }}
+                          onClick={() => dispatch({ type: "pick", id: h.id })}
                           aria-pressed={active}
                           className={`flex min-h-11 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-xs transition-colors ${
                             active
@@ -327,10 +259,7 @@ export function CardCodeFields({
                   <button
                     key={h.id}
                     type="button"
-                    onClick={() => {
-                      setUserPicked(true);
-                      setSelectedId(h.id);
-                    }}
+                    onClick={() => dispatch({ type: "pick", id: h.id })}
                     aria-pressed={false}
                     className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-night/70 px-2.5 py-1.5 text-left text-xs text-cream/85 transition-colors hover:border-brand/60"
                   >
