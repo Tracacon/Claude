@@ -764,6 +764,26 @@ window.DasKRundgang = (() => {
       return canvas;
     }
     const illustrations=new WeakMap();
+    // Rückseite der eigenen Figur: Gesicht und Details weichgezeichnet, Umriss und Farben bleiben, etwas dunkler.
+    const rueckseiten=new WeakMap();
+    function rueckSprite(img){
+      if(rueckseiten.has(img))return rueckseiten.get(img);
+      let out=null;
+      try{
+        const w=img.naturalWidth,h=img.naturalHeight,c=document.createElement("canvas");
+        c.width=w;c.height=h;
+        const g=c.getContext("2d"),small=document.createElement("canvas");
+        small.width=5;small.height=Math.max(5,Math.round(5*h/w));
+        const sg=small.getContext("2d");sg.imageSmoothingQuality="high";sg.drawImage(img,0,0,small.width,small.height);
+        g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
+        g.drawImage(small,0,0,w,h);
+        g.globalCompositeOperation="destination-in";g.drawImage(img,0,0,w,h);
+        g.globalCompositeOperation="source-atop";g.fillStyle="rgba(10,6,20,.32)";g.fillRect(0,0,w,h);
+        out=c;Object.defineProperties(c,{naturalWidth:{value:w},naturalHeight:{value:h}});
+      }catch{out=null;}
+      rueckseiten.set(img,out);
+      return out;
+    }
     function illustrationTexture(img){
       if(illustrations.has(img))return illustrations.get(img);
       const tex=gl.createTexture();
@@ -794,9 +814,7 @@ window.DasKRundgang = (() => {
         return [a.x+x*camera.cos,y+(1-v)*height+bob,a.z+x*camera.sin];
       };
       const uv=[[0,1],[1,1],[1,0],[0,0]], mesh=[];
-      // Die eigene Figur sieht man von hinten: gespiegelt und etwas abgedunkelt, sie schaut in Laufrichtung.
-      const rueck=a.rueckansicht===true, texture=rueck?uv.map(([u,v])=>[1-u,v]):uv;
-      quad(mesh,uv.map(([u,v])=>at(u,v)),["#ffffff",material],1,1,rueck?.58:1,texture);
+            quad(mesh,uv.map(([u,v])=>at(u,v)),["#ffffff",material],1,1,1,uv);
       return mesh;
     }
     function avatarShadow(shade,a,y){
@@ -870,7 +888,8 @@ window.DasKRundgang = (() => {
       queued.sort((a,b)=>a.depth-b.depth);
       const shades=[], paper=[], sculpted=[];
       for(const entry of queued){
-        const sprite=Staende.illustration(entry.a)??TourPicture.get(entry.a.picture),tex=sprite&&illustrationTexture(sprite);
+        const front=Staende.illustration(entry.a)??TourPicture.get(entry.a.picture);
+        const sprite=front&&entry.a.rueckansicht?rueckSprite(front)??front:front,tex=sprite&&illustrationTexture(sprite);
         if(tex)paper.push({...entry,sprite,tex});
         else sculpted.push(entry);
       }
