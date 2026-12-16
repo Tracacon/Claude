@@ -38,9 +38,10 @@
   }
 
   let game=newGame();
-  let behind=false;
+  let behind=false, behindTouched=false;
   ui["camera-mode"].addEventListener("click",()=>{
     if(!isWalking())return;
+    behindTouched=true;
     behind=!behind;
     ui["camera-mode"].setAttribute("aria-pressed",String(behind));
     announce(behind?"Kamera hinter deiner Figur":"Ich-Perspektive");
@@ -278,6 +279,7 @@
     near=null;
     facing=1;
     overview=saved?.overview===true;
+    behindTouched=false;
     behind=saved?.behind===true||showAvatar;ui["camera-mode"].setAttribute("aria-pressed",String(behind));
     updateView();
     ui.interact.hidden=true;
@@ -836,7 +838,12 @@
     ZusammenProbe.join();
     if(requestedStand)guideTo(requestedStand.station,true);
   }
-  ui.explore.addEventListener("click",()=>startTogether());
+  ui.explore.addEventListener("click",()=>startTogether(!!ZusammenProbe.picture()));
+  // Kam die gespeicherte Figur erst nach einem schnellen Klick an, zeigen wir sie jetzt von hinten.
+  window.addEventListener("rundgang-figur-geladen",()=>{
+    if(!mode||behindTouched||behind||!ZusammenProbe.picture())return;
+    behind=true;ui["camera-mode"].setAttribute("aria-pressed","true");updateView();
+  });
   window.addEventListener("rundgang-gemeinsam-starten",e=>startTogether(e.detail?.showAvatar===true));
   ui["challenge-launch"].addEventListener("click",()=>{start();ZusammenProbe.join();showChallenge();});
   ui["challenge-button"].addEventListener("click",showChallenge);

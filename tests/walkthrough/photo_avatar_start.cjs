@@ -55,7 +55,7 @@ const sharp=require("sharp");
       await page.getByRole("link",{name:"Messe in 3D erkunden"}).click();
       const game=page.frameLocator("iframe"), dialog=game.getByRole("dialog",{name:"Meine Legetrick-Figur"});
       const start=game.getByRole("button",{name:"Gemeinsam starten"});
-      await game.getByRole("button",{name:"Meine Figur"}).click();
+      await game.getByRole("button",{name:/Meine Figur|Figur ändern/}).click();
       await dialog.getByRole("checkbox",{name:/Ich erlaube die Auswertung/}).check();
       await dialog.locator(".avatar-photo input[type=file]").setInputFiles(file);
       await dialog.getByAltText("Neu erstellter Entwurf aus deinem Foto").waitFor();

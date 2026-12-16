@@ -6,6 +6,12 @@ window.ZusammenProbe=(()=>{
   const avatarEndpoint="/api/rundgang/figur-konto"+eventQuery;
   let joinedStand=null, signedIn=false, picture=null, draftPicture=null, pictureAction=null;
   const byId=id=>document.getElementById(id);
+  // Wer schon eine Figur hat, sieht „Figur ändern“ statt „Meine Figur“.
+  const paintOpenLabel=()=>{
+    let saved=!!picture;
+    try{saved=saved||!!localStorage.getItem(storageKey);}catch{/* optional */}
+    const open=byId("avatar-open");if(open)open.textContent=saved?"Figur ändern":"Meine Figur";
+  };
   const chat=byId("probe-chat"), form=byId("probe-form"), log=byId("probe-log");
   const input=byId("probe-message"), status=byId("probe-status"), connections=byId("probe-peer-list");
   const retryBox=byId("probe-retry"), ownName=byId("probe-own-name"), feedback=byId("probe-feedback");
@@ -332,13 +338,15 @@ window.ZusammenProbe=(()=>{
       if(revision!==accountRevision||saving)return;
       signedIn=true;reuseButton.hidden=false;
       if(saved.avatar)avatar=asModel(saved.avatar);
-      picture=TourPicture.path(saved.picture);
+      picture=TourPicture.path(saved.picture);paintOpenLabel();
+      window.dispatchEvent(new CustomEvent("rundgang-figur-geladen"));
       if(dialog.open&&!photoBusy&&!pictureAction){
         draft=asModel(avatar);paintFields();draftPicture=picture;pictureAction=picture?"keep":null;
         removePicture.hidden=!picture;showPicture(picture);
       }
     }).catch(()=>{});
   };
+  paintOpenLabel();
   if(termin)void loadAccount();
   confirm.onclick=async()=>{
     if(confirm.disabled||!dialog.open)return;
@@ -368,6 +376,7 @@ window.ZusammenProbe=(()=>{
       }
     }else avatar=asModel(draft);
     try{localStorage.setItem(storageKey,JSON.stringify(avatar));}catch{/* optional */}
+    paintOpenLabel();
     dialog.close();
     window.dispatchEvent(new CustomEvent("rundgang-gemeinsam-starten",{detail:{showAvatar}}));
   };
