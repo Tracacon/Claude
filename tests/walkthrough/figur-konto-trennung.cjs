@@ -74,6 +74,9 @@ const sharp=require("sharp");
       const key="tc-das-k-figur-bild-v1";
       const record=JSON.parse(await page.evaluate(k=>localStorage.getItem(k),key));
       assert.equal(record.user,"22222222-2222-4222-8222-222222222222","Sicherung ist an das Konto gebunden");
+      const wrong=await ctx.request.post(account,{headers:{"Content-Type":"application/json",Origin:origin},
+        data:{avatar:{shirt:"violett",hair:"braun",skin:"sand",style:"kurz",glasses:false},picture:null,user:"33333333-3333-4333-8333-333333333333"}});
+      assert.equal(wrong.status(),409,"Server prüft die erwartete Konto-ID gegen die Sitzung");
       const postsBefore=saves;
       await ctx.clearCookies();
       await ctx.addCookies([{name:"tour-fixture",value:"dealer2",url:origin}]);
@@ -84,26 +87,7 @@ const sharp=require("sharp");
       assert.equal(saves,postsBefore,"keine Figur von Konto A in Konto B hochgeladen");
       assert.equal((await (await ctx.request.get(account)).json()).picture,null,"Konto B bleibt ohne Figur");
       await ctx.close();
-      continue;
-      // Beim nächsten Öffnen wird die Figur automatisch ins Konto nachgeladen, ohne neues Foto.
-      await page.reload();
-      await game.getByRole("button",{name:"Figur ändern"}).waitFor();
-      let picture;
-      for(let i=0;i<40&&(!picture||picture===prior);i++){
-        picture=(await (await ctx.request.get(account)).json()).picture;
-        if(!picture||picture===prior)await page.waitForTimeout(250);
-      }
-      assert.match(picture,/^\/api\/rundgang\/figurbild\/[0-9a-f-]{36}$/,"nachgeladen");
-      await start.click();
-      await start.waitFor({state:"hidden"});
-      await game.getByRole("button",{name:"Kamera",pressed:true}).waitFor();
-      await page.waitForTimeout(800);
-      assert.equal(pictures.at(-1),picture,"room connection with the saved figure");
-      assert.equal((await ctx.request.get(origin+picture)).status(),200);
-      assert.equal(await page.evaluate(()=>localStorage.getItem("tc-das-k-figur-bild-v1")),null);
-      assert.equal(uploads,1);
-      await ctx.close();
     }
-    console.log("OK (Konto-Trennung): Desktop und mobile Ansicht: Vorschau, Speicherfehler, Wiederholung, gespeicherte Figur im gemeinsamen Raum und sichtbare Kameraansicht.");
+    console.log("OK (Konto-Trennung): Sicherung gehört zum Konto, fremde wird gelöscht, Server lehnt falsche Konto-ID ab.");
   }finally{await browser?.close();await mf.dispose();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

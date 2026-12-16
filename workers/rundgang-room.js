@@ -46,6 +46,8 @@ export class RundgangRaum extends DurableObject {
       return json({avatar:saved?.avatar??null,picture:picturePath(saved?.token),user});
     }
     const input=await boundedJson(request);
+    // Der Browser nennt das Konto, für das er speichern will; es muss zur aktuellen Sitzung passen.
+    if(input&&input.user!==undefined&&input.user!==user)return quiet(409);
     if(!input || !input.avatar || typeof input.avatar!=="object" ||
         !(input.picture===null||input.picture==="keep"||typeof input.picture==="string"))return quiet(400);
     let bytes;

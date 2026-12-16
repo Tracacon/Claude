@@ -366,7 +366,8 @@ window.ZusammenProbe=(()=>{
     if(!mine||saving)return;
     try{
       const response=await fetch(avatarEndpoint,{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({avatar,picture:mine.split(",")[1]}),cache:"no-store"});
+        body:JSON.stringify({avatar,picture:mine.split(",")[1],user:accountId}),cache:"no-store"});
+      if(response.status===409){bindAccount(null);paintOpenLabel();return;}
       if(!response.ok)return;
       const saved=await response.json(), path=TourPicture.path(saved.picture);
       if(path&&localPicture===mine&&!saving){picture=path;storeLocal(null);paintOpenLabel();window.dispatchEvent(new CustomEvent("rundgang-figur-geladen"));}
@@ -408,9 +409,10 @@ window.ZusammenProbe=(()=>{
       const timeout=setTimeout(()=>controller.abort(),15_000);
       try{
         const response=await fetch(avatarEndpoint,{method:"POST",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({avatar:draft,picture:pictureAction}),cache:"no-store",signal:controller.signal});
+          body:JSON.stringify({avatar:draft,picture:pictureAction,...(accountId?{user:accountId}:{})}),cache:"no-store",signal:controller.signal});
         failCode=response.status;
         if(response.status===401||response.status===403){bindAccount(null);throw Error("Bitte melde dich erneut in der App an, um deine Figur zu speichern.");}
+        if(response.status===409){bindAccount(null);throw Error("Dein Konto hat sich geändert. Lade die Seite neu und versuche es noch einmal.");}
         if(response.status===429)throw Error("Zu viele Speicherversuche. Warte kurz und drücke dann erneut auf „Figur übernehmen“.");
         if(!response.ok)throw Error();
         const saved=await response.json(), savedPicture=TourPicture.path(saved.picture);
