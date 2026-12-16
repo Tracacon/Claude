@@ -106,12 +106,12 @@
   function announce(message){
     ui["game-status"].textContent=message;
   }
-  function toast(message){
+  function toast(message,ms=2500){
     announce(message);
     ui.toast.textContent=message;
     ui.toast.hidden=false;
     clearTimeout(toastTimer);
-    toastTimer=setTimeout(()=>ui.toast.hidden=true,2500);
+    toastTimer=setTimeout(()=>ui.toast.hidden=true,ms);
   }
   function clearCourse(){
     path=[];
@@ -848,7 +848,10 @@
     if(!mode||behindTouched||behind||!ZusammenProbe.picture())return;
     behind=true;ui["camera-mode"].setAttribute("aria-pressed","true");updateView();
   });
-  window.addEventListener("rundgang-gemeinsam-starten",e=>startTogether(e.detail?.showAvatar===true));
+  window.addEventListener("rundgang-gemeinsam-starten",e=>{
+    startTogether(e.detail?.showAvatar===true);
+    if(e.detail?.fehler)setTimeout(()=>toast(e.detail.fehler,9000),400);
+  });
   ui["challenge-launch"].addEventListener("click",()=>{start();ZusammenProbe.join();showChallenge();});
   ui["challenge-button"].addEventListener("click",showChallenge);
   if(resumeKey)try{

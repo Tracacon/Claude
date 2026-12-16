@@ -352,6 +352,7 @@ window.ZusammenProbe=(()=>{
     if(confirm.disabled||!dialog.open)return;
     const newArt=typeof pictureAction==="string"&&pictureAction!=="keep";
     const showAvatar=!!draftPicture;
+    let failCode="", fehler="";
     if(signedIn||newArt){
       ++accountRevision;
       saving=photoBusy=true;enablePhotos();
@@ -361,16 +362,19 @@ window.ZusammenProbe=(()=>{
       try{
         const response=await fetch(avatarEndpoint,{method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify({avatar:draft,picture:pictureAction}),cache:"no-store",signal:controller.signal});
+        failCode=response.status;
         if(response.status===401||response.status===403)throw Error("Bitte melde dich erneut in der App an, um deine Figur zu speichern.");
         if(response.status===429)throw Error("Zu viele Speicherversuche. Warte kurz und drücke dann erneut auf „Figur übernehmen“.");
         if(!response.ok)throw Error();
         const saved=await response.json(), savedPicture=TourPicture.path(saved.picture);
-        if(!saved.avatar||(showAvatar&&!savedPicture))throw Error();
+        if(!saved.avatar||(showAvatar&&!savedPicture)){failCode="antwort";throw Error();}
         signedIn=true;avatar=asModel(saved.avatar);picture=savedPicture;
       }catch(error){
-        saveStatus.textContent=error instanceof Error&&error.name==="Error"&&error.message
-          ?error.message:"Figur nicht gespeichert. Versuch es bitte noch einmal.";
-        return;
+        // Auch wenn das Speichern scheitert: nicht festhängen, sondern trotzdem in den Rundgang.
+        failCode=failCode||(error?.name==="AbortError"?"zeit":"netz");
+        fehler=(error instanceof Error&&error.name==="Error"&&error.message?error.message:
+          "Figur nicht gespeichert. Versuch es über „Figur ändern“ noch einmal.")+" (FOTO-SPEICHERN "+failCode+")";
+        saveStatus.textContent=fehler;avatar=asModel(draft);
       }finally{
         clearTimeout(timeout);saving=photoBusy=false;enablePhotos();
       }
@@ -378,7 +382,7 @@ window.ZusammenProbe=(()=>{
     try{localStorage.setItem(storageKey,JSON.stringify(avatar));}catch{/* optional */}
     paintOpenLabel();
     dialog.close();
-    window.dispatchEvent(new CustomEvent("rundgang-gemeinsam-starten",{detail:{showAvatar}}));
+    window.dispatchEvent(new CustomEvent("rundgang-gemeinsam-starten",{detail:{showAvatar:showAvatar&&!fehler,fehler}}));
   };
   dialog.addEventListener("cancel",e=>{if(saving)e.preventDefault();else stopCamera();});
   cancel.onclick=()=>{if(!saving){stopCamera();dialog.close();}};

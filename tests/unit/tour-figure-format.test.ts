@@ -21,4 +21,13 @@ describe("gespeicherte Figurenbilder", () => {
       expect(figureImageType(data)).toBeNull();
     }
   });
+
+  it("akzeptiert zusätzliche harmlose Zusatzblöcke aus Safari, aber keinen Text und keine Animation", () => {
+    const withChunk = (kind: string) => Buffer.concat([
+      smallPng.subarray(0, 33), Buffer.from([0, 0, 0, 0]), Buffer.from(kind, "ascii"), Buffer.alloc(4), smallPng.subarray(33),
+    ]);
+    expect(figureImageType(withChunk("vpAg"))).toBe("image/png");
+    expect(figureImageType(withChunk("tEXt"))).toBeNull();
+    expect(figureImageType(withChunk("acTL"))).toBeNull();
+  });
 });
