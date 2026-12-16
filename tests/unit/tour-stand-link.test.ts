@@ -54,7 +54,12 @@ describe("2D→3D Standübergang und Marken-/Link-Prüfung", () => {
     expect(script).toContain('params.get("sprache")==="en"?"en":"de"');
     expect(script).toContain('"Selected stand: Stand "');
     expect(script).toContain('"Ausgewählter Stand: Stand "');
-    // Kein automatischer Start ohne Klick auf „Gemeinsam starten“ (bewusste Mehrspieler-Freigabe bleibt erhalten)
-    expect(script).toMatch(/ui\.explore\.addEventListener\("click",[\s\S]*if\(requestedStand\)guideTo\(requestedStand\.station,true\)/);
+    // Auswahl alleine startet nicht. Beide bewussten Aktionen nutzen denselben gemeinsamen Einstieg.
+    const commonStart = script.match(/function startTogether\(showAvatar=false\)\{([\s\S]*?)\n  \}/)?.[1];
+    expect(commonStart).toBeDefined();
+    expect(commonStart).toContain("ZusammenProbe.join()");
+    expect(commonStart).toContain("if(requestedStand)guideTo(requestedStand.station,true)");
+    expect(script).toContain('ui.explore.addEventListener("click",()=>startTogether())');
+    expect(script).toContain('window.addEventListener("rundgang-gemeinsam-starten",e=>startTogether(');
   });
 });
