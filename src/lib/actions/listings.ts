@@ -5,6 +5,7 @@ import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { requireProfile } from "@/lib/auth";
 import { CARD_ID_PATTERN, getCardInfo, searchByCode } from "@/lib/cards";
+import { resolveSubmittedCardHit } from "@/lib/card-hit-selection";
 import { mapDbError } from "@/lib/db-errors";
 import { RedirectType } from "next/navigation";
 import { parseEuroToCents, PHOTO_BUCKET, RETURN_PATTERN, STATUSES, TCGS_WITH_CARD_LOOKUP, UUID_PATTERN, photoPaths } from "@/lib/marketplace";
@@ -51,26 +52,36 @@ async function setTitleAuto(listingId: string, auto: boolean) {
 const MAX_ESTIMATED_VALUE_CENTS = 10_000_000;
 
 /** Prüft das optionale Feld „Eigener Kartenwert (€)“ vor dem Speichern. */
-function parseOptionalEstimatedValue(formData: FormData): { present: boolean; cents: number | null; error?: string } {
-  if (formData.get("estimated_value_field") !== "1") return { present: false, cents: null };
+function parseOptionalEstimatedValue(formData: FormData): {
+  changed: boolean;
+  cents: number | null;
+  error?: string;
+} {
+  if (formData.get("estimated_value_field") !== "1") return { changed: false, cents: null };
   const raw = String(formData.get("estimated_value") ?? "").trim();
-  if (raw === "") return { present: true, cents: null };
+  const initialRaw = String(formData.get("estimated_value_initial") ?? "").trim();
+  if (raw === initialRaw) return { changed: false, cents: null };
+  if (raw === "") return { changed: true, cents: null };
   const cents = parseEuroToCents(raw);
   if (cents === null || cents < 1 || cents > MAX_ESTIMATED_VALUE_CENTS) {
-    return { present: true, cents: null, error: "invalid_price" };
+    return { changed: true, cents: null, error: "invalid_price" };
   }
-  return { present: true, cents };
+  return { changed: true, cents };
 }
 
-/** Speichert oder löscht den privaten eigenen Kartenwert (owner-only RPC). */
-async function saveEstimatedValue(listingId: string, parsed: { present: boolean; cents: number | null }) {
-  if (!parsed.present) return;
+/** Speichert oder löscht den privaten eigenen Kartenwert (owner-only RPC). Gibt true bei Erfolg zurück. */
+async function saveEstimatedValue(listingId: string, parsed: { changed: boolean; cents: number | null }): Promise<boolean> {
+  if (!parsed.changed) return true;
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_listing_estimated_value", {
     p_listing_id: listingId,
     p_estimated_value_cents: parsed.cents,
   });
-  if (error) console.error("set_listing_estimated_value", error.message);
+  if (error) {
+    console.error("set_listing_estimated_value", error.message);
+    return false;
+  }
+  return true;
 }
 
 async function saveCardDetails(
@@ -98,10 +109,10 @@ async function saveCardDetails(
     if (TCGS_WITH_CARD_LOOKUP.includes(tcg) && card.code && card.number) {
       try {
         const found = await searchByCode(card.code, card.number);
-        const cleanSelected =
-          typeof selectedCardId === "string" && CARD_ID_PATTERN.test(selectedCardId.trim()) ? selectedCardId.trim() : null;
-        const chosen = (cleanSelected ? found.hits.find((h) => h.id === cleanSelected) : null) ?? found.hits[0] ?? null;
-        const info = chosen ? await getCardInfo(chosen.id) : null;
+        // Wenn explizit eine Karten-ID gewählt wurde, diese beim erneuten Nachschlagen aber fehlt,
+        // NICHT still Ersatztreffer 1 speichern.
+        const chosen = resolveSubmittedCardHit(found.hits, selectedCardId);
+        const info = chosen && CARD_ID_PATTERN.test(chosen.id) ? await getCardInfo(chosen.id) : null;
         if (info) p = info;
         else if (found.sets[0]) p = { ...p, card_set: found.sets[0].name };
       } catch (e) {
@@ -170,7 +181,7 @@ export async function createListing(_prev: ListingFormState, formData: FormData)
   // Erst die Karte nachschlagen: Eine erkannte Karte darf im Marktplatz ohne eigenen Titel stehen
   await saveCardDetails(data as string, listing.tcg, card, title_auto, bulk, values.card_id);
   if (title_auto) await setTitleAuto(data as string, true);
-  await saveEstimatedValue(data as string, estimated);
+  const estimatedSaved = await saveEstimatedValue(data as string, estimated);
   await saveBinder(data as string, binder, formData);
   const eventsSaved = await saveListingEvents(data as string, formData);
   // Passende Suchaufträge anderer Mitglieder: Mitteilung aufs Handy
@@ -180,8 +191,14 @@ export async function createListing(_prev: ListingFormState, formData: FormData)
   // Liegt die neue Karte in einem Binder, geht es zurück zum Binder. Das Formular wechselt
   // selbst dorthin (zurück bzw. ersetzend), damit "Zurück" nicht wieder im Formular landet.
   const me = await requireProfile();
-  if (!eventsSaved) return {done: `/marktplatz/${data as string}/bearbeiten?terminfehler=1`};
   const requested = returnTarget(formData);
+  const retryParams = new URLSearchParams();
+  if (!eventsSaved) retryParams.set("terminfehler", "1");
+  if (!estimatedSaved) retryParams.set("wertfehler", "1");
+  if (retryParams.size > 0) {
+    if (requested) retryParams.set("zurueck", requested);
+    return { done: `/marktplatz/${data as string}/bearbeiten?${retryParams.toString()}` };
+  }
   const target = binder && !bringReturn(requested ?? "") ? `/u/${me.nickname}/binder/${binder}` : requested;
   return { done: target ?? `/marktplatz/${data as string}` };
 }
@@ -207,14 +224,17 @@ export async function updateListing(_prev: ListingFormState, formData: FormData)
   if (error) return { errors: { _form: mapDbError(error) }, values };
   await saveCardDetails(id, listing.tcg, card, title_auto, bulk, values.card_id);
   if (title_auto) await setTitleAuto(id, true);
-  await saveEstimatedValue(id, estimated);
+  const estimatedSaved = await saveEstimatedValue(id, estimated);
   await saveBinder(id, binder, formData);
 
   await removePhotoFiles(profile.id, (data as string[] | null) ?? []);
   const eventsSaved = await saveListingEvents(id, formData);
   pushSearchMatches(id);
   revalidatePath("/", "layout");
-  if (!eventsSaved) return {done: `/marktplatz/${id}/bearbeiten?terminfehler=1`};
+  if (!estimatedSaved) {
+    return { errors: { estimated_value: "estimated_value_save_failed" }, values };
+  }
+  if (!eventsSaved) return { done: `/marktplatz/${id}/bearbeiten?terminfehler=1` };
   const target = returnTarget(formData);
   return { done: target ?? `/marktplatz/${id}` };
 }
