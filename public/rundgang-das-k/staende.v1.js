@@ -121,10 +121,106 @@ window.Staende = (() => {
     station.stand.picture=TourPicture.path(entry.picture);
     version++;
   }
-  function actors(){
-    return stations.filter(s=>s.stand.shop&&DasK.dealerSpots[s.stand.number]&&!ZusammenProbe.standOnline(s.stand.number))
+  const dasKShow=termin==="c770cd6b-d38a-4269-ab29-d157e2c71f03";
+  const teamIllustrations={
+    dani:"dani-new-year.webp",
+    micha:"micha-ticketkontrolle.webp",
+    patrick:"patrick-ticketkontrolle.webp",
+    julian:"julian-tageskasse.webp",
+    cat:"cat-catering.webp",
+    danny:"danny-fotograf.webp",
+    chan:"chan-doca-cards.webp",
+    pokemago:"pokemago-stand.webp",
+    devid:"devid-stand.webp",
+    theodor:"theo-ge-stand.webp",
+    "atelier-a":"atelier-love-links.webp",
+    "atelier-b":"atelier-love-rechts.webp",
+  };
+  // Interne Nummer und bestätigte Ausstellerbezeichnung gemeinsam prüfen.
+  const dealerGroups=[
+    {stand:30,match:/^Pok[ée]mago\s*&\s*Do[ck]a\s+Cards$/i,figures:[
+      {actor:"pokemago",name:"Pokémago",offset:0},{actor:"chan",name:"Chan · Doka Cards",offset:.52},
+    ]},
+    {stand:23,match:/^Devi[dt](?:\s|$)/i,figures:[{actor:"devid",name:"Devid",offset:0}]},
+    {stand:11,match:/^Theo(?:dor[ou]s)?\s+Ge\.?$/i,figures:[{actor:"theodor",name:"Theo Ge.",offset:0}]},
+    {stand:40,match:/^Atelier\s+Love(?:\s|$)/i,figures:[
+      {actor:"atelier-a",name:"Atelier Love",offset:-.52},{actor:"atelier-b",name:"Atelier Love",offset:0},
+    ]},
+  ];
+  const patrols={
+    cat:{ids:["food","stand-30","stand-6","stand-9","stand-33","stand-34","food"],speed:.00155,pause:1300,phase:5800},
+    danny:{ids:["entrance","stand-28","stand-34","stand-17","stand-30","trade","food","entrance"],speed:.00135,pause:2000,phase:1900},
+  };
+  function illustration(actor){
+    if(!dasKShow)return null;
+    if(Object.hasOwn(teamIllustrations,actor.actor))return image("/rundgang-das-k/assets/"+teamIllustrations[actor.actor]);
+    if(!actor.offline||actor.stand!==9)return null;
+    const stand=stations.find(s=>s.stand.number===9)?.stand;
+    return /^Schwaben\s+TCG$/i.test(stand?.name??"") ? image("/rundgang-das-k/assets/schwaben-tcg-legetrick.webp") : null;
+  }
+  const paths=new Map();
+  function patrolActor(actor,clock){
+    if(!paths.has(actor)){
+      const {ids,speed,pause}=patrols[actor];
+      const stops=ids.map(id=>DasK.stations.find(s=>s.id===id)).filter(Boolean);
+      let finish=0;
+      const legs=[];
+      const leg=(start,end,duration,moving,heading)=>{
+        finish+=duration;
+        legs.push({start,end,duration,finish,moving,heading});
+      };
+      for(let i=1;i<stops.length;i++){
+        let at=stops[i-1],heading=0;
+        const route=DasK.route(at,stops[i]);
+        if(!route.length){legs.length=0;break;}
+        for(const next of route){
+          const duration=DasK.distance(at,next)*DasK.metresPerUnit/speed;
+          if(duration>1){
+            heading=Math.atan2(at.x-next.x,next.z-at.z);
+            leg(at,next,duration,true,heading);
+          }
+          at=next;
+        }
+        leg(at,at,pause,false,heading);
+      }
+      paths.set(actor,{legs,finish});
+    }
+    const {legs,finish}=paths.get(actor);
+    if(!legs.length)return null;
+    const time=(Math.max(0,Number(clock)||0)+patrols[actor].phase)%finish;
+    const {start,end,duration,finish:edge,moving,heading}=legs.find(l=>time<l.finish)??legs[0];
+    const t=(time-edge+duration)/duration;
+    const role=actor==="cat"?"Cat · Catering":(sprache==="en"?(moving?"Danny · Photographer":"Danny · Taking a photo"):(moving?"Danny · Fotograf":"Danny · Fotografiert"));
+    return {actor,name:role,x:start.x+(end.x-start.x)*t,z:start.z+(end.z-start.z)*t,heading,moving};
+  }
+  function groupedDealerActors(group){
+    const {stand,figures}=group,spot=DasK.dealerSpots[stand];
+    if(!spot||ZusammenProbe.standOnline(stand))return [];
+    return figures.flatMap(({actor,name,offset})=>{
+      const x=spot.x+Math.cos(spot.heading)*offset,z=spot.z+Math.sin(spot.heading)*offset;
+      if(!DasK.dealerNavigation.canStand(x,z))return [];
+      return [{actor,name,x,z,heading:spot.heading,stand,offline:true}];
+    });
+  }
+  function actors(clock=0){
+    const groups=dasKShow?dealerGroups.filter(g=>g.match.test(stations.find(s=>s.stand.number===g.stand)?.stand.name??"")):[];
+    const dealers=stations.filter(s=>s.stand.shop&&DasK.dealerSpots[s.stand.number]&&!ZusammenProbe.standOnline(s.stand.number)&&!groups.some(g=>g.stand===s.stand.number))
       .map(s=>({...DasK.dealerSpots[s.stand.number],avatar:s.stand.model,picture:s.stand.picture,
         name:s.stand.name+" · offline",stand:s.stand.number,offline:true}));
+    // Links neben dem Laufweg, beim Wegpunkt „Eingang & Ticket-Scan“. Kein echter Ticket-Scan.
+    if(dasKShow)dealers.push(
+      {actor:"micha",x:.60,z:17.2,heading:Math.PI,name:sprache==="en"?"Micha · Ticket check":"Micha · Ticketkontrolle"},
+      {actor:"patrick",x:1.90,z:17.2,heading:Math.PI,name:sprache==="en"?"Patrick · Ticket check":"Patrick · Ticketkontrolle"},
+      {actor:"julian",x:2.10,z:15.2,heading:Math.PI,name:sprache==="en"?"Julian · Box office":"Julian · Tageskasse"},
+    );
+    if(dasKShow){
+      for(const actor of ["cat","danny"]){
+        const person=patrolActor(actor,clock);
+        if(person)dealers.push(person);
+      }
+      for(const group of groups)dealers.push(...groupedDealerActors(group));
+    }
+    return dealers;
   }
   async function load() {
     if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(termin)) return;
@@ -157,5 +253,5 @@ window.Staende = (() => {
     } catch { /* Ohne Verbindung zur App bleiben die Stände neutral. */ }
   }
   load();
-  return { stations, label, marker, tables, text, shopLink, pictures, actors, applyFigure, version: () => version };
+  return { stations, label, marker, tables, text, shopLink, pictures, actors, illustration, applyFigure, version: () => version };
 })();

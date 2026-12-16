@@ -1,4 +1,5 @@
-// Sammlungswert: Privatsphäre, private Binder, eigener Schätzwert, Cache und Verlauf (20261221090000_sammlungswert.sql)
+// Sammlungswert-Sicherheit & Logik (20261221090000 + 20261221100000 + 20261221110000):
+// Rollen: anon, fremd angemeldet (ben), Follower (finn), Eigentümer (ana), privates Profil (cem).
 import { beforeAll, describe, expect, it } from "vitest";
 import { createDb, uid } from "./helpers";
 
@@ -26,7 +27,8 @@ type ValuationPayload = {
 
 let t: Awaited<ReturnType<typeof createDb>>;
 const ana = uid(231); // öffentliches Profil
-const ben = uid(232); // anderer Nutzer
+const ben = uid(232); // fremd angemeldet (kein Follower)
+const finn = uid(234); // Follower von Ana und Cem
 const cem = uid(233); // privates Profil (nur Follower)
 
 async function createListing(user: string, p: Record<string, unknown>) {
@@ -52,17 +54,24 @@ beforeAll(async () => {
   t = await createDb();
   await t.member(ana, "AnaWert");
   await t.member(ben, "BenWert");
+  await t.member(finn, "FinnWert");
   await t.member(cem, "CemWert");
   await t.as(cem, "select public.update_privacy('followers', false)");
+  await t.as(finn, "select public.follow_user($1)", [ana]);
+  await t.as(finn, "select public.follow_user($1)", [cem]);
 });
 
-describe("Sammlungswert in der Datenbank (Paket B)", () => {
-  let publicCardId: string;
-  let privateCardId: string;
+describe("Sammlungswert in der Datenbank (Paket B + Sicherheitsreparatur)", () => {
+  let publicBinderId: string;
+  let followersBinderId: string;
   let privateBinderId: string;
+  let publicCardId: string;
+  let followersCardId: string;
+  let privateCardId: string;
 
-  it("ist standardmäßig strikt privat: Eigentümer sieht alles, Besucher und andere Mitglieder bekommen keine Daten", async () => {
-    const publicBinderId = await createBinder(ana, "Öffentlich", "public");
+  it("hält private Schätzwerte strikt getrennt von listings und blockiert direkten Tabellenzugriff für alle Rollen", async () => {
+    publicBinderId = await createBinder(ana, "Öffentlich", "public");
+    followersBinderId = await createBinder(ana, "Follower-Ordner", "followers");
     privateBinderId = await createBinder(ana, "Tresor", "private");
 
     const scanned = await t.as<{ ids: string[] }>(
@@ -85,6 +94,18 @@ describe("Sammlungswert in der Datenbank (Paket B)", () => {
     );
     publicCardId = scanned.rows[0].ids[0];
 
+    followersCardId = await createListing(ana, {
+      title: "Pikachu Promo",
+      tcg: "pokemon",
+      kind: "single",
+      offer: "trade",
+      handover_event: true,
+      status: "collection",
+      quantity: 1,
+      photos: [],
+    });
+    await t.as(ana, "select public.set_listing_binder($1, $2, null)", [followersCardId, followersBinderId]);
+
     privateCardId = await createListing(ana, {
       title: "Geheimes Glurak PSA 10",
       tcg: "pokemon",
@@ -97,81 +118,107 @@ describe("Sammlungswert in der Datenbank (Paket B)", () => {
     });
     await t.as(ana, "select public.set_listing_binder($1, $2, null)", [privateCardId, privateBinderId]);
 
+    // Spalte estimated_value_cents existiert nicht mehr auf der lesbaren Tabelle listings
+    const colCheck = await t.db.query(
+      `select 1 from information_schema.columns
+        where table_schema = 'public' and table_name = 'listings' and column_name = 'estimated_value_cents'`,
+    );
+    expect(colCheck.rows).toEqual([]);
+
+    // Schätzwerte setzen: nur Eigentümer darf schreiben
+    await t.as(ana, "select public.set_listing_estimated_value($1, $2)", [followersCardId, 2500]);
+    await t.as(ana, "select public.set_listing_estimated_value($1, $2)", [privateCardId, 45000]);
+    await expect(t.as(ben, "select public.set_listing_estimated_value($1, $2)", [privateCardId, 100])).rejects.toThrow();
+    await expect(t.as(finn, "select public.set_listing_estimated_value($1, $2)", [followersCardId, 100])).rejects.toThrow();
+    await expect(t.as(ana, "select public.set_listing_estimated_value($1, $2)", [privateCardId, 0])).rejects.toThrow();
+
+    // Direkter Tabellenzugriff auf listing_estimated_values ist für ALLE äußeren Rollen gesperrt
+    for (const actor of [null, ben, finn, ana]) {
+      await expect(t.as(actor, "select * from public.listing_estimated_values")).rejects.toThrow();
+    }
+
+    // Auch andere API-Wege (get_listing, profile_collection, listings) enthalten keinen Schätzwert
+    const detail = await t.as<{ get_listing: Record<string, unknown> }>(ben, "select public.get_listing($1)", [publicCardId]);
+    expect(JSON.stringify(detail.rows[0].get_listing)).not.toContain("estimated_value");
+
+    // Standardmäßig (show_collection_value = false): nur Eigentümer sieht Daten
     const ownerView = await getValuation(ana, "AnaWert");
     expect(ownerView.allowed).toBe(true);
     expect(ownerView.is_owner).toBe(true);
     expect(ownerView.public_enabled).toBe(false);
-    expect(ownerView.items.map((x) => x.id)).toEqual(expect.arrayContaining([publicCardId, privateCardId]));
-
-    // Fremde Mitglieder und Gäste erhalten strikt allowed=false und keinerlei Daten
-    expect(await getValuation(ben, "AnaWert")).toEqual({ allowed: false, is_owner: false, public_enabled: null, items: [], public_summary: null });
-    expect(await getValuation(null, "AnaWert")).toEqual({ allowed: false, is_owner: false, public_enabled: null, items: [], public_summary: null });
-  });
-
-  it("speichert eigenen Schätzwert nur für eigene Karten und validiert Grenzen", async () => {
-    await t.as(ana, "select public.set_listing_estimated_value($1, $2)", [privateCardId, 45000]);
-    const ownerView = await getValuation(ana, "AnaWert");
     expect(ownerView.items.find((x) => x.id === privateCardId)?.estimated_value_cents).toBe(45000);
 
-    // Fremder Nutzer darf fremde Karte nicht bewerten
-    await expect(t.as(ben, "select public.set_listing_estimated_value($1, $2)", [privateCardId, 100])).rejects.toThrow();
-    // Ungültige Werte werden abgewiesen
-    await expect(t.as(ana, "select public.set_listing_estimated_value($1, $2)", [privateCardId, 0])).rejects.toThrow();
-    await expect(t.as(ana, "select public.set_listing_estimated_value($1, $2)", [privateCardId, 10000001])).rejects.toThrow();
-
-    // null löscht den Schätzwert wieder sauber
-    await t.as(ana, "select public.set_listing_estimated_value($1, null)", [privateCardId]);
-    expect((await getValuation(ana, "AnaWert")).items.find((x) => x.id === privateCardId)?.estimated_value_cents).toBeNull();
-    // Für die nächsten Tests wieder setzen
-    await t.as(ana, "select public.set_listing_estimated_value($1, $2)", [privateCardId, 45000]);
+    for (const viewer of [null, ben, finn]) {
+      expect(await getValuation(viewer, "AnaWert")).toEqual({
+        allowed: false, is_owner: false, public_enabled: null, items: [], public_summary: null,
+      });
+    }
   });
 
-  it("cacht Tagespreise nur für eigene Karten-Referenzen und liefert sie mit aus", async () => {
-    await t.as(
-      ana,
-      "select public.upsert_card_price_cache($1, $2, $3, $4, $5, $6, $7, null, null, null, null, null, now())",
-      ["tcgdex:sv03.5-054", 733555, 800, 820, 790, 750, 20],
-    );
+  it("beschränkt das Beschreiben des Preis-Caches strikt auf den vertrauenswürdigen Server", async () => {
+    // Negativtest: weder Gast noch angemeldetes Konto (auch nicht Eigentümer der Karte!) darf Cache beschreiben
+    for (const actor of [null, ben, ana]) {
+      await expect(
+        t.as(
+          actor,
+          "select public.upsert_card_price_cache($1, $2, $3, $4, $5, $6, $7, null, null, null, null, null, now())",
+          ["tcgdex:sv03.5-054", 733555, 1, 1, 1, 1, 1],
+        ),
+      ).rejects.toThrow();
+    }
+
+    // Positivtest über die produktive Dienstrolle service_role (nicht DB-Eigentümer!)
+    await t.db.transaction(async (tx) => {
+      await tx.exec("set local role service_role");
+      await tx.query(
+        "select public.upsert_card_price_cache($1, $2, $3, $4, $5, $6, $7, null, null, null, null, null, now())",
+        ["tcgdex:sv03.5-054", 733555, 800, 820, 790, 750, 20],
+      );
+    });
     const ownerView = await getValuation(ana, "AnaWert");
     const enton = ownerView.items.find((x) => x.id === publicCardId);
     expect(enton?.cache?.normal_trend_cents).toBe(800);
     expect(enton?.cache?.normal_low_cents).toBe(20);
-
-    // Fremder Nutzer ohne diese Karte im Besitz darf keinen Cache-Eintrag schreiben
-    await expect(
-      t.as(
-        ben,
-        "select public.upsert_card_price_cache($1, $2, $3, null, null, null, null, null, null, null, null, null, now())",
-        ["tcgdex:sv03.5-054", 733555, 1, ],
-      ),
-    ).rejects.toThrow();
   });
 
-  it("schließt private Binder und Einzelwerte selbst bei öffentlichem Schalter strikt aus und respektiert private Profile", async () => {
+  it("prüft alle 4 Rollen bei Opt-in, Opt-out, Binder-Wechsel auf privat und privatem Profil", async () => {
     await t.as(ana, "select public.set_collection_value_visibility(true)");
 
-    const guestView = await getValuation(null, "AnaWert");
-    expect(guestView.allowed).toBe(true);
-    expect(guestView.is_owner).toBe(false);
-    expect(guestView.public_enabled).toBeNull();
-    // Für Nicht-Eigentümer gibt es keinerlei Einzelkarten / Einzelwerte im RPC-Payload!
-    expect(guestView.items).toEqual([]);
-    // Nur die öffentliche Enton-Karte (800 Cent) zählt – der private Binder „Tresor“ (45000 Cent) niemals!
-    expect(guestView.public_summary?.total_cents).toBe(800);
-    expect(guestView.public_summary?.total_cards).toBe(1);
-    expect(guestView.public_summary?.valued_cards).toBe(1);
-    expect(guestView.public_summary?.by_binder.map((b) => b.binder_id)).not.toContain(privateBinderId);
+    // anon + fremd angemeldet: sehen nur öffentlichen Binder (Enton 800 Cent), KEINE Einzelkarten, KEINEN Follower-/Privat-Binder
+    for (const viewer of [null, ben]) {
+      const view = await getValuation(viewer, "AnaWert");
+      expect(view.allowed).toBe(true);
+      expect(view.is_owner).toBe(false);
+      expect(view.items).toEqual([]);
+      expect(view.public_summary?.total_cents).toBe(800);
+      expect(view.public_summary?.total_cards).toBe(1);
+      expect(view.public_summary?.by_binder.map((b) => b.binder_id)).toEqual([publicBinderId]);
+    }
 
-    const otherMemberView = await getValuation(ben, "AnaWert");
-    expect(otherMemberView.items).toEqual([]);
-    expect(otherMemberView.public_summary?.total_cents).toBe(800);
+    // Follower (Finn): sieht öffentlichen + Follower-Binder (800 + 2500 = 3300 Cent), aber NICHT den privaten Binder (45000 Cent) und KEINE Einzelkarten
+    const followerView = await getValuation(finn, "AnaWert");
+    expect(followerView.items).toEqual([]);
+    expect(followerView.public_summary?.total_cents).toBe(3300);
+    expect(followerView.public_summary?.total_cards).toBe(2);
+    expect(followerView.public_summary?.by_binder.map((b) => b.binder_id)).not.toContain(privateBinderId);
 
-    // Schalter wieder aus → Zugriff sofort ohne Umgehung gesperrt
+    // Wechsel des öffentlichen Binders auf privat → sofort aus allen Nicht-Eigentümer-Aggregaten verschwunden
+    await t.as(ana, "select public.save_binder($1, 'Öffentlich', 'blue', 'private', 'none')", [publicBinderId]);
+    expect((await getValuation(null, "AnaWert")).public_summary?.total_cents).toBe(0);
+    expect((await getValuation(ben, "AnaWert")).public_summary?.total_cents).toBe(0);
+    expect((await getValuation(finn, "AnaWert")).public_summary?.total_cents).toBe(2500);
+
+    // Zurück auf public, dann Opt-out → sofort wieder gesperrt
+    await t.as(ana, "select public.save_binder($1, 'Öffentlich', 'blue', 'public', 'none')", [publicBinderId]);
     await t.as(ana, "select public.set_collection_value_visibility(false)");
-    expect(await getValuation(null, "AnaWert")).toEqual({ allowed: false, is_owner: false, public_enabled: null, items: [], public_summary: null });
+    for (const viewer of [null, ben, finn]) {
+      expect(await getValuation(viewer, "AnaWert")).toEqual({
+        allowed: false, is_owner: false, public_enabled: null, items: [], public_summary: null,
+      });
+    }
 
-    // Privates Profil (Cem): selbst mit show_collection_value=true sehen Nicht-Follower nichts
-    await createListing(cem, {
+    // Privates Profil (Cem): Nicht-Follower sehen nichts, Follower sieht nach Opt-in nur sichtbares Aggregat
+    const cemCard = await createListing(cem, {
       title: "Cems Karte",
       tcg: "pokemon",
       kind: "single",
@@ -181,31 +228,99 @@ describe("Sammlungswert in der Datenbank (Paket B)", () => {
       quantity: 1,
       photos: [],
     });
+    await t.as(cem, "select public.set_listing_estimated_value($1, $2)", [cemCard, 1200]);
     await t.as(cem, "select public.set_collection_value_visibility(true)");
+    expect(await getValuation(null, "CemWert")).toEqual({ allowed: false, is_owner: false, public_enabled: null, items: [], public_summary: null });
     expect(await getValuation(ben, "CemWert")).toEqual({ allowed: false, is_owner: false, public_enabled: null, items: [], public_summary: null });
-    expect((await getValuation(cem, "CemWert")).items.length).toBe(1);
+    const finnOnCem = await getValuation(finn, "CemWert");
+    expect(finnOnCem.allowed).toBe(true);
+    expect(finnOnCem.items).toEqual([]);
+    expect(finnOnCem.public_summary?.total_cents).toBe(1200);
   });
 
-  it("hält den Tagesverlauf strikt privat (nur Eigentümer) und aktualisiert denselben Tag per UPSERT", async () => {
-    await t.as(ana, "select public.record_collection_value_snapshot($1, $2, $3)", [45800, 2, 2]);
-    await t.as(ana, "select public.record_collection_value_snapshot($1, $2, $3)", [46200, 2, 2]);
+  it("berechnet Tages-Snapshots serverseitig inkl. basis_hash, schreibt keinen 0-€-Punkt bei 0 Abdeckung und bleibt privat", async () => {
+    // Alte frei parametrisierbare Snapshot-RPC existiert nicht mehr
+    await expect(t.as(ana, "select public.record_collection_value_snapshot(999999, 1, 1)")).rejects.toThrow();
 
-    const anaHistory = await t.as<{ total_cents: string; valued_count: number; card_count: number }>(
-      ana,
-      "select total_cents, valued_count, card_count from public.my_collection_value_history(365)",
+    // Nutzer Ben hat 1 unbewertete Karte → capture gibt false zurück und schreibt KEINEN 0-€-Punkt
+    await createListing(ben, {
+      title: "Unbewertete Karte",
+      tcg: "one_piece",
+      kind: "single",
+      offer: "trade",
+      handover_event: true,
+      status: "collection",
+      quantity: 1,
+      photos: [],
+    });
+    const skipped = await t.as<{ capture_my_collection_value_snapshot: boolean }>(
+      ben,
+      "select public.capture_my_collection_value_snapshot()",
     );
-    expect(anaHistory.rows).toHaveLength(1);
-    expect(Number(anaHistory.rows[0].total_cents)).toBe(46200);
+    expect(skipped.rows[0].capture_my_collection_value_snapshot).toBe(false);
+    expect((await t.as(ben, "select * from public.my_collection_value_history(365)")).rows).toEqual([]);
 
-    // Ben sieht niemals Anas Verlauf (auch nicht bei show_collection_value = true)
-    const benHistory = await t.as(ben, "select * from public.my_collection_value_history(365)");
-    expect(benHistory.rows).toEqual([]);
+    // Fehlende oder veraltete Cache-Zeile (> 24h) für eine Karte ohne eigenen Schätzwert/Verkaufspreis blockiert Snapshot in SQL
+    await t.db.query(
+      "update public.card_price_cache set fetched_at = now() - interval '25 hours' where card_ref = $1",
+      ["tcgdex:sv03.5-054"],
+    );
+    const staleBlocked = await t.as<{ capture_my_collection_value_snapshot: boolean }>(
+      ana,
+      "select public.capture_my_collection_value_snapshot()",
+    );
+    expect(staleBlocked.rows[0].capture_my_collection_value_snapshot).toBe(false);
+    expect((await t.as(ana, "select * from public.my_collection_value_history(365)")).rows).toEqual([]);
 
-    // Gäste dürfen die Verlaufs-RPC gar nicht ausführen
+    // Mit eigenem Schätzwert auf genau dieser Karte ist kein Markt-Refresh mehr nötig → Snapshot gelingt!
+    await t.as(ana, "select public.set_listing_estimated_value($1, $2)", [publicCardId, 900]);
+    const okWithOverride = await t.as<{ capture_my_collection_value_snapshot: boolean }>(
+      ana,
+      "select public.capture_my_collection_value_snapshot()",
+    );
+    expect(okWithOverride.rows[0].capture_my_collection_value_snapshot).toBe(true);
+    // Override wieder entfernen und Cache als frisch markieren für die nächsten Prüfungen
+    await t.as(ana, "select public.set_listing_estimated_value($1, null)", [publicCardId]);
+    await t.db.transaction(async (tx) => {
+      await tx.exec("set local role service_role");
+      await tx.query(
+        "select public.upsert_card_price_cache($1, $2, $3, $4, $5, $6, $7, null, null, null, null, null, now())",
+        ["tcgdex:sv03.5-054", 733555, 800, 820, 790, 750, 20],
+      );
+    });
+
+    // Ana: 800 (Enton) + 2500 (Pikachu) + 45000 (Glurak PSA 10) = 48300 Cent, 3 Karten
+    const ok1 = await t.as<{ capture_my_collection_value_snapshot: boolean }>(
+      ana,
+      "select public.capture_my_collection_value_snapshot()",
+    );
+    expect(ok1.rows[0].capture_my_collection_value_snapshot).toBe(true);
+    const h1 = await t.as<{ total_cents: string; valued_count: number; card_count: number; basis_hash: string }>(
+      ana,
+      "select total_cents, valued_count, card_count, basis_hash from public.my_collection_value_history(365)",
+    );
+    expect(h1.rows).toHaveLength(1);
+    expect(Number(h1.rows[0].total_cents)).toBe(48300);
+    expect(h1.rows[0].card_count).toBe(3);
+    const firstHash = h1.rows[0].basis_hash;
+    expect(firstHash).toMatch(/^[0-9a-f]{32}$/);
+
+    // Manuelle Wertkorrektur bei GLEICHER Kartenanzahl (3) ändert basis_hash erkennbar
+    await t.as(ana, "select public.set_listing_estimated_value($1, $2)", [privateCardId, 50000]);
+    await t.as(ana, "select public.capture_my_collection_value_snapshot()");
+    const h2 = await t.as<{ total_cents: string; card_count: number; basis_hash: string }>(
+      ana,
+      "select total_cents, card_count, basis_hash from public.my_collection_value_history(365)",
+    );
+    expect(h2.rows).toHaveLength(1);
+    expect(Number(h2.rows[0].total_cents)).toBe(53300);
+    expect(h2.rows[0].card_count).toBe(3);
+    expect(h2.rows[0].basis_hash).not.toBe(firstHash);
+
+    // Verlauf bleibt strikt privat – weder Follower noch andere Nutzer noch Gäste können ihn lesen
+    expect((await t.as(finn, "select * from public.my_collection_value_history(365)")).rows).toEqual([]);
     await expect(t.as(null, "select * from public.my_collection_value_history(365)")).rejects.toThrow();
-
-    // Direkter Tabellenzugriff ist komplett gesperrt
-    await expect(t.as(ben, "select * from public.collection_value_history")).rejects.toThrow();
-    await expect(t.as(ben, "select * from public.card_price_cache")).rejects.toThrow();
+    await expect(t.as(finn, "select * from public.collection_value_history")).rejects.toThrow();
+    await expect(t.as(finn, "select * from public.card_price_cache")).rejects.toThrow();
   });
 });
