@@ -559,6 +559,15 @@ window.DasKRundgang = (() => {
       return fract(sin(dot(mod(seed, 260.0), vec2(12.9898, 41.233))) * 3137.51);
     }
     void main() {
+      // Confirmed illustrations are the artwork, not a lit wall texture.
+      if(vSurface > 13.5) {
+        vec4 sprite=texture2D(uImage,vUv);
+        // The opaque centre writes depth, so glass behind a person cannot
+        // overlay their face or clothes. The final pass keeps soft alpha edges.
+        if(sprite.a < (vSurface > 14.5 ? .80 : .025)) discard;
+        gl_FragColor=sprite;
+        return;
+      }
       vec3 colour = vColor;
       float alpha = 1.0;
       float noise = grain(floor(vUv * 117.0));
@@ -729,13 +738,38 @@ window.DasKRundgang = (() => {
       return {x:(1+pX)*camera.w/2,y:(1-pY)*camera.h/2,depth};
     }
 
+    function externalWhiteMask(img){
+      const canvas=document.createElement("canvas");
+      canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+      const ctx=canvas.getContext("2d",{willReadFrequently:true});
+      if(!ctx)return img;
+      ctx.drawImage(img,0,0);
+      const {width:w,height:h}=canvas, raw=ctx.getImageData(0,0,w,h), bytes=raw.data;
+      const queued=new Uint8Array(w*h), todo=new Int32Array(w*h);
+      let end=0;
+      const visit=index=>{
+        if(queued[index])return;
+        queued[index]=1;
+        const i=index*4,r=bytes[i],g=bytes[i+1],b=bytes[i+2];
+        if(Math.min(r,g,b)<247||Math.max(r,g,b)-Math.min(r,g,b)>7)return;
+        bytes[i+3]=0;todo[end++]=index;
+      };
+      for(let x=0;x<w;x++){visit(x);visit((h-1)*w+x);}
+      for(let y=0;y<h;y++){visit(y*w);visit(y*w+w-1);}
+      for(let i=0;i<end;i++){
+        const at=todo[i],x=at%w,y=Math.floor(at/w);
+        if(x)visit(at-1);if(x+1<w)visit(at+1);if(y)visit(at-w);if(y+1<h)visit(at+w);
+      }
+      ctx.putImageData(raw,0,0);
+      return canvas;
+    }
     const illustrations=new WeakMap();
     function illustrationTexture(img){
       if(illustrations.has(img))return illustrations.get(img);
       const tex=gl.createTexture();
       try{
         gl.bindTexture(gl.TEXTURE_2D,tex);
-        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img.dataset?.paperWhite==="1"?externalWhiteMask(img):img);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
@@ -749,51 +783,18 @@ window.DasKRundgang = (() => {
       }
     }
 
-    const paperEdges=new WeakMap();
-    function silhouetteEdges(sprite){
-      if(paperEdges.has(sprite))return paperEdges.get(sprite);
-      let result=[];
-      try{
-        const h=32,w=Math.max(8,Math.min(32,Math.round(h*sprite.naturalWidth/sprite.naturalHeight)));
-        const canvas=document.createElement("canvas");
-        canvas.width=w;canvas.height=h;
-        const ctx=canvas.getContext("2d",{willReadFrequently:true});
-        ctx.drawImage(sprite,0,0,w,h);
-        const {data}=ctx.getImageData(0,0,w,h);
-        const solid=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&data[(y*w+x)*4+3]>119;
-        const add=(a,b,c,d)=>result.push([a/w,b/h,c/w,d/h]);
-        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-          if(!solid(x,y))continue;
-          if(!solid(x-1,y))add(x,y,x,y+1);
-          if(!solid(x+1,y))add(x+1,y+1,x+1,y);
-          if(!solid(x,y-1))add(x+1,y,x,y);
-          if(!solid(x,y+1))add(x,y+1,x+1,y+1);
-        }
-        // Keep even unusual user art bounded; the front and back still show the exact mask.
-        if(result.length>320)result=result.slice(0,320);
-      }catch{ /* Face textures still render if a contour is unavailable. */ }
-      paperEdges.set(sprite,result);return result;
-    }
-    function paperAvatar(a,time,sprite,rims){
+    function paperAvatar(a,time,sprite,material=14){
       const y=viewHeight(a.x,a.z), height=1.68;
-      const width=height*Math.min(1.05,Math.max(.24,sprite.naturalWidth/sprite.naturalHeight));
+      const width=height*(sprite.naturalWidth/sprite.naturalHeight);
       const bob=a.moving&&!reducedMotion?Math.abs(Math.sin(time/94))*.032:0;
-      const yaw=a.heading??0,c=Math.cos(yaw),s=Math.sin(yaw),mesh=[];
-      const at=(u,v,d)=>{
-        const x=(u-.5)*width;
-        return [a.x+unit(x*c-d*s),y+(1-v)*height+bob,a.z+unit(x*s+d*c)];
+      // A 2D Legetrick cutout stays readable from every aisle, with no brown back
+      // or thick profile. Depth testing still hides it behind the real stands.
+      const at=(u,v)=>{
+        const x=unit((u-.5)*width);
+        return [a.x+x*camera.cos,y+(1-v)*height+bob,a.z+x*camera.sin];
       };
-      const front=-.064,back=.064;
-      for(const [u,v,x,z] of silhouetteEdges(sprite)){
-        quad(rims,[at(u,v,front),at(x,z,front),at(x,z,back),at(u,v,back)],["#946849",12]);
-      }
-      const uv=[[0,1],[1,1],[1,0],[0,0]];
-      // Only show the outward face. The reverse is paper, not a mirrored portrait.
-      const towardsFront=(camera.x-a.x)*s-(camera.z-a.z)*c >= 0;
-      const face=towardsFront?front:back;
-      // Preserve the established tint and low alpha cutoff of approved artwork.
-      const material=towardsFront?["#fff5e4",8]:["#bd8a61",13];
-      quad(mesh,uv.map(([u,v])=>at(u,v,face)),material,1,1,1,uv);
+      const uv=[[0,1],[1,1],[1,0],[0,0]], mesh=[];
+      quad(mesh,uv.map(([u,v])=>at(u,v)),["#ffffff",material],1,1,1,uv);
       return mesh;
     }
     function avatarShadow(shade,a,y){
@@ -881,11 +882,15 @@ window.DasKRundgang = (() => {
         draw(avatarGpu,cursor/verticesPerFace);
       }
       if(paper.length){
-        // Only opaque cardboard rims write depth. The semi-transparent faces are
-        // sorted back to front and blend without hiding the strokes behind them.
-        const rims=[];
-        const faces=paper.reverse().map(({a,clock,sprite,tex})=>({tex,mesh:paperAvatar(a,clock,sprite,rims)}));
-        if(rims.length)draw(spriteBuffer,upload(spriteBuffer,rims,gl.STREAM_DRAW));
+        // Write depth for the strong alpha mask before drawing the soft edges.
+        // Later glass remains visible only when it is actually in front.
+        gl.colorMask(false,false,false,false);
+        for(const {a,clock,sprite,tex} of paper){
+          gl.bindTexture(gl.TEXTURE_2D,tex);
+          draw(spriteBuffer,upload(spriteBuffer,paperAvatar(a,clock,sprite,15),gl.STREAM_DRAW));
+        }
+        gl.colorMask(true,true,true,true);
+        const faces=paper.reverse().map(({a,clock,sprite,tex})=>({tex,mesh:paperAvatar(a,clock,sprite)}));
         gl.enable(gl.BLEND);gl.depthMask(false);
         for(const {tex,mesh} of faces){
           gl.bindTexture(gl.TEXTURE_2D,tex);
@@ -994,9 +999,23 @@ window.DasKRundgang = (() => {
         if(reach>(station.map===false&&!active?4.8:active?27:station.stand?9.5:13.6))continue;
         if(!visibleFloor(state.position,station))continue;
         // Das Schild eines Händlerstands schwebt über dem Tisch, nicht über dem Besucherplatz davor.
-        const at=station.stand?project(station.stand.sign.x,1.62,station.stand.sign.z)
+        let at=station.stand?project(station.stand.sign.x,1.62,station.stand.sign.z)
           :project(station.x,1.9+viewHeight(station.x,station.z),station.z);
         if(!at||at.x<13||at.x>camera.w-13||at.y<58||at.y>camera.h-65)continue;
+        if(station.stand){
+          const nearFaces=(state.visitors??[])
+            .filter(actor=>actor.stand===station.stand.number)
+            .map(actor=>project(actor.x,viewHeight(actor.x,actor.z)+1.48,actor.z))
+            .filter(face=>face&&Math.abs(face.y-at.y)<52&&Math.abs(face.x-at.x)<55);
+          if(nearFaces.length){
+            // The marker is interactive UI, not part of the drawing: move its
+            // visual and hit area together instead of covering a dealer's face.
+            const right=Math.max(...nearFaces.map(face=>face.x))+55;
+            const left=Math.min(...nearFaces.map(face=>face.x))-55;
+            if(right<camera.w-28)at={...at,x:right};
+            else if(left>28)at={...at,x:left};
+          }
+        }
         visible.push({station,at,active,near});
       }
       visible.sort((a,b)=>Number(b.active||b.near)-Number(a.active||a.near)||a.at.depth-b.at.depth);

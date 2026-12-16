@@ -13,7 +13,7 @@ async function load(termin = event, online = false, dealerName = "Schwaben TCG",
     URLSearchParams, window, location: { search: "?termin=" + termin },
     DasK: full ? hall() : { stations: [{ stand: { number: 9, tables: 6 } }], dealerSpots: { 9: { x: 5, z: 8 } } },
     ZusammenProbe: { standOnline: () => online },
-    Image: class { complete = true; naturalWidth = 100; addEventListener() {} },
+    Image: class { dataset = {}; complete = true; naturalWidth = 100; addEventListener() {} },
     fetch: async (url: string) => {
       if (url.startsWith("/api/rundgang/standfiguren?")) {
         loaded();

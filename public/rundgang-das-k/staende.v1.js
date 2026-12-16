@@ -151,9 +151,14 @@ window.Staende = (() => {
     cat:{ids:["food","stand-30","stand-6","stand-9","stand-33","stand-34","food"],speed:.00155,pause:1300,phase:5800},
     danny:{ids:["entrance","stand-28","stand-34","stand-17","stand-30","trade","food","entrance"],speed:.00135,pause:2000,phase:1900},
   };
+  const whiteSourceArt=new Set(["patrick","cat","danny","chan","pokemago","devid","theodor","atelier-a","atelier-b"]);
   function illustration(actor){
     if(!dasKShow)return null;
-    if(Object.hasOwn(teamIllustrations,actor.actor))return image("/rundgang-das-k/assets/"+teamIllustrations[actor.actor]);
+    if(Object.hasOwn(teamIllustrations,actor.actor)){
+      const cutout=image("/rundgang-das-k/assets/"+teamIllustrations[actor.actor]);
+      if(cutout&&whiteSourceArt.has(actor.actor))cutout.dataset.paperWhite="1";
+      return cutout;
+    }
     if(!actor.offline||actor.stand!==9)return null;
     const stand=stations.find(s=>s.stand.number===9)?.stand;
     return /^Schwaben\s+TCG$/i.test(stand?.name??"") ? image("/rundgang-das-k/assets/schwaben-tcg-legetrick.webp") : null;
@@ -209,8 +214,8 @@ window.Staende = (() => {
         name:s.stand.name+" · offline",stand:s.stand.number,offline:true}));
     // Links neben dem Laufweg, beim Wegpunkt „Eingang & Ticket-Scan“. Kein echter Ticket-Scan.
     if(dasKShow)dealers.push(
-      {actor:"micha",x:.60,z:17.2,heading:Math.PI,name:sprache==="en"?"Micha · Ticket check":"Micha · Ticketkontrolle"},
-      {actor:"patrick",x:1.90,z:17.2,heading:Math.PI,name:sprache==="en"?"Patrick · Ticket check":"Patrick · Ticketkontrolle"},
+      {actor:"micha",x:.53,z:16.55,heading:Math.PI,name:sprache==="en"?"Micha · Ticket check":"Micha · Ticketkontrolle"},
+      {actor:"patrick",x:1.97,z:16.55,heading:Math.PI,name:sprache==="en"?"Patrick · Ticket check":"Patrick · Ticketkontrolle"},
       {actor:"julian",x:2.10,z:15.2,heading:Math.PI,name:sprache==="en"?"Julian · Box office":"Julian · Tageskasse"},
     );
     if(dasKShow){
