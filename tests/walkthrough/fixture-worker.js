@@ -25,8 +25,9 @@ const handler = {
         return Response.json({id:ch.repeat(8)+"-01cc-49d2-b8cc-3601186a9019",nickname:who==="a"?"Dani Probe":who==="b"?"Mika Probe":"Toni Probe",role:who==="a"?"admin":"team",photoEnabled:true});
       }
       if(path==="/api/rundgang/spieler"){
-        const who=/(?:^|; ?)tour-fixture=(dealer)(?:;|$)/.exec(inner.headers.get("Cookie")??"")?.[1];
+        const who=/(?:^|; ?)tour-fixture=(dealer2?)(?:;|$)/.exec(inner.headers.get("Cookie")??"")?.[1];
         if(!who)return new Response(null,{status:401});
+        if(who==="dealer2")return Response.json({id:"33333333-3333-4333-8333-333333333333",nickname:"Zweitkonto",name:null,stand:null});
         return Response.json({id:"22222222-2222-4222-8222-222222222222",nickname:"Schwaben",name:"Schwaben TCG",stand:9});
       }
       if (path === "/event") return new Response('<a href="/event/rundgang">Messe in 3D erkunden</a>',{headers:{"Content-Type":"text/html"}});

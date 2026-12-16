@@ -8,11 +8,29 @@ window.ZusammenProbe=(()=>{
   // Sicherung auf diesem Gerät: Scheitert das Speichern im Konto, bleibt die Figur trotzdem erhalten
   // und wird beim nächsten Öffnen automatisch ins Konto nachgeladen.
   const localKey="tc-das-k-figur-bild-v1";
-  let localPicture=null;
-  try{localPicture=TourPicture.local(localStorage.getItem(localKey));}catch{/* optional */}
+  // Die Sicherung gehört zu genau einem Konto (Nutzer-ID) und wird erst benutzt, wenn der Server dasselbe Konto meldet.
+  let localPicture=null, accountId=null, storedLocal=null;
+  const dropStored=()=>{try{localStorage.removeItem(localKey);}catch{/* optional */}};
+  try{
+    const raw=localStorage.getItem(localKey);
+    if(raw){
+      try{
+        const record=JSON.parse(raw);
+        storedLocal=record&&typeof record.user==="string"&&TourPicture.local(record.picture)?{user:record.user,picture:record.picture}:null;
+      }catch{storedLocal=null;}
+      if(!storedLocal)dropStored();
+    }
+  }catch{/* optional */}
   const storeLocal=value=>{
     localPicture=TourPicture.local(value);
-    try{localPicture?localStorage.setItem(localKey,localPicture):localStorage.removeItem(localKey);}catch{/* optional */}
+    storedLocal=localPicture&&accountId?{user:accountId,picture:localPicture}:null;
+    try{storedLocal?localStorage.setItem(localKey,JSON.stringify(storedLocal)):dropStored();}catch{/* optional */}
+  };
+  // Konto bekannt (oder abgemeldet): passende Sicherung freigeben, fremde löschen.
+  const bindAccount=id=>{
+    accountId=typeof id==="string"&&id?id:null;
+    if(storedLocal&&accountId&&storedLocal.user===accountId)localPicture=storedLocal.picture;
+    else{localPicture=null;if(storedLocal||!accountId){storedLocal=null;dropStored();}}
   };
   const byId=id=>document.getElementById(id);
   // Wer schon eine Figur hat, sieht „Figur ändern“ statt „Meine Figur“.
@@ -357,9 +375,11 @@ window.ZusammenProbe=(()=>{
   const loadAccount=()=>{
     const revision=accountRevision;
     return fetch(avatarEndpoint,{cache:"no-store"}).then(async response=>{
+      if(response.status===401||response.status===403){bindAccount(null);paintOpenLabel();return;}
       if(!response.ok)return;
       const saved=await response.json();
       if(revision!==accountRevision||saving)return;
+      bindAccount(saved.user);
       signedIn=true;reuseButton.hidden=false;
       if(saved.avatar)avatar=asModel(saved.avatar);
       picture=TourPicture.path(saved.picture);
@@ -390,7 +410,7 @@ window.ZusammenProbe=(()=>{
         const response=await fetch(avatarEndpoint,{method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify({avatar:draft,picture:pictureAction}),cache:"no-store",signal:controller.signal});
         failCode=response.status;
-        if(response.status===401||response.status===403)throw Error("Bitte melde dich erneut in der App an, um deine Figur zu speichern.");
+        if(response.status===401||response.status===403){bindAccount(null);throw Error("Bitte melde dich erneut in der App an, um deine Figur zu speichern.");}
         if(response.status===429)throw Error("Zu viele Speicherversuche. Warte kurz und drücke dann erneut auf „Figur übernehmen“.");
         if(!response.ok)throw Error();
         const saved=await response.json(), savedPicture=TourPicture.path(saved.picture);

@@ -43,7 +43,7 @@ export class RundgangRaum extends DurableObject {
     const key="figur:"+user;
     if (request.method==="GET"){
       const saved=await this.ctx.storage.get(key);
-      return json({avatar:saved?.avatar??null,picture:picturePath(saved?.token)});
+      return json({avatar:saved?.avatar??null,picture:picturePath(saved?.token),user});
     }
     const input=await boundedJson(request);
     if(!input || !input.avatar || typeof input.avatar!=="object" ||
@@ -72,7 +72,7 @@ export class RundgangRaum extends DurableObject {
       for(const [sock,other] of this.peers())if(ws!==sock&&!blocked(a,other))send(sock,publicPose(a));
     }
     if(stand)for(const [sock] of this.peers())send(sock,{type:"standfigur",stand,nickname,avatar,picture});
-    return json({avatar,picture});
+    return json({avatar,picture,user});
   }
   async standFigures(request) {
     const allowed=await request.json();
