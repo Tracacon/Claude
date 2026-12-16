@@ -100,6 +100,16 @@ export type CollectionHistoryPoint = {
   basisHash: string | null;
 };
 
+export type CollectionEditableItem = {
+  id: string;
+  title: string;
+  quantity: number;
+  estimatedValueCents: number | null;
+  currentTotalCents: number | null;
+  source: CollectionValueSource | null;
+  hasActiveListingPrice: boolean;
+};
+
 export type CollectionValuation = {
   isOwner: boolean;
   /** Nur für den Eigentümer befüllt (zeigt ob der öffentliche Schalter aktiv ist) */
@@ -111,6 +121,8 @@ export type CollectionValuation = {
   unvaluedItems: number;
   byBinder: CollectionBinderValue[];
   topItems: CollectionTopItem[];
+  /** Nur für den Eigentümer befüllt (zur Pflege eigener Schätzwerte, unbewertete Karten zuerst); sonst immer leer */
+  ownerItems: CollectionEditableItem[];
   lastUpdatedAt: string | null;
   /** Anzahl Karten mit TCGdex-Referenz, deren Tagespreis noch im Cache nachgeladen wird */
   stalePendingCount: number;
@@ -197,6 +209,7 @@ export function buildCollectionValuation(
 
   const binderMap = new Map<string | null, CollectionBinderValue>();
   const topCandidates: CollectionTopItem[] = [];
+  const ownerItems: CollectionEditableItem[] = [];
 
   for (const item of items) {
     const qty = Number.isInteger(item.quantity) && item.quantity > 0 ? item.quantity : 1;
@@ -225,6 +238,22 @@ export function buildCollectionValuation(
       prices,
       variant: item.variant,
     });
+
+    if (opts.isOwner) {
+      ownerItems.push({
+        id: item.id,
+        title: item.title,
+        quantity: qty,
+        estimatedValueCents: item.estimated_value_cents ?? null,
+        currentTotalCents: valuation?.totalCents ?? null,
+        source: valuation?.source ?? null,
+        hasActiveListingPrice:
+          (item.status === "active" || item.status === "reserved") &&
+          (item.offer === "sell" || item.offer === "sell_or_trade") &&
+          typeof item.price_cents === "number" &&
+          item.price_cents > 0,
+      });
+    }
 
     const binderKey = item.binder_id ?? null;
     const binderBucket = binderMap.get(binderKey) ?? {
@@ -260,6 +289,12 @@ export function buildCollectionValuation(
 
   const byBinder = [...binderMap.values()].sort((a, b) => b.totalCents - a.totalCents || b.cardCount - a.cardCount);
   const topItems = topCandidates.sort((a, b) => b.totalCents - a.totalCents).slice(0, 5);
+  ownerItems.sort((a, b) => {
+    const aUnvalued = a.currentTotalCents === null ? 0 : 1;
+    const bUnvalued = b.currentTotalCents === null ? 0 : 1;
+    if (aUnvalued !== bUnvalued) return aUnvalued - bUnvalued;
+    return (b.currentTotalCents ?? 0) - (a.currentTotalCents ?? 0) || a.title.localeCompare(b.title);
+  });
 
   return {
     isOwner: opts.isOwner,
@@ -270,7 +305,8 @@ export function buildCollectionValuation(
     unvaluedCards,
     unvaluedItems,
     byBinder,
-    topItems,
+    topItems: opts.isOwner ? topItems : [],
+    ownerItems: opts.isOwner ? ownerItems : [],
     lastUpdatedAt,
     stalePendingCount: opts.stalePendingCount ?? 0,
     history: opts.isOwner ? (opts.history ?? []) : [],
@@ -314,6 +350,7 @@ export async function getCollectionValuation(nickname: string): Promise<Collecti
         valuedCards: Number(b.valued_cards),
       })),
       topItems: [],
+      ownerItems: [],
       lastUpdatedAt: pub.last_updated_at ?? null,
       stalePendingCount: 0,
       history: [],

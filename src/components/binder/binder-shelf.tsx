@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Bilder kommen direkt aus Supabase Storage */
 import { getTranslations } from "next-intl/server";
 import { OfferIcon } from "@/components/offer-icon";
+import { CollectionValueCard } from "@/components/collection/collection-value-card";
 import { Link } from "@/i18n/navigation";
 import {
   COLLECTION_MARKS,
@@ -9,6 +10,7 @@ import {
   type BinderSummary,
   type CollectionMark,
 } from "@/lib/binder-shared";
+import type { CollectionValuation } from "@/lib/collection-value";
 import { collectionImage, photoUrl, type CollectionItem } from "@/lib/marketplace";
 import { BinderCover } from "./binder-cover";
 
@@ -23,6 +25,7 @@ export async function BinderShelf({
   nickname,
   binders,
   items,
+  valuation = null,
   isMe,
   basePath,
   mark = "alle",
@@ -31,6 +34,7 @@ export async function BinderShelf({
   nickname: string;
   binders: BinderSummary[];
   items: CollectionItem[];
+  valuation?: CollectionValuation | null;
   isMe: boolean;
   /** Adresse des Profils (/profil oder /u/name) für die Filter-Links */
   basePath: string;
@@ -69,6 +73,9 @@ export async function BinderShelf({
 
   return (
     <div className="space-y-4">
+      {valuation && (valuation.totalCards > 0 || valuation.isOwner) && (
+        <CollectionValueCard valuation={valuation} binders={binders} />
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-cream/70">
           {t("count", { count: total })}

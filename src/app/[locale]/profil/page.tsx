@@ -6,6 +6,7 @@ import { UserMenu } from "@/components/user-menu";
 import { getProfilePosts } from "@/lib/feed";
 import { requireProfile } from "@/lib/auth";
 import { getProfileBinders } from "@/lib/binders";
+import { getCollectionValuation } from "@/lib/collection-value";
 import { getProfileHighlights } from "@/lib/highlights";
 import { parseCollectionMark } from "@/lib/binder-shared";
 import { getProfileCollection, getProfileEvents, getProfileListings, getPublicProfile } from "@/lib/profiles";
@@ -29,9 +30,13 @@ export default async function MyProfilePage({ params, searchParams }: PageProps<
   if (!profile) notFound();
   const tab = parseProfileTab(sp.tab, isDealerProfile(profile) || me.view === "haendler");
   const highlights = true ? await getProfileHighlights(me.nickname!) : [];
-  const [collection, binders] = tab === "sammlung"
-    ? await Promise.all([getProfileCollection(me.nickname!), getProfileBinders(me.nickname!)])
-    : [[], []];
+  const [collection, binders, valuation] = tab === "sammlung"
+    ? await Promise.all([
+        getProfileCollection(me.nickname!),
+        getProfileBinders(me.nickname!),
+        getCollectionValuation(me.nickname!),
+      ])
+    : [[], [], null];
   const listings = tab === "inserate" ? await getProfileListings(me.nickname!) : [];
   const events = tab === "abzeichen" ? await getProfileEvents(me.nickname!) : [];
   const posts = tab === "beitraege" ? await getProfilePosts(me.nickname!) : [];
@@ -49,7 +54,7 @@ export default async function MyProfilePage({ params, searchParams }: PageProps<
           <UserMenu data={menu} variant="sheet" />
         </div>
       )}
-      <ProfileView profile={profile} listings={listings} collection={collection} binders={binders} highlights={highlights} events={events} posts={posts} tab={tab} offerFilter={parseOfferFilter(sp.angebot)} collectionMark={parseCollectionMark(sp.filter)} collectionBinder={typeof sp.binder === "string" ? sp.binder : null} loggedIn basePath="/profil" />
+      <ProfileView profile={profile} listings={listings} collection={collection} binders={binders} collectionValuation={valuation} highlights={highlights} events={events} posts={posts} tab={tab} offerFilter={parseOfferFilter(sp.angebot)} collectionMark={parseCollectionMark(sp.filter)} collectionBinder={typeof sp.binder === "string" ? sp.binder : null} loggedIn basePath="/profil" />
     </div>
   );
 }

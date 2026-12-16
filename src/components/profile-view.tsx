@@ -9,6 +9,7 @@ import { standLabel } from "@/lib/event-floor-plan";
 import { photoUrl, type CollectionItem, type ListingSummary } from "@/lib/marketplace";
 import { BinderShelf } from "@/components/binder/binder-shelf";
 import type { BinderSummary, CollectionMark } from "@/lib/binder-shared";
+import type { CollectionValuation } from "@/lib/collection-value";
 import { getDealerOverview, getDealerShop, type VisitedEvent } from "@/lib/profiles";
 import { getEvents } from "@/lib/events";
 import { getMyProfile } from "@/lib/auth";
@@ -106,6 +107,7 @@ export async function ProfileView({
   listings,
   collection = [],
   binders = [],
+  collectionValuation = null,
   events = [],
   posts = [],
   tab,
@@ -124,6 +126,8 @@ export async function ProfileView({
   collection?: CollectionItem[];
   /** Binder (nur im Reiter Sammlung) */
   binders?: BinderSummary[];
+  /** Geschätzter Sammlungswert (nur wenn erlaubt; für fremde Profile standardmäßig null) */
+  collectionValuation?: CollectionValuation | null;
   /** Besuchte Events (nur im Reiter Abzeichen) */
   events?: VisitedEvent[];
   /** Beiträge (nur im Reiter Beiträge) */
@@ -322,6 +326,7 @@ export async function ProfileView({
           nickname={p.nickname}
           binders={binders}
           items={collection}
+          valuation={collectionValuation}
           isMe={p.is_me}
           basePath={basePath}
           mark={collectionMark}

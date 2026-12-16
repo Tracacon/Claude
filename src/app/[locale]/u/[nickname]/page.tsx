@@ -6,6 +6,7 @@ import { getProfilePosts } from "@/lib/feed";
 import { Link, redirect } from "@/i18n/navigation";
 import { getMyProfile } from "@/lib/auth";
 import { getProfileBinders } from "@/lib/binders";
+import { getCollectionValuation } from "@/lib/collection-value";
 import { getProfileHighlights } from "@/lib/highlights";
 import { parseCollectionMark } from "@/lib/binder-shared";
 import { getProfileCollection, getProfileEvents, getProfileListings, getPublicProfile } from "@/lib/profiles";
@@ -29,9 +30,13 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
 
   const tab = parseProfileTab(sp.tab, isDealerProfile(profile));
   const highlights = profile.can_view ? await getProfileHighlights(profile.nickname) : [];
-  const [collection, binders] = tab === "sammlung" && profile.can_view
-    ? await Promise.all([getProfileCollection(profile.nickname), getProfileBinders(profile.nickname)])
-    : [[], []];
+  const [collection, binders, valuation] = tab === "sammlung" && profile.can_view
+    ? await Promise.all([
+        getProfileCollection(profile.nickname),
+        getProfileBinders(profile.nickname),
+        getCollectionValuation(profile.nickname),
+      ])
+    : [[], [], null];
   const listings = tab === "inserate" && profile.can_view ? await getProfileListings(profile.nickname) : [];
   const events = tab === "abzeichen" && profile.can_view ? await getProfileEvents(profile.nickname) : [];
   const posts = tab === "beitraege" && profile.can_view ? await getProfilePosts(profile.nickname) : [];
@@ -40,7 +45,7 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
       {tour && <Link href={`/termine/${tour}/rundgang`} className="inline-flex min-h-11 items-center rounded-full border-2 border-ink bg-brand px-4 font-bold text-on-brand shadow-cta transition hover:bg-brand-light">
         {locale === "en" ? "← Back to the 3D tour" : "← Zurück in den 3D-Rundgang"}
       </Link>}
-      <ProfileView profile={profile} listings={listings} collection={collection} binders={binders} highlights={highlights} events={events} posts={posts} tab={tab} offerFilter={parseOfferFilter(sp.angebot)} collectionMark={parseCollectionMark(sp.filter)} collectionBinder={typeof sp.binder === "string" ? sp.binder : null} loggedIn={Boolean(me?.nickname)} basePath={`/u/${profile.nickname}`} tourReturn={tour} menu={<ProfileMoreMenu profileId={profile.id} canReport={Boolean(me?.nickname)} />} />
+      <ProfileView profile={profile} listings={listings} collection={collection} binders={binders} collectionValuation={valuation} highlights={highlights} events={events} posts={posts} tab={tab} offerFilter={parseOfferFilter(sp.angebot)} collectionMark={parseCollectionMark(sp.filter)} collectionBinder={typeof sp.binder === "string" ? sp.binder : null} loggedIn={Boolean(me?.nickname)} basePath={`/u/${profile.nickname}`} tourReturn={tour} menu={<ProfileMoreMenu profileId={profile.id} canReport={Boolean(me?.nickname)} />} />
     </div>
   );
 }
