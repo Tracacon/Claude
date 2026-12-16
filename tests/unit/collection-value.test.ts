@@ -1,11 +1,35 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  getCardPrices: vi.fn(),
+  userRpc: vi.fn(),
+  adminRpc: vi.fn(),
+  hasServiceKey: vi.fn(),
+}));
 
 vi.mock("server-only", () => ({}));
-const { buildCollectionValuation, cacheRowToCardPrices, isCacheStale, isRefreshableTcgdexRef } = await import(
-  "@/lib/collection-value"
-);
+vi.mock("@/lib/env", () => ({ isSupabaseConfigured: () => true }));
+vi.mock("@/lib/card-prices", () => ({ getCardPrices: mocks.getCardPrices }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: mocks.userRpc }) }));
+vi.mock("@/lib/service", () => ({
+  hasServiceKey: mocks.hasServiceKey,
+  serviceClient: () => ({ rpc: mocks.adminRpc }),
+}));
 
-describe("Sammlungswert-Aggregation (Paket B)", () => {
+const {
+  buildCollectionValuation,
+  cacheRowToCardPrices,
+  getCollectionValuation,
+  isCacheStale,
+  isRefreshableTcgdexRef,
+} = await import("@/lib/collection-value");
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.hasServiceKey.mockReturnValue(true);
+});
+
+describe("Sammlungswert-Aggregation & Refresh-Sicherheit (Paket B)", () => {
   const baseCache = {
     id_product: 733555,
     normal_trend_cents: 800,
@@ -22,7 +46,7 @@ describe("Sammlungswert-Aggregation (Paket B)", () => {
     fetched_at: "2026-12-15T10:00:00.000Z",
   };
 
-  it("summiert nach Priorität, gruppiert nach Bindern und liefert Top-Karten sowie unbewertete Zähler", () => {
+  it("summiert nach Priorität, gruppiert nach Bindern und liefert Top-Karten sowie Teilabdeckung", () => {
     const items = [
       {
         id: "1",
@@ -101,10 +125,9 @@ describe("Sammlungswert-Aggregation (Paket B)", () => {
     const ownerSummary = buildCollectionValuation(items, {
       isOwner: true,
       publicEnabled: false,
-      history: [{ day: "2026-12-15", totalCents: 48100, valuedCount: 6, cardCount: 8 }],
+      history: [{ day: "2026-12-15", totalCents: 48100, valuedCount: 6, cardCount: 8, basisHash: "abc" }],
     });
 
-    // 2×800 (Enton) + 45000 (PSA 10) + 1500 (Inserat) = 48100
     expect(ownerSummary.totalCents).toBe(48100);
     expect(ownerSummary.totalCards).toBe(8);
     expect(ownerSummary.valuedCards).toBe(6);
@@ -123,11 +146,10 @@ describe("Sammlungswert-Aggregation (Paket B)", () => {
       ["3", 1500, "listing_price"],
     ]);
 
-    // Für fremde Besucher bleiben Verlauf und publicEnabled immer verborgen
     const visitorSummary = buildCollectionValuation(items, {
       isOwner: false,
       publicEnabled: true,
-      history: [{ day: "2026-12-15", totalCents: 48100, valuedCount: 6, cardCount: 8 }],
+      history: [{ day: "2026-12-15", totalCents: 48100, valuedCount: 6, cardCount: 8, basisHash: "abc" }],
     });
     expect(visitorSummary.history).toEqual([]);
     expect(visitorSummary.publicEnabled).toBeNull();
@@ -141,5 +163,91 @@ describe("Sammlungswert-Aggregation (Paket B)", () => {
     expect(isCacheStale(baseCache, Date.parse("2026-12-15T12:00:00.000Z"))).toBe(false);
     expect(isCacheStale(baseCache, Date.parse("2026-12-17T12:00:00.000Z"))).toBe(true);
     expect(isCacheStale(null)).toBe(true);
+  });
+
+  it("schreibt bei fehlgeschlagenem Anbieterabruf oder Cache-Fehler keinen Tages-Snapshot", async () => {
+    const staleItem = {
+      id: "1",
+      title: "Enton 054/165",
+      tcg: "pokemon",
+      kind: "single",
+      offer: "trade",
+      status: "collection",
+      quantity: 1,
+      price_cents: null,
+      estimated_value_cents: null,
+      card_ref: "tcgdex:sv03.5-054",
+      variant: "normal",
+      binder_id: null,
+      owner_id: "u1",
+      card_image: null,
+      cover_photo_id: null,
+      cache: null,
+    };
+
+    // Fall 1: TCGdex liefert null (Anbieterfehler)
+    mocks.getCardPrices.mockResolvedValueOnce(null);
+    mocks.userRpc.mockImplementation(async (fn: string) => {
+      if (fn === "get_collection_valuation_data") {
+        return { data: { allowed: true, is_owner: true, public_enabled: false, items: [staleItem], public_summary: null }, error: null };
+      }
+      if (fn === "my_collection_value_history") return { data: [], error: null };
+      return { data: true, error: null };
+    });
+
+    const failedFetch = await getCollectionValuation("Ana");
+    expect(failedFetch?.stalePendingCount).toBe(1);
+    expect(mocks.adminRpc).not.toHaveBeenCalled();
+    expect(mocks.userRpc).not.toHaveBeenCalledWith("capture_my_collection_value_snapshot");
+
+    // Fall 2: TCGdex liefert Preis, aber Cache-Write schlägt fehl → ebenfalls kein Snapshot
+    vi.clearAllMocks();
+    mocks.hasServiceKey.mockReturnValue(true);
+    mocks.getCardPrices.mockResolvedValueOnce({
+      updated: "2026-12-15T08:00:00.000Z",
+      idProduct: 733555,
+      normal: { trend: 8, low: 0.2, avg1: 7.5, avg7: 7.9, avg30: 8.2 },
+      reverse: null,
+    });
+    mocks.adminRpc.mockResolvedValueOnce({ error: { message: "db error" } });
+    mocks.userRpc.mockImplementation(async (fn: string) => {
+      if (fn === "get_collection_valuation_data") {
+        return { data: { allowed: true, is_owner: true, public_enabled: false, items: [staleItem], public_summary: null }, error: null };
+      }
+      if (fn === "my_collection_value_history") return { data: [], error: null };
+      return { data: true, error: null };
+    });
+
+    const failedWrite = await getCollectionValuation("Ana");
+    expect(failedWrite?.stalePendingCount).toBe(1);
+    expect(mocks.adminRpc).toHaveBeenCalledWith("upsert_card_price_cache", expect.objectContaining({ p_card_ref: "tcgdex:sv03.5-054", p_normal_trend_cents: 800 }));
+    expect(mocks.userRpc).not.toHaveBeenCalledWith("capture_my_collection_value_snapshot");
+
+    // Fall 3: Preisabruf UND Server-Cache-Write klappen → serverseitiger Snapshot wird ausgelöst
+    vi.clearAllMocks();
+    mocks.hasServiceKey.mockReturnValue(true);
+    mocks.getCardPrices.mockResolvedValueOnce({
+      updated: "2026-12-15T08:00:00.000Z",
+      idProduct: 733555,
+      normal: { trend: 8, low: 0.2, avg1: 7.5, avg7: 7.9, avg30: 8.2 },
+      reverse: null,
+    });
+    mocks.adminRpc.mockResolvedValueOnce({ error: null });
+    mocks.userRpc.mockImplementation(async (fn: string) => {
+      if (fn === "get_collection_valuation_data") {
+        return { data: { allowed: true, is_owner: true, public_enabled: false, items: [staleItem], public_summary: null }, error: null };
+      }
+      if (fn === "capture_my_collection_value_snapshot") return { data: true, error: null };
+      if (fn === "my_collection_value_history") {
+        return { data: [{ day: "2026-12-16", total_cents: 800, valued_count: 1, card_count: 1, basis_hash: "h1" }], error: null };
+      }
+      return { data: null, error: null };
+    });
+
+    const ok = await getCollectionValuation("Ana");
+    expect(ok?.stalePendingCount).toBe(0);
+    expect(ok?.totalCents).toBe(800);
+    expect(mocks.userRpc).toHaveBeenCalledWith("capture_my_collection_value_snapshot");
+    expect(ok?.history).toEqual([{ day: "2026-12-16", totalCents: 800, valuedCount: 1, cardCount: 1, basisHash: "h1" }]);
   });
 });
