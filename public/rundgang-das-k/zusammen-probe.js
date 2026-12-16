@@ -339,6 +339,7 @@ window.ZusammenProbe=(()=>{
       signedIn=true;reuseButton.hidden=false;
       if(saved.avatar)avatar=asModel(saved.avatar);
       picture=TourPicture.path(saved.picture);paintOpenLabel();
+      window.dispatchEvent(new CustomEvent("rundgang-figur-geladen"));
       if(dialog.open&&!photoBusy&&!pictureAction){
         draft=asModel(avatar);paintFields();draftPicture=picture;pictureAction=picture?"keep":null;
         removePicture.hidden=!picture;showPicture(picture);
