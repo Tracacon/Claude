@@ -50,11 +50,27 @@ export type ValuationRawItem = {
   cache: CachedPriceRow | null;
 };
 
+type PublicSummaryRpc = {
+  total_cents: number | string;
+  total_cards: number;
+  valued_cards: number;
+  unvalued_cards: number;
+  unvalued_items: number;
+  last_updated_at: string | null;
+  by_binder: {
+    binder_id: string | null;
+    total_cents: number | string;
+    card_count: number;
+    valued_cards: number;
+  }[];
+};
+
 type ValuationRpcPayload = {
   allowed: boolean;
   is_owner: boolean;
   public_enabled: boolean | null;
   items: ValuationRawItem[];
+  public_summary?: PublicSummaryRpc | null;
 };
 
 export type CollectionBinderValue = {
@@ -275,6 +291,32 @@ export async function getCollectionValuation(nickname: string): Promise<Collecti
   }
   const payload = data as ValuationRpcPayload | null;
   if (!payload?.allowed) return null;
+
+  // Für Nicht-Eigentümer liefert die Datenbank bereits die aggregierte Gesamtsumme sichtbarer Binder –
+  // ohne Einzelwerte, ohne Top-Karten, ohne private Binder und ohne Verlauf.
+  if (!payload.is_owner) {
+    const pub = payload.public_summary;
+    if (!pub) return null;
+    return {
+      isOwner: false,
+      publicEnabled: null,
+      totalCents: Number(pub.total_cents),
+      totalCards: Number(pub.total_cards),
+      valuedCards: Number(pub.valued_cards),
+      unvaluedCards: Number(pub.unvalued_cards),
+      unvaluedItems: Number(pub.unvalued_items),
+      byBinder: (pub.by_binder ?? []).map((b) => ({
+        binderId: b.binder_id ?? null,
+        totalCents: Number(b.total_cents),
+        cardCount: Number(b.card_count),
+        valuedCards: Number(b.valued_cards),
+      })),
+      topItems: [],
+      lastUpdatedAt: pub.last_updated_at ?? null,
+      stalePendingCount: 0,
+      history: [],
+    };
+  }
 
   const items = Array.isArray(payload.items) ? payload.items : [];
   const refreshedPrices = new Map<string, CardPrices | null>();
