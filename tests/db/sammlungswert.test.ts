@@ -167,11 +167,14 @@ describe("Sammlungswert in der Datenbank (Paket B + Sicherheitsreparatur)", () =
       ).rejects.toThrow();
     }
 
-    // Positivtest: Server-Pfad (service_role / postgres) schreibt verlässlich in den gemeinsamen Cache
-    await t.db.query(
-      "select public.upsert_card_price_cache($1, $2, $3, $4, $5, $6, $7, null, null, null, null, null, now())",
-      ["tcgdex:sv03.5-054", 733555, 800, 820, 790, 750, 20],
-    );
+    // Positivtest über die produktive Dienstrolle service_role (nicht DB-Eigentümer!)
+    await t.db.transaction(async (tx) => {
+      await tx.exec("set local role service_role");
+      await tx.query(
+        "select public.upsert_card_price_cache($1, $2, $3, $4, $5, $6, $7, null, null, null, null, null, now())",
+        ["tcgdex:sv03.5-054", 733555, 800, 820, 790, 750, 20],
+      );
+    });
     const ownerView = await getValuation(ana, "AnaWert");
     const enton = ownerView.items.find((x) => x.id === publicCardId);
     expect(enton?.cache?.normal_trend_cents).toBe(800);
@@ -256,6 +259,35 @@ describe("Sammlungswert in der Datenbank (Paket B + Sicherheitsreparatur)", () =
     );
     expect(skipped.rows[0].capture_my_collection_value_snapshot).toBe(false);
     expect((await t.as(ben, "select * from public.my_collection_value_history(365)")).rows).toEqual([]);
+
+    // Fehlende oder veraltete Cache-Zeile (> 24h) für eine Karte ohne eigenen Schätzwert/Verkaufspreis blockiert Snapshot in SQL
+    await t.db.query(
+      "update public.card_price_cache set fetched_at = now() - interval '25 hours' where card_ref = $1",
+      ["tcgdex:sv03.5-054"],
+    );
+    const staleBlocked = await t.as<{ capture_my_collection_value_snapshot: boolean }>(
+      ana,
+      "select public.capture_my_collection_value_snapshot()",
+    );
+    expect(staleBlocked.rows[0].capture_my_collection_value_snapshot).toBe(false);
+    expect((await t.as(ana, "select * from public.my_collection_value_history(365)")).rows).toEqual([]);
+
+    // Mit eigenem Schätzwert auf genau dieser Karte ist kein Markt-Refresh mehr nötig → Snapshot gelingt!
+    await t.as(ana, "select public.set_listing_estimated_value($1, $2)", [publicCardId, 900]);
+    const okWithOverride = await t.as<{ capture_my_collection_value_snapshot: boolean }>(
+      ana,
+      "select public.capture_my_collection_value_snapshot()",
+    );
+    expect(okWithOverride.rows[0].capture_my_collection_value_snapshot).toBe(true);
+    // Override wieder entfernen und Cache als frisch markieren für die nächsten Prüfungen
+    await t.as(ana, "select public.set_listing_estimated_value($1, null)", [publicCardId]);
+    await t.db.transaction(async (tx) => {
+      await tx.exec("set local role service_role");
+      await tx.query(
+        "select public.upsert_card_price_cache($1, $2, $3, $4, $5, $6, $7, null, null, null, null, null, now())",
+        ["tcgdex:sv03.5-054", 733555, 800, 820, 790, 750, 20],
+      );
+    });
 
     // Ana: 800 (Enton) + 2500 (Pikachu) + 45000 (Glurak PSA 10) = 48300 Cent, 3 Karten
     const ok1 = await t.as<{ capture_my_collection_value_snapshot: boolean }>(

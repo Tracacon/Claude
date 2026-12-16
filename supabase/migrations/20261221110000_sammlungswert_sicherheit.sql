@@ -140,6 +140,7 @@ begin
 end;
 $$;
 revoke execute on function public.upsert_card_price_cache(text, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, timestamptz) from public, anon, authenticated;
+grant execute on function public.upsert_card_price_cache(text, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, integer, timestamptz) to service_role;
 
 -- 3. Bewertungs-RPC liest private Schätzwerte ausschließlich über listing_estimated_values
 create or replace function public.get_collection_valuation_data(p_nickname text)
@@ -326,6 +327,7 @@ declare
   v_valued integer;
   v_cards integer;
   v_basis_hash text;
+  v_stale_market integer;
 begin
   if v_user is null then
     raise exception 'not_authenticated' using errcode = '28000';
@@ -335,6 +337,18 @@ begin
     select
       l.id,
       greatest(coalesce(l.quantity, 1), 1)::integer as qty,
+      (
+        not (
+          l.status::text in ('active', 'reserved')
+          and l.offer::text in ('sell', 'sell_or_trade')
+          and l.price_cents is not null
+          and l.price_cents > 0
+        )
+        and not (ev.estimated_value_cents is not null and ev.estimated_value_cents > 0)
+        and l.card_ref is not null
+        and l.card_ref ~ '^tcgdex:[A-Za-z0-9._-]{1,60}$'
+        and (c.card_ref is null or c.fetched_at < now() - interval '24 hours')
+      ) as needs_fresh_market,
       case
         when l.status::text in ('active', 'reserved')
              and l.offer::text in ('sell', 'sell_or_trade')
@@ -370,9 +384,15 @@ begin
     coalesce(sum(item_total_cents), 0)::bigint,
     coalesce(sum(case when item_total_cents is not null then qty else 0 end), 0)::integer,
     coalesce(sum(qty), 0)::integer,
-    md5(coalesce(string_agg(basis_entry, E'\n' order by id), ''))
-  into v_total, v_valued, v_cards, v_basis_hash
+    md5(coalesce(string_agg(basis_entry, E'\n' order by id), '')),
+    coalesce(count(*) filter (where needs_fresh_market), 0)::integer
+  into v_total, v_valued, v_cards, v_basis_hash, v_stale_market
   from own_items;
+
+  -- Fehlende oder veraltete Marktpreis-Cache-Zeilen (> 24h) blockieren den Snapshot direkt in SQL
+  if v_stale_market > 0 then
+    return false;
+  end if;
 
   -- Wenn Karten vorhanden sind, aber keine einzige bewertet ist, keinen irreführenden 0-€-Punkt schreiben
   if v_cards > 0 and v_valued = 0 then
