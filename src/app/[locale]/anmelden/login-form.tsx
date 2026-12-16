@@ -21,6 +21,7 @@ export function LoginForm({ google, hint, guestSearch = false }: { google?: Reac
         ) : (
           <p className="text-sm text-cream/80">{t("intro")}</p>
         )}
+        <p className="text-sm text-cream/75">{t("roleNote")}</p>
       </header>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
         <span className="text-cream/80">{t("noAccount")}</span>
@@ -66,9 +67,10 @@ export function LoginForm({ google, hint, guestSearch = false }: { google?: Reac
         <button type="submit" className="btn-primary w-full" disabled={pending}>
           {pending ? t("verifying") : t("submit")}
         </button>
+        <p className="text-sm text-cream/75">{t("hint")}</p>
       </form>
 
-      {guestSearch && <Link href="/suche" className="btn-ghost min-h-11 w-full justify-center text-center">{n("scanEntrySearch")}</Link>}
+      {guestSearch && <Link href="/suche" className="link inline-flex min-h-11 items-center text-sm">{n("scanEntrySearch")}</Link>}
     </div>
   );
 }

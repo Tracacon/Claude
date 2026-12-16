@@ -50,6 +50,7 @@ export function RegisterForm({ google }: { google?: ReactNode }) {
       <header className="space-y-2">
         <h1 className="text-2xl font-bold">{t("title")}</h1>
         <p className="text-sm text-cream/80">{t("intro")}</p>
+        <p className="text-sm text-cream/75">{t("roleNote")}</p>
       </header>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
         <span className="text-cream/80">{t("haveAccount")}</span>
