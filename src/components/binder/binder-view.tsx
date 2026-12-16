@@ -24,7 +24,6 @@ import {
   readSavedBinderPage,
   writeSavedBinderPage,
 } from "@/lib/binder-page-state";
-import type { CollectionValueSource } from "@/lib/card-prices-shared";
 import { AddToBinderSheet, type PickCard } from "./add-to-binder-sheet";
 import { QuickMarkSheet } from "./quick-mark-sheet";
 
@@ -41,9 +40,9 @@ export type PocketCard = {
   offer: string;
   price_cents: number | null;
   negotiable: boolean;
-  /** Aktueller Kartenwert (Inseratspreis > eigener Schätzwert > Cardmarket-Richtwert) für das Kartenmenü */
-  value_cents?: number | null;
-  value_source?: CollectionValueSource | null;
+  /** Reiner Schätz-/Markt-Fallback ohne aktiven Inseratspreis (für sofortige Anzeige beim Umschalten) */
+  fallback_value_cents?: number | null;
+  fallback_value_source?: "estimated" | "cardmarket" | null;
 };
 
 
@@ -102,8 +101,9 @@ export function BinderView({
   const restoredForKey = useRef<string | null>(null);
   /** Offenes Auswahlfenster: Fach (ab 0) oder null = nächste freie Fächer */
   const [sheet, setSheet] = useState<{ pocket: number | null } | null>(null);
-  /** Schnell-Markieren-Fenster für eine Karte (eigener Binder) */
-  const [quick, setQuick] = useState<PocketCard | null>(null);
+  /** Schnell-Markieren-Fenster für eine Karte (ID, live aus `cards` abgeleitet statt Kopie) */
+  const [quickId, setQuickId] = useState<string | null>(null);
+  const quick = quickId ? (cards.find((x) => x.id === quickId) ?? null) : null;
   const canAdd = sortable && Boolean(binderId);
   const tC = useTranslations("Collection");
   /** Hervorheben: passende Karten bleiben hell, die anderen werden abgedunkelt */
@@ -143,16 +143,26 @@ export function BinderView({
       const first = el.firstElementChild as HTMLElement | null;
       return first?.offsetWidth || el.clientWidth;
     };
+    let rafId: number | null = null;
     if (restoredForKey.current !== pageStorageKey) {
-      restoredForKey.current = pageStorageKey;
       const w = measureWidth();
-      const pv = Math.max(1, Math.round(el.clientWidth / (w || 1)));
-      const saved = readSavedBinderPage(pageStorageKey, window.location.search);
-      if (saved !== null && w > 0) {
-        const clamped = clampBinderPage(saved, pageCount, pv);
-        el.scrollLeft = clamped * w;
-        setPerView(pv);
-        setPage(clamped);
+      if (w > 0) {
+        restoredForKey.current = pageStorageKey;
+        const pv = Math.max(1, Math.round(el.clientWidth / w));
+        const saved = readSavedBinderPage(pageStorageKey, window.location.search);
+        if (saved !== null) {
+          const clamped = clampBinderPage(saved, pageCount, pv);
+          el.scrollLeft = clamped * w;
+          setPerView(pv);
+          setPage(clamped);
+          // Nach dem ersten Layout-Frame absichern (scroll-snap / BFCache)
+          rafId = window.requestAnimationFrame(() => {
+            const w2 = measureWidth();
+            if (w2 > 0 && Math.abs(el.scrollLeft - clamped * w2) > 2) {
+              el.scrollLeft = clamped * w2;
+            }
+          });
+        }
       }
     }
     const update = () => {
@@ -171,6 +181,7 @@ export function BinderView({
     el.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", onResize);
     return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
       el.removeEventListener("scroll", update);
       window.removeEventListener("resize", onResize);
     };
@@ -468,7 +479,7 @@ export function BinderView({
                           {...pressProps}
                           onClick={() => {
                             writeSavedBinderPage(pageStorageKey, pageForPocket(card.pocket, POCKETS_PER_PAGE, perView));
-                            setQuick(card);
+                            setQuickId(card.id);
                           }}
                           className={`${pocketClass} w-full hover:-translate-y-0.5`}
                           title={card.title}
@@ -539,13 +550,12 @@ export function BinderView({
         <QuickMarkSheet
           card={quick}
           returnTo={returnTo ?? ""}
-          onClose={() => setQuick(null)}
+          onClose={() => setQuickId(null)}
           onMarked={(mark, offer, cents) => {
             const nextMark = mark as PocketCard["mark"];
             setCards((list) =>
               list.map((x) => (x.id === quick.id ? { ...x, mark: nextMark, offer, price_cents: cents } : x)),
             );
-            setQuick((prev) => (prev ? { ...prev, mark: nextMark, offer, price_cents: cents } : null));
           }}
         />
       )}

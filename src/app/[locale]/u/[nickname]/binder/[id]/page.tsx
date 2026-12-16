@@ -31,8 +31,8 @@ function toPocket(i: CollectionItem, pocket: number, value?: OwnerCardValueInfo)
     offer: i.offer,
     price_cents: i.price_cents,
     negotiable: i.negotiable,
-    value_cents: value?.cents ?? null,
-    value_source: value?.source ?? null,
+    fallback_value_cents: value?.fallbackCents ?? null,
+    fallback_value_source: value?.fallbackSource ?? null,
   };
 }
 
@@ -49,7 +49,7 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
   const [binders, items, ownerValues] = await Promise.all([
     getProfileBinders(profile.nickname),
     getProfileCollection(profile.nickname),
-    profile.is_me ? getOwnerCardValueMap(profile.nickname) : Promise.resolve(new Map<string, OwnerCardValueInfo>()),
+    profile.is_me ? getOwnerCardValueMap(profile.nickname, loose ? null : id) : Promise.resolve(new Map<string, OwnerCardValueInfo>()),
   ]);
   const binder = loose ? null : binders.find((b) => b.id === id);
   if (!loose && !binder) notFound();

@@ -1791,6 +1791,7 @@
     "priceSource_listing_price": "Sale price",
     "priceSource_estimated": "Custom value",
     "priceSource_cardmarket": "Reference",
+    "priceSourceTotal": "{source} · total (×{count})",
     "priceNone": "No price",
     "complete": "Complete now",
     "saving": "Saving …",

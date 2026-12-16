@@ -1791,6 +1791,7 @@
     "priceSource_listing_price": "Verkaufspreis",
     "priceSource_estimated": "Eigener Wert",
     "priceSource_cardmarket": "Richtwert",
+    "priceSourceTotal": "{source} · gesamt (×{count})",
     "priceNone": "Kein Preis",
     "complete": "Jetzt ergänzen",
     "saving": "Wird gespeichert …",
