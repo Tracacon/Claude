@@ -133,12 +133,18 @@ window.Staende = (() => {
     pokemago:"pokemago-stand.webp",
     devid:"devid-stand.webp",
     reiskanzler:"reiskanzler-stand.webp",
+    barry:"barry-game-shop.webp",
+    marco:"marco-game-shop.webp",
+    mark:"mark-pokeprime.webp",
     theodor:"theo-ge-stand.webp",
     "atelier-a":"atelier-love-links.webp",
     "atelier-b":"atelier-love-rechts.webp",
   };
   // Interne Nummer und bestätigte Ausstellerbezeichnung gemeinsam prüfen.
   const dealerGroups=[
+    {stand:33,match:/^Game[\s-]*Shop$/i,figures:[
+      {actor:"barry",name:"Barry · Game-Shop",offset:-.58},{actor:"marco",name:"Marco · Game-Shop",offset:.58},
+    ]},
     {stand:18,match:/^Reiskanzler$/i,figures:[{actor:"reiskanzler",name:"Reiskanzler",offset:.33}]},
     {stand:30,match:/^Pok[ée]mago\s*&\s*Do[ck]a\s+Cards$/i,figures:[
       {actor:"pokemago",name:"Pokémago",offset:0},{actor:"chan",name:"Chan · Doka Cards",offset:.52},
@@ -150,7 +156,7 @@ window.Staende = (() => {
     ]},
   ];
   const patrols={
-    cat:{ids:["food","stand-30","stand-6","stand-9","stand-33","stand-34","food"],speed:.00155,pause:1300,phase:5800},
+    cat:{ids:["stand-33","stand-18","stand-19","stand-11","stand-34","stand-9","stand-40","stand-15","stand-28","stand-6","stand-30","stand-33"],speed:.00265,pause:420,phase:5800},
     danny:{ids:["entrance","stand-28","stand-34","stand-17","stand-30","trade","food","entrance"],speed:.00135,pause:2000,phase:1900},
   };
   const whiteSourceArt=new Set(["patrick","cat","danny","chan","pokemago","devid","theodor","atelier-a","atelier-b"]);
@@ -211,6 +217,14 @@ window.Staende = (() => {
   }
   function actors(clock=0){
     const groups=dasKShow?dealerGroups.filter(g=>g.match.test(stations.find(s=>s.stand.number===g.stand)?.stand.name??"")):[];
+    if(dasKShow){
+      // Der öffentliche Stand ist die Quelle. Bei keinem oder mehreren Namens-Treffern nicht raten.
+      const prime=/^Pok[eé]r?[\s-]*Prime(?:[\s-]*TCG)?$/i;
+      const matches=stations.filter(({stand})=>[stand.name,stand.shop?.name].some(name=>prime.test(name??"")));
+      if(matches.length===1)groups.push({stand:matches[0].stand.number,figures:[
+        {actor:"mark",name:"Mark · PokéPrime",offset:.33},
+      ]});
+    }
     const dealers=stations.filter(s=>s.stand.shop&&DasK.dealerSpots[s.stand.number]&&!ZusammenProbe.standOnline(s.stand.number)&&!groups.some(g=>g.stand===s.stand.number))
       .map(s=>({...DasK.dealerSpots[s.stand.number],avatar:s.stand.model,picture:s.stand.picture,
         name:s.stand.name+" · offline",stand:s.stand.number,offline:true}));

@@ -493,8 +493,9 @@ window.PaperStage = (() => {
 
   const character = (actor,x,z) => ({kind:"actor",actor,x,z});
   const hallwayStops = [
-    {x:1.37,z:15.2},{x:8.24,z:6.68},{x:28.25,z:3.37},{x:25.20,z:9.35},
-    {x:27.86,z:17.63},{x:20.25,z:19.28},{x:16.12,z:13.42},{x:1.37,z:15.2},
+    {x:1.37,z:15.2},{x:8.24,z:6.68},stations.find(s=>s.id==="exit"),
+    {x:28.25,z:3.37},{x:30.0,z:10.3},{x:27.86,z:17.63},
+    {x:20.25,z:19.28},{x:16.12,z:13.42},{x:1.37,z:15.2},
   ];
   const patrol = [hallwayStops[0],...hallwayStops.slice(1).flatMap((point,index)=>DasK.route(hallwayStops[index],point))];
   let patrolLength=0;

@@ -3,9 +3,9 @@ import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 
 const event = "c770cd6b-d38a-4269-ab29-d157e2c71f03";
-type Actor = { actor?: string; stand?: number; x: number; z: number; name: string };
+type Actor = { moving?: boolean; actor?: string; stand?: number; x: number; z: number; name: string };
 const hall = () => runInNewContext(readFileSync("public/rundgang-das-k/grundriss.v18.js", "utf8") + "\nDasK");
-async function load(termin = event, online = false, dealerName = "Schwaben TCG", full = false, riceName = "Reiskanzler") {
+async function load(termin = event, online = false, dealerName = "Schwaben TCG", full = false, riceName = "Reiskanzler", extraStands: { nr: number; name: string; tische: number; shop: null }[] = []) {
   let loaded = () => {};
   const ready = new Promise<void>(resolve => { loaded = resolve; });
   const window = {} as { Staende: { actors(clock?: number): Actor[]; illustration(actor: Actor): { src: string } | null } };
@@ -22,13 +22,14 @@ async function load(termin = event, online = false, dealerName = "Schwaben TCG",
       return { ok: true, json: async () => ({ staende: [{
         nr: 9, name: dealerName, tische: 6, shop: { nickname: "Schwaben" },
       }, ...(full ? [
+        { nr: 33, name: "Game-Shop", tische: 7, shop: null },
         { nr: 18, name: riceName, tische: 2, shop: null },
         { nr: 30, name: "Pokémago & DOCA CARDS", tische: 3, shop: null },
         { nr: 23, name: "Devid De.", tische: 2, shop: null },
         { nr: 40, name: "Atelier Love Murrat", tische: 2, shop: null },
         { nr: 11, name: "Theo Ge.", tische: 2, shop: null },
         { nr: 17, name: "Theodoros Pa.", tische: 2, shop: null },
-      ] : [])] }) };
+      ] : []), ...extraStands] }) };
     },
   });
   await ready;
@@ -56,6 +57,32 @@ describe("Figuren für die New Year Cardshow", () => {
     expect((await load(event, true, "Schwaben TCG", true)).actors().some(a => a.stand === 18)).toBe(false);
     expect((await load(event, false, "Schwaben TCG", true, "Anderer Händler")).actors().some(a => a.stand === 18)).toBe(false);
     expect((await load("11111111-1111-4111-8111-111111111111", false, "Schwaben TCG", true)).actors().some(a => a.stand === 18)).toBe(false);
+  });
+
+  it("stellt Barry und Marco getrennt hinter den öffentlichen Game-Shop-Stand 1", async () => {
+    const stands = await load(event, false, "Schwaben TCG", true);
+    const actors = stands.actors().filter(a => a.stand === 33);
+    const labels = runInNewContext(readFileSync("public/rundgang-das-k/standnummern.v1.js", "utf8") + "\nStandNr");
+    expect(labels.label(33)).toBe(1);
+    expect(actors.map(a => a.name)).toEqual(["Barry · Game-Shop", "Marco · Game-Shop"]);
+    const m = hall();
+    expect(actors.every(a => m.restrictedAt(a.x, a.z) && m.dealerNavigation.canStand(a.x, a.z))).toBe(true);
+    expect(m.distance(actors[0], actors[1])).toBeGreaterThan(1);
+    expect(actors.map(a => stands.illustration(a)?.src)).toEqual([
+      "/rundgang-das-k/assets/barry-game-shop.webp", "/rundgang-das-k/assets/marco-game-shop.webp",
+    ]);
+  });
+
+  it("platziert Mark nur bei einem eindeutig benannten PokéPrime-Stand", async () => {
+    const actor = (s: Awaited<ReturnType<typeof load>>) => s.actors().find(a => a.actor === "mark");
+    const stands = (names: { nr: number; name: string }[]) =>
+      load(event, false, "Schwaben TCG", true, "Reiskanzler",
+        names.map(entry => ({ ...entry, tische: 2, shop: null })));
+    expect(actor(await stands([{ nr: 21, name: "Poker Shop" }]))).toBeUndefined();
+    const named = await stands([{ nr: 21, name: "Poker Prime" }]);
+    expect(actor(named)?.stand).toBe(21);
+    expect(named.illustration(actor(named)!)?.src).toBe("/rundgang-das-k/assets/mark-pokeprime.webp");
+    expect(actor(await stands([{ nr: 21, name: "PokéPrime TCG" }, { nr: 22, name: "Poker Prime" }]))).toBeUndefined();
   });
 
   it("stellt Micha auf die begehbare Eingangsseite, nur bei diesem Event", async () => {
@@ -91,6 +118,31 @@ describe("Figuren für die New Year Cardshow", () => {
     expect(points.every(a => map.canStand(a.x, a.z))).toBe(true);
     expect(stands.illustration(points[0])?.src).toBe("/rundgang-das-k/assets/cat-catering.webp");
     expect(stands.illustration({ actor: "dani", x: 0, z: 0, name: "Dani" })?.src).toBe("/rundgang-das-k/assets/dani-new-year.webp");
+  });
+
+  it("lässt Cat nur bei Händlerständen stoppen und Dani quer durch die Halle laufen", async () => {
+    const stands = await load(event, false, "Schwaben TCG", true);
+    const map = hall();
+    const board = {} as { PaperStage: { charactersAt(options: object, time: number): Actor[] } };
+    const ctx: object = new Proxy({
+      createImageData: () => ({ data: new Uint8Array(144 * 144 * 4) }),
+      measureText: () => ({ width: 10 }),
+    }, { get: (target, key) => Reflect.get(target, key) ?? (() => ctx) });
+    runInNewContext(readFileSync("public/rundgang-das-k/buehne.v19.js", "utf8"), {
+      DasK: map, window: board, matchMedia: () => ({ matches: false }),
+      document: { createElement: () => ({ getContext: () => ctx }) },
+    });
+    const samples = Array.from({ length: 580 }, (_, i) => i * 231);
+    const cats = samples.map(t => stands.actors(t).find(a => a.actor === "cat")!);
+    const waiting = cats.filter(a => a.moving === false);
+    expect(waiting.length).toBeGreaterThan(4);
+    expect(waiting.every(a => map.stations.some((s: { stand?: object; x: number; z: number }) =>
+      s.stand && map.distance(a, s) < .02))).toBe(true);
+    const danis = samples.map(t => board.PaperStage.charactersAt({ daniClock: t, daniMoving: true }, t).find(a => a.actor === "dani")!);
+    expect(danis.every(a => a.moving && map.canStand(a.x, a.z))).toBe(true);
+    const regions = new Set(danis.map(a => map.regionAt(a.x, a.z)?.id));
+    for (const id of ["entrance", "foyer", "exit", "hall", "chill", "food", "trade"]) expect(regions.has(id), id).toBe(true);
+    expect(cats.every((a, i) => map.distance(a, danis[i]) < .02)).toBe(false);
   });
 
   it("stellt die Händlergruppen in die Händlerfläche und lässt Danny separat fotografieren", async () => {
