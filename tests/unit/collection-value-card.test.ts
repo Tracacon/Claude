@@ -120,5 +120,63 @@ describe("CollectionValueCard Rollen- & Sichtbarkeitsdarstellung (Paket C)", () 
     expect(html).toContain("One Piece Marco");
     // 2 getrennte Linien-Pfade wegen Lücke vom 12.-14.12.
     expect(html.match(/<path /g)?.length).toBe(2);
+    // Weil sich basisHash (h1 → h2) geändert hat und 3/4 bewertet sind, darf KEINE Rendite (↗/↘) erscheinen
+    expect(html).not.toContain("↗");
+    expect(html).not.toContain("↘");
+    expect(html).toContain("Bestand oder Schätzwerte geändert");
+  });
+
+  it("zeigt eine Rendite-Anzeige nur bei unveränderter Basis ohne Bewertungslücke und unterdrückt sie bei Bewertungslücke", () => {
+    const cleanHtml = renderToStaticMarkup(
+      React.createElement(CollectionValueCard, {
+        binders: [binders[0]],
+        valuation: {
+          isOwner: true,
+          publicEnabled: false,
+          totalCents: 11250,
+          totalCards: 2,
+          valuedCards: 2,
+          unvaluedCards: 0,
+          unvaluedItems: 0,
+          byBinder: [{ binderId: "b-pub", totalCents: 11250, cardCount: 2, valuedCards: 2 }],
+          topItems: [],
+          ownerItems: [],
+          lastUpdatedAt: "2026-12-16T00:00:00.000Z",
+          stalePendingCount: 0,
+          history: [
+            { day: "2026-12-15", totalCents: 10000, valuedCount: 2, cardCount: 2, basisHash: "same" },
+            { day: "2026-12-16", totalCents: 11250, valuedCount: 2, cardCount: 2, basisHash: "same" },
+          ],
+        },
+      }),
+    );
+    expect(cleanHtml).toContain("↗ +12,50 € (+12.5 %)");
+
+    const gapHtml = renderToStaticMarkup(
+      React.createElement(CollectionValueCard, {
+        binders: [binders[0]],
+        valuation: {
+          isOwner: true,
+          publicEnabled: false,
+          totalCents: 11250,
+          totalCards: 3,
+          valuedCards: 2,
+          unvaluedCards: 1,
+          unvaluedItems: 1,
+          byBinder: [{ binderId: "b-pub", totalCents: 11250, cardCount: 3, valuedCards: 2 }],
+          topItems: [],
+          ownerItems: [],
+          lastUpdatedAt: "2026-12-16T00:00:00.000Z",
+          stalePendingCount: 0,
+          history: [
+            { day: "2026-12-15", totalCents: 10000, valuedCount: 2, cardCount: 3, basisHash: "same" },
+            { day: "2026-12-16", totalCents: 11250, valuedCount: 2, cardCount: 3, basisHash: "same" },
+          ],
+        },
+      }),
+    );
+    expect(gapHtml).not.toContain("↗");
+    expect(gapHtml).not.toContain("↘");
+    expect(gapHtml).toContain("Bewertungslücke im Zeitraum");
   });
 });

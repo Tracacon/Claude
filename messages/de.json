@@ -2813,6 +2813,8 @@
     "historyChartLabel": "Verlauf deines geschätzten Sammlungswerts",
     "historyMinMax": "Spanne: {min} – {max}",
     "historyBasisChanged": "Bewertungsgrundlage geändert",
+    "historyNoReturnBasisChanged": "Bestand oder Schätzwerte geändert · keine Rendite-Anzeige",
+    "historyNoReturnValuationGap": "Bewertungslücke im Zeitraum · keine Rendite-Anzeige",
     "historyFirstDay": "Erster Tageswert gespeichert ({day}: {value}). Ab dem zweiten aufgezeichneten Tag erscheint hier die Kurve.",
     "historyEmpty": "Der Verlauf startet automatisch, sobald der erste vollständige Tageswert gespeichert ist.",
     "detailsToggle": "Aufteilung & eigene Schätzwerte",
