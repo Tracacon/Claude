@@ -5,23 +5,54 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { CardScanner, type ScanApply } from "@/components/card-scanner";
 import { findCardByCode } from "@/lib/actions/cards";
-import { cardmarketSearchUrl } from "@/lib/cardmarket";
+import { cardmarketListingLink } from "@/lib/cardmarket";
 import type { CardHit } from "@/lib/marketplace";
 import { setsForCode, suggestSetCodes } from "@/lib/set-codes";
 
+/** Baut den gezielten Cardmarket-Suchlink inkl. Kartennummer (z. B. "Venusaur EX XY123"). */
+export function cardHitCardmarketHref(hit: Pick<CardHit, "name" | "name_en" | "number">, locale: string): string | null {
+  return (
+    cardmarketListingLink(
+      {
+        tcg: "pokemon",
+        kind: "single",
+        cardName: hit.name,
+        cardNameEn: hit.name_en,
+        cardNumber: hit.number,
+      },
+      locale,
+    )?.href ?? null
+  );
+}
+
+/** Wählt aus den Suchtreffern den zuletzt gewählten bzw. bereits gespeicherten Treffer, sonst den ersten. */
+export function pickCardHit(hits: CardHit[], preferredId?: string | null): CardHit | null {
+  if (hits.length === 0) return null;
+  if (preferredId) {
+    const clean = preferredId.replace(/^tcgdex:/, "");
+    const exact = hits.find((h) => h.id === clean);
+    if (exact) return exact;
+  }
+  return hits[0];
+}
+
 /**
  * Felder "Set-Kürzel" und "Kartennummer" im Inserat-Formular.
- * Beim Kürzel helfen Vorschläge (auch über den Set-Namen). Bei Pokémon zeigt eine kleine Vorschau,
- * welche Karte gefunden wurde; gespeichert werden Kürzel und Nummer, die Kartendaten holt der Server.
+ * Beim Kürzel helfen Vorschläge (auch über den Set-Namen). Bei Pokémon zeigt eine Vorschau die
+ * gefundenen Karten (bei mehreren Treffern direkt wählbar) samt gut klickbarem Cardmarket-Link
+ * inklusive Kartennummer.
  */
 export function CardCodeFields({
   initialCode,
   initialNumber,
+  initialCardId,
   lookup,
   canScan = false,
 }: {
   initialCode: string;
   initialNumber: string;
+  /** Bereits gespeicherte Karten-ID (z. B. aus card_ref ohne "tcgdex:"), um bei mehreren Treffern vorauszuwählen */
+  initialCardId?: string;
   /** Karte in der Kartendatenbank nachschlagen (nur Pokémon) */
   lookup: boolean;
   canScan?: boolean;
@@ -31,13 +62,15 @@ export function CardCodeFields({
   const [code, setCode] = useState(initialCode);
   const [number, setNumber] = useState(initialNumber);
   const [focus, setFocus] = useState(false);
-  const [found, setFound] = useState<CardHit | null>(null);
+  const [hits, setHits] = useState<CardHit[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(initialCardId ? initialCardId.replace(/^tcgdex:/, "") : null);
   const [searched, setSearched] = useState(false);
   const [pending, startTransition] = useTransition();
   const last = useRef("");
 
   const knownSets = setsForCode(code);
   const suggestions = focus && code.trim() && knownSets.length === 0 ? suggestSetCodes(code) : [];
+  const found = pickCardHit(hits, selectedId);
 
   useEffect(() => {
     const c = code.trim();
@@ -52,7 +85,9 @@ export function CardCodeFields({
       startTransition(async () => {
         const r = await findCardByCode(c, n);
         if (last.current !== key) return; // inzwischen weitergetippt
-        setFound("hits" in r && r.hits.length > 0 ? r.hits[0] : null);
+        const nextHits = "hits" in r ? r.hits : [];
+        setHits(nextHits);
+        setSelectedId((prev) => pickCardHit(nextHits, prev)?.id ?? null);
         setSearched(!("error" in r));
       });
     }, 400);
@@ -63,7 +98,8 @@ export function CardCodeFields({
   function applyScan(r: ScanApply) {
     setCode(r.code);
     setNumber(r.number);
-    setFound(null);
+    setHits([]);
+    setSelectedId(null);
     setSearched(false);
     const form = document.getElementById("card_code")?.closest("form");
     for (const [field, value] of [["card_language", r.language], ["variant", r.variant]] as const) {
@@ -76,8 +112,11 @@ export function CardCodeFields({
     if (e.key === "Enter") e.preventDefault();
   };
 
+  const cmHref = found ? cardHitCardmarketHref(found, locale) : null;
+
   return (
-    <div className="space-y-2 sm:col-span-2">
+    <div className="space-y-2.5 sm:col-span-2">
+      <input type="hidden" name="card_id" value={found?.id ?? ""} />
       {lookup && canScan && <CardScanner onApply={applyScan} />}
       <div className="grid grid-cols-2 gap-4">
         <div className="relative">
@@ -88,7 +127,8 @@ export function CardCodeFields({
             value={code}
             onChange={(e) => {
               setCode(e.target.value);
-              setFound(null);
+              setHits([]);
+              setSelectedId(null);
               setSearched(false);
             }}
             onFocus={() => setFocus(true)}
@@ -133,7 +173,8 @@ export function CardCodeFields({
             value={number}
             onChange={(e) => {
               setNumber(e.target.value);
-              setFound(null);
+              setHits([]);
+              setSelectedId(null);
               setSearched(false);
             }}
             onKeyDown={noEnter}
@@ -150,24 +191,67 @@ export function CardCodeFields({
       </p>
 
       {lookup && (
-        <div aria-live="polite">
+        <div aria-live="polite" className="space-y-2">
           {pending && <p className="text-sm text-cream/60">{t("cardLooking")}</p>}
           {!pending && found && (
-            <div className="flex items-center gap-3 rounded-xl border border-brand/60 bg-brand/10 p-2.5">
-              {found.image ? (
-                <img src={found.image} alt="" width={40} height={56} className="h-14 w-10 shrink-0 rounded object-cover" />
-              ) : (
-                <span className="h-14 w-10 shrink-0 rounded bg-night" />
-              )}
-              <div className="min-w-0 text-sm">
-                <p className="font-semibold">{t("cardFound", { name: found.name })}</p>
-                <p className="text-cream/70">
-                  {found.set} · {found.number}
-                </p>
-                <a href={cardmarketSearchUrl(found.name_en ?? found.name, locale)} target="_blank" rel="noopener noreferrer" className="link font-semibold">
-                  {t("cardmarket")} ↗
-                </a>
+            <div className="space-y-2.5 rounded-xl border border-brand/60 bg-brand/10 p-3">
+              <div className="flex items-center gap-3">
+                {found.image ? (
+                  <img src={found.image} alt="" width={44} height={62} className="h-[62px] w-11 shrink-0 rounded border border-ink/40 object-cover" />
+                ) : (
+                  <span className="h-[62px] w-11 shrink-0 rounded bg-night" />
+                )}
+                <div className="min-w-0 flex-1 text-sm">
+                  <p className="font-semibold text-cream">{t("cardFound", { name: found.name })}</p>
+                  <p className="text-xs text-cream/70">
+                    {found.set} · {found.number}
+                  </p>
+                </div>
               </div>
+              {cmHref && (
+                <a
+                  href={cmHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-brand/60 bg-night/75 px-3 py-2 text-sm font-bold text-brand-ink transition-colors hover:border-brand hover:bg-night"
+                >
+                  <span>{t("cardmarket")}</span>
+                  <span aria-hidden>↗</span>
+                </a>
+              )}
+              {hits.length > 1 && (
+                <div className="space-y-1.5 border-t border-brand/25 pt-2">
+                  <p className="text-xs font-semibold text-cream/75">{t("cardPickOther")}</p>
+                  <div className="grid gap-1.5 sm:grid-cols-2">
+                    {hits.map((h) => {
+                      const active = h.id === found.id;
+                      return (
+                        <button
+                          key={h.id}
+                          type="button"
+                          onClick={() => setSelectedId(h.id)}
+                          aria-pressed={active}
+                          className={`flex min-h-11 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-xs transition-colors ${
+                            active
+                              ? "border-brand bg-brand/20 font-bold text-cream"
+                              : "border-line bg-night/60 text-cream/80 hover:border-brand/60"
+                          }`}
+                        >
+                          {h.image ? (
+                            <img src={h.image} alt="" width={24} height={34} className="h-[34px] w-6 shrink-0 rounded object-cover" />
+                          ) : (
+                            <span className="h-[34px] w-6 shrink-0 rounded bg-night-3" />
+                          )}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate">{h.name}</span>
+                            <span className="block truncate text-[11px] text-cream/60">{h.set} · {h.number}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
           {!pending && !found && searched && <p className="text-sm text-cream/70">{t("cardNotFound")}</p>}

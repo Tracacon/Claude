@@ -48,6 +48,10 @@ export type ListingFormValues = {
   events: string[];
   card_code: string;
   card_no: string;
+  /** Gespeicherte Karten-ID (z. B. "xyp-XY123"), um bei mehreren Treffern genau vorauszuwählen */
+  card_id?: string;
+  /** Eigener privater Schätzwert pro Stück in Euro (leer = automatischer Cardmarket-Richtwert) */
+  estimated_value?: string;
   /** Binder-ID oder "" (ohne Binder) */
   binder: string;
   /** Gewünschtes Fach im Binder ("" = nächstes freies) */
@@ -333,7 +337,33 @@ export function ListingForm({
         )}
         {KINDS_WITH_CARD.includes(kind) && (
           <div className="grid gap-4 px-4 py-3 sm:grid-cols-2">
-            <CardCodeFields initialCode={val("card_code")} initialNumber={val("card_no")} lookup={TCGS_WITH_CARD_LOOKUP.includes(tcg)} canScan={canScan} />
+            <CardCodeFields
+              initialCode={val("card_code")}
+              initialNumber={val("card_no")}
+              initialCardId={val("card_id") || undefined}
+              lookup={TCGS_WITH_CARD_LOOKUP.includes(tcg)}
+              canScan={canScan}
+            />
+            <div className="space-y-1.5 border-t border-line/60 pt-3 sm:col-span-2">
+              <input type="hidden" name="estimated_value_field" value="1" />
+              <label htmlFor="estimated_value" className="label">
+                {t("estimatedValue")}{optional}
+              </label>
+              <div className="flex items-center gap-2 rounded-xl border border-line bg-night px-3">
+                <span className="font-bold text-brand-ink" aria-hidden>€</span>
+                <input
+                  id="estimated_value"
+                  name="estimated_value"
+                  inputMode="decimal"
+                  defaultValue={val("estimated_value")}
+                  placeholder={t("estimatedValuePlaceholder")}
+                  aria-invalid={Boolean(e.estimated_value)}
+                  className="min-h-11 w-full bg-transparent text-sm font-semibold outline-none placeholder:font-normal placeholder:text-cream/40"
+                />
+              </div>
+              <p className="hint">{t("estimatedValueHint")}</p>
+              <FormError code={e.estimated_value} />
+            </div>
           </div>
         )}
         <Row
