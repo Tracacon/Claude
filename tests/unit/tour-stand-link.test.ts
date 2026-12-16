@@ -61,6 +61,7 @@ describe("2D→3D Standübergang und Marken-/Link-Prüfung", () => {
     expect(commonStart).toContain("if(requestedStand)guideTo(requestedStand.station,true)");
     expect(script).toContain('ui.explore.addEventListener("click",()=>startTogether(!!ZusammenProbe.picture()))');
     expect(script).toContain('window.addEventListener("rundgang-figur-geladen"');
-    expect(script).toContain('window.addEventListener("rundgang-gemeinsam-starten",e=>startTogether(');
+    expect(script).toContain('window.addEventListener("rundgang-gemeinsam-starten",e=>{');
+    expect(script).toContain('startTogether(e.detail?.showAvatar===true)');
   });
 });

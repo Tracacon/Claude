@@ -2,6 +2,11 @@ const pngSignature=[137,80,78,71,13,10,26,10];
 const pngMetadata=new Set(["sRGB","gAMA","cHRM","pHYs","iCCP","cICP","sBIT","bKGD","tRNS"]);
 const tag=(bytes,offset)=>String.fromCharCode(...bytes.subarray(offset,offset+4));
 
+// Browser-PNGs (Safari/iOS) tragen manchmal weitere Zusatzblöcke. Erlaubt sind bekannte Farbblöcke und
+// sonstige Zusatzblöcke (Kleinbuchstabe vorn), aber keine Text-/EXIF-Blöcke und keine unbekannten Pflichtblöcke.
+const textMetadata=new Set(["tEXt","zTXt","iTXt","eXIf","acTL","fcTL","fdAT"]);
+const harmlessChunk=kind=>pngMetadata.has(kind)||(kind[0]>="a"&&kind[0]<="z"&&!textMetadata.has(kind));
+
 /** Keep the existing WebP storage format; additionally allow small, static canvas PNGs. */
 export function figureImageType(bytes){
   if(!bytes||bytes.length<20||bytes.length>75_000)return null;
@@ -17,7 +22,7 @@ export function figureImageType(bytes){
     if(end>bytes.length)return null;
     if(kind==="IEND")return idat&&len===0&&end===bytes.length?"image/png":null;
     if(kind==="IDAT")idat||=len>0;
-    else if(!pngMetadata.has(kind)||idat)return null;
+    else if(idat||!harmlessChunk(kind))return null;
     offset=end;
   }
   return null;
