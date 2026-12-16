@@ -25,13 +25,22 @@ export function cardHitCardmarketHref(hit: Pick<CardHit, "name" | "name_en" | "n
   );
 }
 
-/** Wählt aus den Suchtreffern den zuletzt gewählten bzw. bereits gespeicherten Treffer, sonst den ersten. */
-export function pickCardHit(hits: CardHit[], preferredId?: string | null): CardHit | null {
+/**
+ * Wählt aus den Suchtreffern den zuletzt gewählten bzw. bereits gespeicherten Treffer.
+ * Bei `allowFallback = false` (Bestandskarte mit unverändertem Kürzel/Nummer ohne bewusste Neuauswahl)
+ * wird NIEMALS still auf einen fremden ersten Treffer zurückgefallen.
+ */
+export function pickCardHit(
+  hits: CardHit[],
+  preferredId?: string | null,
+  options?: { allowFallback?: boolean },
+): CardHit | null {
   if (hits.length === 0) return null;
   if (preferredId) {
     const clean = preferredId.replace(/^tcgdex:/, "");
     const exact = hits.find((h) => h.id === clean);
     if (exact) return exact;
+    if (options?.allowFallback === false) return null;
   }
   return hits[0];
 }
@@ -90,14 +99,19 @@ export function CardCodeFields({
   const [number, setNumber] = useState(initialNumber);
   const [focus, setFocus] = useState(false);
   const [hits, setHits] = useState<CardHit[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(initialCardId ? initialCardId.replace(/^tcgdex:/, "") : null);
+  const cleanInitialId = initialCardId ? initialCardId.replace(/^tcgdex:/, "") : null;
+  const [selectedId, setSelectedId] = useState<string | null>(cleanInitialId);
+  const [userPicked, setUserPicked] = useState(false);
   const [searched, setSearched] = useState(false);
   const [pending, startTransition] = useTransition();
   const last = useRef("");
 
   const knownSets = setsForCode(code);
   const suggestions = focus && code.trim() && knownSets.length === 0 ? suggestSetCodes(code) : [];
-  const found = pickCardHit(hits, selectedId);
+  const sameInitialInputs =
+    code.trim() === initialCode.trim() && number.trim() === initialNumber.trim();
+  const preserveExisting = Boolean(cleanInitialId && sameInitialInputs && !userPicked);
+  const found = pickCardHit(hits, selectedId, { allowFallback: !preserveExisting });
 
   useEffect(() => {
     const c = code.trim();
@@ -118,12 +132,17 @@ export function CardCodeFields({
           return;
         }
         setHits(r.hits);
-        setSelectedId((prev) => pickCardHit(r.hits, prev)?.id ?? null);
+        setSelectedId((prev) => {
+          const matched = pickCardHit(r.hits, prev, { allowFallback: !preserveExisting });
+          if (matched) return matched.id;
+          // Bestandskarte mit unveränderten Eingaben: alte ID behalten, nicht auf Fremdtreffer umschalten
+          return preserveExisting ? prev : null;
+        });
         setSearched(true);
       });
     }, 400);
     return () => clearTimeout(timer);
-  }, [code, number, lookup]);
+  }, [code, number, lookup, preserveExisting]);
 
   /** Ergebnis des Scanners ins Formular übernehmen (Sprache und Variante liegen weiter unten im Formular) */
   function applyScan(r: ScanApply) {
@@ -131,6 +150,7 @@ export function CardCodeFields({
     setNumber(r.number);
     setHits([]);
     setSelectedId(null);
+    setUserPicked(true);
     setSearched(false);
     const form = document.getElementById("card_code")?.closest("form");
     for (const [field, value] of [["card_language", r.language], ["variant", r.variant]] as const) {
@@ -169,6 +189,7 @@ export function CardCodeFields({
               setCode(e.target.value);
               setHits([]);
               setSelectedId(null);
+              setUserPicked(false);
               setSearched(false);
             }}
             onFocus={() => setFocus(true)}
@@ -215,6 +236,7 @@ export function CardCodeFields({
               setNumber(e.target.value);
               setHits([]);
               setSelectedId(null);
+              setUserPicked(false);
               setSearched(false);
             }}
             onKeyDown={noEnter}
@@ -269,7 +291,10 @@ export function CardCodeFields({
                         <button
                           key={h.id}
                           type="button"
-                          onClick={() => setSelectedId(h.id)}
+                          onClick={() => {
+                            setUserPicked(true);
+                            setSelectedId(h.id);
+                          }}
                           aria-pressed={active}
                           className={`flex min-h-11 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-xs transition-colors ${
                             active
@@ -294,7 +319,36 @@ export function CardCodeFields({
               )}
             </div>
           )}
-          {!pending && !found && searched && <p className="text-sm text-cream/70">{t("cardNotFound")}</p>}
+          {!pending && !found && hits.length > 0 && (
+            <div className="space-y-1.5 rounded-xl border border-line bg-night/50 p-3">
+              <p className="text-xs font-semibold text-cream/80">{t("cardPickOther")}</p>
+              <div className="grid gap-1.5 sm:grid-cols-2">
+                {hits.map((h) => (
+                  <button
+                    key={h.id}
+                    type="button"
+                    onClick={() => {
+                      setUserPicked(true);
+                      setSelectedId(h.id);
+                    }}
+                    aria-pressed={false}
+                    className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-night/70 px-2.5 py-1.5 text-left text-xs text-cream/85 transition-colors hover:border-brand/60"
+                  >
+                    {h.image ? (
+                      <img src={h.image} alt="" width={24} height={34} className="h-[34px] w-6 shrink-0 rounded object-cover" />
+                    ) : (
+                      <span className="h-[34px] w-6 shrink-0 rounded bg-night-3" />
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{h.name}</span>
+                      <span className="block truncate text-[11px] text-cream/60">{h.set} · {h.number}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {!pending && !found && hits.length === 0 && searched && <p className="text-sm text-cream/70">{t("cardNotFound")}</p>}
         </div>
       )}
     </div>
