@@ -1,15 +1,32 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Bilder kommen direkt aus Supabase Storage */
 
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { QuickMarkPanel } from "@/components/quick-mark-panel";
 import { PendingLink } from "@/components/pending-link";
 import type { PocketCard } from "./binder-view";
 
+const EyeIcon = () => (
+  <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+
+const EditIcon = () => (
+  <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+  </svg>
+);
+
 /**
- * Schnell markieren direkt im Binder: Karte antippen → dieses Fenster (unten).
+ * Schnell-Menü für eine Karte direkt im Binder (unten):
+ * - Zeigt Karte, aktuellen Status und direkt rechts den Preis (Verkaufspreis, eigener Wert oder Cardmarket-Richtwert)
+ * - Saubere Aktions-Buttons für „Ansehen“ und „Bearbeiten“
+ * - Drei kombinierbare Schalter (Tauschen, Verkaufen, Verschenken) und „Zurück“-Button
  */
 export function QuickMarkSheet({
   card,
@@ -25,6 +42,7 @@ export function QuickMarkSheet({
 }) {
   const t = useTranslations("QuickMark");
   const tOffer = useTranslations("Offer");
+  const format = useFormatter();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -32,41 +50,92 @@ export function QuickMarkSheet({
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  const effectiveCents =
+    (card.mark === "sell" || card.mark === "sell_or_trade") && card.price_cents && card.price_cents > 0
+      ? card.price_cents
+      : card.value_cents ?? null;
+  const effectiveSource =
+    (card.mark === "sell" || card.mark === "sell_or_trade") && card.price_cents && card.price_cents > 0
+      ? "listing_price"
+      : card.value_source ?? null;
+
+  const formattedPrice =
+    effectiveCents !== null && effectiveCents > 0
+      ? format.number(effectiveCents / 100, { style: "currency", currency: "EUR" })
+      : null;
+
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={card.title}>
-      <button type="button" aria-label={t("close")} className="absolute inset-0 bg-night/75" onClick={onClose} />
-      <div className="relative w-full max-w-md rounded-t-3xl border-t border-line bg-night-2 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] shadow-2xl sm:rounded-3xl sm:border">
-        <div aria-hidden className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-tint/20 sm:hidden" />
-        <div className="flex items-center gap-3">
-          <span className="block aspect-[63/88] w-16 shrink-0 overflow-hidden rounded-md border border-tint/15 bg-night-3">
+      <button type="button" aria-label={t("back")} className="absolute inset-0 bg-night/75 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="relative w-full max-w-md rounded-t-3xl border-t-2 border-ink bg-night-2 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] shadow-2xl sm:rounded-3xl sm:border-2">
+        <div aria-hidden className="mx-auto mb-3.5 h-1.5 w-10 rounded-full bg-tint/25 sm:hidden" />
+
+        {/* Kopfbereich: Karte + Titel/Status links, Preis-Kachel rechts */}
+        <div className="flex items-start gap-3">
+          <span className="block aspect-[63/88] w-14 shrink-0 overflow-hidden rounded-lg border-2 border-ink bg-night-3 shadow-sm">
             {card.front && <img src={card.front} alt="" className="h-full w-full object-cover" />}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold">{card.title}</p>
-            <p className="text-sm text-cream/60">{card.mark ? tOffer(card.mark) : t("onlyCollection")}</p>
-            <div className="mt-1.5 flex gap-3 text-sm">
-              <PendingLink href={`/marktplatz/${card.id}`} className="text-brand-ink hover:underline" pendingLabel={t("opening")}>
-                {t("view")}
-              </PendingLink>
-              <PendingLink href={`/marktplatz/${card.id}/bearbeiten?zurueck=${encodeURIComponent(returnTo)}`} className="text-brand-ink hover:underline" pendingLabel={t("opening")}>
-                {t("edit")}
-              </PendingLink>
-            </div>
+            <p className="line-clamp-2 font-bold leading-snug text-cream">{card.title}</p>
+            <span className="mt-1 inline-flex items-center rounded-full border border-line bg-night/60 px-2.5 py-0.5 text-xs font-semibold text-cream/80">
+              {card.mark ? tOffer(card.mark) : t("onlyCollection")}
+            </span>
+          </div>
+          <div className="shrink-0 rounded-xl border border-line bg-night/70 px-3 py-1.5 text-right">
+            <p className="font-display text-lg font-black leading-tight text-cream">
+              {formattedPrice ?? "–"}
+            </p>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-cream/55">
+              {effectiveSource ? t(`priceSource_${effectiveSource}`) : t("priceNone")}
+            </p>
           </div>
         </div>
-        <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-cream/60">{t("markAs")}</p>
-        <QuickMarkPanel
-          listingId={card.id}
-          mark={card.mark}
-          offer={card.offer}
-          priceCents={card.price_cents}
-          negotiable={card.negotiable}
-          returnTo={returnTo}
-          onMarked={(mark, offer, cents) => {
-            onMarked(mark as PocketCard["mark"], offer, cents);
-            onClose();
-          }}
-        />
+
+        {/* Aktionen: Ansehen & Bearbeiten als vollwertige Buttons */}
+        <div className="mt-3.5 grid grid-cols-2 gap-2.5">
+          <PendingLink
+            href={`/marktplatz/${card.id}`}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-night/70 px-3 py-2 text-sm font-bold text-cream transition-colors hover:border-brand/70 hover:bg-night"
+            pendingLabel={t("opening")}
+          >
+            <EyeIcon />
+            <span>{t("view")}</span>
+          </PendingLink>
+          <PendingLink
+            href={`/marktplatz/${card.id}/bearbeiten?zurueck=${encodeURIComponent(returnTo)}`}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-night/70 px-3 py-2 text-sm font-bold text-cream transition-colors hover:border-brand/70 hover:bg-night"
+            pendingLabel={t("opening")}
+          >
+            <EditIcon />
+            <span>{t("edit")}</span>
+          </PendingLink>
+        </div>
+
+        {/* 3 kombinierbare Schalter */}
+        <div className="mt-4 border-t border-line/70 pt-3.5">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-cream/60">{t("markAs")}</p>
+          <QuickMarkPanel
+            listingId={card.id}
+            mark={card.mark}
+            offer={card.offer}
+            priceCents={card.price_cents}
+            negotiable={card.negotiable}
+            returnTo={returnTo}
+            onMarked={(mark, offer, cents) => {
+              onMarked(mark as PocketCard["mark"], offer, cents);
+            }}
+          />
+        </div>
+
+        {/* Zurück-Button (ersetzt den früheren „Sammlung“-Knopf) */}
+        <button
+          type="button"
+          onClick={onClose}
+          className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-night/50 px-4 text-sm font-bold text-cream/85 transition-colors hover:border-brand/60 hover:text-cream"
+        >
+          <span aria-hidden>←</span>
+          <span>{t("back")}</span>
+        </button>
       </div>
     </div>,
     document.body,

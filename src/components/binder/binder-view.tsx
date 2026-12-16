@@ -18,6 +18,13 @@ import {
   type BinderEffect,
   type CollectionMark,
 } from "@/lib/binder-shared";
+import {
+  clampBinderPage,
+  pageForPocket,
+  readSavedBinderPage,
+  writeSavedBinderPage,
+} from "@/lib/binder-page-state";
+import type { CollectionValueSource } from "@/lib/card-prices-shared";
 import { AddToBinderSheet, type PickCard } from "./add-to-binder-sheet";
 import { QuickMarkSheet } from "./quick-mark-sheet";
 
@@ -34,6 +41,9 @@ export type PocketCard = {
   offer: string;
   price_cents: number | null;
   negotiable: boolean;
+  /** Aktueller Kartenwert (Inseratspreis > eigener Schätzwert > Cardmarket-Richtwert) für das Kartenmenü */
+  value_cents?: number | null;
+  value_source?: CollectionValueSource | null;
 };
 
 
@@ -88,6 +98,8 @@ export function BinderView({
   const scroller = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(0);
   const [perView, setPerView] = useState(1);
+  const pageStorageKey = returnTo || (binderId ? `binder:${binderId}` : "binder");
+  const restoredForKey = useRef<string | null>(null);
   /** Offenes Auswahlfenster: Fach (ab 0) oder null = nächste freie Fächer */
   const [sheet, setSheet] = useState<{ pocket: number | null } | null>(null);
   /** Schnell-Markieren-Fenster für eine Karte (eigener Binder) */
@@ -123,24 +135,46 @@ export function BinderView({
 
   const byPocket = useMemo(() => new Map(cards.map((x) => [x.pocket, x])), [cards]);
 
-  // Aktuelle Seite aus der Scrollposition
+  // Aktuelle Seite aus der Scrollposition + gespeicherte Seite beim Rücksprung wiederherstellen
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    const update = () => {
+    const measureWidth = () => {
       const first = el.firstElementChild as HTMLElement | null;
-      const w = first?.offsetWidth || el.clientWidth;
-      setPerView(Math.max(1, Math.round(el.clientWidth / w)));
-      setPage(Math.round(el.scrollLeft / w));
+      return first?.offsetWidth || el.clientWidth;
     };
-    update();
+    if (restoredForKey.current !== pageStorageKey) {
+      restoredForKey.current = pageStorageKey;
+      const w = measureWidth();
+      const pv = Math.max(1, Math.round(el.clientWidth / (w || 1)));
+      const saved = readSavedBinderPage(pageStorageKey, window.location.search);
+      if (saved !== null && w > 0) {
+        const clamped = clampBinderPage(saved, pageCount, pv);
+        el.scrollLeft = clamped * w;
+        setPerView(pv);
+        setPage(clamped);
+      }
+    }
+    const update = () => {
+      const w = measureWidth();
+      const pv = Math.max(1, Math.round(el.clientWidth / (w || 1)));
+      const nextPage = w > 0 ? clampBinderPage(Math.round(el.scrollLeft / w), pageCount, pv) : 0;
+      setPerView(pv);
+      setPage(nextPage);
+      writeSavedBinderPage(pageStorageKey, nextPage);
+    };
+    const onResize = () => {
+      const w = measureWidth();
+      setPerView(Math.max(1, Math.round(el.clientWidth / (w || 1))));
+    };
+    onResize();
     el.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
+    window.addEventListener("resize", onResize);
     return () => {
       el.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      window.removeEventListener("resize", onResize);
     };
-  }, [pageCount]);
+  }, [pageCount, pageStorageKey]);
 
   const go = (dir: 1 | -1) => {
     const el = scroller.current;
@@ -432,7 +466,10 @@ export function BinderView({
                           type="button"
                           ref={refFn}
                           {...pressProps}
-                          onClick={() => setQuick(card)}
+                          onClick={() => {
+                            writeSavedBinderPage(pageStorageKey, pageForPocket(card.pocket, POCKETS_PER_PAGE, perView));
+                            setQuick(card);
+                          }}
                           className={`${pocketClass} w-full hover:-translate-y-0.5`}
                           title={card.title}
                           aria-label={t("pocketCard", { title: card.title })}
@@ -443,6 +480,7 @@ export function BinderView({
                         <Link
                           href={`/marktplatz/${card.id}`}
                           ref={refFn}
+                          onClick={() => writeSavedBinderPage(pageStorageKey, pageForPocket(card.pocket, POCKETS_PER_PAGE, perView))}
                           className={`${pocketClass} hover:-translate-y-0.5`}
                           title={card.title}
                         >
@@ -502,9 +540,13 @@ export function BinderView({
           card={quick}
           returnTo={returnTo ?? ""}
           onClose={() => setQuick(null)}
-          onMarked={(mark, offer, cents) =>
-            setCards((list) => list.map((x) => (x.id === quick.id ? { ...x, mark: mark as PocketCard["mark"], offer, price_cents: cents } : x)))
-          }
+          onMarked={(mark, offer, cents) => {
+            const nextMark = mark as PocketCard["mark"];
+            setCards((list) =>
+              list.map((x) => (x.id === quick.id ? { ...x, mark: nextMark, offer, price_cents: cents } : x)),
+            );
+            setQuick((prev) => (prev ? { ...prev, mark: nextMark, offer, price_cents: cents } : null));
+          }}
         />
       )}
 
