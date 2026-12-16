@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { figureImageType } from "./rundgang-figur-format.js";
 import "../public/rundgang-das-k/grundriss.v18.js";
 import "../public/rundgang-das-k/avatar-shape.js";
 const { normalize } = globalThis.TourAvatar;
@@ -51,8 +52,7 @@ export class RundgangRaum extends DurableObject {
     if(typeof input.picture==="string"&&input.picture!=="keep"){
       if(input.picture.length>maxPicture || !/^[A-Za-z0-9+/]+={0,2}$/.test(input.picture))return quiet(400);
       try{bytes=Uint8Array.from(atob(input.picture),c=>c.charCodeAt(0));}catch{return quiet(400);}
-      if(bytes.length<20||String.fromCharCode(...bytes.slice(0,4))!=="RIFF"||
-         String.fromCharCode(...bytes.slice(8,12))!=="WEBP")return quiet(415);
+      if(!figureImageType(bytes))return quiet(415);
     }
     const avatar=normalize(input.avatar), stand=Number(request.headers.get("X-Tour-Stand"))||null;
     const nickname=decodeURIComponent(request.headers.get("X-Tour-Account"));
@@ -95,7 +95,8 @@ export class RundgangRaum extends DurableObject {
     if(path==="/standfiguren")return this.standFigures(request);
     if(path.startsWith("/bild/")){
       const bytes=await this.ctx.storage.get("figurbild:"+path.slice(6));
-      return bytes?new Response(bytes,{headers:{"Content-Type":"image/webp","Cache-Control":"private, no-store",
+      const type=figureImageType(bytes);
+      return type?new Response(bytes,{headers:{"Content-Type":type,"Cache-Control":"private, no-store",
         "X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'none'; sandbox"}}):quiet(404);
     }
     if(path==="/meldungen"){
