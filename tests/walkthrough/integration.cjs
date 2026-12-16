@@ -87,20 +87,12 @@ async function start(p, withAvatar=false){
   if(withAvatar){
     await game.getByRole("button",{name:"Meine Figur"}).click();
     const dialog=game.getByRole("dialog",{name:"Meine Legetrick-Figur"});
-    await dialog.getByRole("checkbox",{name:/Ich erlaube die Auswertung/}).check();
-    const encoded=await p.frames()[1].evaluate(()=>{
-      const photo=document.createElement("canvas");
-      photo.width=120;photo.height=160;
-      photo.getContext("2d").fillRect(0,0,120,160);
-      return photo.toDataURL("image/jpeg").split(",")[1];
-    });
-    await dialog.locator('input[accept^="image/*"]:not([capture])').setInputFiles({
-      name:"Testfoto.jpg",mimeType:"image/jpeg",buffer:Buffer.from(encoded,"base64"),
-    });
-    await dialog.getByText("Vorschau bereit.",{exact:false}).waitFor();
+    await dialog.getByLabel("Oberteil").selectOption("koralle");
+    await dialog.getByLabel("Haarfarbe").selectOption("schwarz");
+    await dialog.getByLabel("Frisur").selectOption("kappe");
+    await dialog.getByRole("checkbox",{name:"Brille"}).check();
     await dialog.getByRole("button",{name:"Figur übernehmen"}).click();
-  }
-  await game.getByRole("button",{name:"Gemeinsam starten"}).click();
+  }else await game.getByRole("button",{name:"Gemeinsam starten"}).click();
   return game;
 }
 for(const [i,p] of pages.entries()){
@@ -234,13 +226,10 @@ await dialog.locator('input[accept="image/png,image/webp,image/jpeg"]').setInput
   name:"Fertige-Figur.png",mimeType:"image/png",buffer:Buffer.from(png,"base64"),
 });
 await dialog.getByText("Fertige Figur in der Vorschau.",{exact:false}).waitFor();
-await dialog.getByRole("button",{name:"Figur übernehmen"}).click();
-await dialog.getByText("Bestätige bitte",{exact:false}).waitFor();
-await dialog.getByRole("checkbox",{name:/Diese Figur darf/}).check();
+assert.match(await dialog.locator("#avatar-share-hint").innerText(),/für andere sichtbar/);
 await dialog.getByRole("button",{name:"Figur übernehmen"}).click();
 await dialog.waitFor({state:"hidden"});
-await d.getByRole("button",{name:"Gemeinsam starten"}).click();
-await d.getByText("Du bist Schwaben TCG",{exact:true}).waitFor();
+await d.getByText("Du bist Schwaben TCG",{exact:true}).waitFor({state:"attached"});
 const hello=dealerMessages.find(p=>p.type==="hello");
 assert.equal(hello.stand,9);
 assert.match(hello.picture,/^\/api\/rundgang\/figurbild\//);

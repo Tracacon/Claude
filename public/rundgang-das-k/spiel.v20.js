@@ -265,7 +265,7 @@
   }
   soundButton.addEventListener("click",toggleSound);
   paintSound();
-  function start(saved){
+  function start(saved,showAvatar=false){
     if(panel.open)panel.close();
     mode="explore";
     game=newGame();
@@ -278,7 +278,7 @@
     near=null;
     facing=1;
     overview=saved?.overview===true;
-    behind=saved?.behind===true;ui["camera-mode"].setAttribute("aria-pressed",String(behind));
+    behind=saved?.behind===true||showAvatar;ui["camera-mode"].setAttribute("aria-pressed",String(behind));
     updateView();
     ui.interact.hidden=true;
     ui.toolbar.hidden=false;
@@ -830,11 +830,14 @@
       :"Ausgewählter Stand: Stand "+requestedStand.publicNr+" · Starte den Rundgang, um direkt dorthin geführt zu werden.";
     ui["stand-target-hint"].hidden=false;
   }
-  ui.explore.addEventListener("click",()=>{
-    start();
+  function startTogether(showAvatar=false){
+    if(mode)return;
+    start(undefined,showAvatar);
     ZusammenProbe.join();
     if(requestedStand)guideTo(requestedStand.station,true);
-  });
+  }
+  ui.explore.addEventListener("click",()=>startTogether());
+  window.addEventListener("rundgang-gemeinsam-starten",e=>startTogether(e.detail?.showAvatar===true));
   ui["challenge-launch"].addEventListener("click",()=>{start();ZusammenProbe.join();showChallenge();});
   ui["challenge-button"].addEventListener("click",showChallenge);
   if(resumeKey)try{
