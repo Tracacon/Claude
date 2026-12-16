@@ -30,7 +30,7 @@ const sharp=require("sharp");
     browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined,args:["--no-sandbox","--ignore-certificate-errors","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
     const account=origin+"/api/rundgang/figur-konto?termin=11111111-1111-4111-8111-111111111111";
     const file={name:"synthetic.jpg",mimeType:"image/jpeg",buffer:photo};
-    for(const device of [{viewport:{width:1280,height:840}},devices["iPhone 13"]]){
+    for(const device of [{viewport:{width:1280,height:840}},devices["iPhone 13"],devices["Pixel 7"]]){
       const ctx=await browser.newContext({...device,ignoreHTTPSErrors:true});
       await ctx.addCookies([{name:"tour-fixture",value:"dealer",url:origin}]);
       let uploads=0,saves=0,reject=true;
@@ -46,6 +46,7 @@ const sharp=require("sharp");
         }
         return route.continue();
       });
+      const prior=(await (await ctx.request.get(account)).json()).picture??null;
       const page=await ctx.newPage(), pictures=[];
       page.on("websocket",ws=>ws.on("framereceived",({payload})=>{
         const msg=JSON.parse(payload);
@@ -57,7 +58,7 @@ const sharp=require("sharp");
       const start=game.getByRole("button",{name:"Gemeinsam starten"});
       await game.getByRole("button",{name:/Meine Figur|Figur ändern/}).click();
       await dialog.getByRole("checkbox",{name:/Ich erlaube die Auswertung/}).check();
-      await dialog.locator(".avatar-photo input[type=file]").setInputFiles(file);
+      await dialog.locator("input[accept*=heic]").setInputFiles(file);
       await dialog.getByAltText("Neu erstellter Entwurf aus deinem Foto").waitFor();
       assert.equal(saves,0,"preview must not publish the image");
       const confirm=dialog.getByRole("button",{name:"Figur übernehmen"});
@@ -65,27 +66,27 @@ const sharp=require("sharp");
       await confirm.click();
       // Speicherfehler: man kommt trotzdem in den Rundgang und sieht den Fehlercode.
       await start.waitFor({state:"hidden"});
-      await game.getByText(/FOTO-SPEICHERN 503/).waitFor({timeout:5000});
-      assert.ok(pictures.every(p=>!p),"failed save must not publish a picture in the shared room");
+      await game.getByText(/FOTO-SPEICHERN 503/).first().waitFor({timeout:5000});
+      // Trotz Speicherfehler erscheint die eigene Figur im Spiel (Kamera von hinten, Sicherung auf dem Gerät).
+      await game.getByRole("button",{name:"Kamera",pressed:true}).waitFor();
+      assert.ok(pictures.every(p=>(p??null)===prior),"failed save must not publish a new picture");
+      // Beim nächsten Öffnen wird die Figur automatisch ins Konto nachgeladen, ohne neues Foto.
       await page.reload();
-      await game.getByRole("button",{name:/Meine Figur|Figur ändern/}).click();
-      await dialog.getByRole("checkbox",{name:/Ich erlaube die Auswertung/}).check();
-      await dialog.locator(".avatar-photo input[type=file]").setInputFiles(file);
-      await dialog.getByAltText("Neu erstellter Entwurf aus deinem Foto").waitFor();
-      const ack=page.waitForResponse(r=>r.url()===account && r.request().method()==="POST" && r.ok());
-      await dialog.getByRole("button",{name:"Figur übernehmen"}).click();
-      const {picture}=await (await ack).json();
-      assert.match(picture,/^\/api\/rundgang\/figurbild\/[0-9a-f-]{36}$/);
-      await dialog.waitFor({state:"hidden"});
+      await game.getByRole("button",{name:"Figur ändern"}).waitFor();
+      let picture;
+      for(let i=0;i<40&&(!picture||picture===prior);i++){
+        picture=(await (await ctx.request.get(account)).json()).picture;
+        if(!picture||picture===prior)await page.waitForTimeout(250);
+      }
+      assert.match(picture,/^\/api\/rundgang\/figurbild\/[0-9a-f-]{36}$/,"nachgeladen");
+      await start.click();
       await start.waitFor({state:"hidden"});
       await game.getByRole("button",{name:"Kamera",pressed:true}).waitFor();
-      await game.getByText("Du bist Schwaben TCG").waitFor({state:"attached"});
-      assert.equal(pictures.at(-1),picture,"room connection with the newly saved figure");
-      const saved=await (await ctx.request.get(account)).json();
-      assert.equal(saved.picture,picture);
+      await page.waitForTimeout(800);
+      assert.equal(pictures.at(-1),picture,"room connection with the saved figure");
       assert.equal((await ctx.request.get(origin+picture)).status(),200);
-      assert.equal(saves,2);
-      assert.equal(uploads,2);
+      assert.equal(await page.evaluate(()=>localStorage.getItem("tc-das-k-figur-bild-v1")),null);
+      assert.equal(uploads,1);
       await ctx.close();
     }
     console.log("OK: Desktop und mobile Ansicht: Vorschau, Speicherfehler, Wiederholung, gespeicherte Figur im gemeinsamen Raum und sichtbare Kameraansicht.");

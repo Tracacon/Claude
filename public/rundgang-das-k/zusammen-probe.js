@@ -5,10 +5,19 @@ window.ZusammenProbe=(()=>{
   const eventQuery="?termin="+encodeURIComponent(termin);
   const avatarEndpoint="/api/rundgang/figur-konto"+eventQuery;
   let joinedStand=null, signedIn=false, picture=null, draftPicture=null, pictureAction=null;
+  // Sicherung auf diesem Gerät: Scheitert das Speichern im Konto, bleibt die Figur trotzdem erhalten
+  // und wird beim nächsten Öffnen automatisch ins Konto nachgeladen.
+  const localKey="tc-das-k-figur-bild-v1";
+  let localPicture=null;
+  try{localPicture=TourPicture.local(localStorage.getItem(localKey));}catch{/* optional */}
+  const storeLocal=value=>{
+    localPicture=TourPicture.local(value);
+    try{localPicture?localStorage.setItem(localKey,localPicture):localStorage.removeItem(localKey);}catch{/* optional */}
+  };
   const byId=id=>document.getElementById(id);
   // Wer schon eine Figur hat, sieht „Figur ändern“ statt „Meine Figur“.
   const paintOpenLabel=()=>{
-    let saved=!!picture;
+    let saved=!!picture||!!localPicture;
     try{saved=saved||!!localStorage.getItem(storageKey);}catch{/* optional */}
     const open=byId("avatar-open");if(open)open.textContent=saved?"Figur ändern":"Meine Figur";
   };
@@ -307,8 +316,8 @@ window.ZusammenProbe=(()=>{
   byId("avatar-open").onclick=()=>{
     ++photoSession;photoGenerating=false;
     draft=asModel(avatar);angle.value=0;paintFields();
-    draftPicture=picture;pictureAction=picture?"keep":null;showPicture(picture);
-    notice.textContent="";reuseButton.hidden=!signedIn;removePicture.hidden=!picture;
+    draftPicture=localPicture??picture;pictureAction=localPicture?localPicture.split(",")[1]:picture?"keep":null;showPicture(draftPicture);
+    notice.textContent="";reuseButton.hidden=!signedIn;removePicture.hidden=!draftPicture;
     shareHint.hidden=true;saveStatus.textContent="";
     photoBox.remove();photoAvailable=false;photoConsent.checked=false;photoNote("");enablePhotos();
     dialog.showModal();dialog.scrollTop=0;
@@ -330,6 +339,18 @@ window.ZusammenProbe=(()=>{
     if(dialog.open)return;
     ++photoSession;++photoSupport;++previewVersion;photoRequest?.abort();photoRequest=null;photoBusy=false;showPendingPhoto(false);stopCamera();
   });
+  // Eine nur auf dem Gerät gesicherte Figur still ins Konto nachladen.
+  const syncLocal=async()=>{
+    const mine=localPicture;
+    if(!mine||saving)return;
+    try{
+      const response=await fetch(avatarEndpoint,{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({avatar,picture:mine.split(",")[1]}),cache:"no-store"});
+      if(!response.ok)return;
+      const saved=await response.json(), path=TourPicture.path(saved.picture);
+      if(path&&localPicture===mine&&!saving){picture=path;storeLocal(null);paintOpenLabel();window.dispatchEvent(new CustomEvent("rundgang-figur-geladen"));}
+    }catch{/* beim nächsten Öffnen erneut */}
+  };
   const loadAccount=()=>{
     const revision=accountRevision;
     return fetch(avatarEndpoint,{cache:"no-store"}).then(async response=>{
@@ -338,11 +359,14 @@ window.ZusammenProbe=(()=>{
       if(revision!==accountRevision||saving)return;
       signedIn=true;reuseButton.hidden=false;
       if(saved.avatar)avatar=asModel(saved.avatar);
-      picture=TourPicture.path(saved.picture);paintOpenLabel();
+      picture=TourPicture.path(saved.picture);
+      paintOpenLabel();
       window.dispatchEvent(new CustomEvent("rundgang-figur-geladen"));
+      if(localPicture)void syncLocal();
       if(dialog.open&&!photoBusy&&!pictureAction){
-        draft=asModel(avatar);paintFields();draftPicture=picture;pictureAction=picture?"keep":null;
-        removePicture.hidden=!picture;showPicture(picture);
+        draft=asModel(avatar);paintFields();draftPicture=localPicture??picture;
+        pictureAction=localPicture?localPicture.split(",")[1]:picture?"keep":null;
+        removePicture.hidden=!draftPicture;showPicture(draftPicture);
       }
     }).catch(()=>{});
   };
@@ -368,21 +392,25 @@ window.ZusammenProbe=(()=>{
         if(!response.ok)throw Error();
         const saved=await response.json(), savedPicture=TourPicture.path(saved.picture);
         if(!saved.avatar||(showAvatar&&!savedPicture)){failCode="antwort";throw Error();}
-        signedIn=true;avatar=asModel(saved.avatar);picture=savedPicture;
+        signedIn=true;avatar=asModel(saved.avatar);picture=savedPicture;storeLocal(null);
       }catch(error){
         // Auch wenn das Speichern scheitert: nicht festhängen, sondern trotzdem in den Rundgang.
         failCode=failCode||(error?.name==="AbortError"?"zeit":"netz");
         fehler=(error instanceof Error&&error.name==="Error"&&error.message?error.message:
           "Figur nicht gespeichert. Versuch es über „Figur ändern“ noch einmal.")+" (FOTO-SPEICHERN "+failCode+")";
         saveStatus.textContent=fehler;avatar=asModel(draft);
+        if(draftPicture&&draftPicture.startsWith("data:"))storeLocal(draftPicture);
       }finally{
         clearTimeout(timeout);saving=photoBusy=false;enablePhotos();
       }
-    }else avatar=asModel(draft);
+    }else{
+      avatar=asModel(draft);
+      storeLocal(draftPicture&&draftPicture.startsWith("data:")?draftPicture:null);
+    }
     try{localStorage.setItem(storageKey,JSON.stringify(avatar));}catch{/* optional */}
     paintOpenLabel();
     dialog.close();
-    window.dispatchEvent(new CustomEvent("rundgang-gemeinsam-starten",{detail:{showAvatar:showAvatar&&!fehler,fehler}}));
+    window.dispatchEvent(new CustomEvent("rundgang-gemeinsam-starten",{detail:{showAvatar:showAvatar&&(!fehler||!!localPicture),fehler}}));
   };
   dialog.addEventListener("cancel",e=>{if(saving)e.preventDefault();else stopCamera();});
   cancel.onclick=()=>{if(!saving){stopCamera();dialog.close();}};
@@ -585,5 +613,5 @@ window.ZusammenProbe=(()=>{
       const timer=setTimeout(done,280);confirmProfile=done;send("profile",{});
     });
   }
-  return {tick,stop,join, saveBeforeProfile, stand:()=>joinedStand, picture:()=>picture, standOnline:n=>onlineStands.has(n), mapVersion:()=>mapVersion,visitors:()=>[...peers.values()],avatar:()=>avatar};
+  return {tick,stop,join, saveBeforeProfile, stand:()=>joinedStand, picture:()=>localPicture??picture, standOnline:n=>onlineStands.has(n), mapVersion:()=>mapVersion,visitors:()=>[...peers.values()],avatar:()=>avatar};
 })();
