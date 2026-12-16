@@ -59,13 +59,18 @@ export default async function EditListingPage({ params, searchParams }: PageProp
   const tb = await getTranslations("Bring");
   const t = await getTranslations("Listing");
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">{t("editTitle")}</h1>
+    <div className="mx-auto max-w-2xl space-y-6">
+      <header className="space-y-2">
+        {returnTo && <BackTarget href={returnTo} />}
+        <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
+          {t(l.status === "collection" ? "editorCollectionTitle" : "editTitle")}
+        </h1>
+        {l.title && <p className="break-words text-base text-cream/70">{l.title}</p>}
+      </header>
       {bring.target && <p className="card" role="status">{bring.full ? tb("full") : tb("reviewHint")}</p>}
       {sp.terminfehler === "1" && <p className="error" role="alert">{tb("saveError")}</p>}
       {sp.wertfehler === "1" && <p className="error" role="alert">{t("estimatedValueSaveError")}</p>}
       {sp.kartenfehler === "1" && <p className="error" role="alert">{t("cardSelectionMissingError")}</p>}
-      {returnTo && <BackTarget href={returnTo} />}
       <ListingForm
         userId={profile.id}
         returnTo={returnTo}

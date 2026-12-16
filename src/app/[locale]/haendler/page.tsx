@@ -9,6 +9,7 @@ import { getEvents } from "@/lib/events";
 import { getMyDealerOverview } from "@/lib/dealer-demo";
 import { createClient } from "@/lib/supabase/server";
 import { DealerRequestForm } from "./request-form";
+import { AreaHeader } from "@/components/area-navigation";
 
 type MyRequest = { event_id: string; event: string; name: string; status: "pending" | "approved" | "rejected" };
 
@@ -52,11 +53,7 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
 
   return (
     <div className="mx-auto max-w-md space-y-5">
-      <div className="space-y-2">
-        <span className="kicker">{tp("area")}</span>
-        <h1 className="text-3xl font-bold">{t("hubTitle")}</h1>
-        <p className="text-cream/85">{t("hubIntro")}</p>
-      </div>
+      <AreaHeader eyebrow={tp("area")} title={t("hubTitle")} intro={t("hubIntro")} />
 
       {portal && <section className="card space-y-3">
         <h2 className="text-xl">{tp("booking")}</h2>

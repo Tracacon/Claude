@@ -89,14 +89,15 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
   return (
     <div className="space-y-4">
       <BackTarget href={`${profilePath}?tab=sammlung`} />
-      <BackLink fallback={`${profilePath}?tab=sammlung`} label={t("back")} />
+      <BackLink fallback={`${profilePath}?tab=sammlung`} label={t("backToCollection")} />
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold normal-case">{name}</h1>
+          <h1 className="break-words text-2xl font-black normal-case sm:text-3xl">{name}</h1>
           <p className="text-sm text-cream/70">
             <Link href={profilePath} className="hover:underline">@{profile.nickname}</Link>
             {" · "}
-            {tC("count", { count: cards.length })}
+            {tC("count", { count: cards.reduce((sum, card) => sum + card.quantity, 0) })}
+            {!loose && ` · ${t("pocketsUsed", { count: cards.length })}`}
             {binder && binder.visibility !== "public" && ` · ${binder.visibility === "private" ? "🔒" : "👥"} ${t(`visibility_${binder.visibility}`)}`}
           </p>
           {loose && profile.is_me && <p className="hint">{t("looseHint")}</p>}
@@ -116,7 +117,7 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
         {profile.is_me && (
           <div className="flex gap-2">
             {binder ? (
-              <Link href={`/binder/${binder.id}/bearbeiten`} className="btn-ghost">{t("edit")}</Link>
+              <Link href={`/binder/${binder.id}/bearbeiten`} className="btn-ghost min-h-11">{t("binderSettings")}</Link>
             ) : (
               <Link href="/marktplatz/neu?sammlung=1&zurueck=ohne" className="btn-primary">+ {tC("add")}</Link>
             )}

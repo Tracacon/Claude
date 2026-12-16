@@ -1,3 +1,4 @@
+import { AreaHeader } from "@/components/area-navigation";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { LabelSheet } from "@/components/labels/label-sheet";
@@ -21,11 +22,9 @@ export default async function LabelsPage({ params }: PageProps<"/[locale]/haendl
 
   return (
     <div className="mx-auto max-w-2xl space-y-4 print:max-w-none print:space-y-0">
-      <div className="space-y-2 print:hidden">
-        <Link href="/profil" className="text-sm underline">← {t("backToProfile")}</Link>
-        <span className="kicker block w-fit">🏷️ {t("badge")}</span>
-        <h1 className="text-2xl font-bold">{t("labelsTitle")}</h1>
-        <p className="text-cream/85">{t("labelsIntro")}</p>
+      <div className="space-y-1 print:hidden">
+        <Link href="/profil" className="link inline-flex min-h-11 items-center gap-2 text-sm"><span aria-hidden>←</span>{t("backToProfile")}</Link>
+        <AreaHeader eyebrow={t("badge")} title={t("labelsTitle")} intro={t("labelsIntro")} />
       </div>
       {items === null ? (
         <p className="card text-sm">{t("notDealer")}</p>

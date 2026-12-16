@@ -14,6 +14,7 @@ import { showEventPriceCheck } from "@/lib/event-pass/scanner";
 import { Link } from "@/i18n/navigation";
 import { HallPlan } from "./hall-plan";
 import { EventFloorPlan } from "@/components/event-floor-plan";
+import { EventWalkthroughLink } from "@/components/event-walkthrough-link";
 import { hasDasKHallPlan } from "@/lib/event-hall-plan";
 import { getStandInfoRows } from "@/lib/stand-infos-data";
 import { standInfos } from "@/lib/stand-infos";
@@ -22,7 +23,7 @@ import { RefreshTicket } from "./forms";
 import { FlyerTicket } from "./flyer-ticket";
 import { WinnerSignal } from "./winner-signal";
 
-const pill = "inline-flex min-h-12 items-center justify-center rounded-lg border-2 border-ink bg-night-2 px-4 font-black";
+const pill = "inline-flex min-h-12 items-center justify-center rounded-lg border-2 border-ink bg-night-2 px-2 text-center font-black sm:px-4";
 
 export async function FlyerPass({ probe, scan }: { probe?: string; scan?: string } = {}) {
   const rehearsal = probe !== undefined;
@@ -34,6 +35,7 @@ export async function FlyerPass({ probe, scan }: { probe?: string; scan?: string
   if (probe && !pool.length) notFound();
   const event = eventId ? await getEvent(eventId) : null;
   const showDealerPlan = !rehearsal && event && hasDasKHallPlan(event);
+  const showTour = Boolean(showDealerPlan && process.env.RUNDGANG_TEST === "1");
   const [dealerPlanLabel, standRows] = showDealerPlan
     ? await Promise.all([getTranslations("FloorPlan").then(t => t("title")), getStandInfoRows(event.id)])
     : [null, []] as const;
@@ -53,8 +55,13 @@ export async function FlyerPass({ probe, scan }: { probe?: string; scan?: string
   return <div className="mx-auto grid max-w-3xl gap-5">
     <header id="los" className="relative grid gap-3 rounded-2xl border-2 border-ink bg-[#172335] p-5 text-[#fff5dd] shadow-pop sm:p-8">
       <p className="text-sm font-black uppercase tracking-widest text-[#5ce5e9]">{probe ? labels("probeTag") : t("event")}</p>
-      <h1 className="text-4xl leading-none sm:text-6xl">{event?.published ? event.name : labels("title")}</h1>
-      {event?.published && <p className="font-bold">{eventDay.format(new Date(event.starts_at))}{event.venue && ` · ${event.venue}`}</p>}
+      <h1 className="text-3xl leading-tight [overflow-wrap:anywhere] sm:text-6xl">{event?.published ? event.name : labels("title")}</h1>
+      {event?.published && <div>
+        <p className="font-bold">{eventDay.format(new Date(event.starts_at))}{event.venue && ` · ${event.venue}`}</p>
+        <Link href={`/termine/${event.id}`} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#fff5dd] underline underline-offset-4">
+          <span aria-hidden>←</span> {v("eventDetails")}
+        </Link>
+      </div>}
       <p className="text-xl font-bold">{t("giveaway")}</p>
       {previewsFor && !probe && <p className="font-bold">{labels(previewsFor.bucket)} · {drawAt(previewsFor.starts_at)}</p>}
       <p>{t("guestHint")}</p>
@@ -103,19 +110,19 @@ export async function FlyerPass({ probe, scan }: { probe?: string; scan?: string
     </section>}
     <section id="entdecken" className="grid gap-3 rounded-2xl border-2 border-ink bg-night-2 p-4 sm:p-6">
       <h2 className="text-3xl">{t("discover")}</h2>
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <a className={pill} href="#hallenplan">{labels("plan")}</a>
-        {dealerPlanLabel && <a className={pill} href="#haendlerplan">{dealerPlanLabel}</a>}
+        {dealerPlanLabel && <a className={pill + " text-center"} href="#haendlerplan">{dealerPlanLabel}</a>}
+        {showTour && event && <EventWalkthroughLink label={labels("tour")} eventId={event.id} className={pill + " text-center"} />}
         <a className={pill} href="#trade-area">{labels("spot_trade")}</a>
         {!rehearsal && <a className={pill} href="#messestationen">{v("stations")}</a>}
-        {event?.published && <Link className={pill} href={`/termine/${event.id}`}>{v("eventDetails")}</Link>}
         <Link className={pill} href="/">{t("app")}</Link>
         {(!profile?.nickname || showEventPriceCheck(profile)) &&
           <a className={pill} href={`/${locale}${FLYER_PRICE_ROUTE}`}>{t(profile?.nickname ? "price" : "priceLogin")}</a>}
       </div>
     </section>
-    <HallPlan showTour={!showDealerPlan} />
-    {showDealerPlan && <EventFloorPlan id="haendlerplan" logos={floorLogos(event.details?.dealers ?? [], event.details?.floor_brands)} brands={event.details?.floor_brands} infos={standInfos(event.details?.dealers ?? [], standRows)} eventId={event.id} />}
+    <HallPlan showTour={rehearsal} />
+    {showDealerPlan && <EventFloorPlan id="haendlerplan" logos={floorLogos(event.details?.dealers ?? [], event.details?.floor_brands)} brands={event.details?.floor_brands} infos={standInfos(event.details?.dealers ?? [], standRows)} eventId={event.id} showTour={showTour} />}
     {!rehearsal && <VisitStations knownGuest={Boolean(visit && !profile?.nickname)} />}
   </div>;
 }

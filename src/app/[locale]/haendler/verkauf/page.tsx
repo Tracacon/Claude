@@ -1,3 +1,4 @@
+import { AreaHeader, AreaLinkGroup } from "@/components/area-navigation";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { LabelCamera } from "@/components/labels/label-camera";
@@ -18,16 +19,13 @@ export default async function SaleScanPage({ params }: PageProps<"/[locale]/haen
   const t = await getTranslations("Labels");
   return (
     <div className="mx-auto max-w-md space-y-4">
-      <Link href="/profil" className="text-sm underline">← {t("backToProfile")}</Link>
-      <header className="space-y-2">
-        <h1 className="text-2xl font-bold">{t("scanTitle")}</h1>
-        <p className="text-sm text-cream/85">{t("scanIntro")}</p>
-      </header>
+      <Link href="/profil" className="link inline-flex min-h-11 items-center gap-2 text-sm"><span aria-hidden>←</span>{t("backToProfile")}</Link>
+      <AreaHeader title={t("scanTitle")} intro={t("scanIntro")} />
       <LabelCamera />
-      <div className="flex flex-wrap gap-2">
-        <Link href="/haendler/verkaeufe" className="btn-ghost flex-1 whitespace-nowrap">🧾 {t("toSales")}</Link>
-        <Link href="/haendler/etiketten" className="btn-ghost flex-1 whitespace-nowrap">🏷️ {t("toLabels")}</Link>
-      </div>
+      <AreaLinkGroup items={[
+        { href: "/haendler/verkaeufe", icon: "stats", label: t("toSales") },
+        { href: "/haendler/etiketten", icon: "ticket", label: t("toLabels") },
+      ]} />
     </div>
   );
 }

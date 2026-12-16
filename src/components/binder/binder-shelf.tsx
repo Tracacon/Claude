@@ -49,6 +49,7 @@ export async function BinderShelf({
   const binderName = new Map(binders.map((b) => [b.id, b.name]));
   const validBinder = binderFilter === NO_BINDER || (binderFilter !== null && binderName.has(binderFilter)) ? binderFilter : null;
   const active = mark !== "alle" || validBinder !== null;
+  const emptyShelf = binders.length === 0 && loose.length === 0;
 
   const inBinder = (i: CollectionItem) =>
     validBinder === null ? true : validBinder === NO_BINDER ? !i.binder_id : i.binder_id === validBinder;
@@ -62,7 +63,7 @@ export async function BinderShelf({
   };
   const countFor = (m: CollectionMark) => items.filter((i) => inBinder(i) && matchesMark(markOf(i), m)).length;
   const chip = (on: boolean) =>
-    `shrink-0 rounded-full border px-3 py-1.5 text-sm ${on ? "border-brand bg-brand/15 font-semibold text-brand-ink" : "border-line text-cream/75 hover:bg-tint/5"}`;
+    `inline-flex min-h-11 max-w-full items-center break-words rounded-full border px-3 py-1.5 text-sm ${on ? "border-brand bg-brand/15 font-semibold text-brand-ink" : "border-line text-cream/75 hover:bg-tint/5"}`;
 
   const summary = [
     mark !== "alle" ? t(`mark_${mark}`) : null,
@@ -76,22 +77,22 @@ export async function BinderShelf({
       {valuation && (valuation.totalCards > 0 || valuation.isOwner) && (
         <CollectionValueCard valuation={valuation} binders={binders} />
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-cream/70">
-          {t("count", { count: total })}
-          {marked > 0 && ` · ${t("markedCount", { count: marked })}`}
-        </p>
-        {isMe && (
-          <div className="flex gap-2">
-            <Link href="/binder/neu" className="btn-ghost">+ {t("newBinder")}</Link>
-            <Link href="/marktplatz/neu?sammlung=1" className="btn-primary">+ {t("add")}</Link>
-          </div>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-black">{t("shelfHeading")}</h2>
+          <p className="text-sm text-cream/70">
+            {t("count", { count: total })}
+            {marked > 0 && ` · ${t("markedCount", { count: marked })}`}
+          </p>
+        </div>
+        {isMe && !emptyShelf && (
+          <Link href="/marktplatz/neu?sammlung=1" className="btn-primary min-h-11">+ {t("addCards")}</Link>
         )}
-      </div>
+      </header>
 
-      {items.length > 0 && (
+      {(items.length > 0 || active) && (
         <details open={active} className="group rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
             <span className="flex min-w-0 items-center gap-2">
               <span aria-hidden>⚙</span>
               <span className="font-semibold">{t("filter")}</span>
@@ -125,10 +126,16 @@ export async function BinderShelf({
               </div>
             )}
             {active && (
-              <Link href={`${basePath}?tab=sammlung`} className="inline-block text-sm text-brand-ink hover:underline">✕ {t("filterReset")}</Link>
+              <Link href={`${basePath}?tab=sammlung`} className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brand-ink hover:underline">← {t("backToShelf")}</Link>
             )}
           </div>
         </details>
+      )}
+
+      {active && validBinder && (
+        <Link href={`/u/${nickname}/binder/${validBinder}`} className="btn-ghost min-h-11">
+          {t("browseSelectedBinder")}
+        </Link>
       )}
 
       {active ? (
@@ -166,12 +173,17 @@ export async function BinderShelf({
             })}
           </ul>
         )
-      ) : binders.length === 0 && loose.length === 0 ? (
+      ) : emptyShelf ? (
         <div className="card space-y-2 py-10 text-center">
           <p className="text-3xl" aria-hidden>📁</p>
           <p className="font-semibold">{isMe ? t("emptyMe") : t("empty")}</p>
           {isMe && <p className="text-sm text-cream/70">{t("emptyMeHint")}</p>}
-          {isMe && <Link href="/binder/neu" className="btn-primary">{t("firstBinder")}</Link>}
+          {isMe && (
+            <div className="flex flex-wrap justify-center gap-2 pt-2">
+              <Link href="/binder/neu" className="btn-primary min-h-11">{t("firstBinder")}</Link>
+              <Link href="/marktplatz/neu?sammlung=1" className="btn-ghost min-h-11">{t("addCards")}</Link>
+            </div>
+          )}
         </div>
       ) : (
         <ul className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">

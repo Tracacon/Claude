@@ -32,7 +32,7 @@ export default async function TeamStationsPage({ params }: PageProps<"/[locale]/
   const { locale } = await params;
   setRequestLocale(locale);
   await requireRole("team", "admin");
-  const t = await getTranslations("Stations");
+  const [t, errors] = await Promise.all([getTranslations("Stations"), getTranslations("Errors")]);
   const format = await getFormatter();
   const supabase = await createClient();
   const [{ data, error }, claims] = await Promise.all([
@@ -40,6 +40,7 @@ export default async function TeamStationsPage({ params }: PageProps<"/[locale]/
     supabase.from("event_station_claims").select("station_id").limit(100000),
   ]);
   if (error) console.error("event_stations", error.message);
+  if (claims.error) console.error("event_station_claims", claims.error.message);
   const count: Record<string, number> = {};
   for (const c of (claims.data ?? []) as { station_id: string }[]) count[c.station_id] = (count[c.station_id] ?? 0) + 1;
   const origin = await appOrigin();
@@ -56,11 +57,50 @@ export default async function TeamStationsPage({ params }: PageProps<"/[locale]/
       <div>
         <h1 className="text-2xl font-bold">{t("teamTitle")}</h1>
         <p className="text-sm text-cream/70">{t("teamIntro")}</p>
-        <Link href="/team/haendler-challenge" className="link text-sm">{t("toDealerChallenge")}</Link>
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+          <a href="#neue-station" className="btn-primary min-h-11">{t("newTitle")}</a>
+          <Link href="/team/haendler-challenge" className="link inline-flex min-h-11 items-center">{t("toDealerChallenge")}</Link>
+        </div>
       </div>
 
-      <section className="card space-y-3">
-        <h2 className="font-semibold">{t("newTitle")}</h2>
+      {error ? <p role="alert" className="card error">{errors("generic")}</p> : stations.length === 0 ? (
+        <p className="card text-sm text-cream/70">{t("empty")}</p>
+      ) : (
+        <>
+          {claims.error && <p role="alert" className="card error">{errors("generic")}</p>}
+          <ul className="grid gap-4 md:grid-cols-2">
+            {stations.map((s) => (
+              <li key={s.id} className={`card min-w-0 space-y-3 ${s.active ? "border-ok/35" : "border-cream/25"}`}>
+                <h2 className="text-lg font-bold [overflow-wrap:anywhere]">{s.name}</h2>
+                <ul className="text-sm text-cream/80">
+                  {s.scans > 0 && <li>➕ {t("scans", { count: s.scans })}</li>}
+                  {s.stempel && <li>📍 {t("isStamp")}</li>}
+                  {s.abzeichen && <li>🏅 {s.abzeichen}</li>}
+                  {s.max_claims !== null && s.preis && <li>🎫 {t("isGolden", { preis: s.preis })}</li>}
+                  {(s.opens_at || s.closes_at) && (
+                    <li>🕑 {s.opens_at ? when(s.opens_at) : "…"} – {s.closes_at ? when(s.closes_at) : "…"}</li>
+                  )}
+                  {!claims.error && <li>👥 {t("claims", { count: count[s.id] ?? 0 })}</li>}
+                </ul>
+                <div className="mx-auto w-full max-w-40 rounded-xl bg-white p-2 [&>svg]:h-auto [&>svg]:w-full" role="img" aria-label={t("qrLabel", { name: s.name })}
+                  dangerouslySetInnerHTML={{ __html: s.svg }} />
+                <p className="break-all text-xs text-cream/60">{s.url}</p>
+                <div className="grid gap-2 min-[420px]:grid-cols-2">
+                  <a className="btn-ghost min-h-11 text-center" download={`tracacon-station-${s.code}.svg`}
+                    href={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(s.svg)}`}>{t("download")}</a>
+                  <form action={setStationActive}>
+                    <input type="hidden" name="id" value={s.id} />
+                    <input type="hidden" name="active" value={s.active ? "0" : "1"} />
+                    <button className="btn-ghost min-h-11 w-full">{s.active ? t("deactivate") : t("activate")}</button>
+                  </form>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <section id="neue-station" className="card scroll-mt-24 space-y-3" aria-labelledby="station-new-title">
+        <h2 id="station-new-title" className="text-lg font-bold">{t("newTitle")}</h2>
         <StationForm labels={{
           name: L("name"), namePlaceholder: L("namePlaceholder"), scans: L("scans"), stempel: L("stempel"),
           abzeichen: L("abzeichen"), abzeichenPlaceholder: L("abzeichenPlaceholder"), golden: L("golden"), preis: L("preis"),
@@ -70,39 +110,6 @@ export default async function TeamStationsPage({ params }: PageProps<"/[locale]/
         }} />
       </section>
 
-      {stations.length === 0 ? (
-        <p className="card text-sm text-cream/70">{t("empty")}</p>
-      ) : (
-        <ul className="grid gap-4 sm:grid-cols-2">
-          {stations.map((s) => (
-            <li key={s.id} className={`card space-y-2 ${s.active ? "" : "opacity-60"}`}>
-              <h3 className="font-semibold">{s.name}</h3>
-              <ul className="text-sm text-cream/80">
-                {s.scans > 0 && <li>➕ {t("scans", { count: s.scans })}</li>}
-                {s.stempel && <li>📍 {t("isStamp")}</li>}
-                {s.abzeichen && <li>🏅 {s.abzeichen}</li>}
-                {s.max_claims !== null && s.preis && <li>🎫 {t("isGolden", { preis: s.preis })}</li>}
-                {(s.opens_at || s.closes_at) && (
-                  <li>🕑 {s.opens_at ? when(s.opens_at) : "…"} – {s.closes_at ? when(s.closes_at) : "…"}</li>
-                )}
-                <li>👥 {t("claims", { count: count[s.id] ?? 0 })}</li>
-              </ul>
-              <div className="rounded-xl bg-white p-2 [&>svg]:h-auto [&>svg]:w-full" role="img" aria-label={t("qrLabel", { name: s.name })}
-                dangerouslySetInnerHTML={{ __html: s.svg }} />
-              <p className="break-all text-xs text-cream/60">{s.url}</p>
-              <div className="flex flex-wrap gap-2">
-                <a className="btn-ghost" download={`tracacon-station-${s.code}.svg`}
-                  href={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(s.svg)}`}>{t("download")}</a>
-                <form action={setStationActive}>
-                  <input type="hidden" name="id" value={s.id} />
-                  <input type="hidden" name="active" value={s.active ? "0" : "1"} />
-                  <button className="btn-ghost">{s.active ? t("deactivate") : t("activate")}</button>
-                </form>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }

@@ -5,10 +5,13 @@ Aufruf: python3 tests/e2e/feedback_flow.py http://127.0.0.1:8787 [screenshot-ord
 """
 
 import os
+import secrets
 import re
 import sys
 
 from playwright.sync_api import expect, sync_playwright
+
+FIXTURE_PASSWORD = secrets.token_urlsafe(24)
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8787"
 SHOTS = sys.argv[2] if len(sys.argv) > 2 else None
@@ -32,8 +35,8 @@ def register(page, email, nickname):
     page.goto(f"{BASE}/de/registrieren")
     page.get_by_label("E-Mail-Adresse").fill(email)
     page.get_by_label("Nickname").fill(nickname)
-    page.get_by_label("Passwort", exact=True).fill("Sammeln-2026!")
-    page.get_by_label("Passwort wiederholen").fill("Sammeln-2026!")
+    page.get_by_label("Passwort", exact=True).fill(FIXTURE_PASSWORD)
+    page.get_by_label("Passwort wiederholen").fill(FIXTURE_PASSWORD)
     page.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
     page.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
     page.get_by_role("button", name="Konto erstellen").click()
@@ -50,14 +53,14 @@ with sync_playwright() as p:
     mobile = {"viewport": {"width": 390, "height": 844}, "locale": "de-DE", "has_touch": True}
 
     team = browser.new_context(**mobile).new_page()
-    register(team, "chefin@tracacon.de", "Chefin")  # erstes Konto = Verwaltung
+    register(team, "chefin@example.invalid", "Chefin")  # erstes Konto = Verwaltung
     tester = browser.new_context(**mobile).new_page()
-    register(tester, "tester@example.com", "Testerin")
+    register(tester, "tester@example.invalid", "Testerin")
     step("Team-Konto und Test-Konto registriert")
 
     # Über das Profilmenü in den Kummerkasten
     tester.get_by_role("button", name="Profilmenü").click()
-    tester.get_by_role("menu").get_by_role("link", name="Kummerkasten").click()
+    tester.get_by_role("region", name="Profilmenü").get_by_role("link", name="Kummerkasten").click()
     expect(tester).to_have_url(re.compile(r"/de/kummerkasten\?von="))
     expect(tester.get_by_role("heading", name="Kummerkasten")).to_be_visible()
     shot(tester, "01-kummerkasten-leer")
@@ -93,7 +96,7 @@ with sync_playwright() as p:
     # Team: Zähler im Menü, Liste mit Namen, Nachricht-Knopf
     team.goto(f"{BASE}/de/profil")
     team.get_by_role("button", name="Profilmenü").click()
-    team_entry = team.get_by_role("menu").get_by_role("link", name=re.compile("^.*Team"))
+    team_entry = team.get_by_role("region", name="Profilmenü").get_by_role("link", name=re.compile("^.*Team"))
     expect(team_entry).to_contain_text("2")
     team_entry.click()
     entry = team.get_by_role("link", name=re.compile("Kummerkasten \\(Team\\)"))

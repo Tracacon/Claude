@@ -237,7 +237,7 @@ export function ChatThread({
               {showDay && <p className="py-1 text-center text-xs text-cream/50">{day}</p>}
               <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                 <div
-                  className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-[15px] leading-snug ${
+                  className={`min-w-0 max-w-[85%] rounded-2xl px-3.5 py-2 text-[15px] leading-snug ${
                     mine ? "rounded-br-md bg-brand text-on-brand" : "rounded-bl-md bg-night-3 text-cream"
                   }`}
                 >
@@ -247,7 +247,7 @@ export function ChatThread({
                       <ChatPhoto conversationId={conversationId} photoId={m.photo_id} label={t("openPhoto")} />
                     </div>
                   )}
-                  {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+                  {m.body && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.body}</p>}
                   <p className={`mt-0.5 text-right text-[10px] ${mine ? "text-on-brand/60" : "text-cream/50"}`}>
                     {format.dateTime(date, { timeStyle: "short" })}
                   </p>
@@ -272,7 +272,7 @@ export function ChatThread({
               type="button"
               onClick={() => setSheet(true)}
               disabled={photoSending}
-              className="btn-ghost shrink-0 px-3"
+              className="btn-ghost min-h-11 shrink-0 px-3"
               aria-label={t("addPhoto")}
               title={t("addPhoto")}
             >
@@ -292,9 +292,9 @@ export function ChatThread({
               rows={Math.min(5, Math.max(1, draft.split("\n").length))}
               maxLength={MESSAGE_MAX}
               placeholder={t("placeholder")}
-              className="input resize-none"
+              className="input min-h-11 min-w-0 resize-none"
             />
-            <button type="submit" className="btn-primary shrink-0" disabled={sending || draft.trim() === ""}>
+            <button type="submit" className="btn-primary min-h-11 shrink-0" disabled={sending || draft.trim() === ""}>
               {sending ? "…" : t("send")}
             </button>
           </div>
@@ -342,9 +342,9 @@ export function ChatThread({
               rows={Math.min(4, Math.max(2, caption.split("\n").length))}
               maxLength={MESSAGE_MAX}
               placeholder={t("captionPlaceholder")}
-              className="input resize-none"
+              className="input min-h-11 min-w-0 resize-none"
             />
-            <button type="submit" className="btn-primary shrink-0">{t("send")}</button>
+            <button type="submit" className="btn-primary min-h-11 shrink-0">{t("send")}</button>
           </form>
         </div>
       )}

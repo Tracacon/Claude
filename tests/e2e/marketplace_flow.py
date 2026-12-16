@@ -5,6 +5,7 @@ Aufruf: python3 tests/e2e/marketplace_flow.py http://127.0.0.1:8787 [screenshot-
 """
 
 import os
+import secrets
 import re
 import sys
 import tempfile
@@ -13,6 +14,8 @@ import urllib.request
 
 from PIL import Image, ImageDraw
 from playwright.sync_api import expect, sync_playwright
+
+FIXTURE_PASSWORD = secrets.token_urlsafe(24)
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8787"
 SHOTS = sys.argv[2] if len(sys.argv) > 2 else None
@@ -54,8 +57,8 @@ def register(page, email, nickname):
     page.goto(f"{BASE}/de/registrieren")
     page.get_by_label("E-Mail-Adresse").fill(email)
     page.get_by_label("Nickname").fill(nickname)
-    page.get_by_label("Passwort", exact=True).fill("Sammeln-2026!")
-    page.get_by_label("Passwort wiederholen").fill("Sammeln-2026!")
+    page.get_by_label("Passwort", exact=True).fill(FIXTURE_PASSWORD)
+    page.get_by_label("Passwort wiederholen").fill(FIXTURE_PASSWORD)
     page.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
     page.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
     page.get_by_role("button", name="Konto erstellen").click()
@@ -78,10 +81,10 @@ with sync_playwright() as p:
 
     # Admin zuerst (erster Nutzer im Testserver wird Admin)
     admin = browser.new_context(**mobile).new_page()
-    register(admin, "chefin@tracacon.de", "Chefin")
+    register(admin, "chefin@example.invalid", "Chefin")
 
     seller = browser.new_context(**mobile).new_page()
-    register(seller, "sammlerin@example.com", "Sammlerin")
+    register(seller, "sammlerin@example.invalid", "Sammlerin")
     step("Admin und Verkäuferin angemeldet")
 
     # --- Inserat mit Fotos anlegen -------------------------------------------
@@ -211,7 +214,7 @@ with sync_playwright() as p:
 
     # --- Melden ----------------------------------------------------------------
     buyer = browser.new_context(**mobile).new_page()
-    register(buyer, "kaeufer@example.com", "Kaeufer")
+    register(buyer, "kaeufer@example.invalid", "Kaeufer")
     buyer.goto(glurak_url)
     expect(buyer.get_by_role("button", name=re.compile("Nachricht schreiben"))).to_be_visible()
     buyer.get_by_text("Inserat melden").click()
@@ -237,6 +240,7 @@ with sync_playwright() as p:
     seller.get_by_role("link", name="Bearbeiten").click()
     expect(seller.get_by_role("heading", name="Inserat bearbeiten")).to_be_visible()
     expect(seller.get_by_label("Preis (€)")).to_have_value("124,50")
+    seller.locator("summary").filter(has_text="2 Fotos").click()
     seller.get_by_role("button", name="Foto entfernen").nth(1).click()
 
     third = make_photo(os.path.join(tmp, "rueckseite2.jpg"), (20, 120, 60), "NEUE RUECKSEITE")

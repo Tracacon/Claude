@@ -50,7 +50,7 @@ export default async function MyProfilePage({ params, searchParams }: PageProps<
       )}
       {/* Handy: Menü (Meine Inserate, Einstellungen, Abmelden …) oben rechts auf dem eigenen Profil */}
       {menu && (
-        <div className="-mt-3 flex justify-end sm:hidden">
+        <div className="-mt-3 flex justify-end md:hidden">
           <UserMenu data={menu} variant="sheet" />
         </div>
       )}

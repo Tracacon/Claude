@@ -1,3 +1,4 @@
+import { AreaHeader } from "@/components/area-navigation";
 /* eslint-disable @next/next/no-img-element -- Bilder kommen direkt aus Supabase Storage */
 import type { Metadata } from "next";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
@@ -57,7 +58,7 @@ export default async function ActivityPage({ params }: PageProps<"/[locale]/akti
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
-      <h1 className="text-2xl font-bold">{t("title")}</h1>
+      <AreaHeader title={t("title")} />
       <PushSettings available={isPushConfigured()} compact />
       {items.length === 0 ? (
         <div className="card space-y-2 text-center">

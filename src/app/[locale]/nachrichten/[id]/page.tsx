@@ -40,8 +40,8 @@ export default async function ConversationPage({ params }: PageProps<"/[locale]/
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <Link href="/nachrichten" className="rounded-lg px-2 py-1 text-cream/70 hover:bg-tint/5" aria-label={t("back")}>←</Link>
-        <Link href={`/u/${c.other_nickname}`} className="flex min-w-0 flex-1 items-center gap-2">
+        <Link href="/nachrichten" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-lg text-cream/80 hover:bg-tint/10" aria-label={t("back")}>←</Link>
+        <Link href={`/u/${c.other_nickname}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-2">
           <Avatar userId={c.other_id} avatarId={c.other_avatar_id} nickname={c.other_nickname} size="xs" />
           <h1 className="truncate text-lg font-bold normal-case">{c.other_nickname}</h1>
         </Link>
@@ -71,6 +71,12 @@ export default async function ConversationPage({ params }: PageProps<"/[locale]/
 
       <p className="rounded-xl border border-brand/30 bg-brand/5 px-3 py-2 text-xs text-cream/80">{t("safety")}</p>
 
+      {blocked && (
+        <p role="status" className="card text-sm text-cream/80">
+          {c.i_blocked ? t("youBlocked", { nickname: c.other_nickname }) : t("blockedYou")}
+        </p>
+      )}
+
       <ChatThread
         conversationId={c.id}
         meId={me.id}
@@ -78,12 +84,6 @@ export default async function ConversationPage({ params }: PageProps<"/[locale]/
         initialMessages={(messages ?? []) as ChatMessage[]}
         canSend={!blocked}
       />
-
-      {blocked && (
-        <p role="status" className="card text-sm text-cream/80">
-          {c.i_blocked ? t("youBlocked", { nickname: c.other_nickname }) : t("blockedYou")}
-        </p>
-      )}
     </div>
   );
 }

@@ -32,7 +32,7 @@ function Decide({ user, event, approve, label }: { user: string; event: string; 
       <input type="hidden" name="user" value={user} />
       <input type="hidden" name="event" value={event} />
       <input type="hidden" name="approve" value={approve ? "1" : "0"} />
-      <button className={approve ? "btn-primary" : "btn-ghost"}>{label}</button>
+      <button className={`min-h-11 w-full ${approve ? "btn-primary" : "btn-ghost"}`}>{label}</button>
     </form>
   );
 }
@@ -58,7 +58,7 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
   const { locale } = await params;
   setRequestLocale(locale);
   await requireRole("team", "admin");
-  const [t, outreach] = await Promise.all([getTranslations("DealerAccounts"), getTranslations("DealerOutreach")]);
+  const [t, outreach, errors] = await Promise.all([getTranslations("DealerAccounts"), getTranslations("DealerOutreach"), getTranslations("Errors")]);
   const supabase = await createClient();
   const events = await getEvents(false, 10);
   const tp = await getTranslations("DealerPortal");
@@ -81,28 +81,29 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
       <div>
         <h1 className="text-2xl font-bold">{t("teamTitle")}</h1>
         <p className="text-sm text-cream/70">{mode === "off" ? t("teamIntro") : tp(mode === "preview" ? "teamPreview" : "teamLive")}</p>
-        <Link href="/team/haendler-challenge" className="link text-sm">{t("toChallengeTeam")}</Link>
+        <Link href="/team/haendler-challenge" className="link inline-flex min-h-11 items-center text-sm">{t("toChallengeTeam")}</Link>
       </div>
-      <section className="card space-y-3 border-sun">
-        <h2 className="font-semibold">{t("pendingTitle")} ({pending.length})</h2>
-        {pending.length === 0 && <p className="text-sm text-cream/70">{t("pendingEmpty")}</p>}
-        <ul className="space-y-3">
-          {pending.map((r) => (
-            <li key={`${r.user_id}-${r.event_id}`} className="space-y-1 rounded-xl border border-cream/20 p-2 text-sm">
-              <p className="font-semibold">
-                {r.name}
-                {r.nickname && <> · <Link href={`/u/${r.nickname}`} className="link">@{r.nickname}</Link></>}
-              </p>
-              <p className="text-xs text-cream/70">{r.event}</p>
-              <p className="text-xs">{r.booking ? `✅ ${t("pendingBooking", { name: r.booking })}` : `⚠️ ${t("pendingNoBooking")}`}</p>
-              {r.note && <p className="break-words text-cream/85">„{r.note}“</p>}
-              <div className="flex flex-wrap gap-2 pt-1">
-                <Decide user={r.user_id} event={r.event_id} approve label={t("approve")} />
-                <Decide user={r.user_id} event={r.event_id} approve={false} label={t("reject")} />
-              </div>
-            </li>
-          ))}
-        </ul>
+      <section className="card space-y-3 border-sun" aria-labelledby="dealer-pending-title">
+        <h2 id="dealer-pending-title" className="text-lg font-bold">{t("pendingTitle")}{!pendingError && ` (${pending.length})`}</h2>
+        {pendingError ? <p role="alert" className="error">{errors("generic")}</p> : pending.length === 0 ? <p className="text-sm text-cream/70">{t("pendingEmpty")}</p> : (
+          <ul className="space-y-3">
+            {pending.map((r) => (
+              <li key={`${r.user_id}-${r.event_id}`} className="space-y-1 rounded-xl border border-cream/20 p-2 text-sm">
+                <p className="font-semibold [overflow-wrap:anywhere]">
+                  {r.name}
+                  {r.nickname && <> · <Link href={`/u/${r.nickname}`} className="link">@{r.nickname}</Link></>}
+                </p>
+                <p className="text-xs text-cream/70">{r.event}</p>
+                <p className="text-xs">{r.booking ? `✅ ${t("pendingBooking", { name: r.booking })}` : `⚠️ ${t("pendingNoBooking")}`}</p>
+                {r.note && <p className="break-words text-cream/85">„{r.note}“</p>}
+                <div className="grid gap-2 pt-2 min-[420px]:grid-cols-2 sm:flex">
+                  <Decide user={r.user_id} event={r.event_id} approve label={t("approve")} />
+                  <Decide user={r.user_id} event={r.event_id} approve={false} label={t("reject")} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
       {rows.length === 0 && <p className="card text-sm text-cream/70">{t("noEvents")}</p>}
       {rows.map(({ e, a, failed, hasPlan }) => {
@@ -110,8 +111,8 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
         const { contacts, matchedStands, linked } = dealerOutreach(a.bookings, stands, standLabel);
         return (
           <section key={e.id} className="card space-y-3">
-            <h2 className="font-semibold">{e.name}</h2>
-            {failed ? <p role="alert" className="text-sm">{outreach("loadFailed")}</p> : (
+            <h2 className="text-lg font-bold [overflow-wrap:anywhere]">{e.name}</h2>
+            {failed ? <p role="alert" className="error">{outreach("loadFailed")}</p> : (
               <>
                 <ul className="space-y-1 text-sm">
                   {mode !== "off" && <li className="font-semibold">{tp("summary",{
@@ -128,19 +129,19 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
                   url={mode === "active" ? `${origin}/${locale}/haendler/start` : `${origin}/${locale}/weiter/haendler-${e.id}`} />
               </>
             )}
-            {a.bookings.length > 0 && (
+            {!failed && a.bookings.length > 0 && (
               <details>
-              <summary className="cursor-pointer font-semibold">{outreach("bookingDetails")}</summary>
-              <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
+              <summary className="link min-h-11 cursor-pointer py-3 text-sm font-bold">{outreach("bookingDetails")}</summary>
+              <ul className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
                 {a.bookings.map((b, index) => (
-                  <li key={`${b.odoo_partner_id ?? "booking"}-${index}`} className="flex flex-wrap items-center gap-2">
+                  <li key={`${b.odoo_partner_id ?? "booking"}-${index}`} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-cream/15 p-2">
                     <span aria-hidden>{b.status === "approved" ? "✅" : b.nickname ? "🟡" : "⬜"}</span>
-                    <span className="min-w-0 flex-1 break-words">
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                       {b.name}
                       {mode !== "off" && <span className="block text-xs">{tp(`check_${b.portal ?? "unavailable"}`)}</span>}
                       {hasPlan && standOf(b.odoo_partner_id) && <span className="text-xs text-cream/60"> · {t("standShort", { nr: standLabel(standOf(b.odoo_partner_id)!) })}</span>}
                     </span>
-                    {b.nickname && <Link href={`/u/${b.nickname}`} className="link text-xs">@{b.nickname}</Link>}
+                    {b.nickname && <Link href={`/u/${b.nickname}`} className="link max-w-full text-xs [overflow-wrap:anywhere]">@{b.nickname}</Link>}
                     {b.nickname && <span className="text-xs text-cream/60">{t(`status_${b.status ?? "none"}`)}</span>}
                     {b.user_id && !b.status && (mode === "off" || b.portal !== "preview") && <Decide user={b.user_id} event={e.id} approve label={t("approve")} />}
                   </li>
@@ -148,16 +149,16 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
               </ul>
               </details>
             )}
-            {a.invites.length > 0 && (
+            {!failed && a.invites.length > 0 && (
               <div className="space-y-1">
                 <h3 className="text-sm font-semibold">{t("invitesTitle")}</h3>
                 <ul className="space-y-1 text-sm">
                   {a.invites.map((i) => (
-                    <li key={i.code} className="flex flex-wrap items-center gap-2">
+                    <li key={i.code} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-cream/15 p-2">
                       <span aria-hidden>{i.nickname ? "✅" : "✉️"}</span>
                       <span>{i.name}</span>
                       {i.nickname ? (
-                        <Link href={`/u/${i.nickname}`} className="link text-xs">@{i.nickname}</Link>
+                        <Link href={`/u/${i.nickname}`} className="link max-w-full text-xs [overflow-wrap:anywhere]">@{i.nickname}</Link>
                       ) : (
                         <span className="break-all text-xs text-cream/60">{`${origin}/${locale}/haendler/einladung/${i.code}`}</span>
                       )}
@@ -166,25 +167,25 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
                 </ul>
               </div>
             )}
-            {(a.approvals?.length ?? 0) > 0 && (
+            {!failed && (a.approvals?.length ?? 0) > 0 && (
               <div className="space-y-1">
                 <h3 className="text-sm font-semibold">{t("approvalsTitle")}</h3>
                 <ul className="space-y-1 text-sm">
                   {a.approvals!.map((x) => (
-                    <li key={x.user_id} className="flex flex-wrap items-center gap-2">
+                    <li key={x.user_id} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-cream/15 p-2">
                       <span aria-hidden>{x.status === "approved" ? "✅" : "✖️"}</span>
-                      <span className="min-w-0 flex-1 break-words">
+                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                         {x.name}
                         <span className="text-xs text-cream/60"> · {t(`status_${x.status}`)} · {t(`source_${x.source}`)}</span>
                       </span>
-                      {x.nickname && <Link href={`/u/${x.nickname}`} className="link text-xs">@{x.nickname}</Link>}
+                      {x.nickname && <Link href={`/u/${x.nickname}`} className="link max-w-full text-xs [overflow-wrap:anywhere]">@{x.nickname}</Link>}
                       <Decide user={x.user_id} event={e.id} approve={x.status !== "approved"} label={x.status === "approved" ? t("revoke") : t("approve")} />
                     </li>
                   ))}
                 </ul>
               </div>
             )}
-            <InviteForm eventId={e.id} origin={origin} locale={locale} />
+            {!failed && <InviteForm eventId={e.id} origin={origin} locale={locale} />}
           </section>
         );
       })}

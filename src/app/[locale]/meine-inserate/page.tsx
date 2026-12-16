@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { PriceTag } from "@/components/listing-card";
+import { AreaHeader } from "@/components/area-navigation";
 import { Link } from "@/i18n/navigation";
 import { requireProfile } from "@/lib/auth";
 import { photoUrl, type ListingStatus, type Offer, type Tcg } from "@/lib/marketplace";
@@ -48,10 +49,9 @@ export default async function MyListingsPage({ params }: PageProps<"/[locale]/me
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t("mineTitle")}</h1>
-        <Link href="/marktplatz/neu" className="btn-primary">+ {t("mineNew")}</Link>
-      </div>
+      <AreaHeader title={t("mineTitle")}>
+        <Link href="/marktplatz/neu" className="btn-primary min-h-11">+ {t("mineNew")}</Link>
+      </AreaHeader>
       {items.length === 0 ? (
         <p className="card text-cream/70">{t("mineEmpty")}</p>
       ) : (

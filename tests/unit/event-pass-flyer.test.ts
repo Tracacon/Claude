@@ -113,7 +113,7 @@ describe("Flyer-Messepass", () => {
   it("wählt nur festgelegtes Preis-Ziel und merkt es erst ab dem Preis-Link", async () => {
     const request = new Request("https://test.invalid/de/messepass/preis?next=https://untrusted.invalid/");
     const route = () => priceEntry(request, { params: Promise.resolve({ locale: "de" }) });
-    expect((await route()).headers.get("location")).toBe("https://test.invalid/de/anmelden");
+    expect((await route()).headers.get("location")).toBe("https://test.invalid/de/anmelden?weiter=preis");
     expect(mock.set).toHaveBeenCalledWith("tc_preis_nach_login", "1", expect.objectContaining({ httpOnly: true }));
     mock.get.mockReturnValue({ value: "https://untrusted.invalid/" });
     expect(await takeFlyerPriceCheck()).toBeNull();

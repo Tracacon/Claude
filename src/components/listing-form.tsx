@@ -71,9 +71,9 @@ export type EventOption = { id: string; name: string; starts_at: string; ends_at
 function Row({ label, htmlFor, children, error }: { label: ReactNode; htmlFor?: string; children: ReactNode; error?: ReactNode }) {
   return (
     <div className="px-4 py-3">
-      <div className="flex items-center gap-3">
-        <label htmlFor={htmlFor} className="shrink-0 font-medium">{label}</label>
-        <div className="flex min-w-0 flex-1 justify-end">{children}</div>
+      <div className="grid gap-1.5 min-[400px]:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] min-[400px]:items-center min-[400px]:gap-4">
+        <label htmlFor={htmlFor} className="text-sm font-bold text-cream/85">{label}</label>
+        <div className="flex min-w-0 items-center">{children}</div>
       </div>
       {error}
     </div>
@@ -84,7 +84,7 @@ function Row({ label, htmlFor, children, error }: { label: ReactNode; htmlFor?: 
 function Fold({ title, summary, open, children }: { title: string; summary?: string; open?: boolean; children: ReactNode }) {
   return (
     <details open={open} className="group">
-      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 hover:bg-tint/[0.03] [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 hover:bg-tint/[0.05] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
         <span className="flex-1 font-medium">{title}</span>
         {summary && <span className="max-w-[45%] truncate text-sm text-cream/60">{summary}</span>}
         <svg viewBox="0 0 24 24" className="size-5 shrink-0 text-cream/50 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
@@ -96,13 +96,13 @@ function Fold({ title, summary, open, children }: { title: string; summary?: str
   );
 }
 
-const group = "divide-y divide-line overflow-hidden rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop";
-const inlineSelect = "min-w-0 max-w-full cursor-pointer appearance-none truncate bg-transparent py-1 pr-1 text-right text-cream/80 outline-none focus-visible:text-brand-ink";
+const group = "divide-y divide-line rounded-2xl border border-line bg-night-2";
+const inlineSelect = "input min-h-11 w-full min-w-0 cursor-pointer appearance-auto bg-night text-base";
+const heading = "px-1 text-base font-extrabold text-cream";
 
 /**
- * Karte einpflegen bzw. Inserat anlegen, aufgebaut wie bei Instagram:
- * Fotos oben, Beschreibung wie eine Bildunterschrift, Angebot als Auswahlknöpfe,
- * darunter Gruppen mit Symbolzeilen und aufklappbaren Bereichen. Unten fester Speichern-Knopf.
+ * Karte einpflegen bzw. Inserat anlegen: klar getrennte Bereiche für Kartendaten,
+ * Sammlung und Angebot. Die Speicherleiste bleibt erreichbar.
  * Alle Feldnamen sind unverändert (Server-Aktionen createListing/updateListing).
  */
 export function ListingForm({
@@ -182,43 +182,52 @@ export function ListingForm({
     .filter(Boolean)
     .join(" · ");
 
+  const photoFields = (
+    <>
+      <PhotoUploader
+        key={photos.join(",")}
+        userId={userId}
+        initial={photos}
+        requireBothSides={false}
+        cropCards={isCard}
+        onPendingChange={setUploading}
+      />
+      <p className="text-sm text-cream/65">{t("photosHint")}</p>
+      <FormError code={e.photos} />
+    </>
+  );
+
   return (
-    <form key={formKey} action={action} className="space-y-4 pb-28" noValidate>
+    <form key={formKey} action={action} className="min-w-0 space-y-6 pb-32" noValidate>
       {listingId && <input type="hidden" name="id" value={listingId} />}
       {returnTo && <input type="hidden" name="return_to" value={returnTo} />}
 
-      {/* Fotos */}
-      <section className="space-y-2">
-        <PhotoUploader
-          key={photos.join(",")}
-          userId={userId}
-          initial={photos}
-          requireBothSides={false}
-          cropCards={isCard}
-          onPendingChange={setUploading}
-        />
-        <p className="text-xs text-cream/60">{t("photosHint")}</p>
-        <FormError code={e.photos} />
-      </section>
+      {!listingId && (
+        <section className="space-y-2" aria-labelledby="listing-photos-heading">
+          <h2 id="listing-photos-heading" className={heading}>{t("photos")}</h2>
+          {photoFields}
+        </section>
+      )}
 
-      {/* Titel und Beschreibung wie Bildunterschrift */}
-      <section className={group}>
+      <section aria-labelledby="listing-title-heading" className="space-y-2">
+        <h2 className={heading} id="listing-title-heading">{t("editorTitleDescription")}</h2>
+        <div className={group}>
         <div className="px-4 py-3">
-          <label htmlFor="title" className="sr-only">{t("title")}</label>
+          <label htmlFor="title" className="label">{t("title")}</label>
           <input
             id="title"
             name="title"
             maxLength={100}
             defaultValue={val("title")}
             placeholder={isBulk ? t("bulkTitlePlaceholder") : forMarket ? t("titlePlaceholder") : t("titlePlaceholderOptional")}
-            className="w-full bg-transparent py-1 text-base font-semibold outline-none placeholder:font-normal placeholder:text-cream/40"
+            className="input min-h-11 text-base font-semibold placeholder:font-normal"
             aria-describedby="title-hint"
           />
-          <p id="title-hint" className="text-xs text-cream/50">{isBulk ? t("bulkTitleHint") : forMarket ? t("titleHint") : t("titleHintOptional")}</p>
+          <p id="title-hint" className="mt-1.5 text-sm text-cream/65">{isBulk ? t("bulkTitleHint") : forMarket ? t("titleHint") : t("titleHintOptional")}</p>
           <FormError code={e.title} />
         </div>
         <div className="px-4 py-3">
-          <label htmlFor="description" className="sr-only">{t("description")}</label>
+          <label htmlFor="description" className="label">{t("description")}</label>
           <textarea
             id="description"
             name="description"
@@ -226,43 +235,16 @@ export function ListingForm({
             maxLength={2000}
             defaultValue={val("description")}
             placeholder={t("descriptionPlaceholder")}
-            className="w-full resize-y bg-transparent text-[15px] outline-none placeholder:text-cream/40"
+            className="input min-h-24 resize-y text-base"
           />
           <FormError code={e.description} />
         </div>
+        </div>
       </section>
 
-      {/* Angebot */}
-      <fieldset className="space-y-2">
-        <legend className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-cream/60">{t("offer")}</legend>
-        <MarkButtons name="offer" value={offer as MarkOption} onPick={(o) => setOffer(o)} />
-        <p className="px-1 text-xs text-cream/60">{inCollection ? t("offerCollectionHint") : t("offerMarketHint")}</p>
-
-        {offerHasPrice(offer) ? (
-          <div className={`${group} flex items-center gap-3 px-4 py-2`}>
-            <label htmlFor="price" className="sr-only">{t("price")}</label>
-            <span className="text-2xl font-black text-brand-ink" aria-hidden>€</span>
-            <input
-              id="price"
-              name="price"
-              inputMode="decimal"
-              placeholder={t("priceHint")}
-              defaultValue={val("price")}
-              className="min-w-0 flex-1 bg-transparent py-2 text-2xl font-black outline-none placeholder:text-base placeholder:font-normal placeholder:text-cream/40"
-            />
-            <label className="flex shrink-0 items-center gap-2 text-sm">
-              <input type="checkbox" name="negotiable" defaultChecked={checked("negotiable")} className="size-5 accent-brand" />
-              {t("negotiable")}
-            </label>
-          </div>
-        ) : (
-          <input type="hidden" name="price" value="" />
-        )}
-        <FormError code={e.price} />
-      </fieldset>
-
-      {/* Karte */}
-      <section className={group}>
+      <section aria-labelledby="listing-card-heading" className="space-y-2">
+        <h2 id="listing-card-heading" className={heading}>{t("editorCardData")}</h2>
+        <div className={group}>
         <Row label={<>{t("tcg")}{!forMarket && optional}</>} htmlFor="tcg" error={<FormError code={e.tcg} />}>
           <select id="tcg" name="tcg" required={forMarket} value={tcg} onChange={(ev) => setTcg(ev.target.value)} className={inlineSelect}>
             <option value="">{t("choose")}</option>
@@ -363,11 +345,12 @@ export function ListingForm({
                   inputMode="decimal"
                   defaultValue={val("estimated_value")}
                   placeholder={t("estimatedValuePlaceholder")}
+                  aria-describedby="estimated-value-hint"
                   aria-invalid={Boolean(e.estimated_value)}
                   className="min-h-11 w-full bg-transparent text-sm font-semibold outline-none placeholder:font-normal placeholder:text-cream/40"
                 />
               </div>
-              <p className="hint">{t("estimatedValueHint")}</p>
+              <p id="estimated-value-hint" className="text-sm text-cream/65">{t("estimatedValueHint")}</p>
               <FormError code={e.estimated_value} />
             </div>
           </div>
@@ -395,12 +378,18 @@ export function ListingForm({
             {CARD_LANGUAGES.map((x) => <option key={x} value={x}>{tLang(x)}</option>)}
           </select>
         </Row>
+        </div>
+      </section>
+
+      <section aria-labelledby="listing-collection-heading" className="space-y-2">
+        <h2 id="listing-collection-heading" className={heading}>{t("editorStorage")}</h2>
+        <div className={group}>
         {isBulk ? (
           <input type="hidden" name="quantity" value="1" />
         ) : (
         <Row label={t("quantity")} htmlFor="quantity" error={<FormError code={e.quantity} />}>
           <div className="flex items-center gap-1">
-            <button type="button" onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="grid size-8 place-items-center rounded-full border border-line text-lg hover:border-brand" aria-label="−">−</button>
+            <button type="button" onClick={() => setQuantity((q) => Math.max(1, q - 1))} disabled={quantity <= 1} className="grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-night text-lg hover:border-brand disabled:opacity-40" aria-label={t("editorLess")}>−</button>
             <input
               id="quantity"
               name="quantity"
@@ -410,9 +399,9 @@ export function ListingForm({
               max={MAX_QUANTITY}
               value={quantity}
               onChange={(ev) => setQuantity(Math.min(MAX_QUANTITY, Math.max(1, Number(ev.target.value) || 1)))}
-              className="w-12 bg-transparent text-center font-semibold outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+              className="input min-h-11 w-20 text-center text-base font-bold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
             />
-            <button type="button" onClick={() => setQuantity((q) => Math.min(MAX_QUANTITY, q + 1))} className="grid size-8 place-items-center rounded-full border border-line text-lg hover:border-brand" aria-label="+">+</button>
+            <button type="button" onClick={() => setQuantity((q) => Math.min(MAX_QUANTITY, q + 1))} disabled={quantity >= MAX_QUANTITY} className="grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-night text-lg hover:border-brand disabled:opacity-40" aria-label={t("editorMore")}>+</button>
           </div>
         </Row>
         )}
@@ -424,12 +413,52 @@ export function ListingForm({
             {binders.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
         </Row>
-        {binders.length === 0 && <p className="px-4 pb-3 text-xs text-cream/50">{t("binderHintNone")}</p>}
+        {binders.length === 0 && <p className="px-4 py-3 text-sm text-cream/65">{t("binderHintNone")}</p>}
+        </div>
       </section>
+
+      {/* Angebot */}
+      <fieldset className="min-w-0 space-y-3">
+        <legend className={heading}>{t("offer")}</legend>
+        <MarkButtons name="offer" value={offer as MarkOption} onPick={(o) => setOffer(o)} />
+        <p className="px-1 text-sm text-cream/70">{inCollection ? t("offerCollectionHint") : t("offerMarketHint")}</p>
+
+        {offerHasPrice(offer) ? (
+          <div className="rounded-2xl border border-line bg-night-2 p-4">
+            <label htmlFor="price" className="label">{t("price")}</label>
+            <div className="flex items-center gap-3 rounded-xl border border-line bg-night px-3 focus-within:ring-2 focus-within:ring-brand">
+            <span className="text-2xl font-black text-brand-ink" aria-hidden>€</span>
+            <input
+              id="price"
+              name="price"
+              inputMode="decimal"
+              placeholder={t("priceHint")}
+              defaultValue={val("price")}
+              className="min-h-11 min-w-0 flex-1 bg-transparent py-2 text-base font-bold outline-none placeholder:font-normal placeholder:text-cream/50" aria-invalid={Boolean(e.price)}
+            />
+            </div>
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+              <input type="checkbox" name="negotiable" defaultChecked={checked("negotiable")} className="size-5 accent-brand" />
+              {t("negotiable")}
+            </label>
+          </div>
+        ) : (
+          <input type="hidden" name="price" value="" />
+        )}
+        <FormError code={e.price} />
+      </fieldset>
+
+      {listingId && (
+        <section className={group} aria-label={t("photos")}>
+          <Fold title={t("photos")} summary={t("editorPhotoCount", { count: photos.length })} open={Boolean(e.photos) || undefined}>
+            {photoFields}
+          </Fold>
+        </section>
+      )}
 
       {/* Weitere Angaben zum Aufklappen */}
       <section className={group}>
-        <Fold title={t("details")} summary={detailsSummary || t("optional")}>
+        <Fold title={t(isCard ? "editorVariantDetails" : "grading")} summary={detailsSummary || t("optional")}>
           <div className="grid gap-4 sm:grid-cols-2">
             {KINDS_WITH_CARD.includes(kind) && (
               <div>
@@ -494,12 +523,12 @@ export function ListingForm({
       </section>
 
       {/* Fester Knopf unten (über der unteren Leiste) */}
-      <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+3.5rem)] z-20 border-t border-line bg-night/95 px-4 py-3 backdrop-blur sm:bottom-0">
-        <div className="mx-auto max-w-3xl space-y-1">
+      <div className="fixed inset-x-0 bottom-[calc(max(env(safe-area-inset-bottom),0.25rem)+3.5rem)] z-20 border-t border-line bg-night/95 px-4 py-3 backdrop-blur sm:bottom-[env(safe-area-inset-bottom)]">
+        <div className="mx-auto max-w-2xl space-y-1">
           <FormError code={e._form} />
           {uploading && <p className="text-sm text-cream/70">{tErr("photos_pending")}</p>}
-          <div className="flex gap-3">
-            <Link href={returnTo ?? (listingId ? `/marktplatz/${listingId}` : inCollection ? "/profil" : "/marktplatz")} className="btn-ghost">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Link href={returnTo ?? (listingId ? `/marktplatz/${listingId}` : inCollection ? "/profil" : "/marktplatz")} className="btn-ghost min-h-11 shrink-0">
               {t("cancel")}
             </Link>
             <button type="submit" className="btn-primary flex-1" disabled={pending || uploading}>
