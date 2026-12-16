@@ -67,6 +67,7 @@ const SERVER_ONLY_FUNCTIONS = [
   "search_match_recipients",
   "sync_events",
   "sync_events_failed",
+  "upsert_card_price_cache",
 ];
 
 describe("Rechte wie in echtem Supabase", () => {

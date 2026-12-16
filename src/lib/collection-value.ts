@@ -8,6 +8,7 @@ import {
 } from "@/lib/card-prices-shared";
 import { isSupabaseConfigured } from "@/lib/env";
 import { collectionImage } from "@/lib/marketplace";
+import { hasServiceKey, serviceClient } from "@/lib/service";
 import { createClient } from "@/lib/supabase/server";
 
 /** Cache-Einträge nach 24 Stunden sanft erneuern */
@@ -96,6 +97,7 @@ export type CollectionHistoryPoint = {
   totalCents: number;
   valuedCount: number;
   cardCount: number;
+  basisHash: string | null;
 };
 
 export type CollectionValuation = {
@@ -338,33 +340,47 @@ export async function getCollectionValuation(nickname: string): Promise<Collecti
     }
 
     const batch = staleRefs.slice(0, MAX_REFRESH_PER_LOAD);
-    stalePendingCount = Math.max(0, staleRefs.length - batch.length);
+    const remainingBeyondBatch = Math.max(0, staleRefs.length - batch.length);
+    let failedRefreshes = 0;
 
     if (batch.length > 0) {
+      const admin = hasServiceKey() ? serviceClient() : null;
       await Promise.all(
         batch.map(async (ref) => {
           const prices = await getCardPrices(ref);
-          if (!prices) return; // Vorhandene Cache-Werte bei kurzzeitigem API-Ausfall nicht überschreiben
+          if (!prices) {
+            failedRefreshes += 1;
+            return;
+          }
           refreshedPrices.set(ref, prices);
-          const { error: cacheErr } = await supabase.rpc("upsert_card_price_cache", {
+          if (!admin) {
+            failedRefreshes += 1;
+            return;
+          }
+          const { error: cacheErr } = await admin.rpc("upsert_card_price_cache", {
             p_card_ref: ref,
-            p_id_product: prices?.idProduct ?? null,
-            p_normal_trend_cents: eurToCents(prices?.normal?.trend),
-            p_normal_avg30_cents: eurToCents(prices?.normal?.avg30),
-            p_normal_avg7_cents: eurToCents(prices?.normal?.avg7),
-            p_normal_avg1_cents: eurToCents(prices?.normal?.avg1),
-            p_normal_low_cents: eurToCents(prices?.normal?.low),
-            p_reverse_trend_cents: eurToCents(prices?.reverse?.trend),
-            p_reverse_avg30_cents: eurToCents(prices?.reverse?.avg30),
-            p_reverse_avg7_cents: eurToCents(prices?.reverse?.avg7),
-            p_reverse_avg1_cents: eurToCents(prices?.reverse?.avg1),
-            p_reverse_low_cents: eurToCents(prices?.reverse?.low),
-            p_source_updated_at: prices?.updated ?? null,
+            p_id_product: prices.idProduct ?? null,
+            p_normal_trend_cents: eurToCents(prices.normal?.trend),
+            p_normal_avg30_cents: eurToCents(prices.normal?.avg30),
+            p_normal_avg7_cents: eurToCents(prices.normal?.avg7),
+            p_normal_avg1_cents: eurToCents(prices.normal?.avg1),
+            p_normal_low_cents: eurToCents(prices.normal?.low),
+            p_reverse_trend_cents: eurToCents(prices.reverse?.trend),
+            p_reverse_avg30_cents: eurToCents(prices.reverse?.avg30),
+            p_reverse_avg7_cents: eurToCents(prices.reverse?.avg7),
+            p_reverse_avg1_cents: eurToCents(prices.reverse?.avg1),
+            p_reverse_low_cents: eurToCents(prices.reverse?.low),
+            p_source_updated_at: prices.updated ?? null,
           });
-          if (cacheErr) console.error("upsert_card_price_cache", cacheErr.message);
+          if (cacheErr) {
+            console.error("upsert_card_price_cache", cacheErr.message);
+            failedRefreshes += 1;
+          }
         }),
       );
     }
+
+    stalePendingCount = remainingBeyondBatch + failedRefreshes;
   }
 
   const summary = buildCollectionValuation(items, {
@@ -374,16 +390,10 @@ export async function getCollectionValuation(nickname: string): Promise<Collecti
     stalePendingCount,
   });
 
-  if (!payload.is_owner) return summary;
-
-  // Echten Tages-Snapshot nur schreiben, wenn alle aktuellen Marktpreise im Cache vorliegen (keine halbfertigen Sprünge)
+  // Serverseitigen Tages-Snapshot erst schreiben, wenn alle nötigen Marktpreis-Refreshes erfolgreich im Cache liegen
   if (stalePendingCount === 0 && (summary.totalCards === 0 || summary.valuedCards > 0)) {
-    const { error: snapErr } = await supabase.rpc("record_collection_value_snapshot", {
-      p_total_cents: summary.totalCents,
-      p_valued_count: summary.valuedCards,
-      p_card_count: summary.totalCards,
-    });
-    if (snapErr) console.error("record_collection_value_snapshot", snapErr.message);
+    const { error: snapErr } = await supabase.rpc("capture_my_collection_value_snapshot");
+    if (snapErr) console.error("capture_my_collection_value_snapshot", snapErr.message);
   }
 
   const { data: histRows, error: histErr } = await supabase.rpc("my_collection_value_history", { p_days: 365 });
@@ -397,11 +407,13 @@ export async function getCollectionValuation(nickname: string): Promise<Collecti
     total_cents: number | string;
     valued_count: number;
     card_count: number;
+    basis_hash: string | null;
   }[]).map((row) => ({
     day: String(row.day),
     totalCents: Number(row.total_cents),
     valuedCount: Number(row.valued_count),
     cardCount: Number(row.card_count),
+    basisHash: row.basis_hash ?? null,
   }));
 
   return { ...summary, history };
