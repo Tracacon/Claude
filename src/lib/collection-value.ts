@@ -457,17 +457,24 @@ export async function getCollectionValuation(nickname: string): Promise<Collecti
 }
 
 export type OwnerCardValueInfo = {
-  /** Aktueller Stück- oder Inseratspreis in Cent (Vorrang: Inserat > eigener Wert > Cardmarket-Richtwert) */
+  /** Aktueller Wert in Cent (Vorrang: Inserat > eigener Wert > Cardmarket-Richtwert) */
   cents: number | null;
   source: CollectionValueSource | null;
   estimatedValueCents: number | null;
+  /** Reiner Schätz-/Markt-Fallback ohne aktiven Inseratspreis (für sofortige Aktualisierung beim Ausschalten von „Verkaufen“) */
+  fallbackCents: number | null;
+  fallbackSource: "estimated" | "cardmarket" | null;
 };
 
 /**
  * Leichte Leseabfrage für den eigenen Binder / Bearbeiten-Dialog:
  * Lädt die bereits bekannten Werte pro Karte aus der Datenbank ohne externe TCGdex-Abrufe oder Snapshot-Schreibvorgang.
+ * Optional auf einen einzelnen Binder (`binderId`, oder `null` für lose Karten) begrenzbar.
  */
-export async function getOwnerCardValueMap(nickname: string): Promise<Map<string, OwnerCardValueInfo>> {
+export async function getOwnerCardValueMap(
+  nickname: string,
+  binderFilter?: string | null,
+): Promise<Map<string, OwnerCardValueInfo>> {
   const map = new Map<string, OwnerCardValueInfo>();
   if (!isSupabaseConfigured()) return map;
   const supabase = await createClient();
@@ -477,6 +484,7 @@ export async function getOwnerCardValueMap(nickname: string): Promise<Map<string
   if (!payload?.allowed || !payload.is_owner || !Array.isArray(payload.items)) return map;
 
   for (const item of payload.items) {
+    if (binderFilter !== undefined && item.binder_id !== binderFilter) continue;
     const qty = Number.isInteger(item.quantity) && item.quantity > 0 ? item.quantity : 1;
     const prices = cacheRowToCardPrices(item.cache);
     const resolved = resolveCollectionItemValue({
@@ -488,10 +496,21 @@ export async function getOwnerCardValueMap(nickname: string): Promise<Map<string
       variant: item.variant,
       prices,
     });
+    const fallback = resolveCollectionItemValue({
+      status: "collection",
+      offer: "trade",
+      listingPriceCents: null,
+      estimatedValueCents: item.estimated_value_cents,
+      quantity: qty,
+      variant: item.variant,
+      prices,
+    });
     map.set(item.id, {
       cents: resolved?.totalCents ?? null,
       source: resolved?.source ?? null,
       estimatedValueCents: item.estimated_value_cents,
+      fallbackCents: fallback?.totalCents ?? null,
+      fallbackSource: fallback && fallback.source !== "listing_price" ? fallback.source : null,
     });
   }
   return map;
