@@ -37,6 +37,33 @@ export function pickCardHit(hits: CardHit[], preferredId?: string | null): CardH
 }
 
 /**
+ * Wert für das versteckte `card_id`-Feld:
+ * - Sobald ein Treffer vorliegt, dessen ID.
+ * - Solange die asynchrone Vorschau-Suche noch läuft oder fehlschlägt, bleibt bei unverändertem
+ *   Set-Kürzel und unveränderter Nummer die bestehende `initialCardId` erhalten (schnelles Speichern
+ *   umgeht den Schutz in `saveCardDetails` nicht).
+ */
+export function hiddenCardIdValue(opts: {
+  foundId: string | null;
+  selectedId: string | null;
+  code: string;
+  number: string;
+  initialCode: string;
+  initialNumber: string;
+  initialCardId?: string;
+}): string {
+  if (opts.foundId) return opts.foundId;
+  const sameInputs =
+    opts.code.trim() === opts.initialCode.trim() &&
+    opts.number.trim() === opts.initialNumber.trim();
+  if (sameInputs) {
+    if (opts.selectedId) return opts.selectedId;
+    if (opts.initialCardId) return opts.initialCardId.replace(/^tcgdex:/, "");
+  }
+  return "";
+}
+
+/**
  * Felder "Set-Kürzel" und "Kartennummer" im Inserat-Formular.
  * Beim Kürzel helfen Vorschläge (auch über den Set-Namen). Bei Pokémon zeigt eine Vorschau die
  * gefundenen Karten (bei mehreren Treffern direkt wählbar) samt gut klickbarem Cardmarket-Link
@@ -85,10 +112,14 @@ export function CardCodeFields({
       startTransition(async () => {
         const r = await findCardByCode(c, n);
         if (last.current !== key) return; // inzwischen weitergetippt
-        const nextHits = "hits" in r ? r.hits : [];
-        setHits(nextHits);
-        setSelectedId((prev) => pickCardHit(nextHits, prev)?.id ?? null);
-        setSearched(!("error" in r));
+        if ("error" in r) {
+          setHits([]);
+          setSearched(false);
+          return;
+        }
+        setHits(r.hits);
+        setSelectedId((prev) => pickCardHit(r.hits, prev)?.id ?? null);
+        setSearched(true);
       });
     }, 400);
     return () => clearTimeout(timer);
@@ -113,10 +144,19 @@ export function CardCodeFields({
   };
 
   const cmHref = found ? cardHitCardmarketHref(found, locale) : null;
+  const submittedCardId = hiddenCardIdValue({
+    foundId: found?.id ?? null,
+    selectedId,
+    code,
+    number,
+    initialCode,
+    initialNumber,
+    initialCardId,
+  });
 
   return (
     <div className="space-y-2.5 sm:col-span-2">
-      <input type="hidden" name="card_id" value={found?.id ?? ""} />
+      <input type="hidden" name="card_id" value={submittedCardId} />
       {lookup && canScan && <CardScanner onApply={applyScan} />}
       <div className="grid grid-cols-2 gap-4">
         <div className="relative">

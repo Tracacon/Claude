@@ -1,6 +1,17 @@
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import deMessages from "../../messages/de.json";
 import { resolveSubmittedCardHit } from "@/lib/card-hit-selection";
 import type { CardHit } from "@/lib/marketplace";
+
+vi.mock("next-intl", () => ({
+  useLocale: () => "de",
+  useTranslations: (ns: string) => {
+    const dict = (deMessages as unknown as Record<string, Record<string, string>>)[ns] ?? {};
+    return (key: string) => dict[key] ?? key;
+  },
+}));
 
 vi.mock("@/components/card-scanner", () => ({
   CardScanner: () => null,
@@ -10,9 +21,11 @@ vi.mock("@/lib/actions/cards", () => ({
   findCardByCode: vi.fn(),
 }));
 
-const { cardHitCardmarketHref, pickCardHit } = await import("@/components/card-code-fields");
+const { CardCodeFields, cardHitCardmarketHref, hiddenCardIdValue, pickCardHit } = await import(
+  "@/components/card-code-fields"
+);
 
-describe("CardCodeFields Cardmarket-Suche & Trefferauswahl (#248)", () => {
+describe("CardCodeFields Cardmarket-Suche & Trefferauswahl (#248/#255)", () => {
   const hits: CardHit[] = [
     {
       id: "xy1-1",
@@ -51,11 +64,48 @@ describe("CardCodeFields Cardmarket-Suche & Trefferauswahl (#248)", () => {
   it("speichert beim erneuten Nachschlagen NIEMALS still Ersatztreffer 1, wenn eine gewählte Karten-ID fehlt", () => {
     expect(resolveSubmittedCardHit(hits, "xyp-XY123")?.id).toBe("xyp-XY123");
     expect(resolveSubmittedCardHit(hits, "tcgdex:xyp-XY123")?.id).toBe("xyp-XY123");
-    // Explizit gewählte ID fehlt in der neuen Trefferliste → null (kein stiller Rückfall auf xy1-1!)
     expect(resolveSubmittedCardHit(hits, "xyp-XY999")).toBeNull();
-    // Ohne explizite Auswahl greift wie bisher der erste Treffer
     expect(resolveSubmittedCardHit(hits, "")?.id).toBe("xy1-1");
     expect(resolveSubmittedCardHit(hits, null)?.id).toBe("xy1-1");
     expect(resolveSubmittedCardHit([], null)).toBeNull();
+  });
+
+  it("sendet bei verzögerter oder fehlgeschlagener Vorschau-Suche für unveränderte Bestandskarten weiter initialCardId mit", () => {
+    // 1. Direkter Render-Test vor Abschluss der asynchronen Suche: hidden input trägt bereits initialCardId!
+    const html = renderToStaticMarkup(
+      React.createElement(CardCodeFields, {
+        initialCode: "PR-XY",
+        initialNumber: "XY123",
+        initialCardId: "tcgdex:xyp-XY123",
+        lookup: true,
+      }),
+    );
+    expect(html).toContain('type="hidden" name="card_id" value="xyp-XY123"');
+
+    // 2. Suche fehlgeschlagen (foundId = null, selectedId = null), aber Eingaben unverändert → initialCardId bleibt erhalten!
+    expect(
+      hiddenCardIdValue({
+        foundId: null,
+        selectedId: null,
+        code: "PR-XY",
+        number: "XY123",
+        initialCode: "PR-XY",
+        initialNumber: "XY123",
+        initialCardId: "tcgdex:xyp-XY123",
+      }),
+    ).toBe("xyp-XY123");
+
+    // 3. Nutzer ändert Kürzel oder Nummer → alte initialCardId wird NICHT fälschlich mitgesendet
+    expect(
+      hiddenCardIdValue({
+        foundId: null,
+        selectedId: null,
+        code: "SV03.5",
+        number: "054/165",
+        initialCode: "PR-XY",
+        initialNumber: "XY123",
+        initialCardId: "tcgdex:xyp-XY123",
+      }),
+    ).toBe("");
   });
 });
