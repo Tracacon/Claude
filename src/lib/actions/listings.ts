@@ -91,7 +91,7 @@ async function saveCardDetails(
   titleAuto = false,
   bulk: ListingInput["bulk"] = null,
   selectedCardId?: string | null,
-) {
+): Promise<{ ok: true } | { ok: false; error: "card_selection_missing" }> {
   let p: Record<string, unknown> = {};
   // Bulk: Set-Name, ungefähre Anzahl Karten, mit/ohne Holos (keine einzelne Karte nachschlagen)
   if (bulk) {
@@ -101,8 +101,9 @@ async function saveCardDetails(
       p: { card_set: bulk.set ?? "", bulk_count: bulk.count, bulk_holo: bulk.holo },
     });
     if (error) console.error("set_listing_details (Bulk)", error.message);
-    return;
+    return { ok: true };
   }
+  const hasExplicitSelection = typeof selectedCardId === "string" && selectedCardId.trim().length > 0;
   if (card.code || card.number) {
     const known = card.code ? setsForCode(card.code) : [];
     p = { card_set: known[0]?.name ?? card.code, card_number: card.number };
@@ -110,13 +111,23 @@ async function saveCardDetails(
       try {
         const found = await searchByCode(card.code, card.number);
         // Wenn explizit eine Karten-ID gewählt wurde, diese beim erneuten Nachschlagen aber fehlt,
-        // NICHT still Ersatztreffer 1 speichern.
+        // NICHT still Ersatztreffer 1 speichern und NICHT `set_listing_details` mit leeren Feldern aufrufen
+        // (sonst würden bestehende `card_ref`/`card_image` auf NULL überschrieben).
         const chosen = resolveSubmittedCardHit(found.hits, selectedCardId);
+        if (hasExplicitSelection && !chosen) {
+          return { ok: false, error: "card_selection_missing" };
+        }
         const info = chosen && CARD_ID_PATTERN.test(chosen.id) ? await getCardInfo(chosen.id) : null;
+        if (hasExplicitSelection && !info) {
+          return { ok: false, error: "card_selection_missing" };
+        }
         if (info) p = info;
         else if (found.sets[0]) p = { ...p, card_set: found.sets[0].name };
       } catch (e) {
         console.error("Kartendatenbank", e instanceof Error ? e.message : e);
+        if (hasExplicitSelection) {
+          return { ok: false, error: "card_selection_missing" };
+        }
       }
     }
   }
@@ -131,6 +142,7 @@ async function saveCardDetails(
     const { error: e2 } = await supabase.from("listings").update({ title }).eq("id", listingId);
     if (e2) console.error("Titel aus Kartendatenbank", e2.message);
   }
+  return { ok: true };
 }
 
 /** Binder der Karte setzen (Feld "binder" im Formular; leer = ohne Binder) */
@@ -179,7 +191,7 @@ export async function createListing(_prev: ListingFormState, formData: FormData)
   const { data, error } = await supabase.rpc("create_listing", { p: listing });
   if (error || !data) return { errors: { _form: error ? mapDbError(error) : "generic" }, values };
   // Erst die Karte nachschlagen: Eine erkannte Karte darf im Marktplatz ohne eigenen Titel stehen
-  await saveCardDetails(data as string, listing.tcg, card, title_auto, bulk, values.card_id);
+  const cardDetails = await saveCardDetails(data as string, listing.tcg, card, title_auto, bulk, values.card_id);
   if (title_auto) await setTitleAuto(data as string, true);
   const estimatedSaved = await saveEstimatedValue(data as string, estimated);
   await saveBinder(data as string, binder, formData);
@@ -195,6 +207,7 @@ export async function createListing(_prev: ListingFormState, formData: FormData)
   const retryParams = new URLSearchParams();
   if (!eventsSaved) retryParams.set("terminfehler", "1");
   if (!estimatedSaved) retryParams.set("wertfehler", "1");
+  if (!cardDetails.ok) retryParams.set("kartenfehler", "1");
   if (retryParams.size > 0) {
     if (requested) retryParams.set("zurueck", requested);
     return { done: `/marktplatz/${data as string}/bearbeiten?${retryParams.toString()}` };
@@ -222,7 +235,7 @@ export async function updateListing(_prev: ListingFormState, formData: FormData)
   if (!title_auto) await setTitleAuto(id, false);
   const { data, error } = await supabase.rpc("update_listing", { p_id: id, p: listing });
   if (error) return { errors: { _form: mapDbError(error) }, values };
-  await saveCardDetails(id, listing.tcg, card, title_auto, bulk, values.card_id);
+  const cardDetails = await saveCardDetails(id, listing.tcg, card, title_auto, bulk, values.card_id);
   if (title_auto) await setTitleAuto(id, true);
   const estimatedSaved = await saveEstimatedValue(id, estimated);
   await saveBinder(id, binder, formData);
@@ -231,8 +244,11 @@ export async function updateListing(_prev: ListingFormState, formData: FormData)
   const eventsSaved = await saveListingEvents(id, formData);
   pushSearchMatches(id);
   revalidatePath("/", "layout");
-  if (!estimatedSaved) {
-    return { errors: { estimated_value: "estimated_value_save_failed" }, values };
+  if (!cardDetails.ok || !estimatedSaved) {
+    const errors: FieldErrors = {};
+    if (!cardDetails.ok) errors.card_code = cardDetails.error;
+    if (!estimatedSaved) errors.estimated_value = "estimated_value_save_failed";
+    return { errors, values };
   }
   if (!eventsSaved) return { done: `/marktplatz/${id}/bearbeiten?terminfehler=1` };
   const target = returnTarget(formData);
