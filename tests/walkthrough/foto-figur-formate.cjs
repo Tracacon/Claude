@@ -77,7 +77,7 @@ const {chromium}=require("playwright");
         cv.getContext("2d").fillRect(0,0,180,160);
         return cv.toDataURL("image/jpeg").split(",")[1];
       });
-      await dialog.locator('input[accept^="image/*"]').setInputFiles(forcePng?{
+      await dialog.locator('input[accept*=heic]').setInputFiles(forcePng?{
         name:"synthetisch.HEIC",mimeType:"application/octet-stream",
         buffer:fs.readFileSync(path.join(__dirname,"fixtures/synthetic-upload.heic")),
       }:{name:"synthetisch.jpg",mimeType:"image/jpeg",buffer:Buffer.from(jpeg,"base64")});

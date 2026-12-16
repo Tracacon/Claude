@@ -1,9 +1,11 @@
 /* A confirmed paper figure is a light, transparent sprite, not the original photo. */
 globalThis.TourPicture=(()=>{
   const path=value=>typeof value==="string"&&/^\/api\/rundgang\/figurbild\/[0-9a-f-]{36}$/.test(value)?value:null;
+  // Eigene Figur nur auf diesem Gerät (Sicherung, falls das Speichern im Konto scheitert).
+  const local=value=>typeof value==="string"&&value.length<100_000&&/^data:image\/(webp|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)?value:null;
   const images=new Map();
   function get(source){
-    if(!path(source))return null;
+    if(!path(source)&&!local(source))return null;
     let image=images.get(source);
     if(!image){
       if(images.size>=100)images.delete(images.keys().next().value);
@@ -85,5 +87,5 @@ globalThis.TourPicture=(()=>{
       throw Error("Die App konnte das fertige Figurenbild nicht klein genug speichern. Deine bisherige Figur bleibt. (FOTO-BILDGROESSE)");
     }finally{URL.revokeObjectURL(address);}
   }
-  return {path,get,draft};
+  return {path,local,get,draft};
 })();
