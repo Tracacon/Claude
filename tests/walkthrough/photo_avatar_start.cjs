@@ -73,10 +73,29 @@ const sharp=require("sharp");
       const game=page.frameLocator("iframe"), dialog=game.getByRole("dialog",{name:"Meine Legetrick-Figur"});
       const start=game.getByRole("button",{name:"Gemeinsam starten"});
       await game.getByRole("button",{name:/Meine Figur|Figur ändern/}).click();
+      const dimensions=await dialog.evaluate(el=>{
+        const buttons=[...el.querySelectorAll(".avatar-photo-choices button, .avatar-action-buttons button")];
+        return {width:el.clientWidth,scrollWidth:el.scrollWidth,heights:buttons.map(b=>b.getBoundingClientRect().height),
+          confirmBottom:el.querySelector("#avatar-confirm").getBoundingClientRect().bottom,viewport:innerHeight};
+      });
+      assert.ok(dimensions.scrollWidth<=dimensions.width+1,"the creator must fit its viewport");
+      assert.ok(dimensions.heights.every(height=>height>=44),"all primary actions are touch-sized");
+      assert.ok(dimensions.confirmBottom<=dimensions.viewport,"adopt stays in view");
+      assert.equal(await dialog.locator("#avatar-manual").evaluate(el=>el.open),false,"manual tools are progressively disclosed");
+      const choose=dialog.getByRole("button",{name:"Foto auswählen"});
+      assert.equal(await choose.isDisabled(),true,"photo submission starts disabled without consent");
       await dialog.getByRole("checkbox",{name:/Ich erlaube die Auswertung/}).check();
+      await dialog.locator(".avatar-photo-choices button:not(:disabled)").first().waitFor();
+      assert.equal(await choose.isEnabled(),true,"photo selection is enabled after consent");
       await dialog.locator(".avatar-photo input[type=file]:not([capture])").setInputFiles(file);
       await dialog.getByAltText("Neu erstellter Entwurf aus deinem Foto").waitFor();
       assert.equal(saves,0,"preview must not publish the image");
+      await dialog.locator('#avatar-photo-status[data-state="ok"]').waitFor();
+      assert.equal(await dialog.evaluate(el=>{
+        const status=el.querySelector("#avatar-photo-status").getBoundingClientRect();
+        const footer=el.querySelector("#avatar-actions").getBoundingClientRect();
+        return status.bottom<=footer.top+1;
+      }),true,"the sticky footer must not cover the result status");
       const confirm=dialog.getByRole("button",{name:"Figur übernehmen"});
       assert.match(await dialog.locator("#avatar-share-hint").innerText(),/für andere sichtbar/);
       await confirm.click();
@@ -101,7 +120,8 @@ const sharp=require("sharp");
       const saved=await (await ctx.request.get(account)).json();
       assert.equal(saved.picture,picture);
       assert.equal((await ctx.request.get(origin+picture)).status(),200);
-      assert.equal(saves,2);
+      // Reload may retry the existing local draft once before the second deliberate save.
+      assert.ok(saves===2||saves===3,"two confirmed clicks and at most one recovery request");
       assert.equal(uploads,2);
       await ctx.close();
     }

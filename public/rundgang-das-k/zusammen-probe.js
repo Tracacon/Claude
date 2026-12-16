@@ -84,7 +84,7 @@ window.ZusammenProbe=(()=>{
   });
   removePicture.hidden=true;
   const notice=document.createElement("p");notice.setAttribute("role","status");
-  byId("avatar-fields").before(reuseButton,reuse,removePicture,notice);
+  byId("avatar-art-options").append(reuseButton,reuse,removePicture,notice);
   function setDraftPicture(src,loaded){
     draftPicture=src;pictureAction=src.split(",")[1];removePicture.hidden=false;shareHint.hidden=false;
     saveStatus.textContent="";showPicture(src,loaded,true);
@@ -120,19 +120,20 @@ window.ZusammenProbe=(()=>{
     glasses.checked=draft.glasses;paintAvatar();
   }
   // An den Mehrspielerraum geht nur die bestätigte Figur, nie das Originalfoto.
-  const photoBox=document.createElement("details"), photoSummary=document.createElement("summary");
+  const photoBox=document.createElement("section"), photoSummary=document.createElement("h3");
   const photoHint=document.createElement("p"), photoStatus=document.createElement("p");
   const photoConsent=document.createElement("input"), consentLabel=document.createElement("label");
-  photoSummary.textContent="KI-Figur aus eigenem Foto";
-  photoHint.textContent="Mach ein Selfie oder lade ein Foto von dir allein hoch (Kopf und Oberkörper reichen – die KI ergänzt den Rest deiner Legetrick-Figur). Erst nach deiner Freigabe sehen andere die Figur.";
+  photoSummary.textContent="Figur aus einem Foto";
+  photoHint.textContent="Ein Selfie reicht. Am besten sind Gesicht und Oberkörper gut zu sehen.";
   photoConsent.type="checkbox";
-  consentLabel.append(photoConsent," Ich erlaube die Auswertung meines Fotos durch Google (Gemini). Tracacon speichert das Foto nicht.");
+  consentLabel.className="avatar-photo-consent";
+  const consentText=document.createElement("span");
+  consentText.textContent="Ich erlaube die Auswertung meines Fotos durch Google (Gemini). Tracacon speichert das Originalfoto nicht.";
+  consentLabel.append(photoConsent,consentText);
   photoStatus.id="avatar-photo-status";
   photoStatus.setAttribute("role","status");
-  photoPreview.after(photoStatus,byId("avatar-actions"));
+  photoPreview.after(photoStatus);
   photoStatus.setAttribute("aria-live","polite");
-  const photoManual=document.createElement("p");
-  photoManual.textContent="Oder stell deine Figur unten von Hand zusammen. Hautfarbe wählst du selbst.";
   const photoPicker=document.createElement("input");
   photoPicker.type="file";photoPicker.accept="image/*,.heic,.heif,image/heic,image/heif";photoPicker.hidden=true;
   const fromFile=button("Foto auswählen",()=>photoPicker.click());
@@ -243,10 +244,12 @@ window.ZusammenProbe=(()=>{
     enablePhotos();
   };
   window.addEventListener("pagehide",stopCamera);
-  photoBox.addEventListener("toggle",()=>{if(!photoBox.open&&(cameraStream||cameraPending))stopCamera();});
-  photoBox.append(photoSummary,photoHint,consentLabel,fromCamera,fromFile,photoPicker,cameraPicker,cameraBox,photoManual);
+  const photoChoices=document.createElement("div");
+  photoChoices.className="avatar-photo-choices";
+  photoChoices.append(fromCamera,fromFile);
+  photoBox.append(photoSummary,photoHint,consentLabel,photoChoices,photoPicker,cameraPicker,cameraBox);
   photoBox.className="avatar-photo";
-  photoBox.open=true;
+  byId("avatar-photo-slot").append(photoBox);
 
   async function createPhotoDraft(file){
     if(!file||!photoAvailable||!photoConsent.checked||photoBusy||!dialog.open)return;
@@ -292,7 +295,7 @@ window.ZusammenProbe=(()=>{
       if(request.signal.aborted||generation!==photoSession||!dialog.open)return;
       showPendingPhoto(false);
       setDraftPicture(src,preview);
-      photoNote("Neue Figur aus deinem Foto. Prüfe die Vorschau oben und wähle dann „Figur übernehmen“.",true,"ok");
+      photoNote("Neue Figur aus deinem Foto. Passt sie? Dann wähle „Figur übernehmen“.",true,"ok");
     }catch(error){
       if(expired||request.signal.aborted||generation!==photoSession)return;
       let message;
@@ -319,21 +322,21 @@ window.ZusammenProbe=(()=>{
     draftPicture=localPicture??picture;pictureAction=localPicture?localPicture.split(",")[1]:picture?"keep":null;showPicture(draftPicture);
     notice.textContent="";reuseButton.hidden=!signedIn;removePicture.hidden=!draftPicture;
     shareHint.hidden=true;saveStatus.textContent="";
-    photoBox.remove();photoAvailable=false;photoConsent.checked=false;photoNote("");enablePhotos();
+    byId("avatar-manual").open=false;photoAvailable=false;photoConsent.checked=false;photoNote("Foto-Funktion wird geladen …",false,"busy");enablePhotos();
     dialog.showModal();dialog.scrollTop=0;
     const current=++photoSupport;
     fetch("/api/rundgang/figur",{cache:"no-store"}).then(async response=>{
       if(current!==photoSupport||!dialog.open)return;
-      if(response.status===404||(!response.ok&&response.status!==401&&response.status!==403))return;
       const info=response.ok?await response.json().catch(()=>null):null;
       if(current!==photoSupport||!dialog.open)return;
-      byId("avatar-fields").before(photoBox);
       photoAvailable=response.ok&&info?.artEnabled!==false;enablePhotos();
       if(photoAvailable)photoNote("");
-      else if(response.ok)photoNote("Die Foto-KI ist gerade nicht aktiv. Du kannst deine Figur unten von Hand zusammenstellen.",false,"error");
+      else if(response.ok)photoNote("Die Foto-KI ist gerade nicht aktiv. Unter „Weitere Möglichkeiten“ kannst du deine Figur von Hand gestalten.",false,"error");
       else photoNote(response.status===401?"Für ein Foto musst du in der App angemeldet sein.":
         response.status===403?"Für ein Foto musst du zuerst dein App-Profil vervollständigen.":"Die Foto-Funktion ist gerade nicht verfügbar.",false,"error");
-    }).catch(()=>{/* Ohne bestätigte Verfügbarkeit bleibt nur die Handwahl. */});
+    }).catch(()=>{
+      if(current===photoSupport&&dialog.open)photoNote("Die Foto-Funktion ist nicht erreichbar. Deine Standardfigur kannst du trotzdem übernehmen.",false,"error");
+    });
   };
   dialog.addEventListener("close",()=>{
     if(dialog.open)return;
