@@ -6,6 +6,7 @@ Aufruf: python3 tests/e2e/chat_flow.py http://127.0.0.1:8787 [screenshot-ordner]
 """
 
 import os
+import secrets
 import re
 import sys
 import tempfile
@@ -16,7 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8787"
 SHOTS = sys.argv[2] if len(sys.argv) > 2 else None
 CHROME = os.environ.get("CHROME_PATH", "/usr/bin/google-chrome")
-PASSWORD = "Sammeln-2026!"
+PASSWORD = secrets.token_urlsafe(24)
 step_no = 0
 
 
@@ -36,8 +37,8 @@ def register(page, email, nickname):
     page.goto(f"{BASE}/de/registrieren")
     page.get_by_label("E-Mail-Adresse").fill(email)
     page.get_by_label("Nickname").fill(nickname)
-    page.get_by_label("Passwort", exact=True).fill("Sammeln-2026!")
-    page.get_by_label("Passwort wiederholen").fill("Sammeln-2026!")
+    page.get_by_label("Passwort", exact=True).fill(PASSWORD)
+    page.get_by_label("Passwort wiederholen").fill(PASSWORD)
     page.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
     page.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
     page.get_by_role("button", name="Konto erstellen").click()
@@ -58,11 +59,11 @@ with sync_playwright() as p:
     mobile = {"viewport": {"width": 390, "height": 844}, "locale": "de-DE"}
 
     admin = browser.new_context(**mobile).new_page()
-    register(admin, "chefin@tracacon.de", "Chefin")
+    register(admin, "chefin@example.invalid", "Chefin")
     seller = browser.new_context(**mobile).new_page()
-    register(seller, "anbieterin@example.com", "Anbieterin")
+    register(seller, "anbieterin@example.invalid", "Anbieterin")
     buyer = browser.new_context(**mobile).new_page()
-    register(buyer, "kaeufer@example.com", "Kaeufer")
+    register(buyer, "kaeufer@example.invalid", "Kaeufer")
     step("Drei Konten angelegt")
 
     seller.goto(f"{BASE}/de/marktplatz/neu?hand=1")
@@ -144,8 +145,19 @@ with sync_playwright() as p:
     step("Senden mit Strg+Enter; Nachricht erscheint bei der Anbieterin")
 
     # --- Melden ---------------------------------------------------------------
-    seller.get_by_role("button", name="Optionen").click()
-    seller.get_by_role("button", name=re.compile("Unterhaltung melden")).click()
+    options = seller.get_by_role("button", name="Optionen", exact=True)
+    options.click()
+    dialog = seller.get_by_role("dialog", name="Optionen")
+    expect(dialog).to_be_visible()
+    seller.keyboard.press("Escape")
+    expect(dialog).not_to_be_visible()
+    expect(options).to_be_focused()
+    options.click()
+    dialog.get_by_role("button", name="Unterhaltung melden", exact=True).click()
+    expect(dialog.get_by_role("heading", name="Unterhaltung melden", exact=True)).to_be_focused()
+    dialog.get_by_role("button", name="Zurück zu den Optionen").click()
+    expect(dialog.get_by_role("button", name="Unterhaltung melden", exact=True)).to_be_focused()
+    dialog.get_by_role("button", name="Unterhaltung melden", exact=True).click()
     seller.get_by_label("Grund").select_option("scam")
     seller.get_by_label("Was ist das Problem? (optional)").fill("Will per Freunde-Zahlung zahlen")
     seller.get_by_role("button", name="Meldung senden").click()
@@ -185,6 +197,10 @@ with sync_playwright() as p:
     # --- Ausblenden -----------------------------------------------------------
     buyer.get_by_role("button", name="Optionen").click()
     buyer.get_by_role("button", name=re.compile("Unterhaltung ausblenden")).click()
+    still_here = buyer.get_by_role("dialog", name="Optionen")
+    expect(still_here.get_by_text("Kommt zurück,", exact=False)).to_be_visible()
+    expect(buyer).to_have_url(conv_url)
+    still_here.get_by_role("button", name="Unterhaltung ausblenden", exact=True).click()
     expect(buyer).to_have_url(re.compile(r"/de/nachrichten$"))
     expect(buyer.get_by_text("Noch keine Nachrichten.")).to_be_visible()
     seller.goto(conv_url)

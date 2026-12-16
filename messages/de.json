@@ -2895,5 +2895,11 @@
     "challengeHint": "Anmeldungen prüfen und für den Hallenplan freigeben.",
     "passTestHint": "Die Gewinnspiel-Ziehung ohne echte Lose proben.",
     "scanTestHint": "Kartenerkennung prüfen, getrennt vom Preisscanner."
+  },
+  "CommunityActions": {
+    "back": "Zurück zu den Optionen",
+    "done": "Fertig",
+    "copied": "Link kopiert.",
+    "copyFallback": "Du kannst den Link hier manuell kopieren:"
   }
 }

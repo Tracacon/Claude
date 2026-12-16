@@ -2895,5 +2895,11 @@
     "challengeHint": "Review entries and approve them for the floor plan.",
     "passTestHint": "Rehearse the draw without real entries.",
     "scanTestHint": "Test card recognition separately from the price scanner."
+  },
+  "CommunityActions": {
+    "back": "Back to options",
+    "done": "Done",
+    "copied": "Link copied.",
+    "copyFallback": "You can copy the link manually here:"
   }
 }

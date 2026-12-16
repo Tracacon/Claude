@@ -1,85 +1,105 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { CommunityActionDialog } from "@/components/community-action-dialog";
 import { FormError } from "@/components/form-error";
 import { MoreIcon } from "@/components/icons";
 import { reportContent, type SimpleState } from "@/lib/actions/listings";
 import { REPORT_REASONS } from "@/lib/marketplace";
 
-/** Drei Punkte auf einem fremden Profil (wie bei Instagram): Link kopieren, Profil melden */
+/** Optionen auf einem fremden Profil: Link kopieren oder das Profil melden. */
 export function ProfileMoreMenu({ profileId, canReport }: { profileId: string; canReport: boolean }) {
   const t = useTranslations("Feed");
-  const tL = useTranslations("Listing");
-  const tReason = useTranslations("ReportReason");
-  const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<"menu" | "report">("menu");
-  const [state, action, pending] = useActionState<SimpleState, FormData>(reportContent, {});
+  return (
+    <CommunityActionDialog title={t("more")} closeLabel={t("close")} trigger={<MoreIcon aria-hidden className="size-5" />}>
+      <ProfileActions profileId={profileId} canReport={canReport} />
+    </CommunityActionDialog>
+  );
+}
 
-  const close = () => {
-    setOpen(false);
-    setMode("menu");
-  };
-  const row = "flex w-full items-center justify-center border-b border-line px-4 py-3.5 text-center last:border-b-0 hover:bg-tint/5";
+function ProfileActions({ profileId, canReport }: { profileId: string; canReport: boolean }) {
+  const t = useTranslations("Feed");
+  const tL = useTranslations("Listing");
+  const tA = useTranslations("CommunityActions");
+  const tReason = useTranslations("ReportReason");
+  const [report, setReport] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [copyPending, setCopyPending] = useState(false);
+  const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
+  const [state, action, pending] = useActionState<SimpleState, FormData>(reportContent, {});
+  const copy = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const reasonId = useId();
+  const detailsId = useId();
+
+  useEffect(() => {
+    if (report) heading.current?.focus({ preventScroll: true });
+    else copy.current?.focus({ preventScroll: true });
+  }, [report]);
+
+  async function copyLink() {
+    // Teilen ohne Suchparameter oder Sprungmarke.
+    const { origin, pathname } = window.location;
+    const url = origin + pathname;
+    setCopyPending(true);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setFallbackUrl(null);
+    } catch {
+      setCopied(false);
+      setFallbackUrl(url);
+    } finally {
+      setCopyPending(false);
+    }
+  }
+
+  if (!report) return (
+    <div className="grid gap-2">
+      <button ref={copy} type="button" className="btn-ghost min-h-11 w-full" disabled={copyPending} onClick={() => void copyLink()}>{t("copyLink")}</button>
+      {copied && <p role="status" className="text-center text-sm font-semibold text-ok">{tA("copied")}</p>}
+      {fallbackUrl && (
+        <label className="block space-y-1">
+          <span role="status" className="label">{tA("copyFallback")}</span>
+          <input readOnly value={fallbackUrl} onFocus={(event) => event.currentTarget.select()} className="input" />
+        </label>
+      )}
+      {canReport && (
+        <button type="button" className="min-h-11 w-full rounded-xl border border-line px-3 py-2.5 text-center text-sm font-semibold text-danger hover:bg-tint/10" onClick={() => setReport(true)}>
+          {tL("reportProfile")}
+        </button>
+      )}
+    </div>
+  );
 
   return (
-    <>
-      <button type="button" onClick={() => setOpen(true)} aria-label={t("more")} className="rounded-full p-1.5 text-cream/80 hover:text-cream">
-        <MoreIcon className="size-5" />
-      </button>
-      {open && (
-        <div className="fixed inset-0 z-40 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={t("more")}>
-          <button type="button" aria-label={t("close")} className="absolute inset-0 bg-night/75" onClick={close} />
-          <div className="relative w-full max-w-sm overflow-hidden rounded-t-3xl border-[3px] border-ink bg-night-2 pb-[env(safe-area-inset-bottom)] sm:rounded-3xl">
-            {mode === "menu" && (
-              <div>
-                {canReport && (
-                  <button type="button" className={`${row} font-semibold text-danger`} onClick={() => setMode("report")}>{tL("reportProfile")}</button>
-                )}
-                <button
-                  type="button"
-                  className={row}
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(window.location.href.split("?")[0]);
-                    close();
-                  }}
-                >
-                  {t("copyLink")}
-                </button>
-                <button type="button" className={row} onClick={close}>{t("cancel")}</button>
-              </div>
-            )}
-            {mode === "report" &&
-              (state.ok ? (
-                <div className="space-y-3 p-5 text-center">
-                  <p role="status" className="font-semibold text-ok">{tL("reportSent")}</p>
-                  <button type="button" className="btn-ghost w-full" onClick={close}>{t("close")}</button>
-                </div>
-              ) : (
-                <form action={action} className="space-y-3 p-5" noValidate>
-                  <h2 className="font-semibold">{tL("reportProfile")}</h2>
-                  <input type="hidden" name="profileId" value={profileId} />
-                  <div>
-                    <label htmlFor="profile-report-reason" className="label">{tL("reportReason")}</label>
-                    <select id="profile-report-reason" name="reason" required defaultValue="" className="input">
-                      <option value="" disabled>{tL("choose")}</option>
-                      {REPORT_REASONS.map((r) => <option key={r} value={r}>{tReason(r)}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label htmlFor="profile-report-details" className="label">{tL("reportDetails")}</label>
-                    <textarea id="profile-report-details" name="details" rows={3} maxLength={1000} className="input" />
-                  </div>
-                  <FormError code={state.error} />
-                  <div className="flex gap-2">
-                    <button type="button" className="btn-ghost flex-1" onClick={close}>{t("cancel")}</button>
-                    <button type="submit" className="btn-primary flex-1" disabled={pending}>{tL("reportSend")}</button>
-                  </div>
-                </form>
-              ))}
+    <section className="space-y-3">
+      <h3 ref={heading} tabIndex={-1} className="font-semibold">{tL("reportProfile")}</h3>
+      {state.ok ? (
+        <>
+          <p role="status" className="font-semibold text-ok">{tL("reportSent")}</p>
+          <form method="dialog"><button type="submit" className="btn-ghost min-h-11 w-full">{tA("done")}</button></form>
+        </>
+      ) : (
+        <form action={action} className="space-y-3" noValidate>
+          <input type="hidden" name="profileId" value={profileId} />
+          <div>
+            <label htmlFor={reasonId} className="label">{tL("reportReason")}</label>
+            <select id={reasonId} name="reason" required defaultValue="" className="input">
+              <option value="" disabled>{tL("choose")}</option>
+              {REPORT_REASONS.map((r) => <option key={r} value={r}>{tReason(r)}</option>)}
+            </select>
           </div>
-        </div>
+          <div>
+            <label htmlFor={detailsId} className="label">{tL("reportDetails")}</label>
+            <textarea id={detailsId} name="details" rows={3} maxLength={1000} className="input" />
+          </div>
+          <FormError code={state.error} />
+          <button type="submit" className="btn-primary min-h-11 w-full" disabled={pending}>{tL("reportSend")}</button>
+          <button type="button" className="btn-ghost min-h-11 w-full" onClick={() => setReport(false)} disabled={pending}>{tA("back")}</button>
+        </form>
       )}
-    </>
+    </section>
   );
 }
