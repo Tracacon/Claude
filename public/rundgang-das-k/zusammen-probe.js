@@ -121,6 +121,10 @@ window.ZusammenProbe=(()=>{
   const photoPicker=document.createElement("input");
   photoPicker.type="file";photoPicker.accept="image/*,.heic,.heif,image/heic,image/heif";photoPicker.hidden=true;
   const fromFile=button("Foto auswählen",()=>photoPicker.click());
+  // Eingebaute Kamera-App (iPhone/Android): braucht keine Website-Kamerafreigabe.
+  const cameraPicker=document.createElement("input");
+  cameraPicker.type="file";cameraPicker.accept="image/*";cameraPicker.setAttribute("capture","user");cameraPicker.hidden=true;
+  cameraPicker.onchange=()=>{const file=cameraPicker.files?.[0];cameraPicker.value="";void createPhotoDraft(file);};
   const fromCamera=button("Foto machen",startCamera);
   const cameraBox=document.createElement("div"), cameraView=document.createElement("video");
   cameraBox.className="avatar-camera";
@@ -162,9 +166,11 @@ window.ZusammenProbe=(()=>{
   }
   async function startCamera(){
     if(!photoAvailable||!photoConsent.checked||photoBusy||cameraPending||cameraStream||!dialog.open)return;
-    if(!navigator.mediaDevices?.getUserMedia){
+    if(!navigator.mediaDevices?.getUserMedia){cameraPicker.click();return;
       photoNote("Dieser Browser kann keine Kamera öffnen. Du kannst stattdessen ein Foto auswählen.",false,"error");return;
     }
+    // iPhone/iPad: direkt die Kamera-App des Geräts, die Live-Vorschau im Browser verlangt dort eine extra Freigabe.
+    if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){cameraPicker.click();return;}
     const version=++cameraVersion;
     cameraPending=true;cameraBox.hidden=false;shutter.disabled=true;enablePhotos();
     photoNote("Erlaube den Kamerazugriff, wenn dein Browser danach fragt.",false,"busy");
@@ -188,8 +194,12 @@ window.ZusammenProbe=(()=>{
       if(version!==cameraVersion||!dialog.open)return;
       stopCamera();
       const reason=error?.name;
-      photoNote(reason==="NotAllowedError"||reason==="SecurityError"?
-        "Kein Kamerazugriff. Erlaube der Tracacon App die Kamera in den Website-Einstellungen deines Browsers oder wähle ein Foto aus.":
+      if(reason==="NotAllowedError"||reason==="SecurityError"||reason==="NotFoundError"||reason==="AbortError"){
+        // Ohne Website-Freigabe: die Kamera-App des Geräts nutzen, dafür sind keine Einstellungen nötig.
+        photoNote("Die Kamera-App deines Geräts wird geöffnet.",false,"busy");
+        cameraPicker.click();return;
+      }
+      photoNote(
         reason==="NotFoundError"?"Keine Kamera gefunden. Du kannst stattdessen ein Foto auswählen.":
         "Die Kamera konnte nicht starten. Schließe andere Kamera-Apps oder wähle ein Foto aus.",true,"error");
     }
@@ -219,7 +229,7 @@ window.ZusammenProbe=(()=>{
   };
   window.addEventListener("pagehide",stopCamera);
   photoBox.addEventListener("toggle",()=>{if(!photoBox.open&&(cameraStream||cameraPending))stopCamera();});
-  photoBox.append(photoSummary,photoHint,consentLabel,fromCamera,fromFile,photoPicker,cameraBox,photoManual);
+  photoBox.append(photoSummary,photoHint,consentLabel,fromCamera,fromFile,photoPicker,cameraPicker,cameraBox,photoManual);
   photoBox.className="avatar-photo";
   photoBox.open=true;
 
