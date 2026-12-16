@@ -46,9 +46,23 @@ const {chromium}=require("playwright");
         g.putImageData(im,40,20);
         return cv.toDataURL("image/png").split(",")[1];
       });
-      await page.route(url=>url.pathname==="/api/rundgang/figur",route=>route.fulfill({
-        json:route.request().method()==="POST"?{image:art}:{enabled:true,artEnabled:true},
-      }));
+      await page.route(url=>url.pathname==="/rundgang-das-k/index.html",async route=>{
+        const response=await route.fetch();
+        await route.fulfill({response,headers:{...response.headers(),
+          "content-security-policy":"default-src 'self'; connect-src 'self' wss:; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; form-action 'self'; base-uri 'none'" }});
+      });
+      let receivedJpeg=false,decoderLoaded=false;
+      page.on("response",response=>{
+        if(new URL(response.url()).pathname.endsWith("/vendor/libheif-1.23.7.js")&&response.ok())decoderLoaded=true;
+      });
+      await page.route(url=>url.pathname==="/api/rundgang/figur",route=>{
+        const request=route.request();
+        if(request.method()==="POST"){
+          const body=request.postDataBuffer();
+          receivedJpeg=request.headers()["content-type"]==="image/jpeg"&&body.length<=350_000&&body[0]===0xff&&body[1]===0xd8;
+        }
+        return route.fulfill({json:request.method()==="POST"?{image:art}:{enabled:true,artEnabled:true}});
+      });
       let writes=0;
       page.on("request",r=>{
         if(new URL(r.url()).pathname==="/api/rundgang/figur-konto"&&r.method()==="POST")writes++;
@@ -63,10 +77,13 @@ const {chromium}=require("playwright");
         cv.getContext("2d").fillRect(0,0,180,160);
         return cv.toDataURL("image/jpeg").split(",")[1];
       });
-      await dialog.locator('input[accept="image/*"]').setInputFiles({
-        name:"synthetisch.jpg",mimeType:"image/jpeg",buffer:Buffer.from(jpeg,"base64"),
-      });
+      await dialog.locator('input[accept^="image/*"]').setInputFiles(forcePng?{
+        name:"synthetisch.HEIC",mimeType:"application/octet-stream",
+        buffer:fs.readFileSync(path.join(__dirname,"fixtures/synthetic-upload.heic")),
+      }:{name:"synthetisch.jpg",mimeType:"image/jpeg",buffer:Buffer.from(jpeg,"base64")});
       await dialog.getByText("Neue Figur aus deinem Foto.",{exact:false}).waitFor();
+      assert.equal(receivedJpeg,true,"the original HEIC is not sent to the server");
+      if(forcePng)assert.equal(decoderLoaded,true,"the browser used the same-origin HEIC decoder");
       assert.equal(writes,0,"preview does not save");
       await dialog.getByRole("button",{name:"Figur übernehmen"}).click();
       assert.equal(writes,0,"saving still requires publication consent");
@@ -86,7 +103,7 @@ const {chromium}=require("playwright");
       },picture);
       assert.ok(decoded[0]>=64&&decoded[1]>=64);
       assert.equal(writes,1);
-      console.log("OK",forcePng?"PNG fallback":"WebP",decoded.join(" × "));
+      console.log("OK",forcePng?"HEIC input → JPEG → PNG fallback":"JPEG input → WebP",decoded.join(" × "));
       await context.close();
     }
   }finally{await browser?.close();await mf.dispose();}

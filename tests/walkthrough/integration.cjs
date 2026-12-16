@@ -94,7 +94,7 @@ async function start(p, withAvatar=false){
       photo.getContext("2d").fillRect(0,0,120,160);
       return photo.toDataURL("image/jpeg").split(",")[1];
     });
-    await dialog.locator('input[accept="image/*"]:not([capture])').setInputFiles({
+    await dialog.locator('input[accept^="image/*"]:not([capture])').setInputFiles({
       name:"Testfoto.jpg",mimeType:"image/jpeg",buffer:Buffer.from(encoded,"base64"),
     });
     await dialog.getByText("Vorschau bereit.",{exact:false}).waitFor();

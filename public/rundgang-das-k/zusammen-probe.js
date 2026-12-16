@@ -118,7 +118,7 @@ window.ZusammenProbe=(()=>{
   const photoManual=document.createElement("p");
   photoManual.textContent="Oder stell deine Figur unten von Hand zusammen. Hautfarbe wählst du selbst.";
   const photoPicker=document.createElement("input");
-  photoPicker.type="file";photoPicker.accept="image/*";photoPicker.hidden=true;
+  photoPicker.type="file";photoPicker.accept="image/*,.heic,.heif,image/heic,image/heif";photoPicker.hidden=true;
   const fromFile=button("Foto auswählen",()=>photoPicker.click());
   const fromCamera=button("Foto machen",startCamera);
   const cameraBox=document.createElement("div"), cameraView=document.createElement("video");
@@ -219,29 +219,6 @@ window.ZusammenProbe=(()=>{
   photoBox.className="avatar-photo";
   photoBox.open=true;
 
-  async function resizedJpeg(file){
-    if(!file.type.startsWith("image/")||file.size>18_000_000)throw Error("file");
-    const url=URL.createObjectURL(file);
-    try{
-      const img=new Image();
-      img.src=url;await img.decode();
-      if(img.naturalWidth<80||img.naturalHeight<80||img.naturalWidth*img.naturalHeight>65_000_000)throw Error("decode");
-      const factor=Math.min(1,480/Math.max(img.naturalWidth,img.naturalHeight));
-      const surface=document.createElement("canvas");
-      surface.width=Math.max(1,Math.round(img.naturalWidth*factor));
-      surface.height=Math.max(1,Math.round(img.naturalHeight*factor));
-      const draw=surface.getContext("2d",{alpha:false});
-      if(!draw)throw Error("canvas");
-      draw.fillStyle="#fff";draw.fillRect(0,0,surface.width,surface.height);
-      draw.drawImage(img,0,0,surface.width,surface.height);
-      // Neu kodieren: keine EXIF-Daten, kein Dateiname oder ursprüngliches Bild hochladen.
-      for(const quality of [.84,.65,.46]){
-        const blob=await new Promise(resolve=>surface.toBlob(resolve,"image/jpeg",quality));
-        if(blob?.type==="image/jpeg"&&blob.size>200&&blob.size<=350_000)return blob;
-      }
-      throw Error("encoding");
-    }finally{URL.revokeObjectURL(url);}
-  }
   async function createPhotoDraft(file){
     if(!file||!photoAvailable||!photoConsent.checked||photoBusy||!dialog.open)return;
     const generation=photoSession, request=new AbortController();
@@ -257,7 +234,7 @@ window.ZusammenProbe=(()=>{
     },60_000);
     let phase="photo";
     try{
-      const image=await resizedJpeg(file);
+      const image=await TourPhoto.resizedJpeg(file,request.signal);
       if(request.signal.aborted||generation!==photoSession)return;
       phase="service";
       photoNote("Foto wird gesendet. Die KI zeichnet deine Figur …",true,"busy");
@@ -290,7 +267,10 @@ window.ZusammenProbe=(()=>{
     }catch(error){
       if(expired||request.signal.aborted||generation!==photoSession)return;
       let message;
-      if(phase==="photo")message="Das Foto lässt sich nicht verwenden. Wähle ein JPEG oder PNG. (FOTO-DATEI)";
+      if(phase==="photo")message=error.message==="heic"?
+        "Das iPhone-Foto konnte hier nicht geöffnet werden. Exportiere es als JPEG und wähle es erneut. (FOTO-HEIC)":
+        error.message==="size"?"Das Originalfoto ist größer als 18 MB. Wähle ein kleineres Bild. (FOTO-DATEI)":
+        "Das Foto lässt sich nicht öffnen. Wähle ein JPEG, PNG oder HEIC. (FOTO-DATEI)";
       else if(error.message==="Nicht freistellbar")message="Die KI hat ein Bild geliefert, aber die App konnte es nicht freistellen. Deine bisherige Figur bleibt. (FOTO-FREISTELLUNG)";
       else if(error.message?.includes("(FOTO-")||!([TypeError,SyntaxError].some(kind=>error instanceof kind)||error instanceof DOMException))message=error.message;
       else message=phase==="preview"?"Die App konnte das KI-Bild nicht anzeigen. Deine bisherige Figur bleibt. (FOTO-VORSCHAU)":
