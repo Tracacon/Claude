@@ -18,9 +18,9 @@ const { Miniflare, convertV4MiniflareOptions } = require("miniflare");
   try {
     const attempt = account => mf.dispatchFetch("https://example.test/" + account).then(r => r.status);
     const passed = statuses => statuses.filter(s => s === 204).length;
-    assert.equal(passed(await Promise.all(Array.from({ length: 12 }, () => attempt("same")))), 5);
-    assert.equal(passed(await Promise.all(Array.from({ length: 80 }, (_, i) => attempt("user" + i)))), 45);
+    assert.equal(passed(await Promise.all(Array.from({ length: 40 }, () => attempt("same")))), 30);
+    assert.equal(passed(await Promise.all(Array.from({ length: 120 }, (_, i) => attempt("user" + i)))), 70);
     assert.equal(await attempt("one-more"), 429);
-    console.log("Tageskontingent: atomar bei parallelen Anfragen, 5 je Konto, 50 insgesamt.");
+    console.log("Tageskontingent: atomar bei parallelen Anfragen, 30 je Konto, 100 insgesamt.");
   } finally { await mf.dispose(); }
 })().catch(err => { console.error(err); process.exitCode = 1; });

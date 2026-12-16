@@ -16,8 +16,8 @@ Als Gast bleibt die manuelle Figur verfügbar; bei Fehler oder Limit ebenso.
 - Neu nötig: Geheimnis `GEMINI_API_KEY` in Cloudflare (bezahlter Google-AI-Studio-Zugang, ca. 0,03 bis 0,07 $ je Bild). Optional `GEMINI_BILD_MODELL` (Standard `gemini-nano-banana-3`; die ID stammt aus Drittquellen, Googles eigene Modellseite listete sie bei der Prüfung noch nicht: vor Aktivierung prüfen). Ohne Schlüssel liefert die Bildfigur einen Dienstfehler, die Standardfigur bleibt.
 - Keine SQL-Datei. Der Schalter `RUNDGANG_FOTO_TEST=1` bleibt für Produktion ohne bewusste
   Aktivierung aus. Die Minutenbremsen gelten je Cloudflare-Standort. Zusätzlich
-  begrenzt ein zentraler, atomarer Cloudflare-Zähler die KI-Aufrufe auf 5 je Konto
-  und 50 insgesamt pro UTC-Tag und Umgebung. Auch ein erfolgloser KI-Aufruf belegt
+  begrenzt ein zentraler, atomarer Cloudflare-Zähler die KI-Aufrufe auf 30 je Konto
+  und 100 insgesamt (in der Testphase angehoben, später wieder senken) pro UTC-Tag und Umgebung. Auch ein erfolgloser KI-Aufruf belegt
   einen Versuch, ungültige Dateianfragen nicht. Das Kontingent ist keine Zusage
   über das verbleibende Karten-Scanner-Budget. Staging und Produktion verwenden
   getrennte Zähler und können trotzdem ein Cloudflare-Konto teilen.
