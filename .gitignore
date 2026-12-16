@@ -53,3 +53,6 @@ wrangler.local.jsonc
 
 # Python-Zwischenspeicher der Browsertests
 __pycache__/
+
+# Local copy of the pinned HEIC decoder, built from npm before Next.
+/public/rundgang-das-k/vendor/

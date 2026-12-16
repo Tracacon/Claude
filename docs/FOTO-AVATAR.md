@@ -47,3 +47,19 @@ ersten zulässigen Abruf am Folgetag ersetzt.
 Vor der Übernahme in die Datenschutzerklärung: Rechtsgrundlage, Empfänger,
 Verarbeitungsorte und anwendbare Garantien sowie Löschung und Widerruf anhand
 der tatsächlichen Cloudflare-Vertrags- und Kontoeinstellungen prüfen und ergänzen.
+
+## HEIC vom iPhone
+
+Der Rundgang nutzt zuerst die Bildunterstützung des Browsers. Andernfalls wird
+ein echtes HEIC/HEIF im Browser-Worker dekodiert. Nur das neu aus dem Canvas
+kodierte, verkleinerte JPEG wird nach Einwilligung an die bisherige Foto-API
+gesendet; das Original (auch Name und Metadaten) wird nicht übertragen.
+Der Decoder wird nur beim Bedarf geladen, ohne CDN und ohne Änderung der CSP.
+
+Der Build kopiert die unveränderte, gepinnte Emscripten-Distribution
+[libheif-js 1.23.7](https://github.com/catdad-experiments/libheif-js),
+basierend auf [libheif](https://github.com/strukturag/libheif),
+samt Lizenz- und Urheberhinweisen in die Rundgang-Assets. Der generierte
+Ordner wird nicht eingecheckt. Lokal: `npm run prepare:tour-heic`; bei
+Browserprüfung zusätzlich die erzeugte synthetische HEIC-Datei im Testordner
+verwenden, niemals ein Nutzerfoto.
