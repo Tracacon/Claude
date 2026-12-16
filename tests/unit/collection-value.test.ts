@@ -153,6 +153,10 @@ describe("Sammlungswert-Aggregation & Refresh-Sicherheit (Paket B)", () => {
     });
     expect(visitorSummary.history).toEqual([]);
     expect(visitorSummary.publicEnabled).toBeNull();
+    expect(visitorSummary.topItems).toEqual([]);
+    expect(visitorSummary.ownerItems).toEqual([]);
+    // Beim Eigentümer stehen unbewertete Karten zum schnellen Nachpflegen ganz oben
+    expect(ownerSummary.ownerItems[0]?.id).toBe("4");
   });
 
   it("erkennt aktualisierbare TCGdex-Referenzen und Cache-Alter", () => {

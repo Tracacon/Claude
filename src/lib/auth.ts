@@ -25,6 +25,7 @@ export type Profile = {
   /** fehlen, solange die Datenbank-Erweiterung noch nicht eingespielt ist */
   show_online?: boolean;
   show_signup?: boolean;
+  show_collection_value?: boolean;
   age_confirmed_at: string | null;
   terms_accepted_at: string | null;
   created_at: string;

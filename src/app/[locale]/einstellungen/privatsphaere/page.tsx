@@ -5,6 +5,7 @@ import { canUseScanner, requireProfile } from "@/lib/auth";
 import { getScanLearning } from "@/lib/actions/scan-learning";
 import { getWebsiteSignupChoice } from "@/lib/website-community";
 import { isPushConfigured } from "@/lib/push";
+import { CollectionValueForm } from "../collection-value-form";
 import { PresenceForm } from "../presence-form";
 import { PrivacyForm } from "../privacy-form";
 import { ScanLearningForm } from "../scan-learning-form";
@@ -31,6 +32,9 @@ export default async function PrivacySettingsPage({ params }: PageProps<"/[local
       <p className="text-sm text-cream/70">{t("autoSaveNote")}</p>
       <PrivacyForm visibility={profile.profile_visibility} approval={profile.follow_approval} />
       <PresenceForm showOnline={profile.show_online !== false} showSignup={profile.show_signup !== false} />
+      {typeof profile.show_collection_value === "boolean" && (
+        <CollectionValueForm showCollectionValue={profile.show_collection_value} />
+      )}
       {websiteSignup !== null && <WebsiteWelcomeForm allowed={websiteSignup} />}
       {(canUseScanner(profile) || learning === true) && <ScanLearningForm allowed={learning === true} />}
       <section className="card space-y-3">
