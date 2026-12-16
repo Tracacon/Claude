@@ -454,7 +454,7 @@ window.PaperStage = (() => {
     const sprite=Figuren.frame(actor);
     const player=actor==="player";
     const h=player?54:64;
-    const moving=motion&&!reduced;
+    const moving=motion;
     const frame=Math.floor(time/(moving?82:158));
     const bob = reduced ? 0 : moving ? (frame%3===1?-4:0) : (frame%8===4?-1.8:0);
     ellipse(ctx,x,z,player?18:13,player?6.6:4.7,"#0e24286e",ground);
@@ -541,7 +541,7 @@ window.PaperStage = (() => {
   function charactersAt(state,time) {
     const visitors=(state.visitors??[]).map(v=>({...character(v.actor,v.x,v.z),visitor:true,name:v.name,heading:v.heading,moving:v.moving,flash:v.flash}));
     if(state.figures===false)return visitors;
-    const people=[organizer(state.daniClock??0,state.daniMoving===true&&!reduced)];
+    const people=[organizer(state.daniClock??0,state.daniMoving===true)];
     if(state.challenge)for(const s of stations)if(s.dealer)people.push({...character(s.dealer.sprite,s.actor.x,s.actor.z),
       heading:Math.atan2(s.actor.x-s.x,s.z-s.actor.z)});
     return [...people,...visitors];

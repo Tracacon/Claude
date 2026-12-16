@@ -70,8 +70,7 @@
   let audioReady=false;
   const soundButton=ui["sound-toggle"];
   const daniKey="tracacon-das-k-dani-v1";
-  const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let daniMoving=!reducedMotion&&readStorage(daniKey)!=="off";
+  let daniMoving=readStorage(daniKey)!=="off";
   let daniClock=0, patrolClock=0;
   const pressed=new Set();
   const pointers=new Map();
@@ -539,7 +538,7 @@
       writeStorage(figureKey,figures?"on":"off");
       showMenu();
     },"quiet");
-    const choices=[audio,speed,graphics,figureDisplay,...(figures&&!reducedMotion?[toggler]:[])];
+    const choices=[audio,speed,graphics,figureDisplay,...(figures?[toggler]:[])];
     if(walkStage?.isAvailable())choices.unshift(overviewToggle);
     group("Einstellungen",choices);
     ui["panel-body"].append(LokalMusik.controls(enableSoundForMusic));
@@ -724,7 +723,7 @@
     if(figures&&!document.hidden){
       if(daniMoving)daniClock+=dt*1000;
       // Cat und Danny laufen getrennt von Danis Schalter. Reduzierte Bewegung bleibt respektiert.
-      if(!reducedMotion)patrolClock+=dt*1000;
+      patrolClock+=dt*1000;
     }
     const renderer=isWalking()?walkStage:mapStage;
     renderer.render({
