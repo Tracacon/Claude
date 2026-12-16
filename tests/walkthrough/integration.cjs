@@ -216,6 +216,7 @@ await dealer.goto(origin+"/event/rundgang");
 const d=dealer.frameLocator("iframe");
 await d.getByRole("button",{name:/Meine Figur|Figur ändern/}).click();
 const dialog=d.getByRole("dialog",{name:"Meine Legetrick-Figur"});
+await dialog.getByText("Weitere Möglichkeiten",{exact:true}).click();
 await dialog.getByRole("button",{name:"Fertige Legetrick-Figur hochladen"}).waitFor();
 const png=await dealer.frames()[1].evaluate(()=>{
   const canvas=document.createElement("canvas");canvas.width=95;canvas.height=120;

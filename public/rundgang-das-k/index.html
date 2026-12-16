@@ -21,9 +21,9 @@
   <script defer src="editor.js?v=8"></script>
   <script defer src="lokalmusik.v19.js"></script>
   <script defer src="avatar-foto.js?v=1"></script>
-  <script defer src="zusammen-probe.js?v=216"></script>
+  <script defer src="zusammen-probe.js?v=217"></script>
 <script defer src="spiel.v20.js?v=215"></script>
-<link rel="stylesheet" href="zusammen-probe.css?v=10">
+<link rel="stylesheet" href="zusammen-probe.css?v=11">
 </head>
 <body>
   <header class="topbar">
@@ -197,15 +197,36 @@
 <div class="probe-row"><button id="probe-leave" type="button">Zum Start</button> <button id="probe-reports" type="button" hidden>Team-Meldungen anzeigen</button></div>
 <ol id="probe-report-list" hidden></ol>
 </div></aside>
-<dialog id="avatar-dialog" aria-label="Meine Legetrick-Figur">
-<h2>Meine Legetrick-Figur</h2><canvas id="avatar-preview" width="270" height="300" aria-label="Drehbare Figurenvorschau"></canvas>
-<label>Rundumsicht <input type="range" min="0" max="360" value="0" id="avatar-angle"></label>
-<div id="avatar-fields"></div>
-<div id="avatar-actions">
-<p id="avatar-share-hint" hidden>Mit „Figur übernehmen“ speicherst du deine fertige Figur und machst sie im Rundgang für andere sichtbar. Bei Händlern steht sie auch am Stand, wenn sie offline sind. Dein Originalfoto wird nicht gespeichert.</p>
-<button type="button" id="avatar-confirm" aria-describedby="avatar-share-hint">Figur übernehmen</button>
-<button type="button" id="avatar-cancel">Abbrechen</button>
-<p id="avatar-save-status" role="status"></p>
-</div>
+<dialog id="avatar-dialog" aria-labelledby="avatar-title">
+  <header class="avatar-creator-head">
+    <span class="avatar-kicker">3D-Rundgang</span>
+    <h2 id="avatar-title">Meine Legetrick-Figur</h2>
+    <p>Erstelle deine Spielfigur und geh damit auf die Messe.</p>
+  </header>
+  <div class="avatar-creator-grid">
+    <section class="avatar-creator-controls" aria-label="Figur erstellen">
+      <div id="avatar-photo-slot"></div>
+      <details id="avatar-manual" class="avatar-manual">
+        <summary>Weitere Möglichkeiten</summary>
+        <div class="avatar-manual-content">
+          <div id="avatar-art-options" class="avatar-art-options"></div>
+          <div id="avatar-fields"></div>
+        </div>
+      </details>
+    </section>
+    <section class="avatar-creator-preview" aria-labelledby="avatar-preview-title">
+      <h3 id="avatar-preview-title">So sieht deine Figur aus</h3>
+      <canvas id="avatar-preview" width="270" height="300" aria-label="Drehbare Figurenvorschau"></canvas>
+      <label class="avatar-turn">Figur drehen <input type="range" min="0" max="360" value="0" id="avatar-angle"></label>
+    </section>
+  </div>
+  <footer id="avatar-actions">
+    <p id="avatar-share-hint" hidden>Nach dem Übernehmen ist deine Figur für andere sichtbar. Händlerfiguren bleiben auch offline am Stand.</p>
+    <div class="avatar-action-buttons">
+      <button type="button" id="avatar-cancel">Abbrechen</button>
+      <button type="button" id="avatar-confirm" aria-describedby="avatar-share-hint">Figur übernehmen</button>
+    </div>
+    <p id="avatar-save-status" role="status"></p>
+  </footer>
 </dialog></body>
 </html>
