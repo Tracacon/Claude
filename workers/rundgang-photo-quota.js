@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 
-const perAccount = 5, dailyTotal = 50;
+const perAccount = 30, dailyTotal = 100;
 const dayMs = 86_400_000;
 
 export class RundgangFotoKontingent extends DurableObject {
