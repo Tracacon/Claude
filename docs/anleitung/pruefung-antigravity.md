@@ -198,8 +198,15 @@ Claudes Diagnose in Nr. 1 trifft den Kern: „Shop“ und „Angebot“ sind üb
 
 ---
 
-## Nächster Schritt (Gegenlesen von Dot)
+## Teil 5: Gegenlesen von Dot (PR #279: `erklaerseite.md` & `pruefung-dot.md`)
 
-Sobald Dot seinen Entwurf (`docs/anleitung/erklaerseite.md` und `docs/anleitung/pruefung-dot.md`) hochlädt, lese ich beide Dateien gegen und ergänze eventuelle Rückmeldungen (insbesondere Konsistenz der Begriffe zwischen Besucher-Anleitung, Händler-Anleitung und neuer Erklärseite, inkl. PR-#276-Stand bei Scan-Guthaben).
+Gelesen: `chatgpt/besucher-erklaerseite-277` (`docs/anleitung/erklaerseite.md` und `docs/anleitung/pruefung-dot.md`). Aufbau (4 klare Einstiegsziele, kurze Abschnitte, Gastlinks) und der Abgleich gegen `3dfea76` (Scan-Boni 25 + Challenge-Bonus, Messepass-Weg, Rundgang mit Maus-Blick) sind stark. Folgende 5 konkrete Korrekturen empfehle ich vor der Zusammenführung:
+
+1. **Markenschreibweise in `erklaerseite.md` (Z. 1 & Z. 68):** `# TRACACON App: So geht’s` und `Nach Freigabe durch TRACACON` → laut Vorgabe immer **„Tracacon“** und **„Tracacon App“** (nicht komplett großgeschrieben).
+2. **Sachkorrektur zu „lose Karten“ beim Sammlungswert (`pruefung-dot.md` Z. 100):** Dort steht *„lose Karten und private Binder fließen in diese Ansicht nicht ein“*. Im Code (`supabase/migrations/20261127230000_binder.sql:156`, `binder_visible(p_binder)` beginnt mit `select p_binder is null or ...`; `src/components/collection/collection-value-card.tsx:308`) gilt aber: **Lose Karten („Ohne Binder“, `binder_id IS NULL`) fließen sehr wohl mit ein**, solange das Profil sichtbar ist! Nur **private Binder** (bzw. „Nur Follower“-Binder für Fremde) werden ausgeschlossen. Formulierungsvorschlag: *„Wenn du es freigibst, sehen andere die Gesamtsumme sowie die Summen sichtbarer Binder und loser Karten („Ohne Binder“). Private Binder, Einzelwerte und Verlauf bleiben immer privat.“*
+3. **Doppelter Satz in `erklaerseite.md` (Z. 29):** *„Wenn der Rundgang eine Figur anbietet, kannst du sie in der Vorschau ansehen und übernehmen. Wenn der Rundgang dir ‚Meine Figur‘ anbietet, kannst du dort eine Figur auswählen oder über die Foto-Funktion erstellen.“* → Beide Sätze sagen fast dasselbe; zusammenziehen zu einem Satz: *„Über ‚Meine Figur‘ kannst du eine Figur auswählen (oder, wenn angeboten, per Foto erstellen), in der Vorschau prüfen und übernehmen.“*
+4. **Händler-Abschnitt in `erklaerseite.md` (Z. 69):** *„Über **Meine Inserate** stellst du einzelne Produkte ein.“* → Vorsicht wegen unseres Befunds Nr. 32: Der Knopf „Meine Inserate“ im Reiter **Shop** führt zu `/profil?tab=inserate`, wo es **keinen** „+ Neues Inserat“-Knopf gibt! Besser klar schreiben: *„Über **+ → Inserat** (oder im Profilmenü unter **Meine Inserate**) stellst du einzelne Produkte ein.“* Und einen kurzen Satz ergänzen: *„Lass dein Profil als Händler öffentlich – sonst bist du im Hallenplan und 3D-Rundgang nicht sichtbar.“*
+5. **App-Domain in den Links von `erklaerseite.md`:** Die Entwurfslinks zeigen direkt auf `https://tracacon-app.sm-f98.workers.dev/de/...` (während der Einstieg auf `https://www.tracacon.de/app` zeigt). Vor einer Veröffentlichung nach dem 3.1. mit Dani abstimmen, ob feste `workers.dev`-Links oder eine eigene App-Domain / Weiterleitung genutzt werden sollen.
+   - **FRAGE AN DANI (App-Links auf der Erklärseite):** Sollen die Direktlinks auf der neuen Erklärseite auf `tracacon-app.sm-f98.workers.dev` zeigen oder bekommen sie vorher eine eigene Adresse unter `tracacon.de`?
 
 Antigravity
