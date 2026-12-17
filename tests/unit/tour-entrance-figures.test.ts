@@ -59,6 +59,26 @@ describe("Figuren für die New Year Cardshow", () => {
     expect((await load("11111111-1111-4111-8111-111111111111", false, "Schwaben TCG", true)).actors().some(a => a.stand === 18)).toBe(false);
   });
 
+  it("stellt Emre Er. nur hinter Stand 32 und nur offline dar", async () => {
+    const emre = { nr: 13, name: "Emre Er.", tische: 1, shop: null };
+    const similar = { nr: 43, name: "Emre Il.", tische: 1, shop: null };
+    const actor = (s: Awaited<ReturnType<typeof load>>) => s.actors().find(a => a.actor === "emre-er");
+    const stands = await load(event, false, "Schwaben TCG", true, "Reiskanzler", [emre, similar]);
+    const dealer = actor(stands)!;
+    const labels = runInNewContext(readFileSync("public/rundgang-das-k/standnummern.v1.js", "utf8") + "\nStandNr");
+    expect(dealer.stand).toBe(13);
+    expect(dealer.name).toBe("Emre Er.");
+    expect(labels.label(dealer.stand)).toBe(32);
+    const map = hall();
+    expect(map.dealerNavigation.canStand(dealer.x, dealer.z)).toBe(true);
+    expect(map.restrictedAt(dealer.x, dealer.z)).toBeTruthy();
+    expect(stands.illustration(dealer)?.src).toBe("/rundgang-das-k/assets/emre-er-stand.webp");
+    expect(actor(await load(event, true, "Schwaben TCG", true, "Reiskanzler", [emre, similar]))).toBeUndefined();
+    expect(actor(await load(event, false, "Schwaben TCG", true, "Reiskanzler", [{ ...emre, name: similar.name }, similar]))).toBeUndefined();
+    expect(actor(await load(event, false, "Schwaben TCG", true, "Reiskanzler", [{ ...emre, nr: 43 }]))).toBeUndefined();
+    expect(actor(await load("11111111-1111-4111-8111-111111111111", false, "Schwaben TCG", true, "Reiskanzler", [emre]))).toBeUndefined();
+  });
+
   it("stellt Barry und Marco getrennt hinter den öffentlichen Game-Shop-Stand 1", async () => {
     const stands = await load(event, false, "Schwaben TCG", true);
     const actors = stands.actors().filter(a => a.stand === 33);
