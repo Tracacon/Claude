@@ -1048,8 +1048,8 @@
     "scanLearningLabel": "Fotos meiner Scans zum Lernen verwenden",
     "scanLearningText": "Fotos von Karten, die der Scanner nicht sicher erkennt, werden gespeichert, damit er sie künftig erkennt. Ausschalten löscht deine gespeicherten Fotos und alles, was der Scanner daraus gelernt hat (spätestens in der nächsten Nacht).",
     "dealerShopHintTitle": "Hinweis für Händler",
-    "dealerShopHintText": "Hier änderst du dein normales Community-Profil. Dein Händler-Schaufenster (Logo, Beschreibung, Online-Shop, Sortiment und Stand-Angaben für den Hallenplan) pflegst du im Händlerprofil.",
-    "dealerShopHintAction": "Händlerprofil bearbeiten"
+    "dealerShopHintText": "Hier änderst du dein normales Community-Profil. Deinen Händlerbereich mit Messe- und Shopinfos findest du hier — dort siehst du auch, wo deine Angaben gepflegt werden.",
+    "dealerShopHintAction": "Händlerbereich öffnen"
   },
   "Photos": {
     "camera": "Foto aufnehmen",
@@ -2438,7 +2438,7 @@
     "notDealerText": "Mitmachen können Händler, die von unserem Team für diese Messe freigegeben wurden. Hast du schon einen Tisch gebucht, kannst du die Freigabe im Händlerbereich beantragen oder vom Team einen Einladungslink erhalten.",
     "standFromBooking": "Dein Stand aus deiner Tischbuchung auf tracacon.de. Stimmt etwas nicht? Melde dich beim Tracacon-Team.",
     "notDealerAction": "Zum Händlerbereich",
-    "changeApprovedWarning": "Wenn du deine Angaben änderst und speicherst, prüft das Team deine Anmeldung kurz neu. Bis zur erneuten Freigabe bist du nicht im Hallenplan sichtbar — dein QR-Code bleibt danach aber derselbe."
+    "changeApprovedWarning": "Wenn du deine Anmeldung änderst und speicherst, prüft das Team deinen Challenge-Eintrag erneut. Bis zur erneuten Freigabe sind Challenge-Eintrag, Figur und QR-Code vorübergehend inaktiv — nach der Freigabe gilt derselbe QR-Code weiter."
   },
   "DealerOutreach": {
     "portalIntro": "Wähle die Händler aus. Die Nachricht führt zum Händlerbereich in der App. Der gemeinsame Link enthält keine persönlichen Daten.",
@@ -2690,7 +2690,7 @@
     "fieldPlaceHint": "Beides freiwillig. Erscheint bei deinem Stand im Hallenplan.",
     "editNotDealerAction": "Händler werden beantragen",
     "privateWarningTitle": "Dein Profil ist gerade privat",
-    "privateWarningText": "Weil dein Profil auf „Nur meine Follower“ steht, sehen Besucher dein Händlerprofil nicht — und dein Stand fehlt im Hallenplan und im 3D-Rundgang. Stelle dein Profil als Händler am besten auf Öffentlich.",
+    "privateWarningText": "Weil dein Profil auf „Nur meine Follower“ steht, sind dein verknüpftes App-Profil, dein Profillink und deine App-Daten am Stand für nicht berechtigte Besucher ausgeblendet (Standfläche und öffentliche Angaben von tracacon.de bleiben unberührt). Stelle dein Profil als Händler am besten auf Öffentlich.",
     "privateWarningAction": "Privatsphäre öffnen"
   },
   "ViewMode": {

@@ -10,6 +10,9 @@ describe("Händler-UX Prio-A Korrekturen (#277)", () => {
       expect(formatStationDisplayName(raw)).toBe(expected);
       expect(formatStationDisplayName(raw, dealer.nr)).toBe(expected);
     }
+    // Unbekannte interne Stand-IDs blenden die Nummer aus, statt eine ungeprüfte ID anzuzeigen
+    expect(formatStationDisplayName("Händler-Challenge · Stand 999 · Testshop")).toBe("Händler-Challenge · Testshop");
+    expect(formatStationDisplayName("Händler-Challenge · Stand 999 · Testshop", 999)).toBe("Händler-Challenge · Testshop");
     // Reguläre Messestationen bleiben unverändert
     expect(formatStationDisplayName("Eingang · Bonus")).toBe("Eingang · Bonus");
     expect(formatStationDisplayName("Tageskasse · Stand 99")).toBe("Tageskasse · Stand 99");

@@ -1048,8 +1048,8 @@
     "scanLearningLabel": "Use photos from my scans for learning",
     "scanLearningText": "Photos of cards the scanner isn't sure about are kept so it can recognise them in future. Turning this off deletes your stored photos and everything the scanner learned from them (by the next night at the latest).",
     "dealerShopHintTitle": "Note for dealers",
-    "dealerShopHintText": "This edits your regular community profile. To update your dealer showcase (logo, description, online shop link, assortment, and floor plan stand info), open your dealer profile.",
-    "dealerShopHintAction": "Edit dealer profile"
+    "dealerShopHintText": "This edits your regular community profile. You can find your dealer area with show and shop details here — it also shows where each detail is maintained.",
+    "dealerShopHintAction": "Open dealer area"
   },
   "Photos": {
     "camera": "Take photo",
@@ -2438,7 +2438,7 @@
     "notDealerText": "Dealers approved by our team for this show can join. If you already booked a table, request approval in the dealer area or ask the team for an invitation link.",
     "standFromBooking": "Your stand from your table booking on tracacon.de. Something wrong? Contact the Tracacon team.",
     "notDealerAction": "Open dealer area",
-    "changeApprovedWarning": "If you change and save your details, the team will briefly review your sign-up again. Until it is approved again, you will not appear on the floor plan — your QR code stays the same afterwards."
+    "changeApprovedWarning": "If you change and save your sign-up, the team will review your challenge entry again. Until it is approved again, your challenge entry, character, and QR code are temporarily inactive — afterwards, the same QR code stays valid."
   },
   "DealerOutreach": {
     "portalIntro": "Select the dealers. The message links to the dealer area in the app. The shared link contains no personal data.",
@@ -2690,7 +2690,7 @@
     "fieldPlaceHint": "Both optional. Shown at your stand in the floor plan.",
     "editNotDealerAction": "Apply as a dealer",
     "privateWarningTitle": "Your profile is currently private",
-    "privateWarningText": "Because your profile is set to “Followers only”, visitors cannot see your dealer profile and your stand is hidden in the floor plan and 3D tour. As a dealer, keep your profile public.",
+    "privateWarningText": "Because your profile is set to “Followers only”, your linked app profile, profile link, and app details at your stand are hidden for unauthorized visitors (the stand itself and public tracacon.de info remain). As a dealer, keep your profile public.",
     "privateWarningAction": "Open privacy settings"
   },
   "ViewMode": {

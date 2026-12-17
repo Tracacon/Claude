@@ -100,12 +100,14 @@ export const standLabel = (nr: number): number => LABELS.get(nr) ?? nr;
 /**
  * Ersetzt bei automatisch erzeugten Händler-Challenge-Stationen („Händler-Challenge · Stand <intern> · …“)
  * die interne Stand-ID durch die öffentliche Laufnummer, damit Besucher und Team nie interne Nummern sehen.
+ * Ist eine interne Stand-ID unbekannt/nicht mehr zugeordnet, wird der Standnummer-Teil weggelassen.
  */
 export function formatStationDisplayName(name: string, internalStandNr?: number | null): string {
-  const match = /^(Händler-Challenge\s*·\s*Stand\s+)(\d+)(\s*·\s*.*)$/.exec(name);
+  const match = /^(Händler-Challenge\s*·\s*)Stand\s+(\d+)(\s*·\s*)(.*)$/.exec(name);
   if (!match) return name;
   const nr = internalStandNr ?? Number(match[2]);
-  return `${match[1]}${standLabel(nr)}${match[3]}`;
+  const pub = LABELS.get(nr);
+  return pub !== undefined ? `${match[1]}Stand ${pub}${match[3]}${match[4]}` : `${match[1]}${match[4]}`;
 }
 
 /** Standnummer-Schilder: [Nummer, x, y] */
