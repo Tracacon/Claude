@@ -542,8 +542,8 @@
     "dealer_event": "Für diese Messe ist keine Anmeldung mehr möglich.",
     "dealer_photo": "Bitte wähle ein Bild aus.",
     "dealer_stand_taken": "Für diesen Stand ist schon ein anderer Händler freigegeben. Bitte melde dich beim Tracacon-Team.",
-    "dealer_not_dealer": "Mitmachen können nur Händler mit Tischbuchung für diese Messe.",
-    "shop_not_dealer": "Das geht nur für Händler mit Tischbuchung.",
+    "dealer_not_dealer": "Mitmachen können nur Händler, die für diese Messe vom Tracacon-Team freigegeben sind.",
+    "shop_not_dealer": "Das geht erst nach Freigabe als Händler durch das Tracacon-Team.",
     "shop_name": "Bitte gib einen Shop-Namen mit bis zu 60 Zeichen ein.",
     "shop_about": "Die Beschreibung darf höchstens 300 Zeichen lang sein.",
     "shop_link": "Bitte gib einen gültigen Link ein, z. B. instagram.com/deinshop.",
@@ -1046,7 +1046,10 @@
     "savingNow": "Wird gespeichert …",
     "scanLearning": "Scanner verbessern",
     "scanLearningLabel": "Fotos meiner Scans zum Lernen verwenden",
-    "scanLearningText": "Fotos von Karten, die der Scanner nicht sicher erkennt, werden gespeichert, damit er sie künftig erkennt. Ausschalten löscht deine gespeicherten Fotos und alles, was der Scanner daraus gelernt hat (spätestens in der nächsten Nacht)."
+    "scanLearningText": "Fotos von Karten, die der Scanner nicht sicher erkennt, werden gespeichert, damit er sie künftig erkennt. Ausschalten löscht deine gespeicherten Fotos und alles, was der Scanner daraus gelernt hat (spätestens in der nächsten Nacht).",
+    "dealerShopHintTitle": "Hinweis für Händler",
+    "dealerShopHintText": "Hier änderst du dein normales Community-Profil. Dein Händler-Schaufenster (Logo, Beschreibung, Online-Shop, Sortiment und Stand-Angaben für den Hallenplan) pflegst du im Händlerprofil.",
+    "dealerShopHintAction": "Händlerprofil bearbeiten"
   },
   "Photos": {
     "camera": "Foto aufnehmen",
@@ -2366,7 +2369,8 @@
     "infoLink": "Web",
     "infoEmpty": "Dieser Händler hat noch nichts über sich eingetragen.",
     "toShop": "{count, plural, =0 {Zum Shop in der App} one {Zum Shop in der App (# Inserat)} other {Zum Shop in der App (# Inserate)}}",
-    "nextStand": "Nächster Stand"
+    "nextStand": "Nächster Stand",
+    "toDealerProfile": "Händlerprofil ansehen"
   },
   "DealerChallenge": {
     "bonusAvailable": "Für den Abschluss vor Ort bekommst du {scans} Extra-Scans für dein Scan-Guthaben.",
@@ -2417,7 +2421,7 @@
     "status_rejected": "Nicht freigegeben. Bei Fragen melde dich beim Tracacon-Team.",
     "changeTitle": "Angaben ändern",
     "withdraw": "Teilnahme zurückziehen",
-    "withdrawHint": "Deine Anmeldung und beide Bilder werden gelöscht. Wer bei dir schon ein Abzeichen geholt hat, behält es.",
+    "withdrawHint": "Deine Anmeldung und beide Bilder werden gelöscht und dein bisheriger QR-Code wird deaktiviert. Wer bei dir schon ein Abzeichen geholt hat, behält es.",
     "over": "Diese Messe ist vorbei.",
     "teamTitle": "Händler-Challenge",
     "teamIntro": "Anmeldungen der Händler. Mit der Freigabe erscheint der Händler im Hallenplan, und es entsteht automatisch eine Messe-Station. Den QR-Code dafür findest du unter Messe-Stationen. Mit „Vorlage“ lädst du das ganze Originalbild für den Legetrick-Charakter herunter.",
@@ -2431,8 +2435,10 @@
     "reject": "Ablehnen",
     "template": "Vorlage herunterladen",
     "notDealerTitle": "Nur für Händler dieser Messe",
-    "notDealerText": "Mitmachen können Händler, die auf tracacon.de einen Tisch für diese Messe gebucht haben. Melde dich in der App mit derselben E-Mail-Adresse an wie bei der Buchung. Nutzt du eine andere E-Mail-Adresse, schickt dir das Tracacon-Team einen Einladungslink.",
-    "standFromBooking": "Dein Stand aus deiner Tischbuchung auf tracacon.de. Stimmt etwas nicht? Melde dich beim Tracacon-Team."
+    "notDealerText": "Mitmachen können Händler, die von unserem Team für diese Messe freigegeben wurden. Hast du schon einen Tisch gebucht, kannst du die Freigabe im Händlerbereich beantragen oder vom Team einen Einladungslink erhalten.",
+    "standFromBooking": "Dein Stand aus deiner Tischbuchung auf tracacon.de. Stimmt etwas nicht? Melde dich beim Tracacon-Team.",
+    "notDealerAction": "Zum Händlerbereich",
+    "changeApprovedWarning": "Wenn du deine Angaben änderst und speicherst, prüft das Team deine Anmeldung kurz neu. Bis zur erneuten Freigabe bist du nicht im Hallenplan sichtbar — dein QR-Code bleibt danach aber derselbe."
   },
   "DealerOutreach": {
     "portalIntro": "Wähle die Händler aus. Die Nachricht führt zum Händlerbereich in der App. Der gemeinsame Link enthält keine persönlichen Daten.",
@@ -2529,7 +2535,8 @@
     "source_request": "Antrag",
     "source_booking": "Tischbuchung",
     "source_odoo": "Verkaufsauftrag in Odoo",
-    "source_invite": "Einladungslink"
+    "source_invite": "Einladungslink",
+    "toDealerProfile": "Zum Händlerprofil"
   },
   "DealerPortal": {
     "exception": "Meine Buchung fehlt oder ist falsch",
@@ -2640,7 +2647,7 @@
     "book": "Tisch buchen",
     "editTitle": "Händlerprofil gestalten",
     "editIntro": "So sehen dich Besucher in der App. Logo, Name, Beschreibung und Sortiment kannst du jederzeit ändern.",
-    "editNotDealer": "Ein Händlerprofil bekommst du, sobald du auf tracacon.de einen Händlertisch gebucht hast (mit derselben E-Mail-Adresse wie in der App) oder das Team dich eingeladen hat.",
+    "editNotDealer": "Ein Händlerprofil bekommst du, sobald unser Team dich für eine Messe freigegeben hat (nach Tischbuchung und Zahlung) oder dich eingeladen hat.",
     "fieldLogo": "Logo",
     "fieldLogoHint": "Am besten quadratisch. Du kannst den Ausschnitt gleich wählen.",
     "logoAdd": "Logo wählen",
@@ -2680,7 +2687,11 @@
     "billPhone": "Telefon (für Rückfragen zur Messe)",
     "billVat": "USt-IdNr. (freiwillig)",
     "billVatHint": "Nur wenn du eine hast. Privatpersonen lassen das Feld leer.",
-    "fieldPlaceHint": "Beides freiwillig. Erscheint bei deinem Stand im Hallenplan."
+    "fieldPlaceHint": "Beides freiwillig. Erscheint bei deinem Stand im Hallenplan.",
+    "editNotDealerAction": "Händler werden beantragen",
+    "privateWarningTitle": "Dein Profil ist gerade privat",
+    "privateWarningText": "Weil dein Profil auf „Nur meine Follower“ steht, sehen Besucher dein Händlerprofil nicht — und dein Stand fehlt im Hallenplan und im 3D-Rundgang. Stelle dein Profil als Händler am besten auf Öffentlich.",
+    "privateWarningAction": "Privatsphäre öffnen"
   },
   "ViewMode": {
     "banner_haendler": "Du siehst die App gerade als Händler (mit Beispiel-Messen).",
@@ -2700,7 +2711,7 @@
     "toolSales": "Verkaufsliste",
     "labelsTitle": "Etiketten drucken",
     "labelsIntro": "Jedes Inserat bekommt ein Etikett mit QR-Code. Klebe es auf die Ware. Beim Verkauf scannst du es mit der App und das Inserat ist abgebucht. Besucher, die das Etikett scannen, landen bei deinem Inserat.",
-    "notDealer": "Etiketten gibt es für Händler mit Tischbuchung. Buche einen Tisch auf tracacon.de mit derselben E-Mail-Adresse wie in der App.",
+    "notDealer": "Etiketten gibt es für freigegebene Händler. Beantrage die Freigabe im Händlerbereich, sobald dein Tisch gebucht und bezahlt ist.",
     "noItems": "Du hast noch keine Inserate im Marktplatz. Lege zuerst deine Ware als Inserat an.",
     "newListing": "Inserat erstellen",
     "pickTitle": "Inserate auswählen",

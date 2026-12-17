@@ -48,12 +48,14 @@ const prettyLink = (url: string) => url.replace(/^https:\/\/(www\.)?/, "").repla
  * Reiter „Händler“ im Profil: Schaufenster mit Logo, kommende Messen mit Stand, Tischen und „Das bringe ich mit“,
  * vergangene Messen, Händler-Challenge. Bearbeiten, Challenge-Status und Abzeichen-Zahl sieht nur der Händler selbst.
  */
-export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, listingCount, bookable = [], demo = false }: {
+export async function DealerProfile({ events, shop: ownShop, isMe, isPrivate = false, shopHref, listingCount, bookable = [], demo = false }: {
   /** Händler-Ansicht des Teams: Beispiel-Messen, nur für das Team-Mitglied selbst sichtbar */
   demo?: boolean;
   events: DealerOverviewEvent[];
   shop: DealerShop | null;
   isMe: boolean;
+  /** Profil steht auf „Nur meine Follower“: dann fehlt der Händler im Hallenplan und 3D-Rundgang */
+  isPrivate?: boolean;
   /** Reiter „Inserate“ dieses Profils = Shop des Händlers in der App */
   shopHref: string;
   listingCount: number;
@@ -92,6 +94,15 @@ export async function DealerProfile({ events, shop: ownShop, isMe, shopHref, lis
   return (
     <div className="space-y-6">
       {demo && <p className="rounded-xl border-2 border-dashed border-sun bg-sun/10 p-3 text-sm">👀 {t("demoHint")}</p>}
+      {isMe && isPrivate && (
+        <div role="status" className="space-y-2 rounded-xl border-2 border-sun bg-sun/15 p-3.5 text-sm">
+          <p className="font-bold">🔒 {t("privateWarningTitle")}</p>
+          <p className="text-cream/90">{t("privateWarningText")}</p>
+          <Link href="/einstellungen/privatsphaere" className="link inline-flex min-h-11 items-center font-semibold">
+            {t("privateWarningAction")} →
+          </Link>
+        </div>
+      )}
       {/* Schaufenster */}
       <section className="card overflow-hidden p-0 sm:p-0" aria-labelledby="haendler-schaufenster">
         <div className="relative h-28 border-b-[3px] border-[#120d17] bg-[linear-gradient(115deg,var(--color-brand)_0%,var(--color-brand)_45%,var(--color-sun)_45%,var(--color-sun)_100%)]">

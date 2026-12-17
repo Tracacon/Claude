@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "@/i18n/navigation";
 import { getLocale } from "next-intl/server";
 import { requireProfile, requireRole } from "@/lib/auth";
+import { hasDasKHallPlan } from "@/lib/event-hall-plan";
+import { getEvent } from "@/lib/events";
 import { UUID_PATTERN } from "@/lib/marketplace";
 import { createClient } from "@/lib/supabase/server";
 
@@ -41,8 +43,10 @@ export async function redeemDealerInvite(fd: FormData) {
   revalidatePath("/[locale]/haendler/einladung/[code]", "page");
   if (data !== "ok") return redirect({ href: `/haendler/einladung/${code}`, locale });
   const { data: info } = await supabase.rpc("dealer_invite_info", { p_code: code });
-  const event = (info as { event_id?: string } | null)?.event_id;
-  return redirect({ href: event ? `/termine/${event}/haendler-challenge` : "/profil", locale });
+  const eventId = (info as { event_id?: string } | null)?.event_id;
+  const ev = eventId ? await getEvent(eventId) : null;
+  const href = eventId && ev && hasDasKHallPlan(ev) ? `/termine/${eventId}/haendler-challenge` : "/profil";
+  return redirect({ href, locale });
 }
 
 export type DealerRequestState = { ok?: boolean; error?: "name" | "note" | "event" | "approved" | "rejected" | "generic" };

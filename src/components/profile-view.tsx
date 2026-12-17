@@ -320,7 +320,7 @@ export async function ProfileView({
           <p className="text-sm text-cream/70">{t("privateText", { nickname: p.nickname })}</p>
         </div>
       ) : tab === "haendler" && dealer ? (
-        <DealerProfile events={dealerEvents} shop={dealerShop} demo={dealerDemo} isMe={p.is_me} shopHref={`${tabHref("inserate")}#profil-inhalt`} listingCount={p.listing_count} bookable={bookable} />
+        <DealerProfile events={dealerEvents} shop={dealerShop} demo={dealerDemo} isMe={p.is_me} isPrivate={p.visibility === "followers"} shopHref={`${tabHref("inserate")}#profil-inhalt`} listingCount={p.listing_count} bookable={bookable} />
       ) : tab === "sammlung" ? (
         <BinderShelf
           nickname={p.nickname}

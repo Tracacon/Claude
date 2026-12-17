@@ -542,8 +542,8 @@
     "dealer_event": "Sign-up for this show is no longer possible.",
     "dealer_photo": "Please choose a picture.",
     "dealer_stand_taken": "Another dealer is already approved for this stand. Please contact the Tracacon team.",
-    "dealer_not_dealer": "Only dealers with a table booking for this show can join.",
-    "shop_not_dealer": "This is only available for dealers with a table booking.",
+    "dealer_not_dealer": "Only dealers approved by the Tracacon team for this show can join.",
+    "shop_not_dealer": "This is available once the Tracacon team has approved you as a dealer.",
     "shop_name": "Please enter a shop name with up to 60 characters.",
     "shop_about": "The description may be up to 300 characters long.",
     "shop_link": "Please enter a valid link, e.g. instagram.com/yourshop.",
@@ -1046,7 +1046,10 @@
     "savingNow": "Saving …",
     "scanLearning": "Improve the scanner",
     "scanLearningLabel": "Use photos from my scans for learning",
-    "scanLearningText": "Photos of cards the scanner isn't sure about are kept so it can recognise them in future. Turning this off deletes your stored photos and everything the scanner learned from them (by the next night at the latest)."
+    "scanLearningText": "Photos of cards the scanner isn't sure about are kept so it can recognise them in future. Turning this off deletes your stored photos and everything the scanner learned from them (by the next night at the latest).",
+    "dealerShopHintTitle": "Note for dealers",
+    "dealerShopHintText": "This edits your regular community profile. To update your dealer showcase (logo, description, online shop link, assortment, and floor plan stand info), open your dealer profile.",
+    "dealerShopHintAction": "Edit dealer profile"
   },
   "Photos": {
     "camera": "Take photo",
@@ -2366,7 +2369,8 @@
     "infoLink": "Web",
     "infoEmpty": "This dealer has not added any details yet.",
     "toShop": "{count, plural, =0 {Open shop in the app} one {Open shop in the app (# listing)} other {Open shop in the app (# listings)}}",
-    "nextStand": "Next stand"
+    "nextStand": "Next stand",
+    "toDealerProfile": "View dealer profile"
   },
   "DealerChallenge": {
     "bonusAvailable": "Complete the on-site challenge to earn {scans} extra scans.",
@@ -2417,7 +2421,7 @@
     "status_rejected": "Not approved. If you have questions, contact the Tracacon team.",
     "changeTitle": "Change details",
     "withdraw": "Withdraw",
-    "withdrawHint": "Your sign-up and both pictures will be deleted. Visitors who already collected your badge keep it.",
+    "withdrawHint": "Your sign-up and both pictures will be deleted, and your current QR code will be deactivated. Visitors who already collected your badge keep it.",
     "over": "This show is over.",
     "teamTitle": "Dealer challenge",
     "teamIntro": "Dealer sign-ups. Approving shows the dealer on the floor plan and creates an event station automatically. Its QR code is under Event stations. “Template” downloads the full original picture for the drawn character.",
@@ -2431,8 +2435,10 @@
     "reject": "Reject",
     "template": "Download template",
     "notDealerTitle": "Only for dealers at this show",
-    "notDealerText": "Dealers who booked a table for this show on tracacon.de can join. Sign in to the app with the same email address you used for the booking. If you use a different email address, the Tracacon team will send you an invitation link.",
-    "standFromBooking": "Your stand from your table booking on tracacon.de. Something wrong? Contact the Tracacon team."
+    "notDealerText": "Dealers approved by our team for this show can join. If you already booked a table, request approval in the dealer area or ask the team for an invitation link.",
+    "standFromBooking": "Your stand from your table booking on tracacon.de. Something wrong? Contact the Tracacon team.",
+    "notDealerAction": "Open dealer area",
+    "changeApprovedWarning": "If you change and save your details, the team will briefly review your sign-up again. Until it is approved again, you will not appear on the floor plan — your QR code stays the same afterwards."
   },
   "DealerOutreach": {
     "portalIntro": "Select the dealers. The message links to the dealer area in the app. The shared link contains no personal data.",
@@ -2529,7 +2535,8 @@
     "source_request": "Request",
     "source_booking": "Table booking",
     "source_odoo": "Odoo sales order",
-    "source_invite": "Invitation link"
+    "source_invite": "Invitation link",
+    "toDealerProfile": "Open dealer profile"
   },
   "DealerPortal": {
     "exception": "My booking is missing or incorrect",
@@ -2640,7 +2647,7 @@
     "book": "Book a table",
     "editTitle": "Design your dealer profile",
     "editIntro": "This is how visitors see you in the app. You can change logo, name, description and products at any time.",
-    "editNotDealer": "You get a dealer profile once you have booked a dealer table on tracacon.de (with the same e-mail address as in the app) or the team has invited you.",
+    "editNotDealer": "You get a dealer profile once our team has approved you for a show (after table booking and payment) or invited you.",
     "fieldLogo": "Logo",
     "fieldLogoHint": "Square works best. You can pick the crop right away.",
     "logoAdd": "Choose logo",
@@ -2680,7 +2687,11 @@
     "billPhone": "Phone (for questions about the show)",
     "billVat": "VAT ID (optional)",
     "billVatHint": "Only if you have one. Private persons leave it empty.",
-    "fieldPlaceHint": "Both optional. Shown at your stand in the floor plan."
+    "fieldPlaceHint": "Both optional. Shown at your stand in the floor plan.",
+    "editNotDealerAction": "Apply as a dealer",
+    "privateWarningTitle": "Your profile is currently private",
+    "privateWarningText": "Because your profile is set to “Followers only”, visitors cannot see your dealer profile and your stand is hidden in the floor plan and 3D tour. As a dealer, keep your profile public.",
+    "privateWarningAction": "Open privacy settings"
   },
   "ViewMode": {
     "banner_haendler": "You are viewing the app as a dealer (with sample shows).",
@@ -2700,7 +2711,7 @@
     "toolSales": "Sales list",
     "labelsTitle": "Print labels",
     "labelsIntro": "Every listing gets a label with a QR code. Stick it on the item. When you sell it, scan it with the app and the listing is checked out. Visitors who scan the label land on your listing.",
-    "notDealer": "Labels are available for dealers with a table booking. Book a table on tracacon.de with the same email address as in the app.",
+    "notDealer": "Labels are available for approved dealers. Request approval in the dealer area once your table is booked and paid.",
     "noItems": "You have no listings in the marketplace yet. Add your goods as listings first.",
     "newListing": "Create listing",
     "pickTitle": "Choose listings",

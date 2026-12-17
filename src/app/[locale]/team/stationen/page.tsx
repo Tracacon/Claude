@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { Link } from "@/i18n/navigation";
 import { requireRole } from "@/lib/auth";
 import { setStationActive } from "@/lib/actions/stations";
+import { formatStationDisplayName } from "@/lib/event-floor-plan";
 import { createClient } from "@/lib/supabase/server";
 import { StationForm } from "./station-form";
 
@@ -47,7 +48,7 @@ export default async function TeamStationsPage({ params }: PageProps<"/[locale]/
   const stations = await Promise.all(((data ?? []) as Station[]).map(async (s) => {
     const url = `${origin}/qr/${s.code}`;
     const svg = await QRCode.toString(url, { type: "svg", errorCorrectionLevel: "M", margin: 2, color: { dark: "#000000", light: "#ffffff" } });
-    return { ...s, url, svg };
+    return { ...s, displayName: formatStationDisplayName(s.name), url, svg };
   }));
   const when = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Berlin" });
   const L = (k: string) => t(`form.${k}`);
@@ -71,7 +72,7 @@ export default async function TeamStationsPage({ params }: PageProps<"/[locale]/
           <ul className="grid gap-4 md:grid-cols-2">
             {stations.map((s) => (
               <li key={s.id} className={`card min-w-0 space-y-3 ${s.active ? "border-ok/35" : "border-cream/25"}`}>
-                <h2 className="text-lg font-bold [overflow-wrap:anywhere]">{s.name}</h2>
+                <h2 className="text-lg font-bold [overflow-wrap:anywhere]">{s.displayName}</h2>
                 <ul className="text-sm text-cream/80">
                   {s.scans > 0 && <li>➕ {t("scans", { count: s.scans })}</li>}
                   {s.stempel && <li>📍 {t("isStamp")}</li>}
@@ -82,7 +83,7 @@ export default async function TeamStationsPage({ params }: PageProps<"/[locale]/
                   )}
                   {!claims.error && <li>👥 {t("claims", { count: count[s.id] ?? 0 })}</li>}
                 </ul>
-                <div className="mx-auto w-full max-w-40 rounded-xl bg-white p-2 [&>svg]:h-auto [&>svg]:w-full" role="img" aria-label={t("qrLabel", { name: s.name })}
+                <div className="mx-auto w-full max-w-40 rounded-xl bg-white p-2 [&>svg]:h-auto [&>svg]:w-full" role="img" aria-label={t("qrLabel", { name: s.displayName })}
                   dangerouslySetInnerHTML={{ __html: s.svg }} />
                 <p className="break-all text-xs text-cream/60">{s.url}</p>
                 <div className="grid gap-2 min-[420px]:grid-cols-2">
