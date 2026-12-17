@@ -112,7 +112,7 @@ Du inserierst wie jedes Mitglied. Ausführlich: Besucher-Anleitung, Abschnitt 9.
 **Kurz:**
 1. „+“ → „Inserat“.
 2. Karte scannen oder von Hand eintragen.
-3. Spiel, Kategorie (Einzelkarte, geschlossene Packung = Sealed, bewertete Karte = Slab …), Preis, Zustand, Sprache und Fotos (Vorder- und Rückseite, empfohlen).
+3. Spiel, Kategorie (Einzelkarte, geschlossene Packung = Sealed, bewertete Karte = Slab …), Preis, Zustand, Sprache und Fotos. **Einzelkarten und bewertete Karten (Slabs)** brauchen zum Verkaufen oder Tauschen **zwei Fotos (Vorder- und Rückseite)**, in der Sammlung oder zum Verschenken eines. Bei anderen Waren (Sealed, Bulk, Zubehör …) sind Fotos nicht Pflicht, aber empfohlen.
 4. Übergabe wählen („Auf einer Tracacon“, Abholung, Versand).
 5. „Zum Event mitbringen“ ankreuzen, wenn du es auf die Messe mitnimmst.
 6. Speichern.
@@ -121,7 +121,7 @@ Du inserierst wie jedes Mitglied. Ausführlich: Besucher-Anleitung, Abschnitt 9.
 - **Höchstens 30 neue Inserate in 24 Stunden.** Bei mehr kommt die Meldung „Zu viele Versuche, bitte warte kurz“. Sie bedeutet in Wahrheit: Das Tageslimit ist erreicht. Teile größere Mengen auf zwei Tage auf.
 - **Menge:** Pro Inserat 1 bis 999 Stück. Bei größeren Kartenpaketen (Bulk) gibst du die ungefähre Kartenzahl an.
 - **Meine Inserate:** Es gibt zwei Stellen mit diesem Namen. Im Reiter **Shop** zeigt „Meine Inserate“ nur deine aktiven Inserate, so wie Besucher sie sehen. Im **Profilmenü** zeigt „Meine Inserate“ alles, auch Sammlung und erledigte Karten. Status: Aktiv, Reserviert, Erledigt.
-- **Preis bei mehreren Stück:** Ob der Preis für ein Stück oder für alle gilt, ist in der App noch nicht einheitlich geregelt. Schreib es am besten in den Titel („5 € pro Stück“).
+- **Preis bei mehreren Stück:** Schreib in den Titel oder die Beschreibung, ob der Preis für ein Stück oder für alle gilt („5 € pro Stück“). (Wir legen die genaue Regel noch fest.)
 - Wenn die Ware weg ist: Status **Erledigt** setzen. Dann verschwindet sie aus dem Marktplatz.
 - **Karte bearbeiten:** Auf dem Inserat „Bearbeiten“. Du kannst Menge, Preis, Variante und deinen **privaten Kartenwert** (nur für dich) ändern.
 - Interessenten schreiben dir über **Nachrichten**.
