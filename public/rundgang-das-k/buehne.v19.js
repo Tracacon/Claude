@@ -447,11 +447,11 @@ window.PaperStage = (() => {
     bgCtx.fillRect(x+(y%3),y,1.2,1.2);
   }
 
-  function drawSprite(ctx, actor, x, z, time, motion, facing) {
+  function drawSprite(ctx, actor, x, z, time, motion, facing, artwork) {
     const {x:deckX,z:deckZ,w:deckW,d:deckD,h:deckH}=stageDeck;
     const ground=x>=deckX&&x<=deckX+deckW&&z>=deckZ&&z<=deckZ+deckD?deckH:.015;
     const [sx,sy]=project(x,z,ground);
-    const sprite=Figuren.frame(actor);
+    const sprite=artwork?{image:artwork,rect:[0,0,artwork.naturalWidth,artwork.naturalHeight]}:Figuren.frame(actor);
     const player=actor==="player";
     const h=player?54:64;
     const moving=motion;
@@ -539,12 +539,9 @@ window.PaperStage = (() => {
   }
   const atDepth = entry => entry.x*basis.yx+entry.z*basis.yz;
   function charactersAt(state,time) {
-    const visitors=(state.visitors??[]).map(v=>({...character(v.actor,v.x,v.z),visitor:true,name:v.name,heading:v.heading,moving:v.moving,flash:v.flash}));
+    const visitors=(state.visitors??[]).map(v=>({...character(v.actor,v.x,v.z),visitor:true,name:v.name,heading:v.heading,moving:v.moving,flash:v.flash,legetrick:v.legetrick}));
     if(state.figures===false)return visitors;
-    const people=[organizer(state.daniClock??0,state.daniMoving===true)];
-    if(state.challenge)for(const s of stations)if(s.dealer)people.push({...character(s.dealer.sprite,s.actor.x,s.actor.z),
-      heading:Math.atan2(s.actor.x-s.x,s.z-s.actor.z)});
-    return [...people,...visitors];
+    return [organizer(state.daniClock??0,state.daniMoving===true),...visitors];
   }
 
   function drawVisitor(ctx,state){
@@ -632,7 +629,10 @@ window.PaperStage = (() => {
         const sx=px*scale+ox,sy=py*scale+oy;
         if(sx < -240 || sx > width+240 || sy < -165 || sy > height+178)continue;
         if(entry.kind==="actor") {
-          if(entry.visitor){
+          if(entry.legetrick){
+            const art=globalThis.Staende?.illustration(entry);
+            if(art)drawSprite(ctx,entry.actor,entry.x,entry.z,time,false,1,art);
+          } else if(entry.visitor){
             ctx.save();ctx.translate(px,py);
             ctx.beginPath();ctx.arc(0,0,9/scale,0,Math.PI*2);ctx.fillStyle="#3ce4ef";ctx.fill();
             ctx.lineWidth=2/scale;ctx.strokeStyle="#181623";ctx.stroke();
@@ -675,7 +675,7 @@ window.PaperStage = (() => {
         ctx.translate(x,y);
         ctx.rotate(Math.PI/4);
         ctx.beginPath();ctx.roundRect(-rad*.75,-rad*.75,rad*1.5,rad*1.5,3.5);
-        ctx.fillStyle=active?"#ffdb8d":s.dealer?"#deb2ee":close?"#eef0d3":markerColours[s.tone];
+        ctx.fillStyle=active?"#ffdb8d":close?"#eef0d3":markerColours[s.tone];
         ctx.fill();
         ctx.strokeStyle="#203d39";
         ctx.lineWidth=1.5;
@@ -813,12 +813,8 @@ window.PaperStage = (() => {
         continue;
       }
       ctx.beginPath();ctx.arc(x,y,hot?15:11,0,Math.PI*2);
-      ctx.fillStyle=hot?"#ffdd8f":s.dealer?"#deb2ee":markerColours[s.tone];ctx.fill();
+      ctx.fillStyle=hot?"#ffdd8f":markerColours[s.tone];ctx.fill();
       ctx.strokeStyle="#1d3938";ctx.lineWidth=2;ctx.stroke();
-      if(s.dealer){
-        ctx.fillStyle="#263934";ctx.textAlign="center";ctx.textBaseline="middle";
-        ctx.font="800 13px system-ui";ctx.fillText(s.symbol,x,y+.5);
-      }
       marks.push({x,y,s});
     }
     for(const guest of visitors){

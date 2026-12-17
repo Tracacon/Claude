@@ -58,22 +58,21 @@ describe("Händlerstände im 3D-Rundgang", () => {
     const booth = { stand: { number: 34, tables: 3 } };
     const game = readFileSync("public/rundgang-das-k/staende.v1.js", "utf8");
     const worker = readFileSync("custom-worker.js", "utf8");
-    await new Promise<void>((ready) => runInNewContext(game, {
-      URLSearchParams, window: {},
+    const window = {} as { Staende: { ready: Promise<void> } };
+    runInNewContext(game, {
+      URLSearchParams, window,
       location: { search: `?termin=${A}` },
       DasK: { stations: [booth] },
       fetch: async (url: string) => {
-        if (url.startsWith("/api/rundgang/standfiguren?")) {
-          ready();
-          return { ok: false };
-        }
+        expect(url).toMatch(/^\/api\/rundgang\/staende\?/);
         return { ok: true, json: async () => ({ staende: [{
           nr: 34, name: "About Mew", tische: 3,
           logos: ["/api/rundgang/standbild?b=o0.5760", "https://example.org/tracker", "//example.org/tracker", "/hallenplan/logo.webp"],
           figur: "/api/rundgang/standbild?b=f.fixture",
         }] }) };
       },
-    }));
+    });
+    await window.Staende.ready;
     expect(booth.stand).toMatchObject({
       name: "About Mew",
       logos: [
@@ -81,8 +80,8 @@ describe("Händlerstände im 3D-Rundgang", () => {
         "/api/rundgang/standbild?b=o0.5760",
         "/hallenplan/logo.webp",
       ],
-      figur: "/api/rundgang/standbild?b=f.fixture",
     });
+    expect(booth.stand).not.toHaveProperty("figur");
     expect(worker.match(/img-src [^;]+/)?.[0]).toBe("img-src 'self' data: blob: https://www.tracacon.de/web/image/");
   });
 

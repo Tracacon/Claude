@@ -59,12 +59,13 @@ window.Staende = (() => {
     const stand = station.stand;
     const ring = active ? "#ffb93e" : "#233e37";
     const sign = plain ? null : logo(stand);
-    const figure = plain ? null : image(stand.figur);
+    const entry = challengeByStand.get(stand.number);
+    const figure = plain ? null : image(entry?.portraits[0]?.src);
     if (sign) disc(ctx, sign, x, y, r, ring, false);
     else if (figure) disc(ctx, figure, x, y, r, ring, true);
     else {
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fillStyle = active ? "#ffdb8d" : stand.shop ? "#bfe9dc" : "#eae5c3"; ctx.fill();
+      ctx.fillStyle = active ? "#ffdb8d" : entry ? "#deb2ee" : stand.shop ? "#bfe9dc" : "#eae5c3"; ctx.fill();
       ctx.lineWidth = plain ? 1.5 : 2; ctx.strokeStyle = ring; ctx.stroke();
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.font = "850 " + Math.round(r * .95) + "px system-ui";
@@ -110,17 +111,11 @@ window.Staende = (() => {
     const logos = stand.logos ?? [];
     // Der erste Eintrag kann das selbst hochgeladene Logo sein, die folgenden sind Ersatz oder ein zweiter Händler.
     add(logos, "stand-logo", "Logo von " + (stand.name ?? "Stand " + label(stand.number)));
-    if (stand.figur) add([stand.figur], "stand-figure", "Charakter von " + (stand.name ?? "Stand " + label(stand.number)));
+    for (const figure of challengeByStand.get(stand.number)?.portraits ?? [])
+      add([figure.src], "stand-figure", "Legetrick-Figur: " + figure.name);
     return row;
   }
 
-  function applyFigure(entry) {
-    const station=stations.find(s=>s.stand.number===entry.stand&&s.stand.shop?.nickname===entry.nickname);
-    if(!station)return;
-    station.stand.model=TourAvatar.normalize(entry.avatar);
-    station.stand.picture=TourPicture.path(entry.picture);
-    version++;
-  }
   const dasKShow=termin==="c770cd6b-d38a-4269-ab29-d157e2c71f03";
   const teamIllustrations={
     dani:"dani-new-year.webp",
@@ -133,6 +128,7 @@ window.Staende = (() => {
     pokemago:"pokemago-stand.webp",
     devid:"devid-stand.webp",
     reiskanzler:"reiskanzler-stand.webp",
+    schwaben:"schwaben-tcg-legetrick.webp",
     "emre-er":"emre-er-stand.webp",
     barry:"barry-game-shop.webp",
     marco:"marco-game-shop.webp",
@@ -146,6 +142,7 @@ window.Staende = (() => {
     {stand:33,match:/^Game[\s-]*Shop$/i,figures:[
       {actor:"barry",name:"Barry · Game-Shop",offset:-.58},{actor:"marco",name:"Marco · Game-Shop",offset:.58},
     ]},
+    {stand:9,match:/^Schwaben\s+TCG$/i,figures:[{actor:"schwaben",name:"Schwaben TCG",offset:.33}]},
     {stand:18,match:/^Reiskanzler$/i,figures:[{actor:"reiskanzler",name:"Reiskanzler",offset:.33}]},
     {stand:13,match:/^Emre\s+Er\.?$/i,figures:[{actor:"emre-er",name:"Emre Er.",offset:.33}]},
     {stand:30,match:/^Pok[ée]mago\s*&\s*Do[ck]a\s+Cards$/i,figures:[
@@ -175,16 +172,11 @@ window.Staende = (() => {
     danny:{ids:["entrance",...standTour("entrance"),"trade","food","entrance"],speed:.0016,pause:2600,phase:1900},
   };
   const whiteSourceArt=new Set(["patrick","cat","danny","chan","pokemago","devid","theodor","atelier-a","atelier-b"]);
+  const illustrationSrc=actor=>dasKShow&&Object.hasOwn(teamIllustrations,actor)?"/rundgang-das-k/assets/"+teamIllustrations[actor]:null;
   function illustration(actor){
-    if(!dasKShow)return null;
-    if(Object.hasOwn(teamIllustrations,actor.actor)){
-      const cutout=image("/rundgang-das-k/assets/"+teamIllustrations[actor.actor]);
-      if(cutout&&whiteSourceArt.has(actor.actor))cutout.dataset.paperWhite="1";
-      return cutout;
-    }
-    if(!actor.offline||actor.stand!==9)return null;
-    const stand=stations.find(s=>s.stand.number===9)?.stand;
-    return /^Schwaben\s+TCG$/i.test(stand?.name??"") ? image("/rundgang-das-k/assets/schwaben-tcg-legetrick.webp") : null;
+    const src=illustrationSrc(actor.actor),cutout=src&&image(src);
+    if(cutout&&whiteSourceArt.has(actor.actor))cutout.dataset.paperWhite="1";
+    return cutout||null;
   }
   const paths=new Map();
   function patrolActor(actor,clock){
@@ -230,22 +222,32 @@ window.Staende = (() => {
     return figures.flatMap(({actor,name,offset})=>{
       const x=spot.x+Math.cos(spot.heading)*offset,z=spot.z+Math.sin(spot.heading)*offset;
       if(!DasK.dealerNavigation.canStand(x,z))return [];
-      return [{actor,name,x,z,heading:spot.heading,stand,offline:true}];
+      return [{actor,name,x,z,heading:spot.heading,stand,offline:true,legetrick:true}];
     });
   }
+  function confirmedGroups(){
+    if(!dasKShow)return [];
+    const groups=dealerGroups.filter(g=>g.match.test(stations.find(s=>s.stand.number===g.stand)?.stand.name??""));
+    // PokéPrime nur bei eindeutig bestätigter Plan- oder Shopbezeichnung hinzufügen.
+    const prime=/^Pok[eé]r?[\s-]*Prime(?:[\s-]*TCG)?$/i;
+    const matches=stations.filter(({stand})=>[stand.name,stand.shop?.name].some(name=>prime.test(name??"")));
+    if(matches.length===1&&!groups.some(g=>g.stand===matches[0].stand.number))groups.push({
+      stand:matches[0].stand.number,figures:[{actor:"mark",name:"Mark · PokéPrime",offset:.33}],
+    });
+    return groups;
+  }
+  let challenge=[]; const challengeByStand=new Map();
+  function buildChallenge(){
+    challenge=confirmedGroups().map(group=>({
+      ...group,
+      station:stations.find(s=>s.stand.number===group.stand),
+      portraits:group.figures.map(f=>({name:f.name,src:illustrationSrc(f.actor)})),
+    })).sort((a,b)=>label(a.stand)-label(b.stand));
+    for(const entry of challenge)challengeByStand.set(entry.stand,entry);
+  }
   function actors(clock=0){
-    const groups=dasKShow?dealerGroups.filter(g=>g.match.test(stations.find(s=>s.stand.number===g.stand)?.stand.name??"")):[];
-    if(dasKShow){
-      // Der öffentliche Stand ist die Quelle. Bei keinem oder mehreren Namens-Treffern nicht raten.
-      const prime=/^Pok[eé]r?[\s-]*Prime(?:[\s-]*TCG)?$/i;
-      const matches=stations.filter(({stand})=>[stand.name,stand.shop?.name].some(name=>prime.test(name??"")));
-      if(matches.length===1)groups.push({stand:matches[0].stand.number,figures:[
-        {actor:"mark",name:"Mark · PokéPrime",offset:.33},
-      ]});
-    }
-    const dealers=stations.filter(s=>s.stand.shop&&DasK.dealerSpots[s.stand.number]&&!ZusammenProbe.standOnline(s.stand.number)&&!groups.some(g=>g.stand===s.stand.number))
-      .map(s=>({...DasK.dealerSpots[s.stand.number],avatar:s.stand.model,picture:s.stand.picture,
-        name:s.stand.name+" · offline",stand:s.stand.number,offline:true}));
+    // Nur eigens eingepflegte Legetrick-Figuren als Standfiguren. Echte Online-Spieler bleiben separat.
+    const dealers=[];
     // Links neben dem Laufweg, beim Wegpunkt „Eingang & Ticket-Scan“. Kein echter Ticket-Scan.
     if(dasKShow)dealers.push(
       {actor:"micha",x:.53,z:16.55,heading:Math.PI,name:sprache==="en"?"Micha · Ticket check":"Micha · Ticketkontrolle"},
@@ -257,7 +259,7 @@ window.Staende = (() => {
         const person=patrolActor(actor,clock);
         if(person)dealers.push(person);
       }
-      for(const group of groups)dealers.push(...groupedDealerActors(group));
+      for(const group of challenge)dealers.push(...groupedDealerActors(group));
     }
     return dealers;
   }
@@ -276,21 +278,18 @@ window.Staende = (() => {
         // Nur zeigen, wenn Ausstellerplan und Rundgang dieselbe Tischzahl haben.
         stand.tische = entry.tische === stand.tables ? stand.tables : null;
         stand.logos = Array.isArray(entry.logos) ? entry.logos.slice(0, 4).flatMap(logoSources) : [];
-        stand.figur = typeof entry.figur === "string" && entry.figur.startsWith("/api/rundgang/standbild?") ? entry.figur : null;
+
         const shop = entry.shop;
         stand.shop = shop && typeof shop.nickname === "string" && shop.nickname
-          ? { nickname: shop.nickname, angebote: Number.isInteger(shop.angebote) && shop.angebote > 0 ? shop.angebote : 0 } : null;
+          ? { nickname: shop.nickname, name: typeof shop.name === "string" ? shop.name : null, angebote: Number.isInteger(shop.angebote) && shop.angebote > 0 ? shop.angebote : 0 } : null;
         station.name = "Stand " + label(stand.number) + " · " + stand.name;
         station.mapLabel = station.name;
       }
+      buildChallenge();
       version++;
-      const figures=await fetch("/api/rundgang/standfiguren?termin="+termin,{cache:"no-store"});
-      if(figures.ok){
-        const {figuren}=await figures.json();
-        if(Array.isArray(figuren))figuren.forEach(applyFigure);
-      }
     } catch { /* Ohne Verbindung zur App bleiben die Stände neutral. */ }
   }
-  load();
-  return { stations, label, marker, tables, text, shopLink, pictures, actors, illustration, applyFigure, version: () => version };
+  const ready=load();
+  return { stations, label, marker, tables, text, shopLink, pictures, actors, illustration, ready,
+    challenge:()=>challenge, challengeStand:nr=>challengeByStand.get(nr), version:()=>version };
 })();

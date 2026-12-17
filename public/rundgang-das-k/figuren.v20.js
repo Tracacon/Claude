@@ -1,6 +1,5 @@
 window.Figuren = (() => {
   const files = { dani:["Dani","dani"] };
-  for (const dealer of window.HaendlerRundgang??[]) files[dealer.sprite]=[dealer.name,dealer.sprite];
   const images = new Map();
   const url = file => "assets/"+file+(file==="dani"?".webp":"-legetrick.svg");
   for (const [,file] of Object.values(files)) {
