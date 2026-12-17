@@ -9,9 +9,11 @@ const dealerB = uid(4812);
 const visitor = uid(4813);
 const late = uid(4814);
 const tom = uid(4815);
+const admin = uid(4816);
+const next = uid(4817);
 const img = (n: number) => uid(4900 + n);
 
-type Board = { dealers: { stand_nr: number; name: string; avatar: string; done: boolean }[]; complete: boolean };
+type Board = { dealers: { stand_nr: number; name: string; avatar: string; done: boolean }[]; complete: boolean; bonus_scans: number; awarded_scans: number };
 
 const upload = async (user: string, bucket: string, id: string) =>
   t.as(user, "insert into storage.objects (bucket_id, name) values ($1, $2)", [bucket, `${user}/${id}.jpg`]);
@@ -34,10 +36,11 @@ const badges = async (user: string) =>
 
 beforeAll(async () => {
   t = await createDb();
-  for (const [id, name] of [[dealerA, "Anna"], [dealerB, "Bert"], [visitor, "Vera"], [late, "Lars"], [tom, "Tom"]]) {
+  for (const [id, name] of [[dealerA, "Anna"], [dealerB, "Bert"], [visitor, "Vera"], [late, "Lars"], [tom, "Tom"], [admin, "Ida"], [next, "Kira"]]) {
     await t.member(id, name);
   }
   await t.db.query("update public.profiles set role = 'team' where id = $1", [tom]);
+  await t.db.query("update public.profiles set role = 'admin' where id = $1", [admin]);
   await t.db.query(
     `insert into public.events (id, odoo_id, name, starts_at, ends_at, published)
      values ($1, 99001, 'Cardshow', now() - interval '1 hour', now() + interval '5 hours', true)`, [EVENT]);
@@ -92,9 +95,18 @@ describe("Händler-Challenge", () => {
     let b = await board(visitor);
     expect(b.dealers.map((d) => d.done)).toEqual([false, true]);
     expect(b.complete).toBe(false);
+    expect(b).toMatchObject({ bonus_scans: 25, awarded_scans: 0 });
     await claim(visitor, await code(dealerB));
     b = await board(visitor);
     expect(b.complete).toBe(true);
+    expect(b.awarded_scans).toBe(25);
+    await claim(visitor, await code(dealerB));
+    expect((await board(visitor)).awarded_scans).toBe(25);
+    expect((await board(null)).awarded_scans).toBe(0);
+    const creditBalance = (await t.as<{ balance: number }>(visitor,
+      "select (public.my_scan_credit()->>'balance')::integer as balance")).rows[0].balance;
+    expect(creditBalance).toBe(100); // 50 Start + 25 Check-in + 25 QR-Challenge
+
     expect(await badges(visitor)).toContain("dealer_challenge");
     const p = (await t.as<{ p: { stand_nr: number; dealers: unknown[] } }>(visitor,
       "select public.dealer_challenge_progress($1) as p", [await code(dealerB)])).rows[0].p;
@@ -102,12 +114,33 @@ describe("Händler-Challenge", () => {
     expect(p.dealers).toHaveLength(2);
   });
 
+  it("Bonus ist admin-only; spätere Änderungen wirken nur auf neue Abschlüsse", async () => {
+    const q = "select public.set_dealer_challenge_scan_bonus($1, $2) as ok";
+    await expect(t.as(null, q, [EVENT, 31])).rejects.toThrow(/permission denied/);
+    await expect(t.as(tom, q, [EVENT, 31])).rejects.toThrow(/forbidden/);
+    await expect(t.as(next, q, [EVENT, 31])).rejects.toThrow(/forbidden/);
+    await expect(t.as(admin, q, [EVENT, 501])).rejects.toThrow(/invalid_scan_bonus/);
+    expect((await t.as<{ ok: boolean }>(admin, q, [EVENT, 31])).rows[0].ok).toBe(true);
+    expect(await board(visitor)).toMatchObject({ bonus_scans: 31, awarded_scans: 25 });
+    await t.db.query("insert into public.checkins (event_id, user_id) values ($1, $2)", [EVENT, next]);
+    await claim(next, await code(dealerA));
+    await claim(next, await code(dealerB));
+    expect(await board(next)).toMatchObject({ complete: true, awarded_scans: 31 });
+    await t.as(admin, q, [EVENT, 0]);
+    await t.db.query("insert into public.checkins (event_id, user_id) values ($1, $2)", [EVENT, late]);
+    await claim(late, await code(dealerA));
+    await claim(late, await code(dealerB));
+    expect(await board(late)).toMatchObject({ complete: true, bonus_scans: 0, awarded_scans: 0 });
+    await t.as(admin, q, [EVENT, 25]);
+    await claim(late, await code(dealerB));
+    expect(await board(late)).toMatchObject({ complete: true, bonus_scans: 25, awarded_scans: 0 });
+  });
+
   it("Zurückziehen nimmt den Händler raus und schaltet den QR-Code ab", async () => {
     const c = await code(dealerB);
     const r = (await t.as<{ r: { avatar: string } }>(dealerB, "select public.dealer_challenge_withdraw($1) as r", [EVENT])).rows[0].r;
     expect(r.avatar).toBe(`${dealerB}/${img(4)}.jpg`);
     expect((await board(null)).dealers.map((d) => d.stand_nr)).toEqual([12]);
-    await t.db.query("insert into public.checkins (event_id, user_id) values ($1, $2)", [EVENT, late]);
     await expect(claim(late, c)).rejects.toThrow(/station_invalid/);
     // Wer fertig war, behält das Abzeichen
     expect(await badges(visitor)).toContain("dealer_challenge");

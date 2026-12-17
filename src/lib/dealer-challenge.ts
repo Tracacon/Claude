@@ -16,7 +16,7 @@ export const dealerAvatarUrl = (path: string) =>
   `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${DEALER_AVATAR_BUCKET}/${path}`;
 
 export type ChallengeDealer = { stand_nr: number; name: string; avatar: string; done: boolean };
-export type ChallengeBoard = { dealers: ChallengeDealer[]; complete: boolean };
+export type ChallengeBoard = { dealers: ChallengeDealer[]; complete: boolean; bonus_scans?: number; awarded_scans?: number };
 export type ChallengeProgress = ChallengeBoard & { event_id: string; stand_nr: number; name: string };
 export type MyChallengeEntry = {
   stand_nr: number; display_name: string; status: "pending" | "approved" | "rejected"; avatar: string; template: string;

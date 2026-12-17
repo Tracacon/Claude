@@ -159,7 +159,7 @@ Kamera-App-Fotos das ganze Foto mit (`…_ganz.jpg`, Migration 20261210120000); 
 - Migration `20261211120000_scan_guthaben.sql`, Test `tests/db/scan-guthaben`.
 - Mitglieder zahlen je Scan 1 Scan vom Guthaben (`use_scan_credit`, nach der Tagesgrenze `claim_card_scan`, die als
   Notbremse bleibt). Team und Admins scannen ohne Guthaben.
-- Guthaben: 50 zum Start, 30 jeden Monat (ab dem Folgemonat), 100 je Event-Check-in, 1 je 5 gespeicherte gescannte
+- Guthaben: 50 zum Start, 30 jeden Monat (ab dem Folgemonat), 25 je Event-Check-in, dazu standardmäßig 25 für die vor Ort abgeschlossene QR-Händler-Challenge (pro Event im Admin-Bereich einstellbar), 1 je 5 gespeicherte gescannte
   Karten (`confirm_scanned_cards`, nie mehr Karten als gescannt). Nachgebucht wird beim Öffnen des Scanners und vor
   jedem Scan (`_scan_credit_refresh`), es braucht keinen Zeitplan.
 - Seit 11.12.2026 für alle angemeldeten Mitglieder offen (Entscheidung Daniel). Notschalter: Server-Variable
