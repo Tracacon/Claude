@@ -1,4 +1,4 @@
-# TRACACON App: So geht’s
+# Tracacon App: So geht’s
 
 **Status: Entwurf.** Nicht auf tracacon.de oder in Odoo veröffentlichen. Die bestehende Adresse `/so-gehts` bleibt für eine spätere Freigabe erhalten.
 
@@ -26,7 +26,7 @@ Die vier Links springen zum passenden Abschnitt. Unter jedem steht zuerst ein di
 
 [Termine ansehen](https://tracacon-app.sm-f98.workers.dev/de/termine) · [3D-Rundgang im DAS K starten](https://tracacon-app.sm-f98.workers.dev/de/termine/c770cd6b-d38a-4269-ab29-d157e2c71f03/rundgang)
 
-**Zum Stand in 3D.** Wähle im Hallenplan einen Stand und öffne ihn im Rundgang. Bei verknüpften Ständen kannst du das Händlerprofil und veröffentlichte Inserate öffnen. Wenn der Rundgang eine Figur anbietet, kannst du sie in der Vorschau ansehen und übernehmen. Wenn der Rundgang dir „Meine Figur“ anbietet, kannst du dort eine Figur auswählen oder über die Foto-Funktion erstellen. Im gemeinsamen Rundgang kannst du anderen Teilnehmenden begegnen.
+**Zum Stand in 3D.** Wähle im Hallenplan einen Stand und öffne ihn im Rundgang. Bei verknüpften Ständen kannst du das Händlerprofil und veröffentlichte Inserate öffnen. Unter **Meine Figur** kannst du eine Figur auswählen oder, wenn verfügbar, aus einem Foto erstellen. Prüfe die Vorschau und tippe auf **Figur übernehmen**. Im gemeinsamen Rundgang kannst du anderen Teilnehmenden begegnen.
 
 **Messepass vor Ort.** Wenn beim Termin **Dein Messepass** angezeigt wird, öffne ihn und tippe **Einchecken & Los holen**. Scanne vor Ort den ausgeschilderten Code am Eingang oder an einer Messestation. Der Flyer allein gibt dir kein Los. Wenn der Lostopf geöffnet ist, steht deine Losnummer im Messepass. Als Gast bleibst du dafür im selben Browser. Mit der Losnummer allein kommst du nicht auf die Messe: Am Einlass brauchst du dein Eintrittsticket.
 
@@ -62,9 +62,9 @@ Die **Tischbuchung** läuft über die Website. In der App zeigst du dein Händle
 [Tisch buchen](https://www.tracacon.de/aussteller) · [Händlerbereich der App](https://tracacon-app.sm-f98.workers.dev/de/haendler)
 
 1. Nutze bei der Anmeldung die E-Mail-Adresse deiner Tischbuchung.
-2. Nach Freigabe durch TRACACON findest du dein Händlerprofil und kannst es ergänzen.
-3. Über **Meine Inserate** stellst du einzelne Produkte ein. **Das bringe ich mit** beschreibt dagegen dein Sortiment für einen bestimmten Termin. Es legt keine Inserate an.
-4. Ist dein Stand mit dem Profil verknüpft, erreicht man dich über Hallenplan und Rundgang. Die QR-Händler-Challenge ist separat und wird nur bei passenden Terminen angeboten.
+2. Nach Freigabe durch Tracacon findest du dein Händlerprofil und kannst es ergänzen.
+3. Über **+ → Inserat** stellst du einzelne Produkte ein. **Das bringe ich mit** beschreibt dagegen dein Sortiment für einen bestimmten Termin. Es legt keine Inserate an.
+4. Ist dein Stand mit dem Profil verknüpft, kann dein App-Profil von dort aus geöffnet werden. Damit alle Besucher es sehen können, stell es auf öffentlich. Der Stand kann auch ohne öffentlichen App-Profillink im Plan stehen. Die QR-Händler-Challenge ist separat und wird nur bei passenden Terminen angeboten.
 
 ## Häufige Fragen
 
@@ -81,3 +81,4 @@ Die **Tischbuchung** läuft über die Website. In der App zeigst du dein Händle
 - Live bestätigt: Gastzugänge zu Terminen, Hallenplan, Rundgang-Einstieg, Marktplatz, Suche und Preischeck-Einstieg; aktueller 25er-Hinweis und Challenge-Standard in der Live-Datenbank. Keine echten Buchungen, Gewinnspieleinlösungen, Chat-Nachrichten oder Fotos ausgelöst.
 - **FRAGE AN DANI:** Soll nach dem Freigabetermin der Name „Shop“ in der App noch bestehen bleiben oder steht dort dann „Händlerprofil“? Bis zur Entscheidung beschreiben wir den Klickweg mit dem aktuell sichtbaren Wort und nennen einzelne Produkte „Inserate“.
 - **FRAGE AN DANI:** Welcher 3D-Einstiegslink soll nach der New Year Cardshow vorn stehen? Bis zur Entscheidung den DAS-K-Link als aktuell konkretes Beispiel kennzeichnen, nicht als universellen Rundgang.
+- **FRAGE AN DANI:** Soll es später eine eigene App-Adresse unter tracacon.de geben? Bis dahin für den allgemeinen Einstieg tracacon.de/app und für konkrete Ziele die aktuell funktionierenden App-Links verwenden.
