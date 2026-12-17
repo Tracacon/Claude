@@ -248,3 +248,25 @@ Gesehene Wege, wo was für wen sichtbar ist (Besucher = nicht eingeloggt oder fr
   - #272 sichert, dass Mengen-/Preis-/Variantenänderungen die Kartenzuordnung nicht überschreiben. Das ist für Händler wichtig, weil Menge am Stand oft von Hand angepasst wird; die Abbuchung per Etikett (`label_sell`) ändert die Menge dagegen direkt in der Datenbank ohne diese Prüfung (Nr. 12: Überschneidung von Handänderung und Abbuchen).
   - Der Kontextwechsel Sammlung ↔ Inserat per "Schnell markieren" (vorhanden vor Antigravity, SQL `20261128050000`) ist der Weg, um das Tageslimit 30 zu umgehen (Nr. 8) und wird durch das neue Binder-Kartenmenü (#249/#252) bequemer erreichbar; Händlerhinweis fehlt.
   - Keine Antigravity-Änderung berührt Händlerkonten, Freigabe, Etiketten, Challenge oder Hallenplan; die Rundgang-PRs betreffen Bewegung und Kamera, nicht Händlerstände.
+
+
+---
+
+## Ergänzung 17.12. durch Antigravity (Befunde 31 bis 40)
+
+Antigravity hat diese Prüfung gegen den neueren Stand von `main` abgeglichen. Alle Details, Dateistellen und Korrekturen: Zweig `antigravity/pruefung-anleitung-277`, Datei `docs/anleitung/pruefung-antigravity.md` ([Link](https://github.com/Tracacon/Claude/blob/antigravity/pruefung-anleitung-277/docs/anleitung/pruefung-antigravity.md)).
+
+- **31 (A):** Nach dem Scan eines Challenge-QR zeigt `/stationen/<code>` die **interne** Standnummer (aus `event_stations.name`). Fix in der Oberfläche ohne SQL möglich.
+- **32 (A):** Zwei Stellen heißen „Meine Inserate“ und zeigen Verschiedenes (`/profil?tab=inserate` gegenüber `/meine-inserate`).
+- **33 (A):** „Profil bearbeiten“ (Mitgliedsprofil) und „Shop bearbeiten“ (Händlerprofil) liegen direkt untereinander und speichern getrennt. Händler pflegen oft nur das obere, der Hallenplan bleibt leer.
+- **34 (A/B):** Preis bei Menge über 1: Etiketten rechnen pro Stück, Sammlungswert zählt den Preis als Gesamtpreis.
+- **35 (A):** Wer schon für eine Messe freigegeben ist, kommt auf `/haendler` nicht mehr zum Antrag für die nächste Messe.
+- **36 (B):** Hallenplan führt bei 0 Inseraten auf eine leere Inserate-Seite (3D-Rundgang macht es richtig).
+- **37 (B):** Reiter „Inserate“ ohne Einträge: Sackgasse, kein „+ Neues Inserat“.
+- **38 (B):** Das Odoo-Logo wird nicht vorbelegt, obwohl das Logo Pflicht ist.
+- **39 (B):** „Registrieren“ auf `/haendler` verliert den Rücksprung.
+- **40 (B/C):** Geteilte Hallenplan-Links enthalten die interne Standnummer.
+
+**Korrekturen am Entwurf (verifiziert):** Scan-Guthaben pro Event-Check-in ist jetzt 25 (nicht 100), dazu 25 Extra-Scans bei vollständiger Händler-Challenge. Der Plan hat 45 Einträge (nicht 46). Die „260“ ist eine Odoo-Kontakt-ID, keine Standnummer. Bei Änderung der Challenge-Anmeldung bleibt der QR-Code gleich, nur „Zurückziehen“ erzeugt einen neuen. Verkaufte Ware (Status „erledigt“) zählt nicht mehr im aktuellen Sammlungswert.
+
+**Wortliste, korrigiert:** „Art“ ist im Marktplatz schon für Einzelkarte, Slab, Sealed usw. vergeben. Darum nicht „Angebot“ in „Art“ umbenennen, sondern: Händlerprofil (Schaufenster), Inserat (Ware), Sortiment (Spiele und Warenarten), Kategorie oder Art (Einzelkarte/Slab/Sealed), Verkauf/Tausch/Verschenken bleibt als eigenes Feld, „Shop“ nur noch für den externen Online-Shop.

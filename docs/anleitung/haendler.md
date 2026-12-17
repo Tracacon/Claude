@@ -37,7 +37,7 @@ Du wirst erst Händler, wenn **unser Team dich freigibt**. Das passiert nach Tis
 4. Ab dann siehst du in deinem Profil den Reiter **„Shop“**.
 
 ### Weg 2: Antrag in der App
-1. Öffne **/haendler** (Knopf „Für Händler“ auf tracacon.de).
+1. Tippe auf tracacon.de auf **„Für Händler“**. Oder wähle nach der Anmeldung bei „Rolle wählen“ den Punkt „Händler“.
 2. Wähle die Messe, trage deinen Shop-Namen ein (bis 60 Zeichen) und schreibe uns, falls nötig, eine kurze Nachricht.
 3. Tippe „Händler werden beantragen“.
 4. Du siehst den Status: ⏳ wartet, ✅ freigegeben, ✖️ abgelehnt. Pro Messe ein Antrag.
@@ -66,13 +66,15 @@ Du findest es so: Profil → Reiter **„Shop“** → **„Shop bearbeiten“**
 - **Rechnungsangaben:** Firma oder Name, Straße, PLZ, Ort, Land, Telefon (USt-IdNr. freiwillig). Sie sehen nur du und unser Team, **nicht** die Besucher.
 
 **Freiwillig:**
-- **Link zu eurem Online-Shop** (nur mit https)
+- **Link zu eurem Online-Shop** (eure Website, Cardmarket, eBay oder Instagram; eine normale Webadresse reicht)
 - **Woher kommst du?** (Ort)
 - **Adresse deines Shops** (erscheint beim Stand im Hallenplan)
 - **Spiele** (Pokémon, One Piece, Lorcana, Magic, Yu-Gi-Oh!, Dragon Ball Super, Digimon, Riftbound, Cyberpunk)
 - **Was du anbietest** (Einzelkarten, Sealed, Graded)
 
-Tipp: Beim ersten Mal füllt die App Name, Link, Spiele und Waren aus deinem Profil auf tracacon.de vor.
+Tipp: Beim ersten Mal füllt die App Name, Link, Spiele und Waren aus deinem Profil auf tracacon.de vor. Dein **Logo** musst du einmal direkt in der App hochladen.
+
+**Nicht verwechseln:** Ganz oben im Profil gibt es **„Profil bearbeiten“**. Das ist dein normales Mitgliedsprofil (Bild, Text, Ort, Links). Dein Händler-Schaufenster und dein Eintrag im Hallenplan kommen aus dem Reiter **Shop** über **„Shop bearbeiten“**. Pflege deine Angaben dort, sonst bleibt dein Eintrag im Hallenplan leer.
 
 **„Das bringe ich mit“ (pro Messe):**
 Im Reiter „Shop“ klappst du bei jeder kommenden Messe „Für diese Messe anpassen“ auf. Dort wählst du Spiele und Waren nur für diese Messe und kannst unter „Besonderes auf dieser Messe“ etwas schreiben (bis 300 Zeichen). Das sehen Besucher im Hallenplan.
@@ -89,7 +91,7 @@ Das ist die wichtigste Erklärung für Händler.
 |---|---|---|
 | **Reiter „Shop“** | Dein Profil | Dein **Schaufenster**: Logo, Text, Messen, Stand. **Keine Ware.** |
 | **Reiter „Inserate“** | Dein Profil | Deine **Ware**: jedes einzelne Angebot. |
-| **Marktplatz** | Unten „Markt“ | Alle Inserate aller Mitglieder, auch deine. |
+| **Marktplatz** | Unten „Marktplatz“ | Alle Inserate aller Mitglieder, auch deine. |
 | **„Das bringe ich mit“** | Reiter „Shop“, pro Messe | Eine **kurze Beschreibung** (Spiele, Waren, Besonderes). Keine einzelnen Karten. |
 | **„Karte mitbringen“** | Terminseite | Du markierst einzelne **Inserate** für eine Messe. |
 
@@ -110,15 +112,16 @@ Du inserierst wie jedes Mitglied. Ausführlich: Besucher-Anleitung, Abschnitt 9.
 **Kurz:**
 1. „+“ → „Inserat“.
 2. Karte scannen oder von Hand eintragen.
-3. Spiel, Art, Preis, Zustand, Sprache, Variante, Fotos (Vorder- und Rückseite).
+3. Spiel, Kategorie (Einzelkarte, geschlossene Packung = Sealed, bewertete Karte = Slab …), Preis, Zustand, Sprache und Fotos (Vorder- und Rückseite, empfohlen).
 4. Übergabe wählen („Auf einer Tracacon“, Abholung, Versand).
 5. „Zum Event mitbringen“ ankreuzen, wenn du es auf die Messe mitnimmst.
 6. Speichern.
 
 **Gut zu wissen:**
 - **Höchstens 30 neue Inserate in 24 Stunden.** Bei mehr kommt die Meldung „Zu viele Versuche, bitte warte kurz“. Sie bedeutet in Wahrheit: Das Tageslimit ist erreicht. Teile größere Mengen auf zwei Tage auf.
-- **Menge:** Pro Inserat 1 bis 999 Stück. Bei **Bulk** gibst du die Kartenzahl an (bis 100.000).
-- **Meine Inserate** (Profilmenü): zeigt alles, auch Sammlung und erledigte Inserate. Status: Aktiv, Reserviert, Erledigt.
+- **Menge:** Pro Inserat 1 bis 999 Stück. Bei größeren Kartenpaketen (Bulk) gibst du die ungefähre Kartenzahl an.
+- **Meine Inserate:** Es gibt zwei Stellen mit diesem Namen. Im Reiter **Shop** zeigt „Meine Inserate“ nur deine aktiven Inserate, so wie Besucher sie sehen. Im **Profilmenü** zeigt „Meine Inserate“ alles, auch Sammlung und erledigte Karten. Status: Aktiv, Reserviert, Erledigt.
+- **Preis bei mehreren Stück:** Ob der Preis für ein Stück oder für alle gilt, ist in der App noch nicht einheitlich geregelt. Schreib es am besten in den Titel („5 € pro Stück“).
 - Wenn die Ware weg ist: Status **Erledigt** setzen. Dann verschwindet sie aus dem Marktplatz.
 - **Karte bearbeiten:** Auf dem Inserat „Bearbeiten“. Du kannst Menge, Preis, Variante und deinen **privaten Kartenwert** (nur für dich) ändern.
 - Interessenten schreiben dir über **Nachrichten**.
@@ -130,7 +133,7 @@ Du inserierst wie jedes Mitglied. Ausführlich: Besucher-Anleitung, Abschnitt 9.
 
 (nur bei der **New Year Cardshow im DAS K**)
 
-- Die **Standnummern** sind fortlaufend von 1 bis 45. Welche Nummer du hast, sagt dir das Team.
+- Alle Stände im Plan sind fortlaufend nummeriert. Welche Nummer du hast, sagt dir das Team.
 - Dein Stand wird deinem Konto zugeordnet, wenn dein Tisch mit deiner E-Mail gebucht wurde oder du dich bei der Händler-Challenge anmeldest.
 - Besucher sehen im Plan: Logo, Name, Standnummer, Spiele und Waren, „Das bringe ich mit“, Ort/Adresse, Link zum Online-Shop, Zahl deiner Inserate.
 - Aus deinem Profil führt **„Mein Stand im Hallenplan“** direkt zu dir.
@@ -147,7 +150,7 @@ Besucher sammeln an jedem teilnehmenden Stand per QR-Code ein Abzeichen. Du ersc
 1. Terminseite → Karte „Händler-Challenge“ → **„Als Händler mitmachen“** (oder im Profil: „Bei der Challenge mitmachen“).
 2. Wähle deinen Stand (ist bei Buchung meist schon vorgegeben).
 3. Gib einen **Namen am Stand** ein (bis 40 Zeichen).
-4. Lade ein **Charakterbild** hoch (rund zugeschnitten).
+4. Lade ein **Charakterbild** hoch (rund zugeschnitten). Besucher bekommen für den Abschluss vor Ort Extra-Scans, das bringt dir Laufkundschaft.
 5. Setze den **Haken** (Bildrechte, öffentlich, das Bild ist Vorlage für die Legetrick-Figur).
 6. Senden. Wir prüfen und geben frei.
 
@@ -156,7 +159,9 @@ Besucher sammeln an jedem teilnehmenden Stand per QR-Code ein Abzeichen. Du ersc
 - Bei Freigabe entsteht für deinen Stand automatisch eine **Messe-Station mit QR-Code**. Wie du den QR-Code bekommst, sagt dir unser Team (im Code ist das noch nicht beschrieben).
 - „Teilnahme zurückziehen“ löscht deinen Eintrag und die Bilder.
 
-**Aufgepasst:** Änderst du deine Anmeldung nach der Freigabe (zum Beispiel das Bild oder den Stand), kann die **Freigabe wegfallen** und du musst erneut freigegeben werden. Frag im Zweifel vorher bei uns nach.
+**Aufgepasst:** Änderst du deine Anmeldung nach der Freigabe (zum Beispiel das Bild oder den Stand), muss das Team sie kurz **neu freigeben**. Dein QR-Code bleibt dabei derselbe. Nur wenn du auf „Teilnahme zurückziehen“ tippst, wird alles gelöscht und du bekommst später einen neuen QR-Code.
+
+**Wichtig:** Der Sammelpass im 3D-Rundgang ist nur eine Vorschau. Vor Ort zählen ausschließlich die QR-Codes an den Ständen.
 
 ---
 
@@ -199,7 +204,7 @@ Die App hat für Händler **keine Kasse**. Die „Tageskasse“ am Eingang ist n
 - Dein **Händler-Abzeichen** 🏪 am Namen
 - Reiter **Shop** mit Logo, Text, Spielen, Waren, Messen und Standnummer
 - Reiter **Inserate** mit deiner Ware
-- Im **Hallenplan** dein Stand, in der **Händlerliste** auf der Terminseite („Diese Händler stellen sich vor“)
+- Im **Hallenplan** dein Stand, in der **Händlerliste** auf der Terminseite („Diese Händler sind dabei“)
 
 **Achtung:** Die Händlerliste auf der Terminseite kommt von **tracacon.de** (Odoo) und nicht aus der App. Dort steht nur, wer auf tracacon.de ein Profil mit Zustimmung hat. Ein Link in dein App-Profil fehlt dort noch.
 
@@ -211,7 +216,17 @@ Alles, was Besucher nutzen, nutzt du auch: Nachrichten, Marktplatz, Scanner (mit
 
 ---
 
-## 15. Häufige Fragen
+## 15. Bist du messebereit?
+
+- [ ] Profil auf **Öffentlich** (sonst bist du im Hallenplan und im Rundgang unsichtbar)
+- [ ] Logo, Shop-Name, Beschreibung und Rechnungsangaben gespeichert
+- [ ] Bei „Für diese Messe anpassen“ eingetragen, was du mitbringst
+- [ ] Erste Karten als Inserat eingestellt und „Zum Event mitbringen“ angehakt
+- [ ] (freiwillig) Bei der Händler-Challenge angemeldet
+
+## 16. Häufige Fragen
+
+**Ich habe mein Profil oben ausgefüllt, aber im Hallenplan steht nichts.** Oben ist „Profil bearbeiten“. Für den Hallenplan musst du im Reiter Shop auf „Shop bearbeiten“ tippen.
 
 **Ich sehe keinen Reiter „Shop“.** Du bist noch nicht freigegeben. Prüfe, ob dein Tisch bezahlt ist, und melde dich bei uns. Gib deine Buchungs-E-Mail an.
 

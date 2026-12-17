@@ -14,8 +14,14 @@ Es gibt in der App **keinen Shop**. Der Reiter „Shop“ im Händlerprofil ist 
 6. **Warnung bei Challenge-Änderung**: Eine Änderung nimmt die Freigabe weg (Nr. 17).
 7. **Meldung beim Inserat-Limit** („warte kurz“ stimmt nicht, es sind bis zu 24 Stunden) (Nr. 8).
 
+8. **Falsche Standnummer nach QR-Scan:** Besucher sehen an der Challenge-Station die interne Nummer statt der öffentlichen (Nr. 31, ohne SQL behebbar).
+9. **Zwei Stellen „Meine Inserate“** mit verschiedenem Inhalt trennen und benennen (Nr. 32).
+10. **„Profil bearbeiten“ und „Shop bearbeiten“** klar erklären, sonst bleibt der Hallenplan-Eintrag leer (Nr. 33).
+11. **Preis bei mehreren Stück:** pro Stück oder gesamt? Einheitlich festlegen (Nr. 34).
+12. **Zweite Messe beantragen:** Rückkehrende Händler kommen nicht zum Antrag (Nr. 35).
+
 ## Vor dem 3.1., klein (B)
-- Einheitliche Wörter: **Händlerprofil** (Schaufenster), **Inserat** (Ware), **Art** statt „Angebot“ (Nr. 1).
+- Einheitliche Wörter: **Händlerprofil** (Schaufenster), **Inserat** (Ware), **Sortiment**. Achtung: „Art“ ist schon für Einzelkarte/Slab/Sealed vergeben, deshalb „Angebot“ nicht in „Art“ umbenennen (Nr. 1, Antigravity).
 - Händlerzeichen und „Alle Inserate von X“ auf dem Inserat (Nr. 10).
 - „Meine Inserate“ mit Filter, Suche und Menge (Nr. 7).
 - Einladung zu Messe ohne Hallenplan führt nicht mehr auf Fehlerseite (Nr. 15), Rücksprung nach Anmeldung (Nr. 16).
@@ -28,4 +34,7 @@ Händler-Shop 2.0 mit Produktentscheidung: Standware getrennt vom Marktplatz? Be
 - Etiketten am 3.1. an oder aus?
 - Ist das Händlerportal schon produktiv?
 - Mehr als 30 Inserate pro Tag und freie Scans für freigegebene Händler?
-- Wortliste (Händlerprofil / Inserat / Art) einverstanden?
+- Wortliste (Händlerprofil / Inserat / Sortiment, „Angebot“ bleibt als Verkauf/Tausch/Verschenken) einverstanden?
+- Preis bei mehreren Stück: pro Stück (Empfehlung) oder gesamt?
+- Nach der New Year Cardshow: DAS-K-Rundgang als Beispiel behalten oder auf die nächste Messe umstellen? (Dot)
+- Welcher Name soll für das Händler-Schaufenster gelten? (Dot)
