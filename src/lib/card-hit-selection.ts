@@ -1,4 +1,89 @@
 import type { CardHit } from "@/lib/marketplace";
+import { SET_CODES } from "@/lib/set-codes";
+
+/** Set-Kürzel fürs Formular und den Server-Abgleich: aus der gespeicherten Karte (Pokémon) oder dem Set-Text. */
+export function cardCodeOf(ref: string | null, set: string | null): string {
+  const setId = ref?.replace(/^tcgdex:/, "").replace(/-[^-]+$/, "");
+  const known = setId ? SET_CODES.find((s) => s.id === setId) : SET_CODES.find((s) => s.name === set);
+  return known?.code ?? set ?? "";
+}
+
+export interface ExistingCardSnapshot {
+  tcg: string | null;
+  kind: string | null;
+  card_ref: string | null;
+  card_name: string | null;
+  card_name_en: string | null;
+  card_set: string | null;
+  card_number: string | null;
+  card_rarity: string | null;
+  card_image: string | null;
+  variant: string | null;
+  grading_company?: string | null;
+  grading_grade?: number | string | null;
+  sealed_type?: string | null;
+}
+
+function normalizeCode(value: string | null | undefined): string {
+  return (value ?? "").trim().toUpperCase().replace(/\s+/g, "");
+}
+
+function normalizeNumber(value: string | null | undefined): string {
+  return (value ?? "").trim().replace(/\s+/g, "");
+}
+
+function normalizeCardId(value: string | null | undefined): string {
+  return (value ?? "").trim().replace(/^tcgdex:/, "");
+}
+
+/**
+ * Prüft beim Bearbeiten, ob die bestehende Kartenzuordnung unverändert beibehalten werden soll
+ * (gleiche `card_ref`, gleiches TCG/Art sowie unverändertes Set-Kürzel und unveränderte Nummer).
+ * In diesem Fall darf eine reine Mengen-, Preis- oder Variantenänderung nicht an einem erneuten
+ * Nachschlagen in der Kartendatenbank scheitern.
+ */
+export function isUnchangedExistingCard(
+  existing: ExistingCardSnapshot | null | undefined,
+  next: {
+    tcg: string;
+    kind: string;
+    isBulk: boolean;
+    code: string | null;
+    number: string | null;
+    selectedCardId: string | null | undefined;
+  },
+): boolean {
+  if (!existing || next.isBulk) return false;
+  const existingId = normalizeCardId(existing.card_ref);
+  const submittedId = normalizeCardId(next.selectedCardId);
+  if (!existingId || submittedId !== existingId) return false;
+  if (existing.tcg !== next.tcg || existing.kind !== next.kind) return false;
+  const expectedCode = normalizeCode(cardCodeOf(existing.card_ref, existing.card_set));
+  const expectedNumber = normalizeNumber(existing.card_number);
+  return normalizeCode(next.code) === expectedCode && normalizeNumber(next.number) === expectedNumber;
+}
+
+/** Baut die vollständige `set_listing_details`-Nutzlast mit erhaltenen Kartenfeldern und neuer Variante. */
+export function preservedCardDetailsPayload(
+  existing: ExistingCardSnapshot,
+  variant: string | null,
+): Record<string, unknown> {
+  const payload: Record<string, unknown> = {};
+  if (existing.card_ref) payload.card_ref = existing.card_ref;
+  if (existing.card_name) payload.card_name = existing.card_name;
+  if (existing.card_name_en) payload.card_name_en = existing.card_name_en;
+  if (existing.card_set) payload.card_set = existing.card_set;
+  if (existing.card_number) payload.card_number = existing.card_number;
+  if (existing.card_rarity) payload.card_rarity = existing.card_rarity;
+  if (existing.card_image) payload.card_image = existing.card_image;
+  if (existing.grading_company) payload.grading_company = existing.grading_company;
+  if (existing.grading_grade !== null && existing.grading_grade !== undefined && existing.grading_grade !== "") {
+    payload.grading_grade = String(existing.grading_grade);
+  }
+  if (existing.sealed_type) payload.sealed_type = existing.sealed_type;
+  if (variant) payload.variant = variant;
+  return payload;
+}
 
 /**
  * Wählt den passenden Kartentreffer beim Speichern aus:

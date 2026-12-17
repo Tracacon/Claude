@@ -5,7 +5,12 @@ import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { requireProfile } from "@/lib/auth";
 import { CARD_ID_PATTERN, getCardInfo, searchByCode } from "@/lib/cards";
-import { resolveSubmittedCardHit } from "@/lib/card-hit-selection";
+import {
+  isUnchangedExistingCard,
+  preservedCardDetailsPayload,
+  resolveSubmittedCardHit,
+  type ExistingCardSnapshot,
+} from "@/lib/card-hit-selection";
 import { mapDbError } from "@/lib/db-errors";
 import { RedirectType } from "next/navigation";
 import { parseEuroToCents, PHOTO_BUCKET, RETURN_PATTERN, STATUSES, TCGS_WITH_CARD_LOOKUP, UUID_PATTERN, photoPaths } from "@/lib/marketplace";
@@ -84,13 +89,32 @@ async function saveEstimatedValue(listingId: string, parsed: { changed: boolean;
   return true;
 }
 
+async function readExistingCardSnapshot(listingId: string, ownerId: string): Promise<ExistingCardSnapshot | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("listings")
+    .select(
+      "tcg, kind, card_ref, card_name, card_name_en, card_set, card_number, card_rarity, card_image, variant, grading_company, grading_grade, sealed_type",
+    )
+    .eq("id", listingId)
+    .eq("owner_id", ownerId)
+    .maybeSingle();
+  if (error) {
+    console.error("readExistingCardSnapshot", error.message);
+    return null;
+  }
+  return (data as ExistingCardSnapshot | null) ?? null;
+}
+
 async function saveCardDetails(
   listingId: string,
   tcg: string,
+  kind: string,
   card: ListingInput["card"],
   titleAuto = false,
   bulk: ListingInput["bulk"] = null,
   selectedCardId?: string | null,
+  existing?: ExistingCardSnapshot | null,
 ): Promise<{ ok: true } | { ok: false; error: "card_selection_missing" }> {
   let p: Record<string, unknown> = {};
   // Bulk: Set-Name, ungefähre Anzahl Karten, mit/ohne Holos (keine einzelne Karte nachschlagen)
@@ -101,6 +125,34 @@ async function saveCardDetails(
       p: { card_set: bulk.set ?? "", bulk_count: bulk.count, bulk_holo: bulk.holo },
     });
     if (error) console.error("set_listing_details (Bulk)", error.message);
+    return { ok: true };
+  }
+  // Bestehende Kartenzuordnung beim Bearbeiten unverändert behalten:
+  // reine Mengen-, Preis-, Angebots- oder Variantenänderungen dürfen nicht an der externen Kartensuche scheitern.
+  if (
+    existing &&
+    isUnchangedExistingCard(existing, {
+      tcg,
+      kind,
+      isBulk: false,
+      code: card.code,
+      number: card.number,
+      selectedCardId,
+    })
+  ) {
+    const nextVariant = card.variant ?? null;
+    const prevVariant = existing.variant ?? null;
+    const supabase = await createClient();
+    if (nextVariant !== prevVariant) {
+      const preserved = preservedCardDetailsPayload(existing, nextVariant);
+      const { error } = await supabase.rpc("set_listing_details", { p_id: listingId, p: preserved });
+      if (error) console.error("set_listing_details (Variante)", error.message);
+    }
+    if (titleAuto && existing.card_name) {
+      const title = [existing.card_name, existing.card_number].filter(Boolean).join(" ").slice(0, 100);
+      const { error: e2 } = await supabase.from("listings").update({ title }).eq("id", listingId);
+      if (e2) console.error("Titel aus Bestandskarte", e2.message);
+    }
     return { ok: true };
   }
   const hasExplicitSelection = typeof selectedCardId === "string" && selectedCardId.trim().length > 0;
@@ -191,7 +243,7 @@ export async function createListing(_prev: ListingFormState, formData: FormData)
   const { data, error } = await supabase.rpc("create_listing", { p: listing });
   if (error || !data) return { errors: { _form: error ? mapDbError(error) : "generic" }, values };
   // Erst die Karte nachschlagen: Eine erkannte Karte darf im Marktplatz ohne eigenen Titel stehen
-  const cardDetails = await saveCardDetails(data as string, listing.tcg, card, title_auto, bulk, values.card_id);
+  const cardDetails = await saveCardDetails(data as string, listing.tcg, listing.kind, card, title_auto, bulk, values.card_id);
   if (title_auto) await setTitleAuto(data as string, true);
   const estimatedSaved = await saveEstimatedValue(data as string, estimated);
   await saveBinder(data as string, binder, formData);
@@ -230,12 +282,13 @@ export async function updateListing(_prev: ListingFormState, formData: FormData)
   }
 
   const { card, bulk, binder, title_auto, ...listing } = parsed.data;
+  const existingCard = await readExistingCardSnapshot(id, profile.id);
   const supabase = await createClient();
   // Eigener Titel: zuerst als echt markieren, damit Tausch/Verkauf ihn akzeptiert
   if (!title_auto) await setTitleAuto(id, false);
   const { data, error } = await supabase.rpc("update_listing", { p_id: id, p: listing });
   if (error) return { errors: { _form: mapDbError(error) }, values };
-  const cardDetails = await saveCardDetails(id, listing.tcg, card, title_auto, bulk, values.card_id);
+  const cardDetails = await saveCardDetails(id, listing.tcg, listing.kind, card, title_auto, bulk, values.card_id, existingCard);
   if (title_auto) await setTitleAuto(id, true);
   const estimatedSaved = await saveEstimatedValue(id, estimated);
   await saveBinder(id, binder, formData);
