@@ -263,11 +263,14 @@ describe("Speichervorgang Karte bearbeiten / anlegen (#250/#253)", () => {
       ["card_ref", "tcgdex:xyp-XY123"],
     ]);
 
-    // 2. Datenbankfehler beim Schreiben der Variante wird sichtbar zurückgemeldet (kein stiller Redirect!)
+    // 2. Datenbankfehler beim Schreiben der Variante bricht VOR update_listing ab (keine Teilspeicherung!)
+    rpcCalls.length = 0;
+    updateCalls.length = 0;
     variantUpdateResult = { data: null, error: { message: "db error" } };
     const dbErrResult = await updateListing(
       {},
       makeFormData({
+        quantity: "4",
         card_code: "XYP",
         card_no: "XY123",
         card_id: "xyp-XY123",
@@ -276,12 +279,16 @@ describe("Speichervorgang Karte bearbeiten / anlegen (#250/#253)", () => {
     );
     expect(dbErrResult.done).toBeUndefined();
     expect(dbErrResult.errors?._form).toBe("generic");
+    expect(rpcCalls).toEqual([]);
 
-    // 3. Parallele Änderung der Kartenzuordnung (0 betroffene Zeilen für card_ref) wird ebenfalls als Fehler gemeldet
+    // 3. Parallele Änderung der Kartenzuordnung (0 betroffene Zeilen für card_ref) bricht ebenfalls VOR update_listing ab
+    rpcCalls.length = 0;
+    updateCalls.length = 0;
     variantUpdateResult = { data: [], error: null };
     const staleCardResult = await updateListing(
       {},
       makeFormData({
+        quantity: "4",
         card_code: "XYP",
         card_no: "XY123",
         card_id: "xyp-XY123",
@@ -290,6 +297,7 @@ describe("Speichervorgang Karte bearbeiten / anlegen (#250/#253)", () => {
     );
     expect(staleCardResult.done).toBeUndefined();
     expect(staleCardResult.errors?.card_code).toBe("card_selection_missing");
+    expect(rpcCalls).toEqual([]);
   });
 
   it("schlägt bei bewusster Wahl eines anderen Treffers die neue Karte regulär nach und speichert sie (#248)", async () => {

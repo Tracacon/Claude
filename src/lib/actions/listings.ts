@@ -186,10 +186,34 @@ async function resolveCardDetailsPlan(
   return { ok: true, mode: "details", payload: p };
 }
 
+/** Aktualisiert bei unveränderter Bestandskarte ausschließlich `variant` mit atomarer `card_ref`-Prüfung. */
+async function updateVariantForUnchangedCard(
+  listingId: string,
+  ownerId: string,
+  expectedCardRef: string,
+  nextVariant: string | null,
+): Promise<{ ok: true } | { ok: false; field: "_form" | "card_code"; error: string }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("listings")
+    .update({ variant: nextVariant })
+    .eq("id", listingId)
+    .eq("owner_id", ownerId)
+    .eq("card_ref", expectedCardRef)
+    .select("id");
+  if (error) {
+    console.error("listings.update (Variante)", error.message);
+    return { ok: false, field: "_form", error: mapDbError(error) };
+  }
+  if (!Array.isArray(data) || data.length === 0) {
+    return { ok: false, field: "card_code", error: "card_selection_missing" };
+  }
+  return { ok: true };
+}
+
 /** Wendet den vorab geprüften Kartendetail-Plan auf das gespeicherte Inserat an. */
 async function applyCardDetailsPlan(
   listingId: string,
-  ownerId: string,
   plan: Exclude<CardDetailsPlan, { ok: false }>,
   titleAuto = false,
 ): Promise<{ ok: true } | { ok: false; field: "_form" | "card_code"; error: string }> {
@@ -203,23 +227,6 @@ async function applyCardDetailsPlan(
     return { ok: true };
   }
   if (plan.mode === "unchanged") {
-    if (plan.variantChanged) {
-      // Nur die Variante ändern und dabei atomar prüfen, dass die Kartenzuordnung noch übereinstimmt.
-      const { data, error } = await supabase
-        .from("listings")
-        .update({ variant: plan.nextVariant })
-        .eq("id", listingId)
-        .eq("owner_id", ownerId)
-        .eq("card_ref", plan.existing.card_ref ?? "")
-        .select("id");
-      if (error) {
-        console.error("listings.update (Variante)", error.message);
-        return { ok: false, field: "_form", error: mapDbError(error) };
-      }
-      if (!Array.isArray(data) || data.length === 0) {
-        return { ok: false, field: "card_code", error: "card_selection_missing" };
-      }
-    }
     if (titleAuto && plan.existing.card_name) {
       const title = [plan.existing.card_name, plan.existing.card_number].filter(Boolean).join(" ").slice(0, 100);
       const { error: e2 } = await supabase.from("listings").update({ title }).eq("id", listingId);
@@ -294,7 +301,7 @@ export async function createListing(_prev: ListingFormState, formData: FormData)
   const { data, error } = await supabase.rpc("create_listing", { p: listing });
   if (error || !data) return { errors: { _form: error ? mapDbError(error) : "generic" }, values };
   // Erst die Karte nachschlagen: Eine erkannte Karte darf im Marktplatz ohne eigenen Titel stehen
-  const cardDetails = await applyCardDetailsPlan(data as string, me.id, cardPlan, title_auto);
+  const cardDetails = await applyCardDetailsPlan(data as string, cardPlan, title_auto);
   if (title_auto) await setTitleAuto(data as string, true);
   const estimatedSaved = await saveEstimatedValue(data as string, estimated);
   await saveBinder(data as string, binder, formData);
@@ -339,12 +346,32 @@ export async function updateListing(_prev: ListingFormState, formData: FormData)
     return { errors: { [cardPlan.field]: cardPlan.error }, values };
   }
 
+  // Variantenänderung auf unveränderter Karte VOR update_listing mit card_ref-Prüfung ausführen,
+  // damit ein Variantenkonflikt (oder DB-Fehler) keinerlei andere Felder (Menge/Preis/Titel) teilspeichert.
+  const variantPreUpdated = cardPlan.mode === "unchanged" && cardPlan.variantChanged;
+  if (variantPreUpdated) {
+    const vRes = await updateVariantForUnchangedCard(
+      id,
+      profile.id,
+      cardPlan.existing.card_ref ?? "",
+      cardPlan.nextVariant,
+    );
+    if (!vRes.ok) {
+      return { errors: { [vRes.field]: vRes.error }, values };
+    }
+  }
+
   const supabase = await createClient();
   // Eigener Titel: zuerst als echt markieren, damit Tausch/Verkauf ihn akzeptiert
   if (!title_auto) await setTitleAuto(id, false);
   const { data, error } = await supabase.rpc("update_listing", { p_id: id, p: listing });
-  if (error) return { errors: { _form: mapDbError(error) }, values };
-  const cardDetails = await applyCardDetailsPlan(id, profile.id, cardPlan, title_auto);
+  if (error) {
+    if (variantPreUpdated) {
+      await updateVariantForUnchangedCard(id, profile.id, cardPlan.existing.card_ref ?? "", cardPlan.existing.variant);
+    }
+    return { errors: { _form: mapDbError(error) }, values };
+  }
+  const cardDetails = await applyCardDetailsPlan(id, cardPlan, title_auto);
   if (title_auto) await setTitleAuto(id, true);
   const estimatedSaved = await saveEstimatedValue(id, estimated);
   await saveBinder(id, binder, formData);
