@@ -1,0 +1,675 @@
+<!--
+  Tracacon App · Erklärseite (/so-gehts) — Odoo-HTML-Vorlage (Issue #277)
+  Basis: Dots Struktur & geprüfte Gastlinks (PR #279), Antigravitys Händler-/Code-Prüfung (#277),
+         Claudes Anleitungen (PR #278) & aktueller Code-Stand main (3dfea76 inkl. PR #275/#276).
+  Hinweise für Odoo:
+  - Vor dem Einfügen unbedingt eine Sicherung der bisherigen /so-gehts-Seite anlegen.
+  - Vollständig in .tc-guide gekapselt (keine Konflikte mit Odoo Bootstrap 5).
+  - Kein JavaScript nötig: alle Aufklappbereiche nutzen natives HTML (<details>/<summary>).
+  - Keine internen Standnummern, keine unbestätigten Live-Zahlen, keine ungeprüften Versprechen.
+-->
+<style>
+  .tc-guide {
+    --tc-bg: #fbf8f3;
+    --tc-card: #ffffff;
+    --tc-soft: #f2ebe0;
+    --tc-ink: #120d17;
+    --tc-muted: #4b4354;
+    --tc-brand: #5ce5e9;
+    --tc-brand-ink: #0a585e;
+    --tc-sun: #f6c430;
+    --tc-pink: #f58bb1;
+    --tc-line: rgba(18, 13, 23, 0.16);
+    --tc-radius: 18px;
+    color: var(--tc-ink);
+    background-color: var(--tc-bg);
+    background-image:
+      radial-gradient(rgba(18, 13, 23, 0.06) 1px, transparent 1px),
+      linear-gradient(180deg, rgba(92, 229, 233, 0.10) 0%, rgba(251, 248, 243, 0) 340px);
+    background-size: 22px 22px, 100% 100%;
+    font-family: "Nunito", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    line-height: 1.58;
+    padding: clamp(24px, 4vw, 52px) 16px clamp(44px, 6vw, 80px);
+  }
+  .tc-guide *, .tc-guide *::before, .tc-guide *::after { box-sizing: border-box; }
+  .tc-guide-wrap { max-width: 980px; margin: 0 auto; }
+
+  /* Hero */
+  .tc-guide-hero {
+    background: #120d17;
+    color: #fbf8f3;
+    border: 3px solid #120d17;
+    border-radius: 24px;
+    padding: clamp(24px, 4vw, 44px);
+    box-shadow: 6px 6px 0 var(--tc-sun);
+    position: relative;
+    overflow: hidden;
+  }
+  .tc-guide-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 90% 14%, rgba(92, 229, 233, 0.22), transparent 46%),
+      radial-gradient(circle at 12% 94%, rgba(246, 196, 48, 0.18), transparent 42%);
+    pointer-events: none;
+  }
+  .tc-guide-hero-inner { position: relative; z-index: 1; }
+  .tc-guide-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--tc-brand);
+    color: #120d17;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .tc-guide h1 {
+    margin: 0 0 12px;
+    font-size: clamp(32px, 5vw, 52px);
+    line-height: 1.04;
+    font-weight: 900;
+    letter-spacing: -0.025em;
+    color: #fbf8f3;
+  }
+  .tc-guide-lead {
+    margin: 0 0 22px;
+    max-width: 64ch;
+    font-size: clamp(16px, 2vw, 19px);
+    color: rgba(251, 248, 243, 0.9);
+  }
+
+  /* Buttons */
+  .tc-guide-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .tc-guide-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 10px 18px;
+    border-radius: 12px;
+    border: 2.5px solid #120d17;
+    font-weight: 800;
+    font-size: 15px;
+    line-height: 1.2;
+    text-decoration: none !important;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+    cursor: pointer;
+  }
+  .tc-guide-btn:hover, .tc-guide-btn:focus-visible {
+    transform: translate(-1px, -2px);
+    outline: 3px solid var(--tc-sun);
+    outline-offset: 2px;
+  }
+  .tc-guide-btn-primary {
+    background: var(--tc-brand);
+    color: #120d17 !important;
+    box-shadow: 3px 3px 0 var(--tc-sun);
+  }
+  .tc-guide-btn-primary:hover { background: #89eff2; }
+  .tc-guide-btn-dark-ghost {
+    background: rgba(251, 248, 243, 0.10);
+    color: #fbf8f3 !important;
+    border-color: rgba(251, 248, 243, 0.38);
+  }
+  .tc-guide-btn-dark-ghost:hover { background: rgba(251, 248, 243, 0.18); }
+  .tc-guide-btn-soft {
+    background: var(--tc-card);
+    color: #120d17 !important;
+    box-shadow: 3px 3px 0 #120d17;
+  }
+  .tc-guide-btn-soft:hover { background: var(--tc-soft); }
+
+  /* Goal Jump Grid */
+  .tc-guide-jump { margin-top: 28px; }
+  .tc-guide-jump-label {
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--tc-brand-ink);
+    margin: 0 0 12px;
+  }
+  .tc-guide-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+  }
+  .tc-guide-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px;
+    border-radius: var(--tc-radius);
+    background: var(--tc-card);
+    border: 2.5px solid #120d17;
+    box-shadow: 4px 4px 0 #120d17;
+    text-decoration: none !important;
+    color: var(--tc-ink) !important;
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+  }
+  .tc-guide-tile:hover, .tc-guide-tile:focus-visible {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--tc-brand);
+    outline: none;
+  }
+  .tc-guide-tile-icon { font-size: 26px; line-height: 1; }
+  .tc-guide-tile strong { font-size: 17px; font-weight: 900; }
+  .tc-guide-tile span { font-size: 14px; color: var(--tc-muted); }
+
+  /* Sections */
+  .tc-guide-section {
+    margin-top: 30px;
+    background: var(--tc-card);
+    border: 2.5px solid #120d17;
+    border-radius: 22px;
+    padding: clamp(20px, 3.2vw, 34px);
+    box-shadow: 5px 5px 0 #120d17;
+    scroll-margin-top: 88px;
+  }
+  .tc-guide-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin-bottom: 12px;
+  }
+  .tc-guide-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 11px;
+    border-radius: 999px;
+    border: 2px solid #120d17;
+    background: var(--tc-sun);
+    color: #120d17;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .tc-guide-badge-mint { background: var(--tc-brand); }
+  .tc-guide-badge-pink { background: var(--tc-pink); }
+  .tc-guide h2 {
+    margin: 0;
+    font-size: clamp(24px, 3.2vw, 32px);
+    line-height: 1.15;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--tc-ink);
+  }
+  .tc-guide-intro {
+    margin: 0 0 18px;
+    font-size: 16px;
+    color: var(--tc-muted);
+    max-width: 68ch;
+  }
+
+  /* Quick Steps */
+  .tc-guide-steps {
+    list-style: none;
+    margin: 0 0 20px;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .tc-guide-steps li {
+    background: var(--tc-soft);
+    border: 2px solid var(--tc-line);
+    border-radius: 14px;
+    padding: 14px 16px;
+    font-size: 15px;
+  }
+  .tc-guide-step-nr {
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #120d17;
+    color: var(--tc-brand);
+    font-size: 13px;
+    font-weight: 900;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+
+  /* Callout */
+  .tc-guide-note {
+    margin: 18px 0 0;
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 2px dashed #120d17;
+    background: rgba(246, 196, 48, 0.16);
+    font-size: 14.5px;
+    color: var(--tc-ink);
+  }
+
+  /* Native Accordions (Zero JS) */
+  .tc-guide-acc-list { margin-top: 18px; display: grid; gap: 10px; }
+  .tc-guide details {
+    border: 2px solid var(--tc-line);
+    border-radius: 14px;
+    background: var(--tc-bg);
+    overflow: hidden;
+  }
+  .tc-guide details[open] {
+    border-color: #120d17;
+    background: var(--tc-card);
+  }
+  .tc-guide summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 14px 16px;
+    font-weight: 800;
+    font-size: 15.5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+    color: var(--tc-ink);
+  }
+  .tc-guide summary::-webkit-details-marker { display: none; }
+  .tc-guide summary::after {
+    content: "+";
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 2px solid #120d17;
+    background: var(--tc-brand);
+    color: #120d17;
+    display: inline-grid;
+    place-items: center;
+    font-size: 18px;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .tc-guide details[open] summary::after { content: "−"; background: var(--tc-sun); }
+  .tc-guide-acc-body {
+    padding: 0 16px 16px;
+    font-size: 15px;
+    color: var(--tc-muted);
+  }
+  .tc-guide-acc-body p { margin: 0 0 10px; }
+  .tc-guide-acc-body p:last-child { margin-bottom: 0; }
+  .tc-guide-acc-body strong { color: var(--tc-ink); }
+
+  /* Two-column cards (Install) */
+  .tc-guide-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .tc-guide-mini {
+    background: var(--tc-soft);
+    border: 2px solid #120d17;
+    border-radius: 16px;
+    padding: 18px;
+  }
+  .tc-guide-mini h3 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--tc-ink);
+  }
+  .tc-guide-mini p { margin: 0; font-size: 14.5px; color: var(--tc-muted); }
+
+  /* Scan Credit Pills */
+  .tc-guide-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 12px;
+  }
+  .tc-guide-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 2px solid #120d17;
+    background: var(--tc-card);
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--tc-ink);
+  }
+
+  /* Footer CTA */
+  .tc-guide-footer-cta {
+    margin-top: 30px;
+    background: linear-gradient(125deg, #120d17 0%, #1f1729 100%);
+    color: #fbf8f3;
+    border: 3px solid #120d17;
+    border-radius: 22px;
+    padding: clamp(22px, 3.5vw, 34px);
+    box-shadow: 5px 5px 0 var(--tc-brand);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .tc-guide-footer-cta h2 { color: #fbf8f3; font-size: clamp(22px, 3vw, 28px); margin-bottom: 4px; }
+  .tc-guide-footer-cta p { margin: 0; color: rgba(251, 248, 243, 0.85); font-size: 15px; }
+
+  @media (max-width: 600px) {
+    .tc-guide-btn { width: 100%; }
+  }
+</style>
+
+<div class="tc-guide">
+  <div class="tc-guide-wrap">
+
+    <!-- EINSTIEG -->
+    <header class="tc-guide-hero">
+      <div class="tc-guide-hero-inner">
+        <span class="tc-guide-kicker">Kurzanleitung · Einfach erklärt</span>
+        <h1>Tracacon App: So geht’s</h1>
+        <p class="tc-guide-lead">
+          Erkunde die Messe, prüfe Kartenpreise und zeig deinen Binder. Du musst die App nicht erst lernen — wähle einfach, was du jetzt machen willst. Termine, Hallenplan und Kartensuche funktionieren direkt ohne Konto.
+        </p>
+        <div class="tc-guide-actions">
+          <a class="tc-guide-btn tc-guide-btn-primary" href="https://www.tracacon.de/app">Tracacon App öffnen</a>
+          <a class="tc-guide-btn tc-guide-btn-dark-ghost" href="https://tracacon-app.sm-f98.workers.dev/de/termine">Ohne Konto stöbern</a>
+          <a class="tc-guide-btn tc-guide-btn-dark-ghost" href="#handy">App aufs Handy holen</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- 4 ZIELE -->
+    <nav class="tc-guide-jump" aria-label="Was möchtest du machen?">
+      <p class="tc-guide-jump-label">Was möchtest du machen? Tippe einfach auf dein Ziel:</p>
+      <div class="tc-guide-grid-4">
+        <a class="tc-guide-tile" href="#messe">
+          <span class="tc-guide-tile-icon" aria-hidden="true">🗺️</span>
+          <strong>Messe erkunden</strong>
+          <span>Hallenplan, 3D-Rundgang &amp; Messepass</span>
+        </a>
+        <a class="tc-guide-tile" href="#karte">
+          <span class="tc-guide-tile-icon" aria-hidden="true">📷</span>
+          <strong>Karte prüfen &amp; sammeln</strong>
+          <span>Preis-Check, Scanner &amp; Binder</span>
+        </a>
+        <a class="tc-guide-tile" href="#tausch">
+          <span class="tc-guide-tile-icon" aria-hidden="true">🔁</span>
+          <strong>Tauschen &amp; verkaufen</strong>
+          <span>Marktplatz &amp; Karten mitbringen</span>
+        </a>
+        <a class="tc-guide-tile" href="#haendler">
+          <span class="tc-guide-tile-icon" aria-hidden="true">🏪</span>
+          <strong>Als Händler loslegen</strong>
+          <span>Händlerprofil, Stand &amp; Inserate</span>
+        </a>
+      </div>
+    </nav>
+
+    <!-- 1. MESSE ERKUNDEN -->
+    <section id="messe" class="tc-guide-section" aria-labelledby="tc-messe-title">
+      <div class="tc-guide-section-head">
+        <span class="tc-guide-badge tc-guide-badge-mint">Für Besucher</span>
+        <h2 id="tc-messe-title">Messe erkunden</h2>
+      </div>
+      <p class="tc-guide-intro">
+        Öffne <strong>Termine</strong> und wähle deine Messe. Dort findest du Einlasszeiten, den Ticketlink und — bei Messen mit Hallenplan — alle Händlerstände sowie den 3D-Rundgang.
+      </p>
+
+      <ol class="tc-guide-steps">
+        <li><span class="tc-guide-step-nr">1</span><strong>Termine öffnen:</strong> Geht sofort ohne Anmeldung.</li>
+        <li><span class="tc-guide-step-nr">2</span><strong>Hallenplan antippen:</strong> Stand wählen und sehen, was der Händler mitbringt.</li>
+        <li><span class="tc-guide-step-nr">3</span><strong>In 3D loslaufen:</strong> Vorab virtuell durch das DAS K schlendern.</li>
+      </ol>
+
+      <div class="tc-guide-actions">
+        <a class="tc-guide-btn tc-guide-btn-primary" href="https://tracacon-app.sm-f98.workers.dev/de/termine">Termine ansehen</a>
+        <a class="tc-guide-btn tc-guide-btn-soft" href="https://tracacon-app.sm-f98.workers.dev/de/termine/c770cd6b-d38a-4269-ab29-d157e2c71f03/rundgang">3D-Rundgang im DAS K starten</a>
+      </div>
+
+      <div class="tc-guide-acc-list">
+        <details>
+          <summary>So funktioniert der 3D-Rundgang (DAS K · New Year Cardshow)</summary>
+          <div class="tc-guide-acc-body">
+            <p>Wähle im Hallenplan einen Stand und tippe auf <strong>In 3D ansehen</strong> und dann <strong>Gemeinsam starten</strong>. Bei verknüpften Ständen kannst du direkt das Händlerprofil oder die veröffentlichten Inserate öffnen. Über <strong>Zurück zum Hallenplan</strong> bleibt dein gewählter Stand markiert.</p>
+            <p><strong>Steuerung:</strong> Am Computer läufst du mit <strong>WASD</strong> und kannst dich über <strong>Maus-Blick</strong> (oder Doppelklick ins Bild) wie in einem Spiel frei mit der Maus umsehen — <strong>Esc</strong> gibt den Mauszeiger zurück. Am Handy ziehst du im Bild zum Umsehen und nutzt das Steuerkreuz.</p>
+            <p><strong>Eigene Figur:</strong> Über <strong>Meine Figur</strong> wählst du eine fertige Figur aus — oder lässt sie, wenn die Funktion freigeschaltet ist, aus einem Foto zeichnen — prüfst die Vorschau und tippst auf <strong>Figur übernehmen</strong>. Im gemeinsamen Rundgang begegnest du anderen Gästen; der Raumchat ist öffentlich für alle im Raum.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Messepass &amp; Gewinnspiel vor Ort</summary>
+          <div class="tc-guide-acc-body">
+            <p>Wenn beim Termin <strong>Dein Messepass</strong> angezeigt wird, öffne ihn und tippe auf <strong>Einchecken &amp; Los holen</strong>. Scanne vor Ort den ausgeschilderten QR-Code am Eingang oder an einer Messestation (der gedruckte Flyer allein gibt kein Los).</p>
+            <p>Wenn der Lostopf geöffnet ist, steht deine Losnummer direkt im Messepass. Wenn du ohne Konto als Gast teilnimmst, nutze dafür denselben Browser weiter. <strong>Wichtig:</strong> Eine Losnummer oder Wartenummer ersetzt kein Eintrittsticket für den Einlass.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Zwei verschiedene Challenges (nicht verwechseln)</summary>
+          <div class="tc-guide-acc-body">
+            <p>Im <strong>3D-Rundgang</strong> gibt es den <strong>Sammelpass</strong> mit virtuellen Stempeln als Vorschau zum Ausprobieren.</p>
+            <p>Für die echte <strong>QR-Händler-Challenge vor Ort</strong> zählen ausschließlich die ausgeschilderten QR-Codes an den teilnehmenden Händlerständen. Nur der bestätigte Abschluss vor Ort kann einen Scan-Bonus und (falls aktiv) ein Extra-Los auslösen.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- 2. KARTE PRÜFEN & SAMMELN -->
+    <section id="karte" class="tc-guide-section" aria-labelledby="tc-karte-title">
+      <div class="tc-guide-section-head">
+        <span class="tc-guide-badge">Scanner &amp; Binder</span>
+        <h2 id="tc-karte-title">Karte prüfen &amp; sammeln</h2>
+      </div>
+      <p class="tc-guide-intro">
+        Mit dem Scanner hältst du eine Sammelkarte vor die Kamera und schaust den Richtwert nach. Dafür brauchst du ein kostenloses Konto. Ohne Konto kannst du jederzeit von Hand nach Name, Set oder Kartennummer suchen.
+      </p>
+
+      <ol class="tc-guide-steps">
+        <li><span class="tc-guide-step-nr">1</span><strong>Scannen öffnen:</strong> Unten in der Leiste auf <strong>Scannen</strong> tippen.</li>
+        <li><span class="tc-guide-step-nr">2</span><strong>Preis-Check ansehen:</strong> Richtwert prüfen (Pokémon direkt, One Piece per Cardmarket-Link).</li>
+        <li><span class="tc-guide-step-nr">3</span><strong>In den Binder legen:</strong> Prüfen, Anzahl wählen und in deiner Sammlung speichern.</li>
+      </ol>
+
+      <div class="tc-guide-actions">
+        <a class="tc-guide-btn tc-guide-btn-primary" href="https://tracacon-app.sm-f98.workers.dev/de/scannen/einstieg">Kartenpreis prüfen</a>
+        <a class="tc-guide-btn tc-guide-btn-soft" href="https://tracacon-app.sm-f98.workers.dev/de/suche">Karten ohne Konto suchen</a>
+      </div>
+
+      <div class="tc-guide-acc-list">
+        <details>
+          <summary>Binder, Privatsphäre &amp; Sammlungswert</summary>
+          <div class="tc-guide-acc-body">
+            <p>Öffne <strong>Profil → Sammlung</strong>, lege einen Binder an und füge Karten hinzu. Hast du eine Karte mehrfach, legst du sie als Stapel in ein Fach oder verteilst sie auf freie Fächer. Karten von Hand eintragen verbraucht kein Scan-Guthaben.</p>
+            <p><strong>Sichtbarkeit:</strong> „Nur Sammlung“ heißt, die Karte steht nicht im Marktplatz — wer dein Profil und den Binder sehen darf, kann sie dort aber ansehen. Soll eine Karte nur für dich sichtbar sein, lege sie in einen Binder mit <strong>Nur ich</strong>.</p>
+            <p><strong>Sammlungswert:</strong> Standardmäßig siehst nur du selbst den geschätzten Wert deiner Sammlung samt Verlauf. Wenn du ihn freigibst, sehen andere nur zusammengefasste Summen deiner sichtbaren Binder und losen Karten („Ohne Binder“) — private Binder, Einzelwerte und dein Verlauf bleiben immer privat. Alle Preise sind Richtwerte, keine garantierten Verkaufspreise.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Wie funktioniert das Scan-Guthaben?</summary>
+          <div class="tc-guide-acc-body">
+            <div class="tc-guide-pills">
+              <span class="tc-guide-pill">🎁 50 Scans zum Start</span>
+              <span class="tc-guide-pill">📅 +30 Scans pro Monat</span>
+              <span class="tc-guide-pill">🎟️ +25 Scans pro Event-Check-in</span>
+              <span class="tc-guide-pill">🏅 +25 Scans für QR-Challenge (Standard)</span>
+            </div>
+            <p>Neue Konten starten mit 50 Scans. Ab dem Folgemonat kommen jeden Monat 30 dazu. Ein bestätigter Check-in auf einer Messe bringt 25 Scans. Für die vollständige <strong>QR-Händler-Challenge vor Ort</strong> gibt es standardmäßig 25 weitere Scans (der Veranstalter kann diesen Wert je Event anpassen). Messestationen zeigen ihren eigenen Bonus. Scan-Guthaben kann aktuell nicht gekauft werden.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- 3. TAUSCHEN & VERKAUFEN -->
+    <section id="tausch" class="tc-guide-section" aria-labelledby="tc-tausch-title">
+      <div class="tc-guide-section-head">
+        <span class="tc-guide-badge tc-guide-badge-pink">Marktplatz</span>
+        <h2 id="tc-tausch-title">Tauschen &amp; verkaufen</h2>
+      </div>
+      <p class="tc-guide-intro">
+        Im <strong>Marktplatz</strong> stöberst du durch Karten der Community oder stellst eigene Angebote ein. Gefällt dir eine Karte, zeig Tauschinteresse oder schreib der Person direkt in der App. Bezahlung und Übergabe regelt ihr selbst.
+      </p>
+
+      <ol class="tc-guide-steps">
+        <li><span class="tc-guide-step-nr">1</span><strong>Marktplatz öffnen:</strong> Nach Spiel, Preis oder Stichwort filtern.</li>
+        <li><span class="tc-guide-step-nr">2</span><strong>Inserat anlegen:</strong> Über <strong>+ → Inserat</strong> einstellen (oder gescannte Karte in der Sammlung markieren).</li>
+        <li><span class="tc-guide-step-nr">3</span><strong>Auf der Messe treffen:</strong> Termin bei <em>Zum Event mitbringen</em> anhaken.</li>
+      </ol>
+
+      <div class="tc-guide-actions">
+        <a class="tc-guide-btn tc-guide-btn-primary" href="https://tracacon-app.sm-f98.workers.dev/de/marktplatz">Im Marktplatz stöbern</a>
+        <a class="tc-guide-btn tc-guide-btn-soft" href="https://tracacon-app.sm-f98.workers.dev/de/marktplatz/neu">Karte einstellen</a>
+      </div>
+
+      <div class="tc-guide-acc-list">
+        <details>
+          <summary>Karten zur Messe mitbringen, Fotos &amp; Suchaufträge</summary>
+          <div class="tc-guide-acc-body">
+            <p><strong>Zur Messe mitbringen:</strong> Wähle im Inserat Verkauf, Tausch oder Verschenken und kreuze bei <strong>Zum Event mitbringen</strong> den passenden Termin an. Dann erscheint deine Karte auf der Terminseite unter „Das bringt die Community mit“. Das ist keine Reservierung und kein Kauf.</p>
+            <p><strong>Fotos:</strong> Bei Einzelkarten und gegradeten Karten (Slabs) brauchst du zum Verkaufen oder Tauschen <strong>2 Fotos</strong> (Vorder- und Rückseite), für die Sammlung oder zum Verschenken <strong>1 Foto</strong>. Andere Waren (z. B. geschlossene Packungen oder Zubehör) gehen auch ohne Foto.</p>
+            <p><strong>Suchaufträge &amp; Nachrichten:</strong> Wenn du einen Suchauftrag mit Stichwort anlegst, meldet sich die App unter <strong>Aktivität</strong> bei passenden neuen Inseraten. Neue Nachrichten findest du über das Chat-Symbol oben rechts.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- 4. ALS HÄNDLER LOSLEGEN -->
+    <section id="haendler" class="tc-guide-section" aria-labelledby="tc-haendler-title">
+      <div class="tc-guide-section-head">
+        <span class="tc-guide-badge">Für Aussteller</span>
+        <h2 id="tc-haendler-title">Als Händler loslegen</h2>
+      </div>
+      <p class="tc-guide-intro">
+        Die <strong>Tischbuchung</strong> und Rechnung laufen über tracacon.de. In der <strong>Tracacon App</strong> zeigst du dein Händlerprofil als Schaufenster, wirst im Hallenplan und 3D-Rundgang gefunden und stellst einzelne Karten oder Produkte als <strong>Inserate</strong> ein.
+      </p>
+
+      <ol class="tc-guide-steps">
+        <li><span class="tc-guide-step-nr">1</span><strong>Anmelden:</strong> Nimm dieselbe E-Mail-Adresse wie bei deiner Tischbuchung auf tracacon.de.</li>
+        <li><span class="tc-guide-step-nr">2</span><strong>Freigabe abwarten:</strong> Nach Buchung und Zahlung schaltet das Tracacon-Team deinen Händler-Reiter frei.</li>
+        <li><span class="tc-guide-step-nr">3</span><strong>Schaufenster pflegen:</strong> Im Profil unter <strong>Shop → Shop bearbeiten</strong> Logo, Beschreibung, Sortiment und Rechnungsdaten speichern.</li>
+        <li><span class="tc-guide-step-nr">4</span><strong>Ware einstellen:</strong> Einzelne Produkte über <strong>+ → Inserat</strong> (oder im Profilmenü unter <strong>Meine Inserate</strong>) anlegen.</li>
+      </ol>
+
+      <div class="tc-guide-actions">
+        <a class="tc-guide-btn tc-guide-btn-primary" href="https://tracacon-app.sm-f98.workers.dev/de/haendler">Händlerbereich in der App</a>
+        <a class="tc-guide-btn tc-guide-btn-soft" href="https://www.tracacon.de/aussteller">Händlertisch buchen</a>
+      </div>
+
+      <p class="tc-guide-note">
+        <strong>Wichtig für Händler:</strong> Lass dein Profil in den Einstellungen auf <strong>Öffentlich</strong> (nicht „Nur meine Follower“) — sonst bist du im Hallenplan und im 3D-Rundgang für Besucher nicht sichtbar. Und nicht verwechseln: <strong>Profil bearbeiten</strong> ganz oben ändert dein Mitgliedsprofil; dein Händler-Schaufenster pflegst du im Reiter <strong>Shop</strong> über <strong>Shop bearbeiten</strong>.
+      </p>
+
+      <div class="tc-guide-acc-list">
+        <details>
+          <summary>Schaufenster, „Das bringe ich mit“ &amp; Inserate: Wie hängt das zusammen?</summary>
+          <div class="tc-guide-acc-body">
+            <p>Es gibt in der App <strong>kein getrenntes Shop-System mit Bezahlung</strong>. Alles greift einfach ineinander:</p>
+            <p><strong>Reiter „Shop“:</strong> Dein Schaufenster mit Logo, Text, Online-Shop-Link, Messen und Standnummer — hier stehen noch keine einzelnen Produkte.</p>
+            <p><strong>„Das bringe ich mit“ (pro Messe):</strong> Im Reiter Shop unter <strong>Für diese Messe anpassen</strong> beschreibst du kurz dein Sortiment und Besonderheiten für diesen Termin. Das erscheint im Hallenplan, legt aber keine einzelnen Inserate an.</p>
+            <p><strong>Reiter „Inserate“:</strong> Hier sehen Besucher alle deine eingestellten Einzelprodukte aus dem Marktplatz. Wenn etwas verkauft ist, stelle es einfach auf <strong>Erledigt</strong>.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Stand im Hallenplan, 3D-Rundgang &amp; Händler-Challenge</summary>
+          <div class="tc-guide-acc-body">
+            <p>Ist dein Konto mit deinem Stand verknüpft, finden Besucher dich direkt über den Hallenplan und den 3D-Rundgang (bei Messen mit Hallenplan) und springen von dort in dein Profil und deine Inserate.</p>
+            <p><strong>Händler-Challenge:</strong> Auf passenden Messen kannst du dich auf der Terminseite als teilnehmender Stand anmelden. Besucher sammeln vor Ort deinen QR-Code — das bringt zusätzliche Laufkundschaft direkt an deinen Tisch. Nach einer Änderung prüft das Team deine Anmeldung kurz erneut.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Gut zu wissen: Tageslimit, Scanner &amp; Kasse</summary>
+          <div class="tc-guide-acc-body">
+            <p><strong>Limit:</strong> Pro 24 Stunden kannst du bis zu 30 neue öffentliche Inserate einstellen. Größere Bestände teilst du einfach auf mehrere Tage auf.</p>
+            <p><strong>Kasse:</strong> Die Tracacon App ersetzt <strong>keine Kasse</strong> und keine Buchführung. Die „Tageskasse“ im Plan ist ausschließlich für den Besuchereinlass des Teams.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- 5. APP AUFS HANDY HOLEN -->
+    <section id="handy" class="tc-guide-section" aria-labelledby="tc-handy-title">
+      <div class="tc-guide-section-head">
+        <span class="tc-guide-badge tc-guide-badge-mint">Ohne App Store</span>
+        <h2 id="tc-handy-title">App aufs Handy holen (optional)</h2>
+      </div>
+      <p class="tc-guide-intro">
+        Die Tracacon App läuft direkt im Browser — du musst nichts aus einem App Store herunterladen. Wenn du möchtest, legst du sie dir wie eine normale App als Symbol auf den Startbildschirm.
+      </p>
+
+      <div class="tc-guide-grid-2">
+        <div class="tc-guide-mini">
+          <h3>iPhone (Safari)</h3>
+          <p>Öffne die App in <strong>Safari</strong> (kommst du über Instagram, zuerst oben rechts im normalen Browser öffnen). Tippe unten auf <strong>Teilen → Zum Home-Bildschirm → Hinzufügen</strong>. Danach startest du die App direkt über das neue Symbol.</p>
+        </div>
+        <div class="tc-guide-mini">
+          <h3>Android (Chrome)</h3>
+          <p>Tippe auf <strong>Jetzt installieren</strong>, falls der Hinweis erscheint — sonst oben rechts im Browser-Menü (⋮) auf <strong>App installieren</strong> oder <strong>Zum Startbildschirm hinzufügen</strong> tippen.</p>
+        </div>
+      </div>
+
+      <div class="tc-guide-actions">
+        <a class="tc-guide-btn tc-guide-btn-soft" href="https://tracacon-app.sm-f98.workers.dev/de/app">Geräte-Anleitung öffnen</a>
+      </div>
+    </section>
+
+    <!-- 6. HÄUFIGE FRAGEN -->
+    <section id="fragen" class="tc-guide-section" aria-labelledby="tc-faq-title">
+      <div class="tc-guide-section-head">
+        <span class="tc-guide-badge">FAQ</span>
+        <h2 id="tc-faq-title">Häufige Fragen</h2>
+      </div>
+
+      <div class="tc-guide-acc-list">
+        <details>
+          <summary>Muss ich die App installieren oder ein Konto anlegen?</summary>
+          <div class="tc-guide-acc-body">
+            <p><strong>Installieren:</strong> Nein, sie läuft direkt im Browser. <strong>Konto:</strong> Termine, Hallenplan, 3D-Rundgang-Vorschau, Marktplatz und Kartensuche gehen ohne Konto. Ein kostenloses Konto (ab 16 Jahren) brauchst du erst für den Karten-Scanner, eigene Binder, Inserate und Nachrichten.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Wo sehe ich am Messetag, ob der Einlass läuft?</summary>
+          <div class="tc-guide-acc-body">
+            <p>Öffne in der App den jeweiligen <strong>Termin</strong>. Wenn für diese Messe ein Live-Einlassstatus oder eine Tageskassenanzeige bereitsteht, findest du sie direkt dort. Eine Wartenummer ersetzt kein Eintrittsticket.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Ich bin Händler — warum fehlen meine Angaben im Hallenplan?</summary>
+          <div class="tc-guide-acc-body">
+            <p>Prüfe zwei Dinge: Erstens muss dein Profil in den Einstellungen auf <strong>Öffentlich</strong> stehen. Zweitens pflegst du dein Händler-Schaufenster unter <strong>Profil → Reiter Shop → Shop bearbeiten</strong> (nicht über „Profil bearbeiten“ ganz oben). Ist dein Konto noch nicht mit deinem Stand verknüpft, melde dich kurz beim Tracacon-Team mit deiner Buchungs-E-Mail.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Sind meine Daten und mein Sammlungswert für andere sichtbar?</summary>
+          <div class="tc-guide-acc-body">
+            <p>Deinen Sammlungswert und deinen Verlauf siehst standardmäßig nur du selbst. Karten in einem Binder mit der Einstellung <strong>Nur ich</strong> sind ebenfalls nur für dich sichtbar. Rechnungsangaben von Händlern sehen nur der Händler selbst und das Tracacon-Team.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ABSCHLUSS-CTA -->
+    <aside class="tc-guide-footer-cta" aria-label="Jetzt starten">
+      <div>
+        <h2>Direkt ausprobieren</h2>
+        <p>Schau dir die nächste Tracacon-Messe, den Hallenplan oder den 3D-Rundgang direkt an.</p>
+      </div>
+      <div class="tc-guide-actions">
+        <a class="tc-guide-btn tc-guide-btn-primary" href="https://www.tracacon.de/app">Tracacon App öffnen</a>
+        <a class="tc-guide-btn tc-guide-btn-dark-ghost" href="https://tracacon-app.sm-f98.workers.dev/de/termine">Termine ansehen</a>
+      </div>
+    </aside>
+
+  </div>
+</div>
