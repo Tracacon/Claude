@@ -138,7 +138,7 @@
   }
   .tc-guide-grid-4 {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
     gap: 14px;
   }
   .tc-guide-tile {
@@ -216,7 +216,7 @@
     margin: 0 0 20px;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
     gap: 12px;
   }
   .tc-guide-steps li {
@@ -305,7 +305,7 @@
   /* Two-column cards (Install) */
   .tc-guide-grid-2 {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
     gap: 14px;
     margin-bottom: 18px;
   }
@@ -430,7 +430,8 @@
 
       <div class="tc-guide-actions">
         <a class="tc-guide-btn tc-guide-btn-primary" href="https://tracacon-app.sm-f98.workers.dev/de/termine">Termine ansehen</a>
-        <a class="tc-guide-btn tc-guide-btn-soft" href="https://tracacon-app.sm-f98.workers.dev/de/termine/c770cd6b-d38a-4269-ab29-d157e2c71f03/rundgang">3D-Rundgang im DAS K starten</a>
+        <!-- Hinweis für Veröffentlichungen nach der New Year Cardshow: DAS-K-Link als Beispiel kennzeichnen oder auf den nächsten Termin umstellen -->
+        <a class="tc-guide-btn tc-guide-btn-soft" href="https://tracacon-app.sm-f98.workers.dev/de/termine/c770cd6b-d38a-4269-ab29-d157e2c71f03/rundgang">3D-Rundgang im DAS K starten (Beispiel)</a>
       </div>
 
       <div class="tc-guide-acc-list">
@@ -447,7 +448,7 @@
           <summary>Messepass &amp; Gewinnspiel vor Ort</summary>
           <div class="tc-guide-acc-body">
             <p>Wenn beim Termin <strong>Dein Messepass</strong> angezeigt wird, öffne ihn und tippe auf <strong>Einchecken &amp; Los holen</strong>. Scanne vor Ort den ausgeschilderten QR-Code am Eingang oder an einer Messestation (der gedruckte Flyer allein gibt kein Los).</p>
-            <p>Wenn der Lostopf geöffnet ist, steht deine Losnummer direkt im Messepass. Wenn du ohne Konto als Gast teilnimmst, nutze dafür denselben Browser weiter. <strong>Wichtig:</strong> Eine Losnummer oder Wartenummer ersetzt kein Eintrittsticket für den Einlass.</p>
+            <p>Wenn der Lostopf geöffnet ist, steht deine Losnummer direkt im Messepass. Gewinner zeigen vor Ort einfach diese Nummer im Messepass (es gibt keinen separaten Abholcode). Wenn du ohne Konto als Gast teilnimmst, nutze dafür denselben Browser weiter. <strong>Wichtig:</strong> Eine Losnummer oder Wartenummer ersetzt kein Eintrittsticket für den Einlass.</p>
           </div>
         </details>
 
@@ -563,7 +564,7 @@
       </div>
 
       <p class="tc-guide-note">
-        <strong>Wichtig für Händler:</strong> Lass dein Profil in den Einstellungen auf <strong>Öffentlich</strong> (nicht „Nur meine Follower“) — sonst bist du im Hallenplan und im 3D-Rundgang für Besucher nicht sichtbar. Und nicht verwechseln: <strong>Profil bearbeiten</strong> ganz oben ändert dein Mitgliedsprofil; dein Händler-Schaufenster findest du im Reiter <strong>Shop</strong> unter <strong>Shop bearbeiten</strong> (bei verknüpftem Website-Konto pflegst du die Stammdaten auf tracacon.de).
+        <strong>Wichtig für Händler:</strong> Lass dein Profil in den Einstellungen auf <strong>Öffentlich</strong> (nicht „Nur meine Follower“) — sonst sind dein verknüpftes App-Profil und dein Profillink am Stand im Hallenplan und im 3D-Rundgang für nicht berechtigte Besucher ausgeblendet (Standfläche und öffentliche Angaben von tracacon.de bleiben davon unberührt). Und nicht verwechseln: <strong>Profil bearbeiten</strong> ganz oben ändert dein Mitgliedsprofil; dein Händler-Schaufenster findest du im Reiter <strong>Shop</strong> unter <strong>Shop bearbeiten</strong> (bei verknüpftem Website-Konto pflegst du die Stammdaten auf tracacon.de).
       </p>
 
       <div class="tc-guide-acc-list">
@@ -639,7 +640,7 @@
         <details>
           <summary>Wo sehe ich am Messetag, ob der Einlass läuft?</summary>
           <div class="tc-guide-acc-body">
-            <p>Öffne in der App den jeweiligen <strong>Termin</strong>. Wenn für diese Messe ein Live-Einlassstatus oder eine Tageskassenanzeige bereitsteht, findest du sie direkt dort. Eine Wartenummer ersetzt kein Eintrittsticket.</p>
+            <p>Öffne in der App den jeweiligen <strong>Termin</strong>. Wenn für diese Messe die Anzeigen <strong>Einlass live</strong> oder <strong>Tageskasse live</strong> aktiv sind, findest du sie direkt dort. Eine Wartenummer ersetzt kein Eintrittsticket.</p>
           </div>
         </details>
 
