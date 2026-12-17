@@ -1174,7 +1174,7 @@ window.DasKRundgang = (() => {
       }
       const thirdBlend=Math.max(0,Math.min(1,(camDist-.65)/.95));
       const third=camDist>.72;
-      const pitch=Math.max(-.42,state.look.pitch-.20*thirdBlend);
+      const pitch=Math.max(-.85,Math.min(1.02,state.look.pitch-.16*thirdBlend));
       const aspect=w/h, zoom=1/Math.max(.57,.53/aspect);
       const bob=state.moving&&!reducedMotion?Math.sin(time/86)*.025:0;
       const x=state.position.x-Math.sin(yaw)*unit(camDist);

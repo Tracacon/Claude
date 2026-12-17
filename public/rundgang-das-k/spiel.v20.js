@@ -15,7 +15,19 @@
   const soundKey="tracacon-das-k-ton-v1";
   const defaultLook={yaw:0,pitch:-.07};
   const normalizeAngle=angle=>Math.atan2(Math.sin(angle),Math.cos(angle));
-  const limitPitch=pitch=>Math.max(-.73,Math.min(.98,pitch));
+  const limitPitch=pitch=>Math.max(-.82,Math.min(.98,pitch));
+  const mouseLookMaxStep=120;
+  const mouseLookYawSensitivity=.0024;
+  const mouseLookPitchSensitivity=.0021;
+  function applyMouseLookDelta(look,dx,dy){
+    const mx=Math.max(-mouseLookMaxStep,Math.min(mouseLookMaxStep,Number(dx)||0));
+    const my=Math.max(-mouseLookMaxStep,Math.min(mouseLookMaxStep,Number(dy)||0));
+    return {
+      yaw:normalizeAngle(look.yaw+mx*mouseLookYawSensitivity),
+      pitch:limitPitch(look.pitch-my*mouseLookPitchSensitivity),
+    };
+  }
+  window.DasKMouseLook={applyDelta:applyMouseLookDelta,limitPitch,maxStep:mouseLookMaxStep};
   const eventUrl="https://www.tracacon.de/event/new-year-cardshow-stuttgart-03-01-2027-9/register";
 
   function readStorage(key){
@@ -63,6 +75,47 @@
   let restoreFocus=null;
   let drag=null;
   let hasLooked=false;
+  const canMouseLook=typeof walkScene?.requestPointerLock==="function"
+    &&(!window.matchMedia||window.matchMedia("(pointer: fine)").matches);
+  let pointerLockActive=false;
+  let pointerLockExitedAt=-Infinity;
+  const isMouseLocked=()=>typeof document.pointerLockElement!=="undefined"&&document.pointerLockElement===walkScene;
+  function syncMouseLookUi(){
+    const locked=isMouseLocked();
+    if(pointerLockActive&&!locked)pointerLockExitedAt=performance.now();
+    pointerLockActive=locked;
+    if(ui["play-screen"])ui["play-screen"].dataset.mouselook=locked?"on":"off";
+    if(ui["walk-crosshair"])ui["walk-crosshair"].hidden=!locked;
+    if(ui["mouselook-button"]){
+      ui["mouselook-button"].hidden=!canMouseLook||!isWalking();
+      ui["mouselook-button"].setAttribute("aria-pressed",String(locked));
+      ui["mouselook-button"].textContent=locked?"Maus-Blick · Esc":"Maus-Blick";
+    }
+  }
+  function releaseMouseLook(){
+    if(!isMouseLocked())return;
+    try{document.exitPointerLock?.();}
+    catch{ /* Pointer Lock exit may not be supported. */ }
+  }
+  function enterMouseLook(){
+    if(!canMouseLook||!mode||!isWalking()||panel.open||editing)return;
+    drag=null;
+    clearCourse();
+    walkScene.focus({preventScroll:true});
+    try{
+      const req=walkScene.requestPointerLock();
+      if(req&&typeof req.catch==="function")req.catch(()=>{});
+    }catch{ /* Pointer Lock can be declined by the browser. */ }
+  }
+  if(ui["mouselook-button"]){
+    ui["mouselook-button"].addEventListener("click",()=>{
+      if(isMouseLocked())releaseMouseLook();
+      else enterMouseLook();
+    });
+  }
+  if(canMouseLook&&ui["walk-hint"]){
+    ui["walk-hint"].textContent="Doppelklick für Maus-Blick oder Ziehen";
+  }
   const qualityKey="tracacon-das-k-grafik-v1";
   let quality=readStorage(qualityKey)==="light"?"light":"sharp";
   const figureKey="tracacon-das-k-legetrick-v1";
@@ -132,6 +185,7 @@
   }
   function updateView(){
     const walking=isWalking();
+    if(!walking)releaseMouseLook();
     scene=walking?walkScene:mapScene;
     ui["walk-view"].hidden=!walking;
     ui["walk-hint"].hidden=!walking||hasLooked;
@@ -140,6 +194,7 @@
     ui["play-screen"].dataset.view=walking?"walk":"overview";
     ui["zoom-button"].setAttribute("aria-pressed",String(overview));
     ui["zoom-button"].lastElementChild.textContent=overview&&walkStage?.isAvailable()?"3D-Rundgang":"Übersicht";
+    syncMouseLookUi();
   }
   function pointOfView(point){
     return Math.atan2(point.x-game.position.x,game.position.z-point.z);
@@ -298,6 +353,7 @@
     cue("welcome");
   }
   function goToTitle(){
+    releaseMouseLook();
     ZusammenProbe.stop();
     if(panel.open)panel.close();
     clearInput();
@@ -312,6 +368,7 @@
   window.addEventListener("rundgang-zurueck",goToTitle);
   function openEditor(){
     if(!editorEnabled)return;
+    releaseMouseLook();
     if(panel.open)closePanel();
     editing=true;
     clearCourse();
@@ -363,6 +420,7 @@
   }
 
   function openPanel(kicker,title,{text,wide=false}={}){
+    releaseMouseLook();
     clearInput();
     panel.classList.toggle("wide",wide);
     ui["panel-kicker"].textContent=kicker;
@@ -503,7 +561,9 @@
   function showMenu(){
     openPanel("DAS K · Kornwestheim","Rundgang-Menü",{
       text:isWalking()
-        ?"Lauf mit WASD oder dem Steuerkreuz. Zieh im Bild, um dich umzusehen. Mit E öffnest du Infos zum Ort."
+        ?(canMouseLook
+          ?"Lauf mit WASD. Klick auf Maus-Blick oder mach einen Doppelklick ins Bild, um dich frei mit der Maus umzusehen (Esc für den Mauszeiger). Mit E öffnest du Infos zum Ort."
+          :"Lauf mit WASD oder dem Steuerkreuz. Zieh im Bild, um dich umzusehen. Mit E öffnest du Infos zum Ort.")
         :"Lauf mit WASD oder den Pfeiltasten. Tippe einen Ort an oder drück E für Infos.",
     });
     const toggler=button(daniMoving?"Dani stehen lassen":"Dani weiterlaufen lassen",()=>{
@@ -781,7 +841,10 @@
     if(key==="e"||(key===" "&&document.activeElement===scene)){
       if(near){event.preventDefault();showStation(near);}
     }else if(key==="c")ui["camera-mode"].click();
-    else if(key==="escape")showMenu();
+    else if(key==="escape"){
+      if(isMouseLocked()||performance.now()-pointerLockExitedAt<250)return;
+      showMenu();
+    }
     else if(key==="m")showMap();
   });
   window.addEventListener("keyup",event=>{
@@ -789,10 +852,42 @@
     pressed.delete(key);
     if(key==="shift")paintSpeed();
   });
-  window.addEventListener("blur",clearInput);
+  window.addEventListener("blur",()=>{
+    releaseMouseLook();
+    clearInput();
+  });
   document.addEventListener("visibilitychange",()=>{
-    if(document.hidden)clearInput();
+    if(document.hidden){
+      releaseMouseLook();
+      clearInput();
+    }
     updateMix();
+  });
+  document.addEventListener("focusin",event=>{
+    if(event.target instanceof HTMLElement&&event.target.closest("#probe-chat,#avatar-dialog")){
+      releaseMouseLook();
+    }
+  });
+  document.addEventListener("pointerlockchange",()=>{
+    const wasLocked=pointerLockActive;
+    drag=null;
+    syncMouseLookUi();
+    if(!wasLocked&&pointerLockActive){
+      dismissLookHint();
+      toast("Maus-Blick aktiv · Esc für Mauszeiger",2200);
+    }
+  });
+  document.addEventListener("pointerlockerror",()=>{
+    drag=null;
+    syncMouseLookUi();
+  });
+  document.addEventListener("mousemove",event=>{
+    if(!isMouseLocked()||!mode||!isWalking()||panel.open||editing)return;
+    const mx=event.movementX||0, my=event.movementY||0;
+    if(!mx&&!my)return;
+    game.look=applyMouseLookDelta(game.look,mx,my);
+    clearCourse();
+    dismissLookHint();
   });
 
   for(const control of ui["movement-pad"].querySelectorAll("[data-direction]")){
@@ -815,10 +910,30 @@
   mapScene.addEventListener("pointerup",event=>{
     if(mode&&!panel.open&&event.button===0)pickDestination(mapStage,mapScene,event);
   });
+  function pickCrosshair(){
+    if(near){showStation(near);return;}
+    const target=walkStage.pick(walkScene.clientWidth/2,walkScene.clientHeight/2);
+    if(target.station)guideTo(target.station,true);
+    else if(target.point&&regionAt(target.point.x,target.point.z))guideTo(target.point);
+  }
   walkScene.addEventListener("pointerdown",event=>{
-    if(!mode||panel.open||event.button!==0||drag)return;
+    if(!mode||panel.open||event.button!==0)return;
+    if(isMouseLocked()){
+      event.preventDefault();
+      pickCrosshair();
+      return;
+    }
+    if(drag)return;
     drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false};
     walkScene.setPointerCapture(event.pointerId);
+  });
+  walkScene.addEventListener("dblclick",event=>{
+    if(!canMouseLook||!mode||!isWalking()||panel.open||editing||isMouseLocked())return;
+    event.preventDefault();
+    enterMouseLook();
+  });
+  walkScene.addEventListener("contextmenu",event=>{
+    if(isMouseLocked())event.preventDefault();
   });
   walkScene.addEventListener("pointermove",event=>{
     if(!drag||drag.id!==event.pointerId)return;
