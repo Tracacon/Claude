@@ -1,4 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  cardCodeReducer,
+  createCardCodeState,
+  resolveCardCodeView,
+} from "@/lib/card-hit-selection";
 
 const rpcCalls: { fn: string; args: Record<string, unknown> }[] = [];
 let rpcBehavior: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }> =
@@ -143,5 +148,33 @@ describe("Speichervorgang Karte bearbeiten / anlegen (#250/#253)", () => {
     );
 
     expect(result.done).toBe(`/marktplatz/${LISTING_ID}/bearbeiten?wertfehler=1`);
+  });
+
+  it("schützt nach Kürzel-Änderung + Rücksetzen auf den Ursprungswert die bestehende Zuordnung bis ins Speichern (#260)", async () => {
+    const foreignHits = [
+      { id: "xy1-1", name: "Bisaflor-EX", name_en: "Venusaur EX", set: "XY", number: "1/146", image: null },
+    ];
+    searchByCodeMock.mockResolvedValue({
+      sets: [{ id: "xy1", code: "XY", name: "XY" }],
+      hits: foreignHits,
+    });
+
+    // Eingabe ändern, auf Ursprungswert zurücksetzen und Antwort mit rein fremden Treffern erhalten
+    let state = createCardCodeState("PR-XY", "XY123", "tcgdex:xyp-XY123");
+    state = cardCodeReducer(state, { type: "input", field: "code", value: "SV01" });
+    state = cardCodeReducer(state, { type: "input", field: "code", value: "PR-XY" });
+    state = cardCodeReducer(state, { type: "lookup_result", seq: state.lookupSeq, hits: foreignHits });
+
+    const { submittedCardId } = resolveCardCodeView(state);
+    expect(submittedCardId).toBe("xyp-XY123");
+
+    const result = await updateListing(
+      {},
+      makeFormData({ card_code: state.code, card_no: state.number, card_id: submittedCardId }),
+    );
+    expect(result.done).toBeUndefined();
+    expect(result.errors?.card_code).toBe("card_selection_missing");
+    expect(rpcCalls.some((c) => c.fn === "set_listing_details")).toBe(false);
+    expect(getCardInfoMock).not.toHaveBeenCalled();
   });
 });
