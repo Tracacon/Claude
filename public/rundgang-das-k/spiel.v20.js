@@ -664,9 +664,12 @@
     }else move((target.x-game.position.x)*speed/length,(target.z-game.position.z)*speed/length);
   }
 
+  let moveVelX=0, moveVelZ=0, turnVel=0;
+
   function frame(time){
     if(!mode||editing){
       animationId=0;
+      moveVelX=0;moveVelZ=0;turnVel=0;
       return;
     }
     const dt=lastFrame?Math.min(.052,(time-lastFrame)/1000):.017;
@@ -678,11 +681,13 @@
       if(scene===walkScene&&!walkStage.isAvailable())updateView();
       const walking=isWalking();
       const turn=walking?Number(pressed.has("arrowright"))-Number(pressed.has("arrowleft")):0;
-      if(turn){
-        clearCourse();
-        game.look.yaw=normalizeAngle(game.look.yaw+turn*dt*1.95);
-        dismissLookHint();
-      }
+      const turnLerp=1-Math.exp(-dt*18);
+      turnVel+=(turn*2.05-turnVel)*turnLerp;
+      if(Math.abs(turnVel)>.015){
+        if(turn)clearCourse();
+        game.look.yaw=normalizeAngle(game.look.yaw+turnVel*dt);
+        if(turn)dismissLookHint();
+      }else turnVel=0;
       const keys=[...pressed].filter(key=>!walking||key!=="arrowleft"&&key!=="arrowright");
       const directions=new Set([...keys.map(key=>keyDirection[key]),...pointers.values()]);
       const dx=Number(directions.has("right"))-Number(directions.has("left"));
@@ -695,12 +700,30 @@
           x:dx*Math.cos(yaw)-dy*Math.sin(yaw),
           z:dx*Math.sin(yaw)+dy*Math.cos(yaw),
         }:PaperStage.unproject(dx,dy);
-        const n=Math.hypot(x,z);
-        const speed=dt*1.95*speedFactor/metresPerUnit;
-        move(x/n*speed,z/n*speed);
+        const n=Math.hypot(x,z)||1;
+        const maxSpeed=2.05*speedFactor/metresPerUnit;
+        const tx=x/n*maxSpeed, tz=z/n*maxSpeed;
+        const accel=1-Math.exp(-dt*18);
+        moveVelX+=(tx-moveVelX)*accel;
+        moveVelZ+=(tz-moveVelZ)*accel;
+        const before=game.position;
+        move(moveVelX*dt,moveVelZ*dt);
+        if(dt>1e-4){
+          // Tatsächliche Gleitrichtung dämpft gestaute Wand-Komponenten sauber ab.
+          moveVelX=(game.position.x-before.x)/dt;
+          moveVelZ=(game.position.z-before.z)/dt;
+        }
       }else if(path.length){
+        moveVelX=0;moveVelZ=0;
         if(walking&&!drag?.moved)lookToward(path[0],dt);
         followRoute(dt*3.35*speedFactor/metresPerUnit);
+      }else if(Math.hypot(moveVelX,moveVelZ)>.03){
+        const damp=Math.exp(-dt*22);
+        moveVelX*=damp;moveVelZ*=damp;
+        if(Math.hypot(moveVelX,moveVelZ)>.03)move(moveVelX*dt,moveVelZ*dt);
+        else{moveVelX=0;moveVelZ=0;}
+      }else{
+        moveVelX=0;moveVelZ=0;
       }
       const close=stations.filter(station=>distance(station,game.position)<=1.05&&(!station.stand||navigation().clearLine(game.position,station)))
         .sort((a,b)=>distance(a,game.position)-distance(b,game.position))[0];
@@ -713,6 +736,8 @@
       const location=DasK.surfaceHeight(game.position.x,game.position.z)>.22?"Bühne":
         close&&close.id==="tickets"?"Tageskasse":(region?.name??"DAS K");
       if(location!==ui.location.textContent){ui.location.textContent=location;updateMix();}
+    }else{
+      moveVelX=0;moveVelZ=0;turnVel=0;
     }
     if(moving){
       stride+=distance(stepFrom,game.position)*metresPerUnit;
