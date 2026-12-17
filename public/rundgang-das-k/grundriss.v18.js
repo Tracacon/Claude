@@ -417,10 +417,14 @@ globalThis.DasK = (() => {
       const depth=.17/metresPerUnit;
       const swingLength=door.leaves?(right-left)/door.leaves*.94:0;
       const leafWidth=.048/metresPerUnit;
+      // Geöffnete Messetüren liegen flach an der Wand (wie echte Feststellanlagen), statt 90° als
+      // Stolper- und Hängenbleib-Falle in die Laufwege zu ragen.
       const leaves=door.closed||!door.leaves?[]:(door.leaves===1?[left]:[left,right]).map((hinge,i)=>{
-        const along=hinge+(i?-1:1)*leafWidth/2;
-        const outward=at+door.opens*swingLength/2;
-        return axis==="x"?{x:outward,z:along,w:swingLength,d:leafWidth}:{x:along,z:outward,w:leafWidth,d:swingLength};
+        const wallSpace=i===0?Math.max(0,left-from):Math.max(0,to-right);
+        const span=Math.min(swingLength,Math.max(leafWidth*2,wallSpace-.02));
+        const along=i===0?hinge-span/2:hinge+span/2;
+        const outward=at+door.opens*(depth/2+leafWidth/2);
+        return axis==="x"?{x:outward,z:along,w:leafWidth,d:span}:{x:along,z:outward,w:span,d:leafWidth};
       });
       return {...door,at,from,to,center,width,left,right,depth,leaves,
         sides:[[from,left],[right,to]],material:door.finish==="glass"?"glass":"darkWood",...wallChanges[door.id]};
@@ -429,11 +433,41 @@ globalThis.DasK = (() => {
       x:Math.max(dimensions.x,...regions.map(r=>r.x+r.w)),
       z:Math.max(dimensions.z,...regions.map(r=>r.z+r.d)),
     };
-    const staffBlockers=dealerZones.map(z=>({...z,x:z.x+z.w/2,z:z.z+z.d/2}));
+    const staffBlockers=dealerZones.map(z=>({...z,x:z.x+z.w/2,z:z.z+z.d/2,kind:"restricted"}));
     const stageNav=stageTerrain(stage,stageDeck);
     const geometry=[counter,...props.filter(prop=>prop.solid)];
     const navigation=makeNavigation(regions,partitions,[...geometry,...staffBlockers],extent,stageNav);
     const dealerNavigation=makeNavigation(regions,partitions,geometry,extent,stageNav,true);
+    const walls=resolveWalls(regions,partitions,cloakroom,navigation.regionAt,wallChanges);
+    const distSeg=(px,pz,ax,az,bx,bz)=>{
+      const dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz;
+      const t=l2?Math.max(0,Math.min(1,((px-ax)*dx+(pz-az)*dz)/l2)):0;
+      return Math.hypot(px-(ax+t*dx),pz-(az+t*dz));
+    };
+    const wallClearance=(px,pz)=>{
+      let best=Infinity;
+      for(const w of walls){
+        const d=w.axis==="x"?distSeg(px,pz,w.at,w.from,w.at,w.to):distSeg(px,pz,w.from,w.at,w.to,w.at);
+        if(d<best)best=d;
+      }
+      for(const p of partitions){
+        for(const [a,b] of p.closed?[[p.from,p.to]]:p.sides){
+          const d=p.axis==="x"?distSeg(px,pz,p.at,a,p.at,b):distSeg(px,pz,a,p.at,b,p.at);
+          if(d<best)best=d;
+        }
+      }
+      return best;
+    };
+    const propClearance=(px,pz)=>{
+      let best=Infinity;
+      for(const o of geometry){
+        const rad=radians(o.angle),c=Math.cos(rad),s=Math.sin(rad);
+        const lx=(px-o.x)*c+(pz-o.z)*s,lz=(pz-o.z)*c-(px-o.x)*s;
+        const d=Math.hypot(Math.max(Math.abs(lx)-o.w/2,0),Math.max(Math.abs(lz)-o.d/2,0));
+        if(d<best)best=d;
+      }
+      return best;
+    };
     const dealerSpots={};
     const standLabel=n=>globalThis.StandNr?globalThis.StandNr.label(n):n;
     // Echte Händlerstände: ein Punkt je Standnummer auf der Besucherseite, bevorzugt am Tisch mit dem Nummernschild.
@@ -456,21 +490,27 @@ globalThis.DasK = (() => {
       const back=Math.sign(alongX?spot.bx-table.x:spot.bz-table.z);
       const depth=alongX?table.w:table.d, length=alongX?table.d:table.w;
       const behind=[];
-      for(const depthExtra of [.37,.27,.20,.13,.09,.47,.57]){
+      for(const depthExtra of [.37,.30,.24,.19,.14,.09,.47,.57]){
         for(const lateral of [0,-.25,.25,-.50,.50,-.67,.67,-.82,.82]){
           const d=back*(depth/2+depthExtra),t=lateral*length;
           const [x,z]=objectPoint(table,alongX?d:t,alongX?t:d);
-          if(dealerNavigation.canStand(x,z))behind.push({x,z});
+          if(dealerNavigation.canStand(x,z)){
+            const wGap=wallClearance(x,z),pGap=propClearance(x,z);
+            // Wand-Stände mittig zwischen Tisch und Rückwand platzieren, damit Figuren nicht in Wände ragen.
+            const score=Math.min(wGap,.44)+Math.min(pGap,.28)*.75-Math.abs(lateral)*.14-Math.abs(depthExtra-.37)*.09;
+            behind.push({x,z,score,restricted:!!restrictedAt(x,z)});
+          }
         }
       }
-      const footing=behind.find(p=>restrictedAt(p.x,p.z))??behind[0]??{x:spot.x,z:spot.z};
+      const pool=behind.filter(p=>p.restricted);
+      const ranked=(pool.length?pool:behind).sort((a,b)=>b.score-a.score);
+      const footing=ranked[0]?{x:ranked[0].x,z:ranked[0].z}:{x:spot.x,z:spot.z};
       dealerSpots[number]={...footing,heading:Math.atan2(table.x-footing.x,footing.z-table.z)};
       if(behind.length)dealerSpots[number].heading=Math.atan2(spot.x-footing.x,footing.z-spot.z);
       stations.push({id:"stand-"+number,name:"Stand "+standLabel(number),mapLabel:"Stand "+standLabel(number),symbol:String(standLabel(number)),tone:"mint",info:"",
         x:spot.x,z:spot.z,stand:{number,tables:tables.length,sign:{x:spot.table.x,z:spot.table.z}}});
     }
-    const walls=resolveWalls(regions,partitions,cloakroom,navigation.regionAt,wallChanges);
-    return {regions,props,stations,stageDeck,stage,cloakroom,partitions,extent,walls,dealerZones,restrictedAt,dealerNavigation,dealerSpots,
+    return {regions,props,stations,stageDeck,stage,cloakroom,partitions,extent,walls,dealerZones,restrictedAt,dealerNavigation,dealerSpots,wallClearance,
       entryCurve:{...entryCurve,material:"concrete",...wallChanges["entry-curve"]},...navigation};
   }
 
@@ -503,15 +543,20 @@ globalThis.DasK = (() => {
       const {from,to,closed,axis,depth}=partition;
       return (closed?[[from,to]]:partition.sides).map(([start,end])=>{
         const [x,z]=partitionPoint(partition,(start+end)/2);
-        return axis==="x"?{x,z,w:depth,d:end-start}:{x,z,w:end-start,d:depth};
+        return axis==="x"?{x,z,w:depth,d:end-start,kind:"wall"}:{x,z,w:end-start,d:depth,kind:"wall"};
       });
     });
-    const blockers=[...wallBlocks,...partitions.flatMap(p=>p.leaves),...objects].map(object=>{
+    const leafBlocks=partitions.flatMap(p=>p.leaves.map(leaf=>({...leaf,kind:"leaf"})));
+    const propRadius=.25/metresPerUnit;
+    const leafRadius=.16/metresPerUnit;
+    const blockers=[...wallBlocks,...leafBlocks,...objects].map(object=>{
       const {x,z,w,d}=object;
       const t=radians(object.angle);
-      const c=Math.cos(t),s=Math.sin(t),halfW=w/2+radius,halfD=d/2+radius;
+      const c=Math.cos(t),s=Math.sin(t);
+      const r=object.kind==="leaf"?leafRadius:object.kind==="wall"||object.kind==="restricted"?radius:propRadius;
+      const hw=w/2,hd=d/2,halfW=hw+r,halfD=hd+r;
       const rx=Math.abs(c)*halfW+Math.abs(s)*halfD,rz=Math.abs(s)*halfW+Math.abs(c)*halfD;
-      return {x,z,c,s,halfW,halfD,left:x-rx,right:x+rx,top:z-rz,bottom:z+rz};
+      return {x,z,c,s,hw,hd,r,r2:r*r,halfW,halfD,left:x-rx,right:x+rx,top:z-rz,bottom:z+rz};
     });
     function regionAt(x, z) {
       const rect=regions.find(r=>x>=r.x&&x<=r.x+r.w&&z>=r.z&&z<=r.z+r.d);
@@ -526,7 +571,12 @@ globalThis.DasK = (() => {
       return !!hasFloor(x,z)&&terrain.permits(x,z)&&!blockers.some(p=>{
         if(x<=p.left||x>=p.right||z<=p.top||z>=p.bottom)return false;
         const dx=x-p.x,dz=z-p.z;
-        return Math.abs(dx*p.c+dz*p.s)<p.halfW&&Math.abs(dz*p.c-dx*p.s)<p.halfD;
+        // Echte Kreis-gegen-Rechteck-Kollision: abgerundete Tisch- und Tür-Ecken statt scharfkantiger Boxen.
+        const ux=Math.abs(dx*p.c+dz*p.s)-p.hw;
+        const vz=Math.abs(dz*p.c-dx*p.s)-p.hd;
+        if(ux<=0&&vz<=0)return true;
+        if(ux>0&&vz>0)return ux*ux+vz*vz<p.r2;
+        return (ux>0?ux:vz)<p.r;
       });
     }
     function stepAllowed(ax,az,bx,bz){
@@ -535,15 +585,74 @@ globalThis.DasK = (() => {
       const a=terrain.elevation(ax,az), b=terrain.elevation(bx,bz);
       return Math.abs(a-b)<=.205;
     }
+    const funnelOffsets=[.06,.12,.18,.25,.33,.40];
+    const funnelAngles=[.52,.88,1.18,1.42];
+    const slideAngles=[.28,.56,.84,1.12,1.34];
     function movePoint(position,dx,dz) {
       let {x,z}=position;
+      const total=Math.hypot(dx,dz);
+      if(total<1e-9)return {x,z};
       // Substeps prevent crossing thin leaves and dealer boundaries during fast or diagonal movement.
-      const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.041));
-      const sx=dx/steps,sz=dz/steps;
+      const steps=Math.max(1,Math.ceil(total/.036));
+      const sx=dx/steps,sz=dz/steps,stepLen=total/steps;
+      const ux=sx/stepLen,uz=sz/stepLen;
+      const px=-uz,pz=ux;
       for(let i=0;i<steps;i++){
         if(stepAllowed(x,z,x+sx,z+sz)){x+=sx;z+=sz;continue;}
-        if(stepAllowed(x,z,x+sx,z))x+=sx;
-        if(stepAllowed(x,z,x,z+sz))z+=sz;
+        // 1. Klassisches Achsen-Gleiten, wenn bereits schräg gegen eine gerade Wand gelaufen wird.
+        let moved=0;
+        const ox=x,oz=z;
+        if(Math.abs(sx)>=Math.abs(sz)){
+          if(Math.abs(sx)>1e-7&&stepAllowed(x,z,x+sx,z))x+=sx;
+          if(Math.abs(sz)>1e-7&&stepAllowed(x,z,x,z+sz))z+=sz;
+        }else{
+          if(Math.abs(sz)>1e-7&&stepAllowed(x,z,x,z+sz))z+=sz;
+          if(Math.abs(sx)>1e-7&&stepAllowed(x,z,x+sx,z))x+=sx;
+        }
+        moved=Math.hypot(x-ox,z-oz);
+        if(moved>=stepLen*.32)continue;
+        x=ox;z=oz;
+        // 2. Tür- & Tischkanten-Trichter: Ist knapp links/rechts neben der Schulter der Weg durch die Tür
+        //    oder um die Tischkante frei, gleitet die Figur weich in die Öffnung hinein.
+        const probeSide=(sign,off)=>{
+          const lx=x+px*sign*off,lz=z+pz*sign*off;
+          if(!canStand(x+px*sign*off*.5,z+pz*sign*off*.5)||!canStand(lx,lz))return false;
+          return stepAllowed(lx,lz,lx+ux*.16,lz+uz*.16)&&stepAllowed(lx+ux*.16,lz+uz*.16,lx+ux*.32,lz+uz*.32);
+        };
+        let bestSide=0;
+        for(const off of funnelOffsets){
+          const leftClear=probeSide(1,off);
+          const rightClear=probeSide(-1,off);
+          if(leftClear!==rightClear){bestSide=leftClear?1:-1;break;}
+          if(leftClear&&rightClear){bestSide=1;break;}
+        }
+        let slid=false;
+        if(bestSide){
+          for(const ang of funnelAngles){
+            const ca=Math.cos(ang),sa=Math.sin(ang)*bestSide;
+            const nx=x+(ux*ca+px*sa)*stepLen*.92,nz=z+(uz*ca+pz*sa)*stepLen*.92;
+            if(stepAllowed(x,z,nx,nz)){x=nx;z=nz;slid=true;break;}
+          }
+          if(!slid){
+            const nx=x+px*bestSide*stepLen*.82,nz=z+pz*bestSide*stepLen*.82;
+            if(stepAllowed(x,z,nx,nz)){x=nx;z=nz;slid=true;}
+          }
+        }
+        if(slid)continue;
+        // 3. Tangentiales Gleiten an gedrehten Tischen, Bühnenkanten und gebogenen Wänden.
+        for(const ang of slideAngles){
+          const ca=Math.cos(ang),sa=Math.sin(ang);
+          const lx=x+(ux*ca+px*sa)*stepLen,lz=z+(uz*ca+pz*sa)*stepLen;
+          const rx=x+(ux*ca-px*sa)*stepLen,rz=z+(uz*ca-pz*sa)*stepLen;
+          const lOk=stepAllowed(x,z,lx,lz),rOk=stepAllowed(x,z,rx,rz);
+          if(lOk&&!rOk){x=lx;z=lz;break;}
+          if(rOk&&!lOk){x=rx;z=rz;break;}
+          if(lOk&&rOk){
+            // Bei schrägem Anlaufen bevorzugte Seite stabil wählen
+            const pickLeft=Math.abs(lx-ox)+Math.abs(lz-oz)>=Math.abs(rx-ox)+Math.abs(rz-oz);
+            x=pickLeft?lx:rx;z=pickLeft?lz:rz;break;
+          }
+        }
       }
       return {x,z};
     }

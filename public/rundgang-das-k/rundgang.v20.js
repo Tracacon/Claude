@@ -705,11 +705,12 @@ window.DasKRundgang = (() => {
       gl.bufferData(gl.ARRAY_BUFFER,mesh instanceof Float32Array?mesh:new Float32Array(mesh),usage);
       return mesh.length/verticesPerFace;
     };
-    let worldCount,windowsCount,shadowCount,eyeLift=null,lastRender=0;
+    let worldCount,windowsCount,shadowCount,eyeLift=null,camDist=null,lastRender=0;
     function setLayout(next){
       space=next;
       const {mesh,panes,shade}=buildWorld(space);
       eyeLift=null;
+      camDist=null;
       worldCount=upload(world,mesh,gl.STATIC_DRAW);
       windowsCount=upload(windows,panes,gl.STATIC_DRAW);
       shadowCount=upload(shadows,shade,gl.STATIC_DRAW);
@@ -803,18 +804,53 @@ window.DasKRundgang = (() => {
       }
     }
 
+    function safeBillboardBasis(a,halfSpan){
+      let rx=camera.cos,rz=camera.sin,cx=a.x,cz=a.z;
+      const edgeClear=(px,pz,bx,bz)=>{
+        const lx=px-bx*halfSpan,lz=pz-bz*halfSpan;
+        const rx2=px+bx*halfSpan,rz2=pz+bz*halfSpan;
+        const origin={x:px,z:pz};
+        return Boolean(
+          space.regionAt(lx,lz)&&space.regionAt(rx2,rz2)&&
+          !space.crossesWall(origin,{x:lx,z:lz})&&
+          !space.crossesWall(origin,{x:rx2,z:rz2})
+        );
+      };
+      if(edgeClear(cx,cz,rx,rz))return {cx,cz,rx,rz};
+      if(typeof a.heading==="number"){
+        const hx=Math.cos(a.heading),hz=Math.sin(a.heading);
+        const sign=hx*rx+hz*rz>=0?1:-1;
+        const tx=hx*sign,tz=hz*sign;
+        for(const blend of [.45,.75,1]){
+          const bx=rx*(1-blend)+tx*blend,bz=rz*(1-blend)+tz*blend;
+          const len=Math.hypot(bx,bz);
+          if(len>1e-4&&edgeClear(cx,cz,bx/len,bz/len))return {cx,cz,rx:bx/len,rz:bz/len};
+        }
+        rx=tx;rz=tz;
+      }
+      for(const shift of [.05,.10,.16]){
+        for(const [nx,nz] of [[rx,rz],[-rx,-rz],[-rz,rx],[rz,-rx]]){
+          const px=cx+nx*shift,pz=cz+nz*shift;
+          if(edgeClear(px,pz,rx,rz))return {cx:px,cz:pz,rx,rz};
+        }
+      }
+      return {cx,cz,rx,rz};
+    }
+
     function paperAvatar(a,time,sprite,material=14){
       const y=viewHeight(a.x,a.z), height=1.68;
       const width=height*(sprite.naturalWidth/sprite.naturalHeight);
       const bob=a.moving?Math.abs(Math.sin(time/94))*.032:0;
+      const halfSpan=unit(width/2);
+      const {cx,cz,rx,rz}=safeBillboardBasis(a,halfSpan);
       // A 2D Legetrick cutout stays readable from every aisle, with no brown back
-      // or thick profile. Depth testing still hides it behind the real stands.
+      // or thick profile, while aligning away from adjacent walls so it never clips into them.
       const at=(u,v)=>{
         const x=unit((u-.5)*width);
-        return [a.x+x*camera.cos,y+(1-v)*height+bob,a.z+x*camera.sin];
+        return [cx+x*rx,y+(1-v)*height+bob,cz+x*rz];
       };
       const uv=[[0,1],[1,1],[1,0],[0,0]], mesh=[];
-            quad(mesh,uv.map(([u,v])=>at(u,v)),["#ffffff",material],1,1,1,uv);
+      quad(mesh,uv.map(([u,v])=>at(u,v)),["#ffffff",material],1,1,1,uv);
       return mesh;
     }
     function avatarShadow(shade,a,y){
@@ -1091,6 +1127,20 @@ window.DasKRundgang = (() => {
     }
 
     const viewHeight=(x,z)=>space.surfaceHeight(x,z);
+    function cameraRayDistance(origin,yaw,maxMetres){
+      const stepM=.08;
+      const dx=-Math.sin(yaw),dz=Math.cos(yaw);
+      let safeM=0;
+      for(let d=stepM;d<=maxMetres+1e-4;d+=stepM){
+        const m=Math.min(d,maxMetres);
+        const px=origin.x+dx*unit(m),pz=origin.z+dz*unit(m);
+        if(!space.regionAt(px,pz)||space.crossesWall(origin,{x:px,z:pz}))break;
+        const bx=origin.x+dx*unit(m+.22),bz=origin.z+dz*unit(m+.22);
+        if(!space.regionAt(bx,bz)||space.crossesWall(origin,{x:bx,z:bz}))break;
+        safeM=m;
+      }
+      return safeM;
+    }
     function visibleFloor(from,target) {
       if(space.crossesWall(from,target))return false;
       const steps=Math.ceil(distance(from,target)/.32);
@@ -1112,18 +1162,26 @@ window.DasKRundgang = (() => {
       if(overlay.width!==ow||overlay.height!==oh){overlay.width=ow;overlay.height=oh;}
       ink.setTransform(overlayRatio,0,0,overlayRatio,0,0);
       ink.clearRect(0,0,w,h);
-      const yaw=state.look.yaw;
-      const shift=state.behind&&!editor?(state.dealerAccess?DasK.dealerNavigation:DasK).movePoint(state.position,-Math.sin(yaw)*unit(2.4),Math.cos(yaw)*unit(2.4)):state.position;
-      const third=DasK.distance(shift,state.position)*scale>1.1;
-      const pitch=third?Math.max(-.42,state.look.pitch-.20):state.look.pitch;
-      const aspect=w/h, zoom=1/Math.max(.57,.53/aspect);
-      const bob=state.moving&&!reducedMotion?Math.sin(time/86)*.025:0;
-      const {x,z}=third?shift:state.position;
-      const footing=viewHeight(state.position.x,state.position.z);
       const elapsed=Math.max(0,Math.min(50,time-lastRender));
       lastRender=time;
+      const yaw=state.look.yaw;
+      const wantedDist=state.behind&&!editor?cameraRayDistance(state.position,yaw,2.35):0;
+      if(camDist===null||reducedMotion||!state.behind||editor){
+        camDist=wantedDist;
+      }else{
+        const rate=wantedDist<camDist?45:135;
+        camDist=camDist+(wantedDist-camDist)*(1-Math.exp(-elapsed/rate));
+      }
+      const thirdBlend=Math.max(0,Math.min(1,(camDist-.65)/.95));
+      const third=camDist>.72;
+      const pitch=Math.max(-.42,state.look.pitch-.20*thirdBlend);
+      const aspect=w/h, zoom=1/Math.max(.57,.53/aspect);
+      const bob=state.moving&&!reducedMotion?Math.sin(time/86)*.025:0;
+      const x=state.position.x-Math.sin(yaw)*unit(camDist);
+      const z=state.position.z+Math.cos(yaw)*unit(camDist);
+      const footing=viewHeight(state.position.x,state.position.z);
       eyeLift=eyeLift===null||reducedMotion?footing:eyeLift+(footing-eyeLift)*(1-Math.exp(-elapsed/60));
-      camera={x,z,y:(third?2.12:1.62)+eyeLift+bob,third,w,h,sin:Math.sin(yaw),cos:Math.cos(yaw),
+      camera={x,z,y:1.62+.50*thirdBlend+eyeLift+bob,third,w,h,sin:Math.sin(yaw),cos:Math.cos(yaw),
         tilt:Math.sin(pitch),level:Math.cos(pitch),lensX:zoom/aspect,lensY:zoom};
       gl.viewport(0,0,cw,ch);
       gl.clearColor(.77,.85,.86,1);
