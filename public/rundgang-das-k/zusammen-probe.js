@@ -562,7 +562,6 @@ window.ZusammenProbe=(()=>{
           if(p.online)onlineStands.add(p.stand);else onlineStands.delete(p.stand);
           mapVersion++;
         }
-        if(p.type==="standfigur"){Staende.applyFigure(p);mapVersion++;}
         if(p.type==="profile-saved")confirmProfile?.();
         if(p.type==="count"){status.textContent="";online(p.count);}
         if(p.type==="peer"){

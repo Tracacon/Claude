@@ -26,13 +26,16 @@
     try { localStorage.setItem(key,value); }
     catch { /* The game can run in a browser with storage disabled. */ }
   }
-  const challengeKey="tracacon-das-k-haendler-probe-v1";
-  const stops=stations.filter(station=>station.dealer);
-  const collected=new Set((readStorage(challengeKey)??"").split(",").filter(id=>stops.some(station=>station.id===id)));
+  const challengeKey="tracacon-das-k-haendler-legetrick-v1:"+termin;
+  const collected=new Set((readStorage(challengeKey)??"").split(",").filter(id=>/^stand-\d+$/.test(id)));
+  let challengeReady=false;
+  const challengeCount=()=>Staende.challenge().filter(entry=>collected.has(entry.station.id)).length;
   function paintCollection(){
-    ui["challenge-count"].textContent=collected.size+"/"+stops.length;
-    ui["challenge-button"].setAttribute("aria-label","Sammelpass, "+collected.size+" von "+stops.length+" Probe-Ständen");
+    const total=Staende.challenge().length, done=challengeCount();
+    ui["challenge-count"].textContent=challengeReady?done+"/"+total:"";
+    ui["challenge-button"].setAttribute("aria-label","Sammelpass im Rundgang, "+done+" von "+total+" Ständen");
   }
+  Staende.ready.then(()=>{challengeReady=true;paintCollection();});
   function newGame(){
     return { position:{...spawn}, look:{...defaultLook} };
   }
@@ -334,7 +337,7 @@
       toast("Dieser Bereich ist für Händler reserviert.");
       return;
     }
-    if(distance(game.position,target)<.89&&target.id&&(!(target.dealer||target.stand)||navigation().clearLine(game.position,target))){
+    if(distance(game.position,target)<.89&&target.id&&(!target.stand||navigation().clearLine(game.position,target))){
       clearCourse();
       faceStage(target);
       if(interactWhenClose)showStation(target);
@@ -433,10 +436,10 @@
     const list=node("div","map-list");
     const choose=station=>{
       closePanel();
-      guideTo(station,!!(station.dealer||station.stand));
+      guideTo(station,!!station.stand);
     };
     for(const s of stations.filter(s=>!s.stand)){
-      const btn=node("button",s.dealer?"challenge-map-stop":null,s.dealer?"★ "+s.mapLabel:s.mapLabel);
+      const btn=node("button",null,s.mapLabel);
       btn.type="button";
       btn.addEventListener("click",()=>choose(s));
       list.append(btn);
@@ -444,7 +447,8 @@
     if(Staende.stations.length){
       list.append(node("h3","map-list-heading","Händlerstände"));
       for(const s of Staende.stations){
-        const btn=node("button","stand-map-stop",s.mapLabel);
+        const mark=Staende.challengeStand(s.stand.number);
+        const btn=node("button",mark?"stand-map-stop challenge-map-stop":"stand-map-stop",mark?"★ "+s.mapLabel:s.mapLabel);
         btn.type="button";
         btn.addEventListener("click",()=>choose(s));
         list.append(btn);
@@ -453,11 +457,12 @@
     layout.append(mapWrap,list);
     ui["panel-body"].append(layout);
     redraw();
-    let seen=ZusammenProbe.mapVersion();
+    let seen=ZusammenProbe.mapVersion(), standsSeen=Staende.version();
     const update=setInterval(()=>{
       if(!panel.open||!map.isConnected){clearInterval(update);return;}
       const version=ZusammenProbe.mapVersion();
-      if(version!==seen){seen=version;redraw();}
+      const nextStands=Staende.version();
+      if(version!==seen||nextStands!==standsSeen){seen=version;standsSeen=nextStands;redraw();}
     },200);
 
     map.addEventListener("pointerdown",event=>{
@@ -547,53 +552,33 @@
   }
 
   function showChallenge(){
-    const complete=stops.length>0&&collected.size===stops.length;
-    openPanel("Sammelpass · Vorschau",complete?"Alle Probe-Stempel da!":"Händler-Challenge",{
-      text:"Besuche die drei violett markierten Probe-Stände und sammle ihre Stempel. Die Figuren sind Beispiele. Dein Fortschritt bleibt auf diesem Gerät und zählt nicht fürs Gewinnspiel vor Ort.",
+    const stops=Staende.challenge();
+    const complete=stops.length>0&&challengeCount()===stops.length;
+    openPanel("Sammelpass · Rundgang",complete?"Alle Stände besucht!":"Händler-Challenge",{
+      text:!challengeReady?"Die Händlerstände werden geladen …":!stops.length?"Die teilnehmenden Stände sind gerade nicht verfügbar. Versuch es nach dem Neuladen noch einmal.":"Besuche die echten Händlerstände mit Legetrick-Figuren. Deinen Stempel holst du direkt am Stand. Dieser Sammelpass bleibt auf diesem Gerät. Vor Ort zählen nur die QR-Codes an den Ständen.",
     });
+    if(!challengeReady){
+      const loading=ui["panel-body"].firstElementChild;
+      Staende.ready.then(()=>{if(panel.open&&ui["panel-body"].firstElementChild===loading)showChallenge();});
+    }
     const grid=node("div","challenge-grid");
-    for(const station of stops){
+    for(const entry of stops){
+      const {station,portraits}=entry;
       const done=collected.has(station.id);
       const card=node("button","challenge-card");
       card.type="button";
       const image=node("img");
-      image.src=Figuren.url(station.dealer.sprite);
+      image.src=portraits[0].src;
       image.alt="";
       const copy=node("span");
-      copy.append(node("strong",null,station.name+" · "+station.dealer.name),
+      copy.append(node("strong",null,station.name),
         node("small",null,done?"✓ Gesammelt":"Weg zum Stand zeigen"));
       card.append(image,copy);
       card.addEventListener("click",()=>{closePanel();guideTo(station,true);});
       grid.append(card);
     }
-    ui["panel-body"].append(grid);
+    if(stops.length)ui["panel-body"].append(grid);
     actions(button("Weiter erkunden",closePanel));
-  }
-
-  function showDealer(station){
-    const arrived=distance(station,game.position)<=1.05&&navigation().clearLine(game.position,station);
-    if(!arrived){guideTo(station,true);return;}
-    faceStage(station);
-    const already=collected.has(station.id);
-    openPanel("Händler-Challenge · "+station.name,station.dealer.name,{text:station.info});
-    const portrait=node("img","challenge-portrait");
-    portrait.src=Figuren.url(station.dealer.sprite);
-    portrait.alt="Fiktive Legetrick-Figur";
-    ui["panel-body"].append(portrait);
-    if(already){
-      ui["panel-body"].append(node("p","challenge-result","✓ Stempel schon im Sammelpass."));
-      actions(button("Zum Sammelpass",showChallenge),button("Weiter erkunden",closePanel,"quiet"));
-      return;
-    }
-    actions(button("Probe-Stempel sammeln",()=>{
-      collected.add(station.id);
-      writeStorage(challengeKey,[...collected].join(","));
-      paintCollection();
-      showDealer(station);
-      if(collected.size===stops.length)showChallenge();
-      announce(collected.size===stops.length?"Alle Probe-Stempel gesammelt.":"Probe-Stempel gesammelt.");
-      cue();
-    }),button("Weiter erkunden",closePanel,"quiet"));
   }
 
   function showStand(station){
@@ -604,8 +589,23 @@
     const tables=Staende.tables(stand);
     openPanel("Händlerstand "+Staende.label(stand.number)+(tables?" · "+tables:""),stand.name??"Stand "+Staende.label(stand.number),{text:Staende.text(stand)});
     ui["panel-body"].append(Staende.pictures(stand));
+    const options=[];
+    if(Staende.challengeStand(stand.number)){
+      if(collected.has(station.id)){
+        ui["panel-body"].append(node("p","challenge-result","✓ Stempel schon im Sammelpass."));
+        options.push(button("Zum Sammelpass",showChallenge,"quiet"));
+      }else options.push(button("Stempel im Rundgang sammeln",()=>{
+        if(distance(station,game.position)>1.05||!navigation().clearLine(game.position,station))return;
+        collected.add(station.id);
+        writeStorage(challengeKey,[...collected].join(","));
+        paintCollection();
+        showStand(station);
+        announce("Stempel im Rundgang gesammelt.");
+        cue();
+      }));
+    }
     const shop=Staende.shopLink(stand);
-    if(!shop){actions(button("Weiter erkunden",closePanel));return;}
+    if(!shop){actions(...options,button("Weiter erkunden",closePanel,"quiet"));return;}
     const link=node("a","button primary",shop.label);
     link.href=shop.href;
     // Der Rundgang läuft in einem Rahmen der App: Der Shop öffnet sich in der App selbst.
@@ -618,11 +618,10 @@
       }catch{ /* no storage: browser history may still retain the iframe */ }
       void ZusammenProbe.saveBeforeProfile().then(()=>{window.top.location.href=link.href;});
     });
-    actions(link,button("Weiter erkunden",closePanel,"quiet"));
+    actions(...options,link,button("Weiter erkunden",closePanel,"quiet"));
   }
 
   function showStation(station){
-    if(station.dealer){showDealer(station);return;}
     if(station.stand){showStand(station);return;}
     openPanel("DAS K · Rundgang",station.name,{text:station.info});
     actions(button("Weiter erkunden",closePanel));
@@ -703,8 +702,8 @@
         if(walking&&!drag?.moved)lookToward(path[0],dt);
         followRoute(dt*3.35*speedFactor/metresPerUnit);
       }
-      const close=stations.filter(station=>distance(station,game.position)<=1.05&&(!(station.dealer||station.stand)||navigation().clearLine(game.position,station)))
-        .sort((a,b)=>Number(!!a.dealer)-Number(!!b.dealer)||distance(a,game.position)-distance(b,game.position))[0];
+      const close=stations.filter(station=>distance(station,game.position)<=1.05&&(!station.stand||navigation().clearLine(game.position,station)))
+        .sort((a,b)=>distance(a,game.position)-distance(b,game.position))[0];
       if(close!==near){
         near=close;
         ui.interact.hidden=!near;
@@ -728,8 +727,8 @@
     const renderer=isWalking()?walkStage:mapStage;
     renderer.render({
       position:game.position,targets:[],overview,facing,moving,path,near:near?.id,
-      daniMoving,daniClock,look:game.look,challenge:true,quality,figures,
-      visitors:[...ZusammenProbe.tick(game.position,game.look,moving),...Staende.actors(patrolClock)],
+      daniMoving,daniClock,look:game.look,quality,figures,
+      visitors:[...ZusammenProbe.tick(game.position,game.look,moving),...(figures?Staende.actors(patrolClock):[])],
       behind, avatar:ZusammenProbe.avatar(), picture:ZusammenProbe.picture(), dealerAccess:!!ZusammenProbe.stand(),
     },time,dt);
     animationId=requestAnimationFrame(frame);
@@ -851,7 +850,7 @@
     startTogether(e.detail?.showAvatar===true);
     if(e.detail?.fehler)setTimeout(()=>toast(e.detail.fehler,9000),400);
   });
-  ui["challenge-launch"].addEventListener("click",()=>{start();ZusammenProbe.join();showChallenge();});
+  ui["challenge-launch"].addEventListener("click",()=>{startTogether(!!ZusammenProbe.picture());showChallenge();});
   ui["challenge-button"].addEventListener("click",showChallenge);
   if(resumeKey)try{
     const saved=JSON.parse(sessionStorage.getItem(resumeKey));

@@ -869,7 +869,7 @@ window.DasKRundgang = (() => {
       for(const [i,a] of (state.visitors??[]).entries()){
         const h=viewHeight(a.x,a.z),tag=project(a.x,h+.68,a.z);
         if(tag&&tag.depth>1&&tag.depth<35&&tag.x>-100&&tag.x<camera.w+100&&visibleFloor(state.position,a)){
-          const key=a.offline?"stand:"+a.stand:a.id?"peer:"+a.id:"guest:"+i;
+          const key=a.offline?"stand:"+a.stand+":"+a.actor:a.id?"peer:"+a.id:"guest:"+i;
           queued.push({a,h,depth:tag.depth,clock:time,key});
         }
       }
@@ -891,7 +891,7 @@ window.DasKRundgang = (() => {
         const front=Staende.illustration(entry.a)??TourPicture.get(entry.a.picture);
         const sprite=front&&entry.a.rueckansicht?rueckSprite(front)??front:front,tex=sprite&&illustrationTexture(sprite);
         if(tex)paper.push({...entry,sprite,tex});
-        else sculpted.push(entry);
+        else if(!entry.a.legetrick)sculpted.push(entry);
       }
       previousDetail=TourAvatar.detailSlots(sculpted,previousDetail);
       let cursor=0;
@@ -1061,7 +1061,7 @@ window.DasKRundgang = (() => {
         ink.save();
         ink.translate(at.x,at.y);
         ink.rotate(Math.PI/4);
-        ink.fillStyle=active?"#ffdb8d":station.dealer?"#deb2ee":near?"#eae5c3":station.tone==="rose"?"#f5a79a":"#8ae0cb";
+        ink.fillStyle=active?"#ffdb8d":near?"#eae5c3":station.tone==="rose"?"#f5a79a":"#8ae0cb";
         ink.strokeStyle="#233e37";
         ink.beginPath();
         ink.roundRect(-size*.62,-size*.62,size*1.24,size*1.24,3);

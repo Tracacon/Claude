@@ -6,19 +6,14 @@ const event = "c770cd6b-d38a-4269-ab29-d157e2c71f03";
 type Actor = { moving?: boolean; actor?: string; stand?: number; x: number; z: number; name: string };
 const hall = () => runInNewContext(readFileSync("public/rundgang-das-k/grundriss.v18.js", "utf8") + "\nDasK");
 async function load(termin = event, online = false, dealerName = "Schwaben TCG", full = false, riceName = "Reiskanzler", extraStands: { nr: number; name: string; tische: number; shop: null }[] = []) {
-  let loaded = () => {};
-  const ready = new Promise<void>(resolve => { loaded = resolve; });
-  const window = {} as { Staende: { actors(clock?: number): Actor[]; illustration(actor: Actor): { src: string } | null } };
+  const window = {} as { Staende: { ready: Promise<void>; actors(clock?: number): Actor[]; illustration(actor: Actor): { src: string } | null; challenge(): { stand: number; portraits: { src: string }[] }[] } };
   runInNewContext(readFileSync("public/rundgang-das-k/staende.v1.js", "utf8"), {
     URLSearchParams, window, location: { search: "?termin=" + termin },
-    DasK: full ? hall() : { stations: [{ stand: { number: 9, tables: 6 } }], dealerSpots: { 9: { x: 5, z: 8 } } },
+    DasK: full ? hall() : { stations: [{ stand: { number: 9, tables: 6 } }], dealerSpots: { 9: { x: 5, z: 8, heading: 0 } }, dealerNavigation: { canStand: () => true } },
     ZusammenProbe: { standOnline: () => online },
     Image: class { dataset = {}; complete = true; naturalWidth = 100; addEventListener() {} },
     fetch: async (url: string) => {
-      if (url.startsWith("/api/rundgang/standfiguren?")) {
-        loaded();
-        return { ok: false };
-      }
+      expect(url).toMatch(/^\/api\/rundgang\/staende\?/);
       return { ok: true, json: async () => ({ staende: [{
         nr: 9, name: dealerName, tische: 6, shop: { nickname: "Schwaben" },
       }, ...(full ? [
@@ -32,7 +27,7 @@ async function load(termin = event, online = false, dealerName = "Schwaben TCG",
       ] : []), ...extraStands] }) };
     },
   });
-  await ready;
+  await window.Staende.ready;
   return window.Staende;
 }
 
@@ -43,7 +38,7 @@ describe("Figuren für die New Year Cardshow", () => {
     expect(stands.illustration(dealer)?.src).toBe("/rundgang-das-k/assets/schwaben-tcg-legetrick.webp");
     expect((await load(event, true)).actors().find(a => a.stand === 9)).toBeUndefined();
     const renamed = await load(event, false, "Anderer Händler");
-    expect(renamed.illustration(renamed.actors().find(a => a.stand === 9)!)).toBeNull();
+    expect(renamed.actors().some(a => a.stand === 9)).toBe(false);
   });
 
   it("stellt Reiskanzler hinter öffentlichen Stand 3 und entfernt das Offline-Duplikat", async () => {
@@ -105,6 +100,24 @@ describe("Figuren für die New Year Cardshow", () => {
     expect(actor(await stands([{ nr: 21, name: "PokéPrime TCG" }, { nr: 22, name: "Poker Prime" }]))).toBeUndefined();
   });
 
+  it("nimmt nur illustrierte Händler in den Sammelpass auf, unabhängig vom Online-Status", async () => {
+    const extra = [{ nr: 13, name: "Emre Er.", tische: 1, shop: null }];
+    const offline = await load(event, false, "Schwaben TCG", true, "Reiskanzler", extra);
+    const online = await load(event, true, "Schwaben TCG", true, "Reiskanzler", extra);
+    expect(online.challenge()).toEqual(offline.challenge());
+    const entries = offline.challenge();
+    expect(entries.map(x => x.stand)).toEqual([9, 11, 13, 18, 23, 30, 33, 40]);
+    expect(entries.find(x => x.stand === 30)?.portraits).toHaveLength(2);
+    expect(entries.find(x => x.stand === 33)?.portraits).toHaveLength(2);
+    expect(entries.flatMap(x => x.portraits)).toHaveLength(11);
+    for (const art of entries.flatMap(x => x.portraits)) {
+      expect(readFileSync("public" + art.src).length).toBeGreaterThan(0);
+    }
+    expect(offline.actors().filter(a => a.stand !== undefined).map(a => a.stand).sort())
+      .toEqual(entries.flatMap(e => e.portraits.map(() => e.stand)).sort());
+    expect(online.actors().some(a => a.stand !== undefined)).toBe(false);
+  });
+
   it("stellt Micha auf die begehbare Eingangsseite, nur bei diesem Event", async () => {
     const stands = await load();
     const micha = stands.actors().find(a => a.actor === "micha")!;
@@ -127,7 +140,8 @@ describe("Figuren für die New Year Cardshow", () => {
     expect(map.regionAt(patrick.x, patrick.z)?.id).toBe("entrance");
     expect(map.canStand(patrick.x, patrick.z)).toBe(true);
     expect(stands.illustration(patrick)?.src).toBe("/rundgang-das-k/assets/patrick-ticketkontrolle.webp");
-    expect(other.illustration(other.actors().find(a => a.stand === 9)!)).toBeNull();
+    expect(other.actors().some(a => a.stand === 9)).toBe(false);
+    expect(other.challenge()).toEqual([]);
   });
 
   it("lässt Cat wiederholt auf Besucherwegen durch mehrere Händlerbereiche laufen", async () => {
@@ -170,7 +184,7 @@ describe("Figuren für die New Year Cardshow", () => {
     const map = hall();
     const groups = stands.actors().filter(a => [11, 23, 30, 40].includes(a.stand ?? 0));
     expect(groups.map(a => [a.stand, a.actor])).toEqual([
-      [30, "pokemago"], [30, "chan"], [23, "devid"], [11, "theodor"], [40, "atelier-a"], [40, "atelier-b"],
+      [11, "theodor"], [23, "devid"], [30, "pokemago"], [30, "chan"], [40, "atelier-a"], [40, "atelier-b"],
     ]);
     expect(stands.actors().some(a => a.stand === 17)).toBe(false);
     expect(groups.every(a => map.dealerNavigation.canStand(a.x, a.z) && map.restrictedAt(a.x, a.z))).toBe(true);
