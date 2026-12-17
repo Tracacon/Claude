@@ -50,6 +50,12 @@ export async function DealerChallengeCard({ board, eventId, signedIn, canApply, 
       )}
 
       {total > 0 && !board.complete && <p className="text-sm">{t("howTo")}</p>}
+      {board.complete && (board.awarded_scans ?? 0) > 0 && (
+        <p className="text-sm font-semibold">{t("bonusReceived", { scans: board.awarded_scans ?? 0 })}</p>
+      )}
+      {!board.complete && total > 0 && (board.bonus_scans ?? 0) > 0 && (
+        <p className="text-sm font-semibold">{t("bonusAvailable", { scans: board.bonus_scans ?? 0 })}</p>
+      )}
       {canApply && (
         <p className="text-sm">
           {t("dealerAsk")}{" "}

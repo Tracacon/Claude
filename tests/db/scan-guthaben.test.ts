@@ -39,13 +39,13 @@ describe("Scan-Guthaben", () => {
     expect(await use(tom)).toBeNull();
   });
 
-  it("100 Scans je Event-Check-in, für jedes Event nur einmal", async () => {
+  it("25 Scans je Event-Check-in, für jedes Event nur einmal", async () => {
     const ev = (await t.db.query<{ id: string }>(
       "insert into public.events (odoo_id, name, starts_at, ends_at) values (9001, 'Tracacon Stuttgart', now(), now() + interval '6 hours') returning id",
     )).rows[0].id;
     await t.db.query("insert into public.checkins (event_id, user_id) values ($1, $2)", [ev, ana]);
-    expect((await credit(ana)).balance).toBe(100);
-    expect((await credit(ana)).balance).toBe(100);
+    expect((await credit(ana)).balance).toBe(25);
+    expect((await credit(ana)).balance).toBe(25);
   });
 
   it("30 Scans jeden Monat, ab dem Monat nach dem Start", async () => {
@@ -64,6 +64,20 @@ describe("Scan-Guthaben", () => {
     // Nur noch 2 Karten zählen (7 gescannt)
     expect(await confirm(ben, 300)).toBe(74);
     expect(await confirm(ben, 50)).toBe(74);
+  });
+
+  it("bereits gutgeschriebene 100 Event-Scans bleiben unverändert", async () => {
+    const person = uid(304);
+    await t.member(person, "Cleo");
+    await credit(person);
+    const ev = (await t.db.query<{ id: string }>(
+      "insert into public.events (odoo_id, name, starts_at, ends_at) values (9002, 'Alt', now(), now()) returning id",
+    )).rows[0].id;
+    await t.db.query("insert into public.checkins (event_id, user_id) values ($1, $2)", [ev, person]);
+    await t.db.query("insert into public.scan_credit_rewards (user_id, reason, ref, amount) values ($1, 'event', $2, 100)", [person, ev]);
+    await t.db.query("update public.scan_credit set balance = balance + 100 where user_id = $1", [person]);
+    expect((await credit(person)).balance).toBe(150);
+    expect((await credit(person)).balance).toBe(150);
   });
 
   it("nur angemeldet; Tabellen sind nicht direkt lesbar", async () => {
