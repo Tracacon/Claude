@@ -7,6 +7,7 @@ import { reviewDealerChallenge } from "@/lib/actions/dealer-challenge";
 import { DEALER_TEMPLATE_BUCKET, dealerAvatarUrl } from "@/lib/dealer-challenge";
 import { createClient } from "@/lib/supabase/server";
 import { standLabel } from "@/lib/event-floor-plan";
+import { ChallengeBonusForm } from "./bonus-form";
 
 type Entry = {
   id: string; event_id: string; user_id: string; stand_nr: number; display_name: string; avatar_id: string; template_id: string;
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/team/hae
 export default async function TeamDealerChallengePage({ params }: PageProps<"/[locale]/team/haendler-challenge">) {
   const { locale } = await params;
   setRequestLocale(locale);
-  await requireRole("team", "admin");
+  const profile = await requireRole("team", "admin");
   const t = await getTranslations("DealerChallenge");
   const format = await getFormatter();
   const supabase = await createClient();
@@ -33,6 +34,10 @@ export default async function TeamDealerChallengePage({ params }: PageProps<"/[l
     .select("id, event_id, user_id, stand_nr, display_name, avatar_id, template_id, status, consent_at, created_at, events(name), profiles!dealer_challenge_entries_user_id_fkey(nickname)")
     .order("created_at", { ascending: false });
   if (error) console.error("dealer_challenge_entries", error.message);
+  const bonusEvents = profile.role === "admin"
+    ? await supabase.from("events").select("id, name, dealer_challenge_scan_bonus")
+        .gte("ends_at", new Date().toISOString()).order("starts_at", { ascending: true })
+    : null;
   const entries = (data ?? []) as unknown as Entry[];
   // Vorlagen liegen privat: befristete Links (1 Stunde) zum Ansehen und Herunterladen
   const paths = entries.map((e) => `${e.user_id}/${e.template_id}.jpg`);
@@ -49,6 +54,23 @@ export default async function TeamDealerChallengePage({ params }: PageProps<"/[l
         <p className="text-sm text-cream/70">{t("teamIntro")}</p>
         <Link href="/team/stationen" className="link text-sm">{t("teamToStations")}</Link>
       </div>
+
+      {bonusEvents && (
+        <section className="card space-y-3" aria-labelledby="challenge-bonus-title">
+          <div>
+            <h2 id="challenge-bonus-title" className="text-lg font-bold">{t("bonusTeamTitle")}</h2>
+            <p className="text-sm text-cream/70">{t("bonusTeamHint")}</p>
+          </div>
+          {bonusEvents.error ? <p className="text-sm text-cream/80">{t("bonusLoadError")}</p>
+            : bonusEvents.data?.length ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {bonusEvents.data.map((event) => (
+                  <ChallengeBonusForm key={event.id} event={event.id} name={event.name} scans={event.dealer_challenge_scan_bonus} />
+                ))}
+              </div>
+            ) : <p className="text-sm text-cream/80">{t("bonusNoEvents")}</p>}
+        </section>
+      )}
 
       {entries.length === 0 ? (
         <p className="card text-sm text-cream/70">{t("teamEmpty")}</p>

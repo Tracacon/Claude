@@ -71,3 +71,20 @@ export async function reviewDealerChallenge(fd: FormData) {
   revalidatePath("/[locale]/team/stationen", "page");
   revalidatePath("/[locale]/termine/[id]", "layout");
 }
+
+export type ChallengeBonusState = { status?: "ok" | "invalid" | "error"; amount?: number };
+
+export async function saveDealerChallengeBonus(_prev: ChallengeBonusState, fd: FormData): Promise<ChallengeBonusState> {
+  await requireRole("admin");
+  const event = text(fd, "event");
+  const value = text(fd, "scans");
+  if (!UUID_PATTERN.test(event) || !/^\d{1,3}$/.test(value) || Number(value) > 500) return { status: "invalid" };
+  const amount = Number(value);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("set_dealer_challenge_scan_bonus", { p_event: event, p_scans: amount });
+  if (error || data !== true) return { status: "error" };
+  revalidatePath("/[locale]/team/haendler-challenge", "page");
+  revalidatePath("/[locale]/termine/[id]", "layout");
+  revalidatePath("/[locale]/stationen/[code]", "page");
+  return { status: "ok", amount };
+}
