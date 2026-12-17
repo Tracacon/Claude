@@ -1,4 +1,61 @@
 import type { CardHit } from "@/lib/marketplace";
+import { SET_CODES } from "@/lib/set-codes";
+
+/** Set-Kürzel fürs Formular und den Server-Abgleich: aus der gespeicherten Karte (Pokémon) oder dem Set-Text. */
+export function cardCodeOf(ref: string | null, set: string | null): string {
+  const setId = ref?.replace(/^tcgdex:/, "").replace(/-[^-]+$/, "");
+  const known = setId ? SET_CODES.find((s) => s.id === setId) : SET_CODES.find((s) => s.name === set);
+  return known?.code ?? set ?? "";
+}
+
+export interface ExistingCardSnapshot {
+  tcg: string | null;
+  kind: string | null;
+  card_ref: string | null;
+  card_name: string | null;
+  card_set: string | null;
+  card_number: string | null;
+  variant: string | null;
+}
+
+function normalizeCode(value: string | null | undefined): string {
+  return (value ?? "").trim().toUpperCase().replace(/\s+/g, "");
+}
+
+function normalizeNumber(value: string | null | undefined): string {
+  return (value ?? "").trim().replace(/\s+/g, "");
+}
+
+function normalizeCardId(value: string | null | undefined): string {
+  return (value ?? "").trim().replace(/^tcgdex:/, "");
+}
+
+/**
+ * Prüft beim Bearbeiten, ob die bestehende Kartenzuordnung unverändert beibehalten werden soll
+ * (gleiche `card_ref`, gleiches TCG/Art sowie unverändertes Set-Kürzel und unveränderte Nummer).
+ * In diesem Fall darf eine reine Mengen-, Preis- oder Variantenänderung nicht an einem erneuten
+ * Nachschlagen in der Kartendatenbank scheitern.
+ */
+export function isUnchangedExistingCard(
+  existing: ExistingCardSnapshot | null | undefined,
+  next: {
+    tcg: string;
+    kind: string;
+    isBulk: boolean;
+    code: string | null;
+    number: string | null;
+    selectedCardId: string | null | undefined;
+  },
+): boolean {
+  if (!existing || next.isBulk) return false;
+  const existingId = normalizeCardId(existing.card_ref);
+  const submittedId = normalizeCardId(next.selectedCardId);
+  if (!existingId || submittedId !== existingId) return false;
+  if (existing.tcg !== next.tcg || existing.kind !== next.kind) return false;
+  const expectedCode = normalizeCode(cardCodeOf(existing.card_ref, existing.card_set));
+  const expectedNumber = normalizeNumber(existing.card_number);
+  return normalizeCode(next.code) === expectedCode && normalizeNumber(next.number) === expectedNumber;
+}
 
 /**
  * Wählt den passenden Kartentreffer beim Speichern aus:

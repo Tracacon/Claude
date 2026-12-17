@@ -10,7 +10,7 @@ import { getListing } from "@/lib/listings";
 import { getMyBinders } from "@/lib/binders";
 import { centsToInput, RETURN_PATTERN } from "@/lib/marketplace";
 import { BackTarget } from "@/components/back-target";
-import { SET_CODES } from "@/lib/set-codes";
+import { cardCodeOf } from "@/lib/card-hit-selection";
 import { createClient } from "@/lib/supabase/server";
 
 /** Lädt den privaten eigenen Schätzwert der Karte (nur Eigentümer, still null vor Migration). */
@@ -110,11 +110,4 @@ export default async function EditListingPage({ params, searchParams }: PageProp
       />
     </div>
   );
-}
-
-/** Set-Kürzel fürs Formular: aus der gespeicherten Karte (Pokémon) oder dem gespeicherten Text */
-function cardCodeOf(ref: string | null, set: string | null) {
-  const setId = ref?.replace(/^tcgdex:/, "").replace(/-[^-]+$/, "");
-  const known = setId ? SET_CODES.find((s) => s.id === setId) : SET_CODES.find((s) => s.name === set);
-  return known?.code ?? set ?? "";
 }
