@@ -7,8 +7,13 @@ import {
 } from "@/lib/card-hit-selection";
 
 const rpcCalls: { fn: string; args: Record<string, unknown> }[] = [];
+const updateCalls: { patch: Record<string, unknown>; filters: [string, string][] }[] = [];
 let rpcBehavior: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }> =
   async () => ({ data: null, error: null });
+let variantUpdateResult: { data: { id: string }[] | null; error: { message: string } | null } = {
+  data: [{ id: "00000000-0000-4000-8000-000000000123" }],
+  error: null,
+};
 let existingListing: ExistingCardSnapshot | null = null;
 
 const searchByCodeMock = vi.fn();
@@ -40,7 +45,19 @@ vi.mock("@/lib/supabase/server", () => ({
           })),
         })),
       })),
-      update: vi.fn(() => ({ eq: vi.fn(async () => ({ error: null })) })),
+      update: vi.fn((patch: Record<string, unknown>) => {
+        const entry = { patch, filters: [] as [string, string][] };
+        updateCalls.push(entry);
+        const chain: Record<string, unknown> = {
+          eq: (col: string, val: string) => {
+            entry.filters.push([col, val]);
+            return chain;
+          },
+          select: vi.fn(async () => variantUpdateResult),
+          then: (resolve: (v: { error: null }) => void) => resolve({ error: null }),
+        };
+        return chain;
+      }),
     })),
     storage: { from: vi.fn(() => ({ remove: vi.fn(async () => ({ error: null })) })) },
   })),
@@ -82,7 +99,9 @@ function makeFormData(overrides: Record<string, string> = {}) {
 
 beforeEach(() => {
   rpcCalls.length = 0;
+  updateCalls.length = 0;
   existingListing = null;
+  variantUpdateResult = { data: [{ id: LISTING_ID }], error: null };
   searchByCodeMock.mockReset();
   getCardInfoMock.mockReset();
   rpcBehavior = async (fn) => {
@@ -93,7 +112,7 @@ beforeEach(() => {
 });
 
 describe("Speichervorgang Karte bearbeiten / anlegen (#250/#253)", () => {
-  it("lässt bestehende Kartenzuordnung unverändert (kein set_listing_details!) und meldet Fehler, wenn explizit gewählter Treffer beim Nachschlagen fehlt", async () => {
+  it("bricht VOR jedem Schreibvorgang ab und meldet Fehler, wenn explizit neu gewählter Treffer beim Nachschlagen fehlt", async () => {
     searchByCodeMock.mockResolvedValue({
       sets: [{ id: "xy1", code: "XY", name: "XY" }],
       hits: [
@@ -101,13 +120,13 @@ describe("Speichervorgang Karte bearbeiten / anlegen (#250/#253)", () => {
       ],
     });
 
-    const result = await updateListing({}, makeFormData({ card_id: "xyp-XY999" }));
+    const result = await updateListing({}, makeFormData({ quantity: "5", card_id: "xyp-XY999" }));
 
     expect(result.done).toBeUndefined();
     expect(result.errors?.card_code).toBe("card_selection_missing");
-    // Kritisch: set_listing_details darf NICHT mit Teilobjekt gerufen werden (würde card_ref/card_image auf NULL setzen!)
-    expect(rpcCalls.some((c) => c.fn === "set_listing_details")).toBe(false);
-    // Und Ersatztreffer 1 (xy1-1) darf NICHT still nachgeladen werden
+    // Kritisch: Auswahl wird ZUERST geprüft → weder update_listing noch set_listing_details noch title_auto werden geschrieben!
+    expect(rpcCalls).toEqual([]);
+    expect(updateCalls).toEqual([]);
     expect(getCardInfoMock).not.toHaveBeenCalled();
   });
 
@@ -166,11 +185,8 @@ describe("Speichervorgang Karte bearbeiten / anlegen (#250/#253)", () => {
       kind: "single",
       card_ref: "tcgdex:xyp-XY123",
       card_name: "Bisaflor-EX",
-      card_name_en: "Venusaur EX",
-      card_set: "XY Black Star Promos",
+      card_set: "XY Promokarten",
       card_number: "XY123",
-      card_rarity: "Promo",
-      card_image: "https://assets.tcgdex.net/en/xy/xyp/XY123/low.webp",
       variant: null,
     };
     const foreignHits = [
@@ -213,21 +229,19 @@ describe("Speichervorgang Karte bearbeiten / anlegen (#250/#253)", () => {
     expect((updateCall?.args.p as Record<string, unknown>)?.price_cents).toBe(1950);
   });
 
-  it("speichert eine Variantenänderung bei unveränderter Bestandskarte mit allen erhaltenen Kartenfeldern ohne externe Suche (#248)", async () => {
+  it("ändert bei unveränderter Bestandskarte nur die Variante mit card_ref-Prüfung und meldet DB- oder Konfliktfehler sichtbar (#248)", async () => {
     existingListing = {
       tcg: "pokemon",
       kind: "single",
       card_ref: "tcgdex:xyp-XY123",
       card_name: "Bisaflor-EX",
-      card_name_en: "Venusaur EX",
       card_set: "XY Promokarten",
       card_number: "XY123",
-      card_rarity: "Promo",
-      card_image: "https://assets.tcgdex.net/en/xy/xyp/XY123/low.webp",
       variant: null,
     };
 
-    const result = await updateListing(
+    // 1. Erfolgsfall: nur variant wird geändert, mit Prüfung auf id + owner_id + card_ref (kein set_listing_details!)
+    const okResult = await updateListing(
       {},
       makeFormData({
         card_code: "XYP",
@@ -237,20 +251,45 @@ describe("Speichervorgang Karte bearbeiten / anlegen (#250/#253)", () => {
       }),
     );
 
-    expect(result.errors).toBeUndefined();
-    expect(result.done).toBe(`/marktplatz/${LISTING_ID}`);
+    expect(okResult.errors).toBeUndefined();
+    expect(okResult.done).toBe(`/marktplatz/${LISTING_ID}`);
     expect(searchByCodeMock).not.toHaveBeenCalled();
-    const detailsCall = rpcCalls.find((c) => c.fn === "set_listing_details");
-    expect(detailsCall?.args.p).toEqual({
-      card_ref: "tcgdex:xyp-XY123",
-      card_name: "Bisaflor-EX",
-      card_name_en: "Venusaur EX",
-      card_set: "XY Promokarten",
-      card_number: "XY123",
-      card_rarity: "Promo",
-      card_image: "https://assets.tcgdex.net/en/xy/xyp/XY123/low.webp",
-      variant: "reverse_holo",
-    });
+    expect(rpcCalls.some((c) => c.fn === "set_listing_details")).toBe(false);
+    const variantUpdate = updateCalls.find((u) => "variant" in u.patch);
+    expect(variantUpdate?.patch).toEqual({ variant: "reverse_holo" });
+    expect(variantUpdate?.filters).toEqual([
+      ["id", LISTING_ID],
+      ["owner_id", "00000000-0000-4000-8000-000000000001"],
+      ["card_ref", "tcgdex:xyp-XY123"],
+    ]);
+
+    // 2. Datenbankfehler beim Schreiben der Variante wird sichtbar zurückgemeldet (kein stiller Redirect!)
+    variantUpdateResult = { data: null, error: { message: "db error" } };
+    const dbErrResult = await updateListing(
+      {},
+      makeFormData({
+        card_code: "XYP",
+        card_no: "XY123",
+        card_id: "xyp-XY123",
+        variant: "reverse_holo",
+      }),
+    );
+    expect(dbErrResult.done).toBeUndefined();
+    expect(dbErrResult.errors?._form).toBe("generic");
+
+    // 3. Parallele Änderung der Kartenzuordnung (0 betroffene Zeilen für card_ref) wird ebenfalls als Fehler gemeldet
+    variantUpdateResult = { data: [], error: null };
+    const staleCardResult = await updateListing(
+      {},
+      makeFormData({
+        card_code: "XYP",
+        card_no: "XY123",
+        card_id: "xyp-XY123",
+        variant: "reverse_holo",
+      }),
+    );
+    expect(staleCardResult.done).toBeUndefined();
+    expect(staleCardResult.errors?.card_code).toBe("card_selection_missing");
   });
 
   it("schlägt bei bewusster Wahl eines anderen Treffers die neue Karte regulär nach und speichert sie (#248)", async () => {
@@ -259,11 +298,8 @@ describe("Speichervorgang Karte bearbeiten / anlegen (#250/#253)", () => {
       kind: "single",
       card_ref: "tcgdex:xyp-XY123",
       card_name: "Bisaflor-EX",
-      card_name_en: "Venusaur EX",
-      card_set: "XY Black Star Promos",
+      card_set: "XY Promokarten",
       card_number: "XY123",
-      card_rarity: "Promo",
-      card_image: "https://assets.tcgdex.net/en/xy/xyp/XY123/low.webp",
       variant: null,
     };
     const foreignHits = [

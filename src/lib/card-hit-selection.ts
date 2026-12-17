@@ -13,15 +13,9 @@ export interface ExistingCardSnapshot {
   kind: string | null;
   card_ref: string | null;
   card_name: string | null;
-  card_name_en: string | null;
   card_set: string | null;
   card_number: string | null;
-  card_rarity: string | null;
-  card_image: string | null;
   variant: string | null;
-  grading_company?: string | null;
-  grading_grade?: number | string | null;
-  sealed_type?: string | null;
 }
 
 function normalizeCode(value: string | null | undefined): string {
@@ -61,28 +55,6 @@ export function isUnchangedExistingCard(
   const expectedCode = normalizeCode(cardCodeOf(existing.card_ref, existing.card_set));
   const expectedNumber = normalizeNumber(existing.card_number);
   return normalizeCode(next.code) === expectedCode && normalizeNumber(next.number) === expectedNumber;
-}
-
-/** Baut die vollständige `set_listing_details`-Nutzlast mit erhaltenen Kartenfeldern und neuer Variante. */
-export function preservedCardDetailsPayload(
-  existing: ExistingCardSnapshot,
-  variant: string | null,
-): Record<string, unknown> {
-  const payload: Record<string, unknown> = {};
-  if (existing.card_ref) payload.card_ref = existing.card_ref;
-  if (existing.card_name) payload.card_name = existing.card_name;
-  if (existing.card_name_en) payload.card_name_en = existing.card_name_en;
-  if (existing.card_set) payload.card_set = existing.card_set;
-  if (existing.card_number) payload.card_number = existing.card_number;
-  if (existing.card_rarity) payload.card_rarity = existing.card_rarity;
-  if (existing.card_image) payload.card_image = existing.card_image;
-  if (existing.grading_company) payload.grading_company = existing.grading_company;
-  if (existing.grading_grade !== null && existing.grading_grade !== undefined && existing.grading_grade !== "") {
-    payload.grading_grade = String(existing.grading_grade);
-  }
-  if (existing.sealed_type) payload.sealed_type = existing.sealed_type;
-  if (variant) payload.variant = variant;
-  return payload;
 }
 
 /**
