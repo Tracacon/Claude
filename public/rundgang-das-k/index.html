@@ -7,7 +7,7 @@
   <meta name="description" content="Ein begehbarer 3D-Rundgang im Tracacon-Legetrick-Stil durch das DAS K in Kornwestheim.">
   <title>Tracacon · Messerundgang im DAS K</title>
   <link rel="icon" href="assets/dani.webp">
-  <link rel="stylesheet" href="spiel.v19.css?v=5">
+  <link rel="stylesheet" href="spiel.v19.css?v=6">
   <link rel="stylesheet" href="editor.css?v=8">
   <script defer src="standnummern.v1.js?v=2"></script>
   <script defer src="grundriss.v18.js?v=209"></script>
@@ -16,12 +16,12 @@
   <script defer src="buehne.v19.js?v=10"></script>
   <script defer src="avatar-shape.js?v=art4"></script>
   <script defer src="avatar-bild.js?v=6"></script>
-  <script defer src="rundgang.v20.js?v=art11"></script>
+  <script defer src="rundgang.v20.js?v=art12"></script>
   <script defer src="editor.js?v=8"></script>
   <script defer src="lokalmusik.v19.js"></script>
   <script defer src="avatar-foto.js?v=1"></script>
   <script defer src="zusammen-probe.js?v=220"></script>
-<script defer src="spiel.v20.js?v=216"></script>
+<script defer src="spiel.v20.js?v=217"></script>
 <link rel="stylesheet" href="zusammen-probe.css?v=11">
 </head>
 <body>
@@ -68,11 +68,13 @@
         <canvas id="scene" class="view-canvas" tabindex="0" aria-label="Übersicht des DAS K. Mit WASD oder den Pfeiltasten laufen, mit E Infos öffnen."></canvas>
         <div id="walk-view" class="walk-view" hidden>
           <canvas id="walk-gl" class="view-canvas" aria-hidden="true"></canvas>
-          <canvas id="walk-input" class="view-canvas" tabindex="0" aria-label="Rundgang auf Augenhöhe. Mit WASD laufen, mit Ziehen oder den Pfeiltasten links und rechts umsehen. Mit E Infos öffnen."></canvas>
+          <canvas id="walk-input" class="view-canvas" tabindex="0" aria-label="Rundgang auf Augenhöhe. Mit WASD laufen, mit Maus-Blick, Ziehen oder den Pfeiltasten umsehen. Mit E Infos öffnen."></canvas>
+          <div id="walk-crosshair" class="walk-crosshair" aria-hidden="true" hidden></div>
         </div>
         <div class="board-top">
           <div class="location"><span class="location-dot"></span><span id="location">Vorplatz</span></div>
           <div class="board-actions">
+            <button id="mouselook-button" class="board-button" type="button" aria-pressed="false" title="Mit der Maus frei umsehen (Doppelklick im Bild · Esc zum Beenden)" hidden>Maus-Blick</button>
             <button id="camera-mode" class="board-button" type="button" aria-pressed="false" title="Kamera wechseln">Kamera</button>
             <button id="fast-button" class="board-button speed-button" type="button" aria-pressed="false" aria-label="Fast-Modus (2,5-faches Tempo)"><span>Fast</span><span class="speed-factor" aria-hidden="true">2,5×</span></button>
             <button id="zoom-button" class="board-button" type="button" aria-pressed="false" title="Gesamtes Spielgelände anzeigen">
@@ -103,7 +105,7 @@
         </div>
         <div class="control-hint">
           <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Laufen <span>·</span> <kbd>Shift</kbd> für Fast</p>
-          <p id="turn-hint"><kbd>←</kbd><kbd>→</kbd> oder Ziehen zum Umsehen</p>
+          <p id="turn-hint"><kbd>←</kbd><kbd>→</kbd>, Ziehen oder Doppelklick für Maus-Blick</p>
           <p><kbd>E</kbd> Infos <span>·</span> <kbd>M</kbd> Karte</p>
           <p class="tap-hint">Tippe einen Ort an, um hinzulaufen.</p>
         </div>

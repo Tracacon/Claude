@@ -239,6 +239,22 @@ h1 em { font-style: normal; color: var(--mint); display: inline-block; }
 .view-canvas:focus-visible { outline-offset: -4px; }
 #walk-input { cursor: grab; }
 #walk-input:active { cursor: grabbing; }
+#play-screen[data-mouselook="on"] #walk-input { cursor: none; }
+#play-screen[data-view="overview"] #mouselook-button { display: none; }
+.walk-crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: #fbf8f3e8;
+  border: 1.5px solid #102128e0;
+  box-shadow: 0 0 0 2px #5ce5e94d, 0 1px 4px #00000080;
+  pointer-events: none;
+  z-index: 2;
+}
 .walk-hint {
   display: none;
   position: absolute;
@@ -687,6 +703,7 @@ dialog:has(.map-layout) { width: min(96vw, 1150px); }
   .control-hint { display: none; }
 }
 @media (pointer: coarse) {
+  #mouselook-button { display: none; }
   #movement-pad { display: grid; }
   .board-bottom { justify-content: space-between; }
   .walk-hint { bottom: 92px; }
