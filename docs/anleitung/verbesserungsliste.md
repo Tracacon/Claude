@@ -1,0 +1,31 @@
+# Verbesserungsliste für Dani (Händler, Inserate, Shop)
+
+Kurzfassung der [Logikprüfung](logikpruefung.md) (30 Punkte). A = vor dem 3.1. nötig, B = vor dem 3.1. wünschenswert und klein, C = danach.
+
+## Das Kernproblem in einem Satz
+Es gibt in der App **keinen Shop**. Der Reiter „Shop“ im Händlerprofil ist nur ein Schaufenster ohne Ware. Die Ware steht als **Inserate** im Marktplatz. Händler und Besucher verstehen das nicht, weil „Shop“, „Angebot“ und „Mitbringen“ jeweils mehrere Dinge heißen.
+
+## Vor dem 3.1. (A)
+1. **Etiketten/Verkauf für Händler: an oder aus?** Entscheidung bis 24.12. Aus: Seiten zeigen „Bald verfügbar“ statt stiller Weiterleitung. An: Drucker-Test und Limit 30 Inserate/Tag beheben (Nr. 11, 8).
+2. **Händlerportal (Odoo-Freigabe) live?** Wenn ja, können Händler Beschreibung, Ort und Adresse nicht mehr ändern (Nr. 20).
+3. **Alle Händler vorher manuell freigeben.** Sonst verlieren automatisch Freigegebene am Sonntag die Rechte, wenn der Odoo-Abgleich länger als 24 Stunden ausfällt (Nr. 27).
+4. **Texte „Tischbuchung“ auf „Freigabe“ ändern**, mit Link zum Antrag (Nr. 4).
+5. **Hinweis bei privatem Profil**: Sonst sind Händler im Plan und im Rundgang unsichtbar, ohne es zu merken (Nr. 21).
+6. **Warnung bei Challenge-Änderung**: Eine Änderung nimmt die Freigabe weg (Nr. 17).
+7. **Meldung beim Inserat-Limit** („warte kurz“ stimmt nicht, es sind bis zu 24 Stunden) (Nr. 8).
+
+## Vor dem 3.1., klein (B)
+- Einheitliche Wörter: **Händlerprofil** (Schaufenster), **Inserat** (Ware), **Art** statt „Angebot“ (Nr. 1).
+- Händlerzeichen und „Alle Inserate von X“ auf dem Inserat (Nr. 10).
+- „Meine Inserate“ mit Filter, Suche und Menge (Nr. 7).
+- Einladung zu Messe ohne Hallenplan führt nicht mehr auf Fehlerseite (Nr. 15), Rücksprung nach Anmeldung (Nr. 16).
+- Menüpunkte für Händler (Nr. 2), Beschreibungsfeld klarer (Nr. 3), Stand-Prüfung im Team (Nr. 18), Antrag leichter finden (Nr. 23), Team-Ansicht „Händler“ ehrlicher (Nr. 25), „Fragen ans Team“ (Nr. 29).
+
+## Nach dem 3.1. (C)
+Händler-Shop 2.0 mit Produktentscheidung: Standware getrennt vom Marktplatz? Bezahlter Shop? Händlerliste auf Terminseite mit App-Profil verknüpfen, einheitliche Zählung „N Inserate“, Scan-Guthaben für Händler, getrennte Rechnungsangaben, Standtabelle statt fest im Code.
+
+## Fragen an dich
+- Etiketten am 3.1. an oder aus?
+- Ist das Händlerportal schon produktiv?
+- Mehr als 30 Inserate pro Tag und freie Scans für freigegebene Händler?
+- Wortliste (Händlerprofil / Inserat / Art) einverstanden?
