@@ -209,7 +209,7 @@ Die App hat für Händler **keine Kasse**. Die „Tageskasse“ am Eingang ist n
 
 Alles, was Besucher nutzen, nutzt du auch: Nachrichten, Marktplatz, Scanner (mit Scan-Guthaben, siehe unten), Sammlung, Binder, Termine, Messepass. Siehe [Besucher-Anleitung](besucher.md).
 
-**Scan-Guthaben für Händler:** Für jede Messe, für die wir dich freigegeben haben, bekommst du **einmalig 50 Gratis-Scans** zusätzlich (zu den Scans, die jedes Mitglied bekommt).
+**Scan-Guthaben für Händler:** Für jede Messe, für die wir dich freigegeben haben, bekommst du (ab der New Year Cardshow am 3.1.2027) **einmalig 50 Gratis-Scans** zusätzlich (zu den Scans, die jedes Mitglied bekommt).
 
 ---
 

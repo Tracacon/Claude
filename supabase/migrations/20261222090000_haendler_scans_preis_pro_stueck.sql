@@ -1,4 +1,4 @@
--- Händler: 50 Gratis-Scans je freigegebener Messe. Preis im Inserat gilt pro Stück (Sammlungswert rechnet Preis x Stück).
+-- Händler: 50 Gratis-Scans je freigegebener Messe, nur für Messen ab 3.1.2027 (keine Nachbuchung für frühere Messen). Preis im Inserat gilt pro Stück (Sammlungswert rechnet Preis x Stück).
 -- Im Supabase SQL Editor die vollständige Datei ausführen. Abhängig von 20261221130000_scan_boni_event_challenge.sql
 -- und (für den Sammlungswert-Teil) 20261221120000_sammlungswert_oeffentliche_summe.sql. Darf mehrmals laufen.
 -- Hinweis: Eine Stufe "Pro" mit 100 Scans gibt es im System noch nicht; sie ist hier bewusst nicht gebaut.
@@ -56,7 +56,11 @@ begin
   with neu as (
     insert into public.scan_credit_rewards (user_id, reason, ref, amount)
     select p_user, 'dealer_event', a.event_id::text, 50
-      from public.dealer_approvals a where a.user_id = p_user and a.status = 'approved'
+      from public.dealer_approvals a
+      join public.events e on e.id = a.event_id
+     where a.user_id = p_user and a.status = 'approved'
+       -- Nur Messen ab der New Year Cardshow (3.1.2027). Keine Nachbuchung für frühere Messen.
+       and e.starts_at >= timestamptz '2027-01-03 00:00:00+01'
     on conflict (user_id, reason, ref) do nothing
     returning amount
   )

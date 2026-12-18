@@ -167,7 +167,7 @@ Du fotografierst eine Karte. Die App erkennt sie und zeigt den **Cardmarket-Prei
 - Pro Messe-Check-in: 25 Scans
 - Für eine komplett geschaffte QR-Händler-Challenge vor Ort: nochmal 25 Scans (die Zahl kann das Team pro Messe ändern)
 - Für je 5 gespeicherte gescannte Karten: 1 Scan
-- Nur für freigegebene Händler: 50 Scans für jede Messe, für die sie freigegeben sind
+- Nur für freigegebene Händler: 50 Scans für jede Messe ab der New Year Cardshow (3.1.2027), für die sie freigegeben sind
 - Am Tag sind höchstens 200 Scans möglich.
 
 Ist das Guthaben leer, kannst du Karten **von Hand eintragen**.
