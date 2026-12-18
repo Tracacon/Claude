@@ -130,6 +130,7 @@ window.Staende = (() => {
     pokemago:"pokemago-stand.webp",
     devid:"devid-stand.webp",
     reiskanzler:"reiskanzler-stand.webp",
+    andy:"strongvision-andy.webp",
     schwaben:"schwaben-tcg-legetrick.webp",
     "emre-er":"emre-er-stand.webp",
     barry:"barry-game-shop.webp",
@@ -146,6 +147,7 @@ window.Staende = (() => {
     ]},
     {stand:9,match:/^Schwaben\s+TCG$/i,figures:[{actor:"schwaben",name:"Schwaben TCG",offset:.33}]},
     {stand:18,match:/^Reiskanzler$/i,figures:[{actor:"reiskanzler",name:"Reiskanzler",offset:.33}]},
+    {stand:35,match:/^Strong[\s-]*vision$/i,figures:[{actor:"andy",name:"Andy · Strong Vision",offset:.33}]},
     {stand:13,match:/^Emre\s+Er\.?$/i,figures:[{actor:"emre-er",name:"Emre Er.",offset:.33}]},
     {stand:30,match:/^Pok[ée]mago\s*&\s*Do[ck]a\s+Cards$/i,figures:[
       {actor:"pokemago",name:"Pokémago",offset:0},{actor:"chan",name:"Chan · Doka Cards",offset:.52},
