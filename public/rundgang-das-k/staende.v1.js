@@ -132,6 +132,7 @@ window.Staende = (() => {
     reiskanzler:"reiskanzler-stand.webp",
     schwaben:"schwaben-tcg-legetrick.webp",
     "emre-er":"emre-er-stand.webp",
+    "andy-strong-vision":"andy-strong-vision.webp",
     barry:"barry-game-shop.webp",
     marco:"marco-game-shop.webp",
     mark:"mark-pokeprime.webp",
@@ -152,6 +153,7 @@ window.Staende = (() => {
     ]},
     {stand:23,match:/^Devi[dt](?:\s|$)/i,figures:[{actor:"devid",name:"Devid",offset:0}]},
     {stand:11,match:/^Theo(?:dor[ou]s)?\s+Ge\.?$/i,figures:[{actor:"theodor",name:"Theo Ge.",offset:0}]},
+    {stand:35,match:/^Strong[\s-]*Vision$/i,figures:[{actor:"andy-strong-vision",name:"Andy · Strong Vision",offset:0}]},
     {stand:40,match:/^Atelier\s+Love(?:\s|$)/i,figures:[
       {actor:"atelier-a",name:"Atelier Love",offset:-.52},{actor:"atelier-b",name:"Atelier Love",offset:0},
     ]},

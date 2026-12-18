@@ -106,6 +106,26 @@ describe("Figuren für die New Year Cardshow", () => {
     expect(actor(await load("11111111-1111-4111-8111-111111111111", false, "Schwaben TCG", true, "Reiskanzler", [emre]))).toBeUndefined();
   });
 
+  it("stellt Andy hinter den öffentlichen Strong-Vision-Stand 11, ohne Offline-Duplikat", async () => {
+    const strong = { nr: 35, name: "Strongvision", tische: 5, shop: null };
+    const get = (s: Awaited<ReturnType<typeof load>>) => s.actors().find(a => a.actor === "andy-strong-vision");
+    const stands = await load(event, false, "Schwaben TCG", true, "Reiskanzler", [strong]);
+    const andy = get(stands)!;
+    const labels = runInNewContext(readFileSync("public/rundgang-das-k/standnummern.v1.js", "utf8") + "\nStandNr");
+    const map = hall();
+    expect(labels.label(andy.stand)).toBe(11);
+    expect(andy.name).toBe("Andy · Strong Vision");
+    expect(map.dealerNavigation.canStand(andy.x, andy.z)).toBe(true);
+    expect(map.restrictedAt(andy.x, andy.z)).toBeTruthy();
+    expect(map.canStand(andy.x, andy.z)).toBe(false);
+    expect(stands.illustration(andy)?.src).toBe("/rundgang-das-k/assets/andy-strong-vision.webp");
+    expect(stands.challenge().filter(a => a.stand === 35)).toHaveLength(1);
+    expect(get(await load(event, true, "Schwaben TCG", true, "Reiskanzler", [strong]))).toBeUndefined();
+    expect(get(await load(event, false, "Schwaben TCG", true, "Reiskanzler", [{ ...strong, name: "Anderer Händler" }]))).toBeUndefined();
+    expect(get(await load(event, false, "Schwaben TCG", true, "Reiskanzler", [{ ...strong, nr: 34 }]))).toBeUndefined();
+    expect(get(await load("11111111-1111-4111-8111-111111111111", false, "Schwaben TCG", true, "Reiskanzler", [strong]))).toBeUndefined();
+  });
+
   it("stellt Barry und Marco getrennt hinter den öffentlichen Game-Shop-Stand 1", async () => {
     const stands = await load(event, false, "Schwaben TCG", true);
     const actors = stands.actors().filter(a => a.stand === 33);
