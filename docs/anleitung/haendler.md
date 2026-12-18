@@ -121,7 +121,7 @@ Du inserierst wie jedes Mitglied. Ausführlich: Besucher-Anleitung, Abschnitt 9.
 - **Höchstens 30 neue Inserate in 24 Stunden.** Bei mehr kommt die Meldung „Zu viele Versuche, bitte warte kurz“. Sie bedeutet in Wahrheit: Das Tageslimit ist erreicht. Teile größere Mengen auf zwei Tage auf.
 - **Menge:** Pro Inserat 1 bis 999 Stück. Bei größeren Kartenpaketen (Bulk) gibst du die ungefähre Kartenzahl an.
 - **Meine Inserate:** Es gibt zwei Stellen mit diesem Namen. Im Reiter **Shop** zeigt „Meine Inserate“ nur deine aktiven Inserate, so wie Besucher sie sehen. Im **Profilmenü** zeigt „Meine Inserate“ alles, auch Sammlung und erledigte Karten. Status: Aktiv, Reserviert, Erledigt.
-- **Preis bei mehreren Stück:** Schreib in den Titel oder die Beschreibung, ob der Preis für ein Stück oder für alle gilt („5 € pro Stück“). (Wir legen die genaue Regel noch fest.)
+- **Preis bei mehreren Stück:** Der Preis im Inserat gilt **immer pro Stück**. Bei 3 Stück für je 5 € trägst du 5 € ein. Die App zeigt dann „5,00 € pro Stück“.
 - Wenn die Ware weg ist: Status **Erledigt** setzen. Dann verschwindet sie aus dem Marktplatz.
 - **Karte bearbeiten:** Auf dem Inserat „Bearbeiten“. Du kannst Menge, Preis, Variante und deinen **privaten Kartenwert** (nur für dich) ändern.
 - Interessenten schreiben dir über **Nachrichten**.
@@ -173,14 +173,9 @@ Siehe Besucher-Anleitung, Abschnitt 16. Für Händler gilt dasselbe: Auf der Ter
 
 ## 10. Etiketten, Verkauf scannen, Verkaufsliste
 
-**Diese drei Werkzeuge sind im Moment für Händler noch ausgeblendet.** Du siehst im Reiter „Shop“ nur: „Bald verfügbar“. Wir schalten sie frei, sobald wir sie für alle Händler zuverlässig anbieten können.
+**Diese Werkzeuge sind im Moment für Händler noch ausgeschaltet.** Du siehst im Reiter „Shop“ nur den Hinweis „Bald verfügbar“, und die Seiten zeigen „Bald verfügbar“. Wir verbessern die Funktion zuerst und schalten sie danach für alle Händler frei.
 
-Wenn freigeschaltet, geht es so:
-- **Etiketten drucken:** Deine aktiven Inserate auswählen, Format wählen (A4-Bogen oder Rolle), Vorschau, Drucken oder als PDF speichern. Auf jedem Etikett ist ein QR-Code.
-- **Verkauf scannen:** Etikett scannen, „Verkauft“ oder „Getauscht“ wählen, Menge und Betrag eintragen. Die Menge sinkt, bei 0 wird das Inserat „Erledigt“. „Rückgängig“ geht jederzeit.
-- **Verkaufsliste:** Alle abgebuchten Verkäufe mit Summe pro Messe. Das ist **keine Kasse** und ersetzt keine Buchführung.
-
-Besucher, die dein Etikett scannen, landen auf deinem Inserat im Marktplatz.
+Was sie später können: Etiketten mit QR-Code für deine Inserate drucken, Verkäufe am Stand per Scan abbuchen und eine Verkaufsliste führen (keine Kasse, keine Buchführung). Besucher, die dein Etikett scannen, landen auf deinem Inserat im Marktplatz.
 
 ---
 
@@ -212,7 +207,9 @@ Die App hat für Händler **keine Kasse**. Die „Tageskasse“ am Eingang ist n
 
 ## 14. Nachrichten, Scanner und mehr
 
-Alles, was Besucher nutzen, nutzt du auch: Nachrichten, Marktplatz, Scanner (mit Scan-Guthaben, **keine Ausnahme für Händler**), Sammlung, Binder, Termine, Messepass. Siehe [Besucher-Anleitung](besucher.md).
+Alles, was Besucher nutzen, nutzt du auch: Nachrichten, Marktplatz, Scanner (mit Scan-Guthaben, siehe unten), Sammlung, Binder, Termine, Messepass. Siehe [Besucher-Anleitung](besucher.md).
+
+**Scan-Guthaben für Händler:** Für jede Messe, für die wir dich freigegeben haben, bekommst du **einmalig 50 Gratis-Scans** zusätzlich (zu den Scans, die jedes Mitglied bekommt).
 
 ---
 

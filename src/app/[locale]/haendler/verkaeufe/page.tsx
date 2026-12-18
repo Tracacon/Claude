@@ -3,8 +3,9 @@ import { AreaIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { SaleRow } from "@/components/labels/sale-row";
-import { Link, redirect } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { canUseStandTools, requireProfile } from "@/lib/auth";
+import { StandToolsSoon } from "@/components/labels/tools-soon";
 import { getMySales } from "@/lib/labels";
 import { groupSales } from "@/lib/labels-shared";
 
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/haendler
 export default async function SalesPage({ params }: PageProps<"/[locale]/haendler/verkaeufe">) {
   const { locale } = await params;
   setRequestLocale(locale);
-  if (!canUseStandTools(await requireProfile())) redirect({ href: "/profil", locale });
+  if (!canUseStandTools(await requireProfile())) return <StandToolsSoon />;
   const t = await getTranslations("Labels");
   const format = await getFormatter();
   const sales = await getMySales();

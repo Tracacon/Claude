@@ -171,7 +171,7 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
         )}
         {!inCollection && (
           <p className="text-3xl font-black text-brand-ink">
-            <PriceTag offer={l.offer} cents={l.price_cents} negotiable={l.negotiable} />
+            <PriceTag offer={l.offer} cents={l.price_cents} negotiable={l.negotiable} quantity={l.quantity} />
           </p>
         )}
       </header>

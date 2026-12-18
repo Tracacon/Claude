@@ -48,6 +48,21 @@ describe("Scan-Guthaben", () => {
     expect((await credit(ana)).balance).toBe(25);
   });
 
+  it("freigegebene Händler bekommen 50 Scans je freigegebener Messe, einmalig", async () => {
+    const dan = uid(310);
+    await t.member(dan, "Dan");
+    const ev = (await t.db.query<{ id: string }>(
+      "insert into public.events (odoo_id, name, starts_at, ends_at) values (9013, 'Tracacon Händlertest', now() + interval '3 days', now() + interval '4 days') returning id",
+    )).rows[0].id;
+    expect((await credit(dan)).balance).toBe(50);
+    await t.db.query(
+      "insert into public.dealer_approvals (user_id, event_id, name, status, source, decided_at) values ($1, $2, 'Dans Karten', 'approved', 'request', now())",
+      [dan, ev],
+    );
+    expect((await credit(dan)).balance).toBe(100);
+    expect((await credit(dan)).balance).toBe(100);
+  });
+
   it("30 Scans jeden Monat, ab dem Monat nach dem Start", async () => {
     // Ben hat noch kein Startguthaben: erst anlegen, dann in den Vormonat verschieben
     await credit(ben);

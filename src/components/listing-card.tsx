@@ -3,7 +3,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { photoUrl, type ListingSummary } from "@/lib/marketplace";
 
-export function PriceTag({ offer, cents, negotiable }: { offer: string; cents: number | null; negotiable: boolean }) {
+export function PriceTag({ offer, cents, negotiable, quantity }: { offer: string; cents: number | null; negotiable: boolean; quantity?: number }) {
   const t = useTranslations("Market");
   const format = useFormatter();
   if (offer === "gift") return <span>{t("giftOnly")}</span>;
@@ -11,6 +11,7 @@ export function PriceTag({ offer, cents, negotiable }: { offer: string; cents: n
   return (
     <span>
       {format.number(cents / 100, { style: "currency", currency: "EUR" })}
+      {quantity !== undefined && quantity > 1 && <span className="ml-1 text-xs font-normal text-cream/70">{t("perPiece")}</span>}
       {negotiable && <span className="ml-1 text-xs font-normal text-cream/70">{t("vb")}</span>}
     </span>
   );

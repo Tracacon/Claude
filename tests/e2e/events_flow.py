@@ -130,7 +130,7 @@ with sync_playwright() as p:
     expect(ana.get_by_text("Wird hochgeladen")).to_have_count(0, timeout=15000)
     ana.get_by_label("Titel").fill("Glurak ex Tauschbinder")
     ana.get_by_label("TCG", exact=True).select_option("pokemon")
-    ana.get_by_label("Preis (€)").fill("45")
+    ana.get_by_label("Preis pro Stück (€)").fill("45")
     ana.get_by_label("Zustand").select_option("near_mint")
     ana.get_by_role("button", name="Inserat veröffentlichen").click()
     expect(ana).to_have_url(re.compile(r"/de/marktplatz/[0-9a-f-]{36}$"))

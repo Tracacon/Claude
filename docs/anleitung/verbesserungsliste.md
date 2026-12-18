@@ -30,7 +30,13 @@ Es gibt in der App **keinen Shop**. Der Reiter „Shop“ im Händlerprofil ist 
 ## Nach dem 3.1. (C)
 Händler-Shop 2.0 mit Produktentscheidung: Standware getrennt vom Marktplatz? Bezahlter Shop? Händlerliste auf Terminseite mit App-Profil verknüpfen, einheitliche Zählung „N Inserate“, Scan-Guthaben für Händler, getrennte Rechnungsangaben, Standtabelle statt fest im Code.
 
-## Fragen an dich
+## Entschieden von Dani am 18.12.
+- Etiketten und Verkauf bleiben für Händler **ausgeschaltet** und werden nur angeteasert (Seiten zeigen „Bald verfügbar“).
+- Preis im Inserat gilt **nur pro Stück** (Sammlungswert rechnet Preis × Stück).
+- Händler bekommen **50 Gratis-Scans je freigegebener Messe**. Eine Stufe „Pro“ mit 100 Scans gibt es im System noch nicht; offen, was „Pro“ genau ist.
+- Limit 30 Inserate pro Tag: unverändert (Dani hat nicht geantwortet).
+
+## Fragen an dich (Stand 17.12., teils beantwortet, siehe oben)
 - Etiketten am 3.1. an oder aus?
 - Ist das Händlerportal schon produktiv?
 - Mehr als 30 Inserate pro Tag und freie Scans für freigegebene Händler?
