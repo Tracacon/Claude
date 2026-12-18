@@ -24,6 +24,7 @@ async function load(termin = event, online = false, dealerName = "Schwaben TCG",
         { nr: 40, name: "Atelier Love Murrat", tische: 2, shop: null },
         { nr: 11, name: "Theo Ge.", tische: 2, shop: null },
         { nr: 17, name: "Theodoros Pa.", tische: 2, shop: null },
+        { nr: 35, name: "Strongvision", tische: 2, shop: null },
       ] : []), ...extraStands] }) };
     },
   });
@@ -84,6 +85,15 @@ describe("Figuren für die New Year Cardshow", () => {
     expect((await load(event, true, "Schwaben TCG", true)).actors().some(a => a.stand === 18)).toBe(false);
     expect((await load(event, false, "Schwaben TCG", true, "Anderer Händler")).actors().some(a => a.stand === 18)).toBe(false);
     expect((await load("11111111-1111-4111-8111-111111111111", false, "Schwaben TCG", true)).actors().some(a => a.stand === 18)).toBe(false);
+  });
+
+  it("stellt Andy nur hinter den Stand von Strong Vision", async () => {
+    const stands = await load(event, false, "Schwaben TCG", true);
+    const andy = stands.actors().find(a => a.actor === "andy")!;
+    expect(andy.stand).toBe(35);
+    expect(hall().restrictedAt(andy.x, andy.z)).toBeTruthy();
+    expect(stands.illustration(andy)?.src).toBe("/rundgang-das-k/assets/strongvision-andy.webp");
+    expect((await load("11111111-1111-4111-8111-111111111111", false, "Schwaben TCG", true)).actors().some(a => a.actor === "andy")).toBe(false);
   });
 
   it("stellt Emre Er. nur hinter Stand 32 und nur offline dar", async () => {
@@ -158,10 +168,10 @@ describe("Figuren für die New Year Cardshow", () => {
     const online = await load(event, true, "Schwaben TCG", true, "Reiskanzler", extra);
     expect(online.challenge()).toEqual(offline.challenge());
     const entries = offline.challenge();
-    expect(entries.map(x => x.stand)).toEqual([9, 11, 13, 18, 23, 30, 33, 40]);
+    expect(entries.map(x => x.stand)).toEqual([9, 11, 13, 18, 23, 30, 33, 35, 40]);
     expect(entries.find(x => x.stand === 30)?.portraits).toHaveLength(2);
     expect(entries.find(x => x.stand === 33)?.portraits).toHaveLength(2);
-    expect(entries.flatMap(x => x.portraits)).toHaveLength(11);
+    expect(entries.flatMap(x => x.portraits)).toHaveLength(12);
     for (const art of entries.flatMap(x => x.portraits)) {
       expect(readFileSync("public" + art.src).length).toBeGreaterThan(0);
     }
