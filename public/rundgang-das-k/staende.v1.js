@@ -210,8 +210,8 @@ window.Staende = (() => {
     const time=(Math.max(0,Number(clock)||0)+patrols[actor].phase)%finish;
     const {start,end,duration,finish:edge,moving,heading}=legs.find(l=>time<l.finish)??legs[0];
     const t=(time-edge+duration)/duration;
-    const role=actor==="cat"?"Cat · Catering":(sprache==="en"?(moving?"Danny · Photographer":"Danny · Taking a photo"):(moving?"Danny · Fotograf":"Danny · Fotografiert"));
-    // Danny drückt bei jedem Halt kurz nach dem Anhalten ab: Blitz mit Abklingen.
+    const role=actor==="cat"?"Cat · Catering":(sprache==="en"?(moving?"Denny · Photographer":"Denny · Taking a photo"):(moving?"Denny · Fotograf":"Denny · Fotografiert"));
+    // Denny drückt bei jedem Halt kurz nach dem Anhalten ab: Blitz mit Abklingen.
     const waited=moving?0:time-(edge-duration);
     const flash=actor==="danny"&&!moving?Math.max(0,1-Math.abs(waited-750)/260):0;
     return {actor,name:role,x:start.x+(end.x-start.x)*t,z:start.z+(end.z-start.z)*t,heading,moving,flash};
