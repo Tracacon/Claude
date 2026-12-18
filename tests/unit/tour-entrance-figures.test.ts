@@ -24,7 +24,6 @@ async function load(termin = event, online = false, dealerName = "Schwaben TCG",
         { nr: 40, name: "Atelier Love Murrat", tische: 2, shop: null },
         { nr: 11, name: "Theo Ge.", tische: 2, shop: null },
         { nr: 17, name: "Theodoros Pa.", tische: 2, shop: null },
-        { nr: 35, name: "Strongvision", tische: 2, shop: null },
       ] : []), ...extraStands] }) };
     },
   });
@@ -87,15 +86,6 @@ describe("Figuren für die New Year Cardshow", () => {
     expect((await load("11111111-1111-4111-8111-111111111111", false, "Schwaben TCG", true)).actors().some(a => a.stand === 18)).toBe(false);
   });
 
-  it("stellt Andy nur hinter den Stand von Strong Vision", async () => {
-    const stands = await load(event, false, "Schwaben TCG", true);
-    const andy = stands.actors().find(a => a.actor === "andy")!;
-    expect(andy.stand).toBe(35);
-    expect(hall().restrictedAt(andy.x, andy.z)).toBeTruthy();
-    expect(stands.illustration(andy)?.src).toBe("/rundgang-das-k/assets/strongvision-andy.webp");
-    expect((await load("11111111-1111-4111-8111-111111111111", false, "Schwaben TCG", true)).actors().some(a => a.actor === "andy")).toBe(false);
-  });
-
   it("stellt Emre Er. nur hinter Stand 32 und nur offline dar", async () => {
     const emre = { nr: 13, name: "Emre Er.", tische: 1, shop: null };
     const similar = { nr: 43, name: "Emre Il.", tische: 1, shop: null };
@@ -129,7 +119,10 @@ describe("Figuren für die New Year Cardshow", () => {
     expect(map.restrictedAt(andy.x, andy.z)).toBeTruthy();
     expect(map.canStand(andy.x, andy.z)).toBe(false);
     expect(stands.illustration(andy)?.src).toBe("/rundgang-das-k/assets/andy-strong-vision.webp");
-    expect(stands.challenge().filter(a => a.stand === 35)).toHaveLength(1);
+    expect(stands.actors().filter(a => a.stand === 35)).toHaveLength(1);
+    const entries = stands.challenge().filter(a => a.stand === 35);
+    expect(entries).toHaveLength(1);
+    expect(entries[0].portraits).toHaveLength(1);
     expect(get(await load(event, true, "Schwaben TCG", true, "Reiskanzler", [strong]))).toBeUndefined();
     expect(get(await load(event, false, "Schwaben TCG", true, "Reiskanzler", [{ ...strong, name: "Anderer Händler" }]))).toBeUndefined();
     expect(get(await load(event, false, "Schwaben TCG", true, "Reiskanzler", [{ ...strong, nr: 34 }]))).toBeUndefined();
@@ -168,10 +161,10 @@ describe("Figuren für die New Year Cardshow", () => {
     const online = await load(event, true, "Schwaben TCG", true, "Reiskanzler", extra);
     expect(online.challenge()).toEqual(offline.challenge());
     const entries = offline.challenge();
-    expect(entries.map(x => x.stand)).toEqual([9, 11, 13, 18, 23, 30, 33, 35, 40]);
+    expect(entries.map(x => x.stand)).toEqual([9, 11, 13, 18, 23, 30, 33, 40]);
     expect(entries.find(x => x.stand === 30)?.portraits).toHaveLength(2);
     expect(entries.find(x => x.stand === 33)?.portraits).toHaveLength(2);
-    expect(entries.flatMap(x => x.portraits)).toHaveLength(12);
+    expect(entries.flatMap(x => x.portraits)).toHaveLength(11);
     for (const art of entries.flatMap(x => x.portraits)) {
       expect(readFileSync("public" + art.src).length).toBeGreaterThan(0);
     }
