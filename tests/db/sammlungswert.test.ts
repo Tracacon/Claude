@@ -364,6 +364,26 @@ describe("Sammlungswert in der Datenbank (Paket B + Sicherheitsreparatur)", () =
     expect(h2.rows[0].card_count).toBe(4);
     expect(h2.rows[0].basis_hash).not.toBe(firstHash);
 
+    // Stichtag Preis-pro-Stück: Ein alter Tageswert (alte Methode, gleicher Bestand) bleibt erhalten,
+    // hat aber eine andere Vergleichsbasis als der neue Tageswert -> kein Trend über die Grenze.
+    const def = await t.db.query<{ d: string }>(
+      "select pg_get_functiondef('public.capture_my_collection_value_snapshot()'::regprocedure) as d",
+    );
+    expect(def.rows[0].d).toContain("preis-pro-stueck-v1");
+    await t.db.query(
+      `insert into public.collection_value_history (user_id, day, total_cents, valued_count, card_count, basis_hash)
+       select user_id, day - 1, total_cents - 3000, valued_count, card_count, md5('alte-methode')
+         from public.collection_value_history where user_id = $1 order by day desc limit 1`,
+      [ana],
+    );
+    const two = await t.as<{ day: string; card_count: number; basis_hash: string }>(
+      ana,
+      "select day, card_count, basis_hash from public.my_collection_value_history(365) order by day",
+    );
+    expect(two.rows).toHaveLength(2);
+    expect(two.rows[0].card_count).toBe(two.rows[1].card_count);
+    expect(two.rows[0].basis_hash).not.toBe(two.rows[1].basis_hash);
+
     // Verlauf bleibt strikt privat – weder Follower noch andere Nutzer noch Gäste können ihn lesen
     expect((await t.as(finn, "select * from public.my_collection_value_history(365)")).rows).toEqual([]);
     await expect(t.as(null, "select * from public.my_collection_value_history(365)")).rejects.toThrow();

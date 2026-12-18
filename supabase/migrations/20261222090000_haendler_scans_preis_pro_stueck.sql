@@ -91,6 +91,11 @@ begin
       v_new := replace(v_def,
         'then l.price_cents::bigint' || E'\n',
         'then l.price_cents::bigint * greatest(coalesce(l.quantity, 1), 1)' || E'\n');
+      -- Methodenversion in die Vergleichsbasis: der Wechsel zählt als "Bewertungsgrundlage geändert",
+      -- damit über die Grenze kein Gewinn/Trend entsteht. Alte Tageswerte bleiben unverändert.
+      v_new := replace(v_new,
+        'md5(coalesce(string_agg(basis_entry, E''\n'' order by id), ''''))',
+        'md5(''preis-pro-stueck-v1'' || E''\n'' || coalesce(string_agg(basis_entry, E''\n'' order by id), ''''))');
       if v_new <> v_def then
         execute v_new;
       end if;
