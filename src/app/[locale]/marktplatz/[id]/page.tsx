@@ -350,7 +350,7 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
               <StatusSwitch id={l.id} status={l.status} />
             </>
           )}
-          <DeleteListing id={l.id} />
+          <DeleteListing id={l.id} collection={inCollection} />
         </section>
       )}
 
