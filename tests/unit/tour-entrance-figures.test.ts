@@ -108,7 +108,7 @@ describe("Figuren für die New Year Cardshow", () => {
 
   it("stellt Andy hinter den öffentlichen Strong-Vision-Stand 11, ohne Offline-Duplikat", async () => {
     const strong = { nr: 35, name: "Strongvision", tische: 5, shop: null };
-    const get = (s: Awaited<ReturnType<typeof load>>) => s.actors().find(a => a.actor === "andy-strong-vision");
+    const get = (s: Awaited<ReturnType<typeof load>>) => s.actors().find(a => a.actor === "andy");
     const stands = await load(event, false, "Schwaben TCG", true, "Reiskanzler", [strong]);
     const andy = get(stands)!;
     const labels = runInNewContext(readFileSync("public/rundgang-das-k/standnummern.v1.js", "utf8") + "\nStandNr");
@@ -118,7 +118,7 @@ describe("Figuren für die New Year Cardshow", () => {
     expect(map.dealerNavigation.canStand(andy.x, andy.z)).toBe(true);
     expect(map.restrictedAt(andy.x, andy.z)).toBeTruthy();
     expect(map.canStand(andy.x, andy.z)).toBe(false);
-    expect(stands.illustration(andy)?.src).toBe("/rundgang-das-k/assets/andy-strong-vision.webp");
+    expect(stands.illustration(andy)?.src).toBe("/rundgang-das-k/assets/strongvision-andy.webp");
     expect(stands.actors().filter(a => a.stand === 35)).toHaveLength(1);
     const entries = stands.challenge().filter(a => a.stand === 35);
     expect(entries).toHaveLength(1);
