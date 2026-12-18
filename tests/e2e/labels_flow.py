@@ -34,7 +34,7 @@ def listing(page, title, price, quantity=None):
     page.goto(f"{BASE}/de/marktplatz/neu?hand=1")
     page.get_by_label("Titel").fill(title)
     page.get_by_label("Art", exact=True).select_option("sealed")
-    page.get_by_label("Preis (€)").fill(price)
+    page.get_by_label("Preis pro Stück (€)").fill(price)
     if quantity:
         page.locator("#quantity").fill(str(quantity))
     page.get_by_role("button", name="Inserat veröffentlichen").click()

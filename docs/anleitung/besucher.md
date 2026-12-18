@@ -138,7 +138,7 @@ Tippe auf die **Lupe**. Sie zeigt dir **Mitglieder** und **Termine** sofort beim
 8. Willst du die Karte zu einer Messe mitbringen? Setze den Haken beim Termin.
 9. Speichern.
 
-Gut zu wissen: Du kannst höchstens **30 neue Inserate in 24 Stunden** einstellen.
+Gut zu wissen: Du kannst höchstens **30 neue Inserate in 24 Stunden** einstellen. Der Preis gilt **pro Stück**. Hast du mehrere gleiche Karten, trage den Preis für eine Karte ein und bei „Anzahl“ die Menge.
 
 **Meine Inserate:** Profilmenü → „Meine Inserate“. Dort ändern oder löschen. Du kannst den Status wählen: **Aktiv**, **Reserviert**, **Erledigt**. Wenn du etwas verkauft hast, setze es auf „Erledigt“.
 
@@ -167,6 +167,7 @@ Du fotografierst eine Karte. Die App erkennt sie und zeigt den **Cardmarket-Prei
 - Pro Messe-Check-in: 25 Scans
 - Für eine komplett geschaffte QR-Händler-Challenge vor Ort: nochmal 25 Scans (die Zahl kann das Team pro Messe ändern)
 - Für je 5 gespeicherte gescannte Karten: 1 Scan
+- Nur für freigegebene Händler: 50 Scans für jede Messe ab der New Year Cardshow (3.1.2027), für die sie freigegeben sind
 - Am Tag sind höchstens 200 Scans möglich.
 
 Ist das Guthaben leer, kannst du Karten **von Hand eintragen**.

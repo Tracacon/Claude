@@ -139,7 +139,7 @@ with sync_playwright() as p:
     seller.get_by_label("Titel").fill("Base Set Display")
     seller.get_by_label("TCG", exact=True).select_option("pokemon")
     seller.get_by_label("Art", exact=True).select_option("sealed")
-    seller.get_by_label("Preis (€)").fill("9000")
+    seller.get_by_label("Preis pro Stück (€)").fill("9000")
     seller.get_by_role("button", name="Inserat veröffentlichen").click()
     expect(seller).to_have_url(re.compile(r"/de/marktplatz/[0-9a-f-]{36}$"))
     listing_url = seller.url

@@ -92,7 +92,7 @@ describe("Sammlungswert-Aggregation & Refresh-Sicherheit (Paket B)", () => {
         offer: "sell",
         status: "active",
         quantity: 3,
-        price_cents: 1500, // Inserat-Gesamtpreis, keine Doppelmultiplikation
+        price_cents: 1500, // Inserat-Preis gilt pro Stück: 3 Stück = 4500
         estimated_value_cents: 900,
         card_ref: null,
         variant: null,
@@ -128,7 +128,7 @@ describe("Sammlungswert-Aggregation & Refresh-Sicherheit (Paket B)", () => {
       history: [{ day: "2026-12-15", totalCents: 48100, valuedCount: 6, cardCount: 8, basisHash: "abc" }],
     });
 
-    expect(ownerSummary.totalCents).toBe(48100);
+    expect(ownerSummary.totalCents).toBe(51100);
     expect(ownerSummary.totalCards).toBe(8);
     expect(ownerSummary.valuedCards).toBe(6);
     expect(ownerSummary.unvaluedCards).toBe(2);
@@ -137,13 +137,13 @@ describe("Sammlungswert-Aggregation & Refresh-Sicherheit (Paket B)", () => {
     expect(ownerSummary.history).toHaveLength(1);
     expect(ownerSummary.byBinder.map((b) => [b.binderId, b.totalCents])).toEqual([
       ["b2", 45000],
-      ["b1", 3100],
+      ["b1", 6100],
       [null, 0],
     ]);
     expect(ownerSummary.topItems.map((x) => [x.id, x.totalCents, x.source])).toEqual([
       ["2", 45000, "estimated"],
+      ["3", 4500, "listing_price"],
       ["1", 1600, "cardmarket"],
-      ["3", 1500, "listing_price"],
     ]);
 
     const visitorSummary = buildCollectionValuation(items, {

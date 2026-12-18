@@ -48,6 +48,33 @@ describe("Scan-Guthaben", () => {
     expect((await credit(ana)).balance).toBe(25);
   });
 
+  it("Händler-Bonus: 50 Scans nur für freigegebene Messen ab 3.1.2027, nicht für alte oder ausstehende", async () => {
+    const dan = uid(310);
+    await t.member(dan, "Dan");
+    const mk = async (odoo: number, name: string, start: string) =>
+      (await t.db.query<{ id: string }>(
+        "insert into public.events (odoo_id, name, starts_at, ends_at) values ($1, $2, $3::timestamptz, $3::timestamptz + interval '8 hours') returning id",
+        [odoo, name, start],
+      )).rows[0].id;
+    const alt = await mk(9013, "Alte Messe", "2026-11-15 10:00+01");
+    const dasK = await mk(9014, "New Year Cardshow", "2027-01-03 10:00+01");
+    const spaeter = await mk(9015, "Spätere Messe, noch ausstehend", "2027-03-14 10:00+01");
+    const approve = (ev: string, status: string) =>
+      t.db.query(
+        "insert into public.dealer_approvals (user_id, event_id, name, status, source, decided_at) values ($1, $2, 'Dans Karten', $3, 'request', now())",
+        [dan, ev, status],
+      );
+    expect((await credit(dan)).balance).toBe(50);
+    await approve(alt, "approved"); // alte Messe: kein Bonus, keine stille Nachbuchung
+    await approve(spaeter, "pending"); // ausstehend: kein Bonus
+    expect((await credit(dan)).balance).toBe(50);
+    await approve(dasK, "approved"); // New Year Cardshow: 50, einmalig
+    expect((await credit(dan)).balance).toBe(100);
+    expect((await credit(dan)).balance).toBe(100);
+    await t.db.query("update public.dealer_approvals set status = 'approved' where user_id = $1 and event_id = $2", [dan, spaeter]);
+    expect((await credit(dan)).balance).toBe(150); // später freigegeben: Bonus kommt dann
+  });
+
   it("30 Scans jeden Monat, ab dem Monat nach dem Start", async () => {
     // Ben hat noch kein Startguthaben: erst anlegen, dann in den Vormonat verschieben
     await credit(ben);
