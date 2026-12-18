@@ -63,6 +63,7 @@ card_scans: dict[str, int] = {}  # Kartenscanner: Scans pro Mitglied
 scanned_saves: list[dict] = []  # Scan-Modus: gemeinsam gespeicherte Karten
 SCAN_BINDER = {"id": "00000000-0000-4000-8000-00000000b001", "name": "Scan-Testbinder",
                "color": "red", "visibility": "private", "effect": "none", "cover_image": None}
+scan_binder_deleted = False  # Binder löschen (DELETE /rest/v1/binders)
 notes: list[dict] = []  # Benachrichtigungen "search_match" und "follow_request"
 
 
@@ -653,7 +654,19 @@ class Handler(BaseHTTPRequestHandler):
         return self.send(401, {"message": "permission denied"})
 
     def do_DELETE(self):
+        global scan_binder_deleted
         url = urlparse(self.path)
+        if url.path == "/rest/v1/binders":
+            u = self.me()
+            if not u:
+                return self.send(401, {"message": "permission denied"})
+            if SCAN_BINDER["id"] in parse_qs(url.query).get("id", [""])[0]:
+                scan_binder_deleted = True
+                for l in listings.values():
+                    if l.get("binder_id") == SCAN_BINDER["id"]:
+                        l["binder_id"] = None
+                        l["pocket"] = None
+            return self.send(204)
         if url.path.startswith("/storage/v1/object/"):
             u = self.me()
             bucket = url.path.split("/storage/v1/object/", 1)[1].strip("/")
@@ -810,7 +823,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.public_rpc(name, data)
         if name in ("my_binders", "profile_binders", "profile_collection"):
             me = self.me()
-            if not me or me["email"] != "scan@example.com":
+            if not me or me["email"] != "scan@example.com" or scan_binder_deleted:
                 return self.send(200, [])
             if name != "my_binders" and data.get("p_nickname") != profiles[me["id"]]["nickname"]:
                 return self.send(200, [])

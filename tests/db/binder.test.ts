@@ -132,4 +132,19 @@ describe("Binder", () => {
     const r = await t.db.query<{ binder_id: string | null; pocket: number | null }>("select binder_id, pocket from public.listings where id = $1", [a]);
     expect(r.rows[0]).toEqual({ binder_id: null, pocket: null });
   });
+  it("löscht auch Binder mit vom Team entfernten, erledigten und aktiven Karten", async () => {
+    const id = await binder(ana, "Alles dabei");
+    const removed = await card(ana, "Entfernte Karte");
+    const reserved = await card(ana, "Erledigte Karte");
+    const active = await card(ana, "Aktive Karte");
+    for (const l of [removed, reserved, active]) await put(ana, l, id);
+    await t.db.query("select set_config('tracacon.moderation', 'on', false)");
+    await t.db.query("update public.listings set status = 'removed', removed_reason = 'test' where id = $1", [removed]);
+    await t.db.query("update public.listings set status = 'done' where id = $1", [reserved]);
+    await t.db.query("select set_config('tracacon.moderation', 'off', false)");
+    await t.as(ana, "delete from public.binders where id = $1", [id]);
+    const r = await t.db.query<{ id: string; binder_id: string | null }>("select id, binder_id from public.listings where id = any($1)", [[removed, reserved, active]]);
+    expect(r.rows).toHaveLength(3);
+    expect(r.rows.every((x) => x.binder_id === null)).toBe(true);
+  });
 });
