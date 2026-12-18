@@ -132,4 +132,97 @@ describe("Binder", () => {
     const r = await t.db.query<{ binder_id: string | null; pocket: number | null }>("select binder_id, pocket from public.listings where id = $1", [a]);
     expect(r.rows[0]).toEqual({ binder_id: null, pocket: null });
   });
+  it("löscht Binder mit entfernten, erledigten und aktiven Karten", async () => {
+    const id = await binder(ana, "Alles dabei", "public");
+    const other = await binder(ana, "Anderer", "public");
+    const open = await card(ana, "Öffentliches Inserat");
+    const removed = await card(ana, "Entfernte Karte");
+    const done = await card(ana, "Erledigte Karte");
+    for (const l of [open, removed, done]) await put(ana, l, id);
+    await t.db.query("update public.listings set status = 'active', offer = 'trade' where id = $1", [open]);
+    await t.db.query("select set_config('tracacon.moderation', 'on', false)");
+    await t.db.query("update public.listings set status = 'removed', removed_reason = 'test' where id = $1", [removed]);
+    await t.db.query("update public.listings set status = 'done' where id = $1", [done]);
+    await t.db.query("select set_config('tracacon.moderation', 'off', false)");
+    const sees = async (viewer: string, l: string) =>
+      (await t.as<{ g: unknown }>(viewer, "select public.get_listing($1) as g", [l])).rows[0].g !== null;
+
+    // Entfernte Karte darf nicht in einen anderen Binder wandern und nicht wieder aktiv werden
+    await expect(put(ana, removed, other)).rejects.toThrow(/listing_removed/);
+    await expect(t.as(ana, "update public.listings set status = 'active' where id = $1", [removed])).rejects.toThrow();
+
+    await t.as(ana, "delete from public.binders where id = $1", [id]);
+    const r = await t.db.query<{ id: string; binder_id: string | null; pocket: number | null; status: string }>(
+      "select id, binder_id, pocket, status from public.listings where id = any($1)", [[open, removed, done]]);
+    expect(r.rows).toHaveLength(3);
+    expect(r.rows.every((x) => x.binder_id === null && x.pocket === null)).toBe(true);
+    const status = Object.fromEntries(r.rows.map((x) => [x.id, x.status]));
+    expect(status[open]).toBe("active");
+    expect(status[removed]).toBe("removed");
+    expect(status[done]).toBe("done");
+    expect(await sees(ben, open)).toBe(true); // bewusst öffentlich bleibt öffentlich
+    expect(await sees(ben, removed)).toBe(false); // moderierte Karte bleibt weg
+  });
+
+  it("schützt Sammlungskarten aus nicht öffentlichen Bindern (privat, nur Follower)", async () => {
+    const priv = await binder(ana, "Geheim", "private");
+    const priv2 = await binder(ana, "Geheim 2", "private");
+    const fol = await binder(ana, "Follower", "followers");
+    const pub = await binder(ana, "Offen", "public");
+    const c1 = await card(ana, "Geheime Karte");
+    const offer = await card(ana, "Angebot im Geheimbinder");
+    await put(ana, c1, priv);
+    await put(ana, offer, priv);
+    await t.db.query("update public.listings set status = 'active', offer = 'trade' where id = $1", [offer]);
+    const sees = async (viewer: string, l: string) =>
+      (await t.as<{ g: unknown }>(viewer, "select public.get_listing($1) as g", [l])).rows[0].g !== null;
+    expect(await sees(ben, c1)).toBe(false);
+    expect(await sees(cem, c1)).toBe(false);
+
+    // Löschen, Herauslösen und Verschieben in einen offeneren Binder sind gesperrt
+    await expect(t.as(ana, "delete from public.binders where id = $1", [priv])).rejects.toThrow(/private_card_exposed/);
+    await expect(put(ana, c1, null)).rejects.toThrow(/private_card_exposed/);
+    await expect(put(ana, c1, fol)).rejects.toThrow(/private_card_exposed/);
+    await expect(put(ana, c1, pub)).rejects.toThrow(/private_card_exposed/);
+    expect(await sees(ben, c1)).toBe(false);
+    expect(await sees(cem, c1)).toBe(false);
+
+    // Umhängen in einen gleich geschützten Binder geht, und der Binder lässt sich danach löschen
+    await put(ana, c1, priv2);
+    expect(await sees(ben, c1)).toBe(false);
+    // ausdrücklich öffentliches Angebot blockiert nicht
+    await put(ana, offer, null);
+    await t.as(ana, "delete from public.binders where id = $1", [priv]);
+    expect(await sees(ben, offer)).toBe(true);
+
+    // Follower-Binder: in privaten Binder darf (stärker geschützt), nach „Ohne Binder“ nicht
+    const c2 = await card(ana, "Follower-Karte");
+    await put(ana, c2, fol);
+    expect(await sees(ben, c2)).toBe(true); // echter Follower (follow_user in beforeAll) sieht die Karte im Follower-Binder
+    expect(await sees(cem, c2)).toBe(false); // Nicht-Follower nicht
+    await expect(put(ana, c2, null)).rejects.toThrow(/private_card_exposed/);
+    await expect(put(ana, c2, pub)).rejects.toThrow(/private_card_exposed/);
+    await put(ana, c2, priv2);
+    expect(await sees(ben, c2)).toBe(false); // nach dem Wechsel in den privaten Binder auch der Follower nicht mehr
+    expect(await sees(cem, c2)).toBe(false);
+    await expect(put(ana, c2, null)).rejects.toThrow(/private_card_exposed/);
+    expect(await sees(ben, c2)).toBe(false);
+
+    // Karte selbst löschen und leere Binder löschen geht weiter
+    await t.as(ana, "select public.remove_listing($1, 'other')", [c1]);
+    await t.as(ana, "select public.remove_listing($1, 'other')", [c2]);
+    await t.as(ana, "delete from public.binders where id = $1", [priv2]);
+    await t.as(ana, "delete from public.binders where id = $1", [fol]);
+    await t.as(ana, "delete from public.binders where id = $1", [pub]);
+  });
+
+  it("Konto löschen klappt auch mit privaten Sammlungskarten", async () => {
+    const dan = uid(94);
+    await t.member(dan, "Dan");
+    const b = await t.as<{ save_binder: string }>(dan, "select public.save_binder(null, 'Geheim', 'red', 'private')");
+    const l = await card(dan, "Karte");
+    await put(dan, l, b.rows[0].save_binder);
+    await t.db.query("delete from auth.users where id = $1", [dan]);
+    expect((await t.db.query("select 1 from public.listings where id = $1", [l])).rows).toHaveLength(0);
+  });
 });

@@ -38,7 +38,8 @@ export function StatusSwitch({ id, status }: { id: string; status: ListingStatus
   );
 }
 
-export function DeleteListing({ id }: { id: string }) {
+/** Sammlungskarten sind nicht im Angebot: dort entfällt die Frage nach dem Grund (verkauft/getauscht/verschenkt). */
+export function DeleteListing({ id, collection = false }: { id: string; collection?: boolean }) {
   const t = useTranslations("Listing");
   const [state, action, pending] = useActionState<SimpleState, FormData>(deleteListing, {});
   const [confirming, setConfirming] = useState(false);
@@ -53,13 +54,14 @@ export function DeleteListing({ id }: { id: string }) {
   return (
     <form action={action} className="space-y-3 rounded-xl border border-danger/40 p-3">
       <input type="hidden" name="id" value={id} />
-      <p className="text-sm">{t("deleteConfirm")}</p>
-      <fieldset>
+      <p className="text-sm">{t(collection ? "deleteConfirmCard" : "deleteConfirm")}</p>
+      {collection && <input type="hidden" name="reason" value="other" />}
+      <fieldset hidden={collection}>
         <legend className="label">{t("removalReason")}</legend>
         <div className="flex flex-wrap gap-2">
           {REMOVAL_REASONS.map((r) => (
             <label key={r} className="btn cursor-pointer border border-line has-[:checked]:border-brand has-[:checked]:bg-brand/15 has-[:checked]:text-brand-ink">
-              <input type="radio" name="reason" value={r} required className="sr-only" />
+              <input type="radio" name="reason" value={r} required={!collection} disabled={collection} className="sr-only" />
               {t(`removal_${r}`)}
             </label>
           ))}

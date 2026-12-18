@@ -31,6 +31,7 @@ const KNOWN = [
   "instagram_failed",
   "too_many_binders",
   "pocket_taken",
+  "private_card_exposed",
   "title_required",
   "price_required",
   "too_many_highlights",
