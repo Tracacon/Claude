@@ -251,8 +251,8 @@ async function applyCardDetailsPlan(
 }
 
 /** Binder der Karte setzen (Feld "binder" im Formular; leer = ohne Binder) */
-async function saveBinder(listingId: string, binder: string | null, formData: FormData) {
-  if (formData.get("binder_field") !== "1") return;
+async function saveBinder(listingId: string, binder: string | null, formData: FormData): Promise<string | null> {
+  if (formData.get("binder_field") !== "1") return null;
   const supabase = await createClient();
   // Aus einem leeren Fach im Binder ("+") kommt das gewünschte Fach mit
   const raw = Number(formData.get("pocket"));
@@ -261,6 +261,7 @@ async function saveBinder(listingId: string, binder: string | null, formData: Fo
   // Fach inzwischen belegt: ins nächste freie Fach
   if (error && pocket !== null) ({ error } = await supabase.rpc("set_listing_binder", { p_listing: listingId, p_binder: binder, p_pocket: null }));
   if (error) console.error("set_listing_binder", error.message);
+  return error ? mapDbError(error) : null;
 }
 
 /** Rücksprungziel aus dem Formular, nur eigene erlaubte Seiten */
@@ -304,7 +305,7 @@ export async function createListing(_prev: ListingFormState, formData: FormData)
   const cardDetails = await applyCardDetailsPlan(data as string, cardPlan, title_auto);
   if (title_auto) await setTitleAuto(data as string, true);
   const estimatedSaved = await saveEstimatedValue(data as string, estimated);
-  await saveBinder(data as string, binder, formData);
+  await saveBinder(data as string, binder, formData); // neue Karten liegen noch in keinem Binder, es gibt nichts zu schützen
   const eventsSaved = await saveListingEvents(data as string, formData);
   // Passende Suchaufträge anderer Mitglieder: Mitteilung aufs Handy
   pushSearchMatches(data as string);
@@ -374,16 +375,17 @@ export async function updateListing(_prev: ListingFormState, formData: FormData)
   const cardDetails = await applyCardDetailsPlan(id, cardPlan, title_auto);
   if (title_auto) await setTitleAuto(id, true);
   const estimatedSaved = await saveEstimatedValue(id, estimated);
-  await saveBinder(id, binder, formData);
+  const binderError = await saveBinder(id, binder, formData);
 
   await removePhotoFiles(profile.id, (data as string[] | null) ?? []);
   const eventsSaved = await saveListingEvents(id, formData);
   pushSearchMatches(id);
   revalidatePath("/", "layout");
-  if (!cardDetails.ok || !estimatedSaved) {
+  if (!cardDetails.ok || !estimatedSaved || binderError) {
     const errors: FieldErrors = {};
     if (!cardDetails.ok) errors[cardDetails.field] = cardDetails.error;
     if (!estimatedSaved) errors.estimated_value = "estimated_value_save_failed";
+    if (binderError) errors.binder = binderError;
     return { errors, values };
   }
   if (!eventsSaved) return { done: `/marktplatz/${id}/bearbeiten?terminfehler=1` };

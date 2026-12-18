@@ -661,6 +661,8 @@ class Handler(BaseHTTPRequestHandler):
             if not u:
                 return self.send(401, {"message": "permission denied"})
             if SCAN_BINDER["id"] in parse_qs(url.query).get("id", [""])[0]:
+                if SCAN_BINDER["visibility"] != "public" and any(l.get("binder_id") == SCAN_BINDER["id"] for l in listings.values()):
+                    return self.send(403, {"code": "42501", "message": "private_card_exposed"})  # wie binders_guard_delete
                 scan_binder_deleted = True
                 for l in listings.values():
                     if l.get("binder_id") == SCAN_BINDER["id"]:
