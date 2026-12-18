@@ -16,7 +16,7 @@ import { readEntry } from "@/lib/entry-data";
 import { BrandText } from "@/components/brand-text";
 import { EventDealers } from "@/components/event-dealers";
 import { EventFloorPlan } from "@/components/event-floor-plan";
-import { EventWalkthroughLink } from "@/components/event-walkthrough-link";
+import { DAS_K_EVENT_ID, EventWalkthroughLink } from "@/components/event-walkthrough-link";
 import { linkedVisitEvent } from "@/lib/event-pass/physical-visit";
 import { standInfos } from "@/lib/stand-infos";
 import { getStandInfoRows } from "@/lib/stand-infos-data";
@@ -200,6 +200,21 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
           {e.checkin_count > 0 && ` · ${t("checkinCount", { count: e.checkin_count })}`}
         </p>
       </section>
+
+      {e.published && !e.is_past && e.id === DAS_K_EVENT_ID && (
+        <section id="creator" className="card flex flex-col gap-4 sm:flex-row sm:items-center" aria-labelledby="creator-name">
+          <div className="flex shrink-0 justify-center gap-1 rounded-xl bg-brand/10 p-2" aria-hidden="true">
+            <img src="/rundgang-das-k/assets/cartel-de-cards-blau.webp" alt="" width={335} height={512} loading="lazy" decoding="async" className="h-28 w-auto" />
+            <img src="/rundgang-das-k/assets/cartel-de-cards-rot.webp" alt="" width={335} height={512} loading="lazy" decoding="async" className="h-28 w-auto" />
+          </div>
+          <div className="min-w-0 space-y-2">
+            <p className="text-sm font-bold text-cream/75">{t("creatorLabel")}</p>
+            <h2 id="creator-name" className="text-xl font-bold">Cartel de Cards</h2>
+            <p className="text-sm text-cream/85">{t("creatorCartelDescription")}</p>
+            {tourLabel && <EventWalkthroughLink label={tourLabel} eventId={id} className="btn-ghost min-h-11" />}
+          </div>
+        </section>
+      )}
 
       {planLabel && <EventFloorPlan key={typeof sp.stand === "string" ? sp.stand : "plan"} eventId={e.id} showTour={Boolean(tourLabel)} logos={floorLogos(dealers, details.floor_brands)} brands={details.floor_brands} infos={standInfos(dealers, standRows)} characters={floorCharacters(board)} initialStand={typeof sp.stand === "string" && /^\d{1,3}$/.test(sp.stand) ? Number(sp.stand) : null} />}
       {board && (board.dealers.length > 0 || !e.is_past) && (

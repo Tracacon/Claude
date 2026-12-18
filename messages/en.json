@@ -1135,6 +1135,8 @@
     "badge": "Challenge"
   },
   "Events": {
+    "creatorLabel": "Content creators at the show",
+    "creatorCartelDescription": "Black hoodies and two masks, one blue and one red: meet Cartel de Cards as a paper-cutout duo in the 3D tour.",
     "tourSharedHeading": "Shared 3D walkthrough at DAS K",
     "tourSharedDescription": "Explore the show, find other visitors on the map and chat. No account needed.",
     "tourSharedBack": "Back to the floor plan",
