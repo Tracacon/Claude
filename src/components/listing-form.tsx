@@ -413,6 +413,7 @@ export function ListingForm({
             {binders.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
         </Row>
+        {e.binder && <div className="px-4 py-3"><FormError code={e.binder} /></div>}
         {binders.length === 0 && <p className="px-4 py-3 text-sm text-cream/65">{t("binderHintNone")}</p>}
         </div>
       </section>

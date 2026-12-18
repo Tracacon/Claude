@@ -76,6 +76,10 @@ export function BinderForm({
   const [uploading, setUploading] = useState(false);
   const [coverError, setCoverError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const deleteBox = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (confirm) deleteBox.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [confirm]);
   // Eigene Bilder (frühere Titelbilder, Kartenvorderseiten) zur Auswahl im Foto-Menü
   const [library, setLibrary] = useState<LibraryImage[] | null>(null);
   useEffect(() => {
@@ -213,9 +217,9 @@ export function BinderForm({
 
   return (
     <div className="space-y-4">
-      {/* Vorschau mit Kamera-Knopf, bleibt beim Scrollen stehen */}
-      <div className="sticky z-10 -mx-4 bg-night/95 px-4 pb-3 pt-2 backdrop-blur" style={{ top: headerH }}>
-        <div className="relative mx-auto w-36 sm:w-44">
+      {/* Vorschau mit Kamera-Knopf, bleibt beim Scrollen stehen (nur auf hohen Bildschirmen, am Handy würde sie die Knöpfe darunter verdecken) */}
+      <div className="z-10 -mx-4 bg-night/95 px-4 pb-3 pt-2 backdrop-blur [@media(min-height:760px)]:sticky" style={{ top: headerH }}>
+        <div className="relative mx-auto w-28 sm:w-44 [@media(min-height:760px)]:w-36">
           <BinderCover name={name || t("namePlaceholder")} color={color} effect={effect} imageUrl={cover?.preview ?? null} subtitle={t("preview")} />
           <button
             type="button"
@@ -352,7 +356,7 @@ export function BinderForm({
       )}
 
       {id && (
-        <section className="rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop px-4 py-3">
+        <section ref={deleteBox} className="rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop px-4 py-3">
           {!confirm ? (
             <button type="button" className="flex items-center gap-3 text-sm text-danger hover:underline" onClick={() => setConfirm(true)}>
               <span aria-hidden>🗑</span> {t("delete")}
@@ -361,6 +365,7 @@ export function BinderForm({
             <form action={delAction} className="space-y-2">
               <input type="hidden" name="id" value={id} />
               <p className="text-sm">{t("deleteConfirm")}</p>
+              {visibility !== "public" && <p className="text-sm font-semibold text-danger" role="note">{t("deletePrivateWarning")}</p>}
               <div className="flex gap-2">
                 <button type="submit" className="btn-danger" disabled={deleting}>{t("deleteYes")}</button>
                 <button type="button" className="btn-ghost" onClick={() => setConfirm(false)}>{t("cancel")}</button>
