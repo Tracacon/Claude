@@ -1135,6 +1135,8 @@
     "badge": "Challenge"
   },
   "Events": {
+    "creatorLabel": "Content Creator auf der Messe",
+    "creatorCartelDescription": "Schwarze Hoodies, eine blaue und eine rote Maske: Im 3D-Rundgang begegnet dir Cartel de Cards als Legetrick-Duo.",
     "tourSharedHeading": "Gemeinsamer 3D-Rundgang im DAS K",
     "tourSharedDescription": "Lauft über die Messe, seht euch auf der Karte und schreibt euch im Raumchat. Auch ohne App-Konto.",
     "tourSharedBack": "Zurück zum Hallenplan",

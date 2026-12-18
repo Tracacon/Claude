@@ -124,6 +124,8 @@ window.Staende = (() => {
     julian:"julian-tageskasse.webp",
     cat:"cat-catering.webp",
     danny:"danny-fotograf.webp",
+    "cartel-blue":"cartel-de-cards-blau.webp",
+    "cartel-red":"cartel-de-cards-rot.webp",
     chan:"chan-doca-cards.webp",
     pokemago:"pokemago-stand.webp",
     devid:"devid-stand.webp",
@@ -171,6 +173,13 @@ window.Staende = (() => {
     cat:{ids:["stand-33","stand-18","stand-19","stand-11","stand-34","stand-9","stand-40","stand-15","stand-28","stand-6","stand-30","stand-33"],speed:.00265,pause:420,phase:5800},
     danny:{ids:["entrance",...standTour("entrance"),"trade","food","entrance"],speed:.0016,pause:2600,phase:1900},
   };
+  // Gemeinsamer Rundweg; Rot folgt Blau auf demselben Pfad durch die Türen.
+  // Konstantes Tempo ohne Pausen, damit der Abstand beim Überqueren eng bleibt.
+  const cartelKey="cartel-blue",cartelGapMs=670;
+  patrols[cartelKey]={
+    ids:["stand-4","trade","food","chill","stand-28","stand-4"],
+    speed:.00135,pause:0,phase:8800,
+  };
   const whiteSourceArt=new Set(["patrick","cat","danny","chan","pokemago","devid","theodor","atelier-a","atelier-b"]);
   const illustrationSrc=actor=>dasKShow&&Object.hasOwn(teamIllustrations,actor)?"/rundgang-das-k/assets/"+teamIllustrations[actor]:null;
   function illustration(actor){
@@ -179,9 +188,9 @@ window.Staende = (() => {
     return cutout||null;
   }
   const paths=new Map();
-  function patrolActor(actor,clock){
-    if(!paths.has(actor)){
-      const {ids,speed,pause}=patrols[actor];
+  function patrolActor(actor,clock,pathKey=actor,lag=0){
+    if(!paths.has(pathKey)){
+      const {ids,speed,pause}=patrols[pathKey];
       const stops=ids.map(id=>DasK.stations.find(s=>s.id===id)).filter(Boolean);
       let finish=0;
       const legs=[];
@@ -201,16 +210,16 @@ window.Staende = (() => {
           }
           at=next;
         }
-        leg(at,at,pause,false,heading);
+        if(pause>0)leg(at,at,pause,false,heading);
       }
-      paths.set(actor,{legs,finish});
+      paths.set(pathKey,{legs,finish});
     }
-    const {legs,finish}=paths.get(actor);
+    const {legs,finish}=paths.get(pathKey);
     if(!legs.length)return null;
-    const time=(Math.max(0,Number(clock)||0)+patrols[actor].phase)%finish;
+    const time=((Math.max(0,Number(clock)||0)+patrols[pathKey].phase-lag)%finish+finish)%finish;
     const {start,end,duration,finish:edge,moving,heading}=legs.find(l=>time<l.finish)??legs[0];
     const t=(time-edge+duration)/duration;
-    const role=actor==="cat"?"Cat · Catering":(sprache==="en"?(moving?"Denny · Photographer":"Denny · Taking a photo"):(moving?"Denny · Fotograf":"Denny · Fotografiert"));
+    const role=pathKey===cartelKey?"Cartel de Cards":actor==="cat"?"Cat · Catering":(sprache==="en"?(moving?"Denny · Photographer":"Denny · Taking a photo"):(moving?"Denny · Fotograf":"Denny · Fotografiert"));
     // Denny drückt bei jedem Halt kurz nach dem Anhalten ab: Blitz mit Abklingen.
     const waited=moving?0:time-(edge-duration);
     const flash=actor==="danny"&&!moving?Math.max(0,1-Math.abs(waited-750)/260):0;
@@ -259,6 +268,8 @@ window.Staende = (() => {
         const person=patrolActor(actor,clock);
         if(person)dealers.push(person);
       }
+      const blue=patrolActor(cartelKey,clock),red=patrolActor("cartel-red",clock,cartelKey,cartelGapMs);
+      if(blue&&red)dealers.push(blue,red);
       for(const group of challenge)dealers.push(...groupedDealerActors(group));
     }
     return dealers;

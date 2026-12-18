@@ -32,6 +32,38 @@ async function load(termin = event, online = false, dealerName = "Schwaben TCG",
 }
 
 describe("Figuren für die New Year Cardshow", () => {
+  it("lässt Cartel de Cards als Duo durch alle öffentlichen Bereiche laufen", async () => {
+    const stands = await load(event, false, "Schwaben TCG", true);
+    const map = hall();
+    const seen = new Set<string>();
+    let previous: Actor[] = [];
+    for (let time = 0; time < 150_000; time += 157) {
+      const pair = stands.actors(time).filter(actor => actor.actor?.startsWith("cartel-"));
+      expect(pair.map(actor => actor.actor)).toEqual(["cartel-blue", "cartel-red"]);
+      const [blue, red] = pair;
+      expect(pair.every(actor => actor.name === "Cartel de Cards" && actor.moving && map.canStand(actor.x, actor.z))).toBe(true);
+      const gap = map.distance(blue, red) * map.metresPerUnit;
+      expect(gap).toBeGreaterThan(0.6);
+      expect(gap).toBeLessThan(0.95);
+      if (previous.length) {
+        expect(pair.every((actor, index) => map.distance(actor, previous[index]) * map.metresPerUnit < 0.25)).toBe(true);
+      }
+      if (blue.x > 22 && blue.z < 15) seen.add("Festsaal");
+      if (blue.x > 14 && blue.x < 17.5 && blue.z > 11 && blue.z < 16.75) seen.add("Trade Area");
+      if (blue.x > 17.5 && blue.x < 23.5 && blue.z > 18) seen.add("Drinks & Food");
+      if (blue.x > 26.3 && blue.z >= 15.75 && blue.z < 20.25) seen.add("Chill Area");
+      if (blue.x < 22 && blue.z > 2.5 && blue.z < 9) seen.add("Foyer");
+      previous = pair;
+    }
+    expect(seen.size).toBe(5);
+    expect(previous.map(actor => stands.illustration(actor)?.src)).toEqual([
+      "/rundgang-das-k/assets/cartel-de-cards-blau.webp",
+      "/rundgang-das-k/assets/cartel-de-cards-rot.webp",
+    ]);
+    const otherEvent = await load("11111111-1111-4111-8111-111111111111");
+    expect(otherEvent.actors(10000).some(actor => actor.actor?.startsWith("cartel-"))).toBe(false);
+  });
+
   it("verwendet René nur am eigenen Stand und lässt den Online-Spieler unverändert", async () => {
     const stands = await load();
     const dealer = stands.actors().find(a => a.stand === 9)!;
