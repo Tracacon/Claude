@@ -1,4 +1,5 @@
 /* Eigene Leinwand ohne App-Navigation oder Deko am Fensterrand. */
+.tc-stage, .tc-stage *, .tc-stage *::before { box-sizing: border-box; }
 .tc-stage {
   position: fixed;
   inset: 0;
@@ -9,13 +10,72 @@
   align-content: center;
   overflow: hidden;
   padding: 1.5rem;
-  color: #faf6f0;
+  color: #120d17;
   text-align: center;
-  background: radial-gradient(ellipse at 50% 46%, #28233d 0%, #171425 42%, #0c0b13 88%);
+  background: #fbf8f3;
+  --intro: 2.8s; /* Logo-Vorspann vor dem Booster */
 }
+/* Kritzelmuster der Homepage, schwarze Kopfleiste mit Wortmarke wie auf tracacon.de */
+.tc-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("/kritzel-muster.webp") center / min(46vw, 700px) auto repeat;
+  opacity: .06;
+}
+.tc-stage-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: clamp(3.4rem, 9vh, 6.5rem);
+  background: #000;
+  border-block-end: 4px solid #5ce5e9;
+}
+.tc-stage-bar img { height: 74%; width: auto; }
+.tc-stage-logo-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: clamp(.8rem, 3vh, 2rem);
+  background: #fbf8f3;
+  animation: tc-stage-intro-out .6s calc(var(--intro) - .6s) ease-in both;
+}
+.tc-stage-logo-intro::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("/kritzel-muster.webp") center / min(46vw, 700px) auto repeat;
+  opacity: .06;
+}
+.tc-stage-logo-plate {
+  padding: clamp(.8rem, 2.5vh, 2rem) clamp(1.5rem, 4vw, 4rem);
+  border: 5px solid #120d17;
+  border-radius: 1.1rem;
+  background: #000;
+  box-shadow: 14px 14px 0 #5ce5e9;
+  animation: tc-stage-logo-pop .9s cubic-bezier(.16,.85,.25,1) both;
+}
+.tc-stage-logo-plate img { display: block; width: min(62vw, 70vh, 46rem); height: auto; }
+.tc-stage-logo-axolotl { height: min(34vh, 28vw); width: auto; animation: tc-stage-logo-pop .9s .25s cubic-bezier(.16,.85,.25,1) both; }
+.tc-stage-logo-line {
+  font: 800 clamp(1.2rem, 3.2vw, 3rem)/1.1 var(--font-display), sans-serif;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  animation: tc-stage-logo-pop .9s .45s cubic-bezier(.16,.85,.25,1) both;
+}
+@keyframes tc-stage-logo-pop { from { opacity: 0; transform: translateY(4%) scale(.86); } to { opacity: 1; transform: none; } }
+@keyframes tc-stage-intro-out { to { opacity: 0; visibility: hidden; } }
 .tc-stage:not(:fullscreen):not([data-presenting="true"]) { padding-bottom: 8rem; }
 .tc-stage:fullscreen, .tc-stage[data-presenting="true"] { width: 100%; height: 100%; }
-.tc-stage::backdrop { background: #0c0b13; }
+.tc-stage::backdrop { background: #fbf8f3; }
 .tc-stage:fullscreen .tc-stage-controls, .tc-stage[data-presenting="true"] .tc-stage-controls { display: none; }
 
 .tc-stage-controls {
@@ -28,29 +88,31 @@
   padding: .8rem 1rem;
   text-align: center;
   line-height: 1.35;
-  color: #f3ebff;
+  color: #120d17;
 }
 .tc-stage-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: .65rem; }
 .tc-stage-buttons button {
   min-height: 2.85rem;
   padding: .55rem 1.1rem;
-  border: 2px solid #b2ebec;
+  border: 3px solid #120d17;
   border-radius: .6rem;
   font-size: 1rem;
   font-weight: 850;
   cursor: pointer;
 }
-.tc-stage-primary { background: #7be8e9; color: #100e20; }
-.tc-stage-secondary { background: #211b32; color: #f9f4f1; }
-.tc-stage-buttons button:focus-visible { outline: 3px solid #ffd78a; outline-offset: 3px; }
+.tc-stage-primary { background: #120d17; color: #fff; box-shadow: 4px 4px 0 #5ce5e9; }
+.tc-stage-secondary { background: #fff; color: #120d17; }
+.tc-stage-buttons button:focus-visible { outline: 3px solid #f6c430; outline-offset: 3px; }
 
 .tc-stage-idle { display: grid; gap: .75rem; }
 .tc-stage-idle p:last-child { font-size: clamp(1.7rem, 4vw, 3.8rem); font-weight: 850; }
 .tc-stage-wordmark {
   font: 800 clamp(1.25rem, 3vw, 2.7rem)/1.05 var(--font-display), sans-serif;
   letter-spacing: .12em;
-  color: #a4eff0;
+  color: #120d17;
 }
+.tc-stage-idle { justify-items: center; padding-top: clamp(3.4rem, 9vh, 6.5rem); }
+.tc-stage-idle-axolotl { height: min(38vh, 32vw); width: auto; }
 .tc-stage-reveal {
   position: relative;
   isolation: isolate;
@@ -68,24 +130,24 @@
   inset: 10% 22% 10%;
   z-index: 2;
   perspective: 700px;
-  animation: tc-stage-pack-in .47s cubic-bezier(.16,.85,.25,1) both;
+  animation: tc-stage-pack-in .47s var(--intro) cubic-bezier(.16,.85,.25,1) both;
 }
 .tc-stage-foil-top, .tc-stage-foil-body {
   position: absolute;
   width: 100%;
-  border: 2px solid #9deff2;
+  border: 4px solid #120d17;
   background:
     linear-gradient(113deg, #cffeef40, transparent 20%, #8df5ff48 37%, transparent 54%, #f5cdff4d 71%, transparent 88%),
-    linear-gradient(148deg, #6a4b9f, #252443 48%, #334e6b);
+    linear-gradient(148deg, #5ce5e9, #a6f2f4 52%, #5ce5e9);
 }
 .tc-stage-foil-top {
   inset: 0 0 auto;
   height: 15%;
   border-radius: 6px 6px 0 0;
-  border-block-start: 9px solid #99e5e9;
+  border-block-start: 9px solid #120d17;
   transform-origin: 12% 100%;
   clip-path: polygon(0 0,100% 0,100% 75%,93% 100%,86% 76%,79% 100%,72% 76%,65% 100%,58% 76%,51% 100%,44% 76%,37% 100%,30% 76%,23% 100%,16% 76%,9% 100%,0 76%);
-  animation: tc-stage-tear .87s .43s cubic-bezier(.2,.7,.25,1) both;
+  animation: tc-stage-tear .87s calc(var(--intro) + .43s) cubic-bezier(.2,.7,.25,1) both;
 }
 .tc-stage-foil-body {
   inset: 13% 0 0;
@@ -93,21 +155,22 @@
   place-items: center;
   align-content: space-evenly;
   border-radius: 0 0 6px 6px;
-  border-block-end: 10px solid #8ddfe7;
-  box-shadow: 0 1.5rem 3rem #0008;
-  animation: tc-stage-pack-drop .83s .62s cubic-bezier(.25,.55,.3,1) both;
+  border-block-end: 10px solid #120d17;
+  box-shadow: 12px 12px 0 #120d17;
+  animation: tc-stage-pack-drop .83s calc(var(--intro) + .62s) cubic-bezier(.25,.55,.3,1) both;
 }
-.tc-stage-pack-mark { width: 56%; max-height: 52%; filter: drop-shadow(0 .4rem .8rem #15102088); }
-.tc-stage-foil-series { color: #ffe4a0; font-size: clamp(.6rem, 2vw, 1.3rem); font-weight: 900; letter-spacing: .15em; }
+.tc-stage-pack-logo { width: 78%; padding: 4% 6%; border-radius: .5rem; background: #000; }
+.tc-stage-foil-series { color: #120d17; font-size: clamp(.6rem, 2vw, 1.3rem); font-weight: 900; letter-spacing: .15em; }
 .tc-stage-card {
   inset: 0;
   container-type: inline-size;
   padding: 3.2%;
   border-radius: 5.5%;
   color: #171126;
-  background: linear-gradient(145deg, #c6ffff 0%, #c3a9ed 22%, #ffe1a0 53%, #d7bcf8 73%, #61d9db);
-  box-shadow: 0 1.8rem 5rem #0009;
-  animation: tc-stage-card-rise .99s .62s cubic-bezier(.13,.75,.22,1) both;
+  background: #5ce5e9;
+  border: 6px solid #120d17;
+  box-shadow: 16px 16px 0 #f6c430, 0 1.8rem 4rem #120d1766;
+  animation: tc-stage-card-rise .99s calc(var(--intro) + .62s) cubic-bezier(.13,.75,.22,1) both;
 }
 .tc-stage-card-inner {
   display: grid;
@@ -117,9 +180,10 @@
   width: 100%;
   height: 100%;
   padding: 5%;
-  border: 2px solid #403058;
+  border: 4px solid #120d17;
   border-radius: 4.5%;
-  background: radial-gradient(ellipse at 50% 40%, #fffef9, #efe8fd 68%, #d9e8f4);
+  background: #fff url("/kritzel-muster.webp") center / 70% auto;
+  background-blend-mode: soft-light;
 }
 .tc-stage-ticket-caption { font-size: clamp(.8rem, 5cqw, 2rem); font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
 .tc-stage-draw-number {
@@ -150,6 +214,8 @@
   100% { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .tc-stage-logo-intro { display: none; }
   .tc-stage-foil { display: none; }
   .tc-stage-card { animation: none; }
 }
+.tc-stage-pack-axolotl { height: 34%; width: auto; }
