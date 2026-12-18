@@ -365,6 +365,7 @@ export function BinderForm({
             <form action={delAction} className="space-y-2">
               <input type="hidden" name="id" value={id} />
               <p className="text-sm">{t("deleteConfirm")}</p>
+              {visibility !== "public" && <p className="text-sm font-semibold text-danger" role="note">{t("deletePrivateWarning")}</p>}
               <div className="flex gap-2">
                 <button type="submit" className="btn-danger" disabled={deleting}>{t("deleteYes")}</button>
                 <button type="button" className="btn-ghost" onClick={() => setConfirm(false)}>{t("cancel")}</button>

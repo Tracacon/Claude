@@ -132,19 +132,48 @@ describe("Binder", () => {
     const r = await t.db.query<{ binder_id: string | null; pocket: number | null }>("select binder_id, pocket from public.listings where id = $1", [a]);
     expect(r.rows[0]).toEqual({ binder_id: null, pocket: null });
   });
-  it("löscht auch Binder mit vom Team entfernten, erledigten und aktiven Karten", async () => {
-    const id = await binder(ana, "Alles dabei");
+  it("löscht Binder mit entfernten, erledigten und aktiven Karten und behält Sichtbarkeit und Sperren", async () => {
+    const id = await binder(ana, "Privat", "private");
+    const other = await binder(ana, "Anderer", "public");
+    const priv = await card(ana, "Private Sammlungskarte");
+    const open = await card(ana, "Öffentliches Inserat");
     const removed = await card(ana, "Entfernte Karte");
-    const reserved = await card(ana, "Erledigte Karte");
-    const active = await card(ana, "Aktive Karte");
-    for (const l of [removed, reserved, active]) await put(ana, l, id);
+    const done = await card(ana, "Erledigte Karte");
+    for (const l of [priv, open, removed, done]) await put(ana, l, id);
+    await t.db.query("update public.listings set status = 'active', offer = 'trade' where id = $1", [open]);
     await t.db.query("select set_config('tracacon.moderation', 'on', false)");
     await t.db.query("update public.listings set status = 'removed', removed_reason = 'test' where id = $1", [removed]);
-    await t.db.query("update public.listings set status = 'done' where id = $1", [reserved]);
+    await t.db.query("update public.listings set status = 'done' where id = $1", [done]);
     await t.db.query("select set_config('tracacon.moderation', 'off', false)");
+
+    const sees = async (viewer: string, l: string) =>
+      (await t.as<{ g: unknown }>(viewer, "select public.get_listing($1) as g", [l])).rows[0].g !== null;
+    // vor dem Löschen: private Karte nur für die Besitzerin, Inserat für alle
+    expect(await sees(ana, priv)).toBe(true);
+    expect(await sees(ben, priv)).toBe(false);
+    expect(await sees(cem, priv)).toBe(false);
+    expect(await sees(ben, open)).toBe(true);
+
+    // Entfernte Karte darf nicht in einen anderen Binder wandern und nicht wieder aktiv werden
+    await expect(put(ana, removed, other)).rejects.toThrow(/listing_removed/);
+    await expect(t.as(ana, "update public.listings set status = 'active' where id = $1", [removed])).rejects.toThrow();
+
     await t.as(ana, "delete from public.binders where id = $1", [id]);
-    const r = await t.db.query<{ id: string; binder_id: string | null }>("select id, binder_id from public.listings where id = any($1)", [[removed, reserved, active]]);
-    expect(r.rows).toHaveLength(3);
-    expect(r.rows.every((x) => x.binder_id === null)).toBe(true);
+    const r = await t.db.query<{ id: string; binder_id: string | null; pocket: number | null; status: string }>(
+      "select id, binder_id, pocket, status from public.listings where id = any($1)", [[priv, open, removed, done]]);
+    expect(r.rows).toHaveLength(4);
+    expect(r.rows.every((x) => x.binder_id === null && x.pocket === null)).toBe(true);
+    const status = Object.fromEntries(r.rows.map((x) => [x.id, x.status]));
+    expect(status[priv]).toBe("collection");
+    expect(status[open]).toBe("active");
+    expect(status[removed]).toBe("removed");
+    expect(status[done]).toBe("done");
+
+    // nach dem Löschen: Besitzerin findet die Karte unter „Ohne Binder“
+    const mine = await t.as<{ id: string }>(ana, "select id from public.profile_collection('Ana') where binder_id is null");
+    expect(mine.rows.map((x) => x.id)).toContain(priv);
+    expect(await sees(ben, open)).toBe(true); // bewusst öffentlich bleibt öffentlich
+    expect(await sees(ben, removed)).toBe(false); // moderierte Karte bleibt weg
+    await t.as(ana, "select public.set_listing_binder($1, null)", [priv]);
   });
 });

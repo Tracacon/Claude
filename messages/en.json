@@ -1754,6 +1754,7 @@
     "saving": "Saving …",
     "delete": "Delete binder",
     "deleteConfirm": "Really delete this binder? The cards stay in your collection under “No binder”.",
+    "deletePrivateWarning": "Note: this binder is not public. After deleting it, its cards are as visible as your profile. If you don't want that, cancel and move the cards to a private binder first.",
     "deleteYes": "Yes, delete",
     "cancel": "Cancel",
     "page": "Page {page} of {count}",

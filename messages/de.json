@@ -1754,6 +1754,7 @@
     "saving": "Speichert …",
     "delete": "Binder löschen",
     "deleteConfirm": "Binder wirklich löschen? Die Karten bleiben in deiner Sammlung und liegen danach unter „Ohne Binder“.",
+    "deletePrivateWarning": "Achtung: Dieser Binder ist nicht öffentlich. Seine Karten sind nach dem Löschen so sichtbar wie dein Profil. Wenn du das nicht willst, brich ab und leg die Karten vorher in einen privaten Binder.",
     "deleteYes": "Ja, löschen",
     "cancel": "Abbrechen",
     "page": "Seite {page} von {count}",

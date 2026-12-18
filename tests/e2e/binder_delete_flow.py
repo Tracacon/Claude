@@ -32,6 +32,7 @@ with sync_playwright() as pw:
     delete = page.get_by_role("button", name="Binder löschen")
     expect(delete).to_be_visible(timeout=15000)
     delete.click()
+    expect(page.get_by_role("note")).to_contain_text("nicht öffentlich")  # Mock-Binder ist privat
     # Bestätigung muss sichtbar und nicht von der festen Vorschau oder Leiste verdeckt sein
     yes = page.get_by_role("button", name="Ja, löschen")
     expect(yes).to_be_visible()
