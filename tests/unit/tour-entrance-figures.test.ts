@@ -119,7 +119,10 @@ describe("Figuren für die New Year Cardshow", () => {
     expect(map.restrictedAt(andy.x, andy.z)).toBeTruthy();
     expect(map.canStand(andy.x, andy.z)).toBe(false);
     expect(stands.illustration(andy)?.src).toBe("/rundgang-das-k/assets/andy-strong-vision.webp");
-    expect(stands.challenge().filter(a => a.stand === 35)).toHaveLength(1);
+    expect(stands.actors().filter(a => a.stand === 35)).toHaveLength(1);
+    const entries = stands.challenge().filter(a => a.stand === 35);
+    expect(entries).toHaveLength(1);
+    expect(entries[0].portraits).toHaveLength(1);
     expect(get(await load(event, true, "Schwaben TCG", true, "Reiskanzler", [strong]))).toBeUndefined();
     expect(get(await load(event, false, "Schwaben TCG", true, "Reiskanzler", [{ ...strong, name: "Anderer Händler" }]))).toBeUndefined();
     expect(get(await load(event, false, "Schwaben TCG", true, "Reiskanzler", [{ ...strong, nr: 34 }]))).toBeUndefined();
