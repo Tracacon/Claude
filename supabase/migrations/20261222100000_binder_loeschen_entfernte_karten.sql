@@ -91,6 +91,11 @@ create trigger listings_guard_binder_privacy
 
 revoke execute on function public.listings_guard_binder_privacy() from public, anon, authenticated;
 
+-- Gleichzeitiges Einhängen: Eine Karte in den Binder zu legen nimmt über den Fremdschlüssel eine Sperre auf die
+-- Binder-Zeile (FOR KEY SHARE); das Löschen braucht FOR UPDATE und sperrt die Zeile schon vor diesem Wächter.
+-- Beide Wege warten also aufeinander: Entweder sieht der Wächter die neue Karte (Löschen scheitert), oder
+-- der Einhängevorgang scheitert, weil der Binder weg ist. Eine lose, öffentliche Karte kann so nicht entstehen.
+--
 -- Binder löschen: nicht öffentliche Binder nur ohne Sammlungskarten (beim Löschen ist die Zeile des Binders
 -- schon weg, wenn die Karten auf „Ohne Binder“ gesetzt werden; deshalb wird vorher geprüft).
 create or replace function public.binders_guard_delete()

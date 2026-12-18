@@ -198,11 +198,15 @@ describe("Binder", () => {
     // Follower-Binder: in privaten Binder darf (stärker geschützt), nach „Ohne Binder“ nicht
     const c2 = await card(ana, "Follower-Karte");
     await put(ana, c2, fol);
+    expect(await sees(ben, c2)).toBe(true); // echter Follower (follow_user in beforeAll) sieht die Karte im Follower-Binder
+    expect(await sees(cem, c2)).toBe(false); // Nicht-Follower nicht
     await expect(put(ana, c2, null)).rejects.toThrow(/private_card_exposed/);
     await expect(put(ana, c2, pub)).rejects.toThrow(/private_card_exposed/);
     await put(ana, c2, priv2);
-    await expect(put(ana, c2, null)).rejects.toThrow(/private_card_exposed/);
+    expect(await sees(ben, c2)).toBe(false); // nach dem Wechsel in den privaten Binder auch der Follower nicht mehr
     expect(await sees(cem, c2)).toBe(false);
+    await expect(put(ana, c2, null)).rejects.toThrow(/private_card_exposed/);
+    expect(await sees(ben, c2)).toBe(false);
 
     // Karte selbst löschen und leere Binder löschen geht weiter
     await t.as(ana, "select public.remove_listing($1, 'other')", [c1]);
