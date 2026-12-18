@@ -716,6 +716,7 @@
     "statusSaved": "Status geändert.",
     "delete": "Löschen",
     "deleteConfirm": "Inserat wirklich löschen? Das lässt sich nicht rückgängig machen.",
+    "deleteConfirmCard": "Karte wirklich aus deiner Sammlung löschen? Das lässt sich nicht rückgängig machen.",
     "deleteYes": "Ja, endgültig löschen",
     "removedTitle": "Vom Team entfernt",
     "removedText": "Dieses Inserat ist nicht mehr öffentlich sichtbar. Begründung des Teams:",

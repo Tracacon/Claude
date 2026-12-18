@@ -716,6 +716,7 @@
     "statusSaved": "Status changed.",
     "delete": "Delete",
     "deleteConfirm": "Really delete this listing? This cannot be undone.",
+    "deleteConfirmCard": "Really delete this card from your collection? This cannot be undone.",
     "deleteYes": "Yes, delete permanently",
     "removedTitle": "Removed by the team",
     "removedText": "This listing is no longer public. The team's reason:",
