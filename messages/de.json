@@ -2706,6 +2706,8 @@
     "badge": "Verkauf am Stand",
     "backToProfile": "Zurück zum Profil",
     "toolsSoon": "Bald verfügbar: Etiketten mit QR-Code drucken und Verkäufe am Stand scannen.",
+    "soonTitle": "Bald verfügbar",
+    "soonText": "Etiketten mit QR-Code drucken und Verkäufe am Stand scannen sind noch in Arbeit. Wir schalten sie frei, sobald sie für alle Händler zuverlässig laufen.",
     "toolsTitle": "Verkäufe am Stand erfassen",
     "toolsIntro": "Verkaufst du etwas auf der Messe? Scanne dein Tracacon-Etikett und bestätige den Verkauf. Die App passt den Bestand im Marktplatz an.",
     "toolScan": "Produktetikett scannen",

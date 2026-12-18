@@ -2,8 +2,9 @@ import { AreaHeader, AreaLinkGroup } from "@/components/area-navigation";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { LabelCamera } from "@/components/labels/label-camera";
-import { Link, redirect } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { canUseStandTools, requireProfile } from "@/lib/auth";
+import { StandToolsSoon } from "@/components/labels/tools-soon";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/haendler/verkauf">): Promise<Metadata> {
   const { locale } = await params;
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/haendler
 export default async function SaleScanPage({ params }: PageProps<"/[locale]/haendler/verkauf">) {
   const { locale } = await params;
   setRequestLocale(locale);
-  if (!canUseStandTools(await requireProfile())) redirect({ href: "/profil", locale });
+  if (!canUseStandTools(await requireProfile())) return <StandToolsSoon />;
   const t = await getTranslations("Labels");
   return (
     <div className="mx-auto max-w-md space-y-4">
