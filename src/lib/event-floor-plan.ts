@@ -97,6 +97,19 @@ const LABELS = new Map(FLOOR_STAND_ORDER.map((nr, i) => [nr, i + 1]));
 /** Auf Schildern, Listen und Karten gezeigte Standnummer zur internen Nummer */
 export const standLabel = (nr: number): number => LABELS.get(nr) ?? nr;
 
+/**
+ * Ersetzt bei automatisch erzeugten Händler-Challenge-Stationen („Händler-Challenge · Stand <intern> · …“)
+ * die interne Stand-ID durch die öffentliche Laufnummer, damit Besucher und Team nie interne Nummern sehen.
+ * Ist eine interne Stand-ID unbekannt/nicht mehr zugeordnet, wird der Standnummer-Teil weggelassen.
+ */
+export function formatStationDisplayName(name: string, internalStandNr?: number | null): string {
+  const match = /^(Händler-Challenge\s*·\s*)Stand\s+(\d+)(\s*·\s*)(.*)$/.exec(name);
+  if (!match) return name;
+  const nr = internalStandNr ?? Number(match[2]);
+  const pub = LABELS.get(nr);
+  return pub !== undefined ? `${match[1]}Stand ${pub}${match[3]}${match[4]}` : `${match[1]}${match[4]}`;
+}
+
 /** Standnummer-Schilder: [Nummer, x, y] */
 export const FLOOR_BADGES: [number, number, number][] = [[2, 301.7, 211.6], [3, 930.9, 72.9], [43, 832, 72.9], [5, 874.1, 72.4], [6, 581.5, 273.6], [7, 312.8, 90.9], [8, 1012.6, 189.3], [9, 387.3, 212], [9, 486, 212], [10, 913, 128.4], [45, 950.1, 286.9], [44, 950.1, 315.1], [12, 949.3, 164.4], [13, 873.1, 297.1], [14, 892.8, 260.8], [15, 778, 318.5], [16, 778, 347.2], [17, 749.2, 72.4], [18, 380.8, 95.1], [19, 167.7, 167], [20, 950.5, 386.2], [21, 756.7, 185], [22, 950.5, 429], [23, 778, 375.4], [24, 1012.6, 119.1], [25, 856, 240.7], [26, 778, 403.8], [27, 870.1, 185], [28, 778, 432.4], [29, 844.4, 297.1], [30, 757.5, 242.3], [31, 450.8, 152.5], [32, 856, 353.3], [33, 60.6, 139.6], [34, 287.5, 152.5], [35, 266.9, 268], [36, 720.7, 288.6], [37, 771.2, 128.9], [38, 884.2, 352.8], [39, 844.8, 409.7], [40, 570.9, 191.8], [41, 892.8, 401.1], [47, 525.5, 274.1], [4, 624.4, 273.6], [42, 777.7, 276.2], [11, 574.1, 94.3]];
 

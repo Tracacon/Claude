@@ -296,8 +296,13 @@ export function EventFloorPlan({ logos, brands = {}, infos = {}, characters = {}
               {eventId && <ShareButton key={activeDealer.nr} title={`${standLabel(activeDealer.nr)} · ${nameFor(activeDealer.nr, activeDealer.name)}`}
                 path={standPath(eventId, activeDealer.nr)} label={events("share")} copied={events("copied")} />}
               {activeInfo?.shop && (
-                <Link href={{ pathname: `/u/${activeInfo.shop.nickname}`, query: { tab: "inserate" } }} className="btn-primary flex-1 whitespace-nowrap">
-                  {t("toShop", { count: activeInfo.shop.listings })}
+                <Link
+                  href={activeInfo.shop.listings > 0
+                    ? { pathname: `/u/${activeInfo.shop.nickname}`, query: { tab: "inserate" } }
+                    : `/u/${activeInfo.shop.nickname}`}
+                  className="btn-primary flex-1 whitespace-nowrap"
+                >
+                  {activeInfo.shop.listings > 0 ? t("toShop", { count: activeInfo.shop.listings }) : t("toDealerProfile")}
                 </Link>
               )}
               {showTour && eventId && (

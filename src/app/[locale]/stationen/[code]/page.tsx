@@ -8,6 +8,7 @@ import { STATION_CODE_PATTERN, type StationView } from "@/lib/stations-shared";
 import { createClient } from "@/lib/supabase/server";
 import { DealerChallengeCard } from "@/components/dealer-challenge-card";
 import type { ChallengeProgress } from "@/lib/dealer-challenge";
+import { formatStationDisplayName } from "@/lib/event-floor-plan";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/stationen/[code]">): Promise<Metadata> {
   const { locale } = await params;
@@ -39,7 +40,7 @@ export default async function StationPage({ params, searchParams }: PageProps<"/
       <div className="card space-y-2 text-center">
         <p className="text-5xl" aria-hidden>{s.golden && s.preis ? "🎫" : fresh ? "🎉" : "✅"}</p>
         <h1 className="text-2xl font-bold">{s.golden && s.preis ? t("goldenTitle") : fresh ? t("doneTitle") : t("againTitle")}</h1>
-        <p className="font-semibold">{s.name}</p>
+        <p className="font-semibold">{formatStationDisplayName(s.name, challenge?.stand_nr)}</p>
         {s.golden && s.preis && <p className="rounded-xl border-2 border-brand bg-brand/10 p-3 font-bold">{s.preis}</p>}
         {s.scans > 0 && <p>{t("scans", { count: s.scans })}</p>}
         {s.abzeichen && (

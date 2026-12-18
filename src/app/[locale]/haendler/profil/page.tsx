@@ -57,7 +57,10 @@ export default async function DealerShopEditPage({ params }: PageProps<"/[locale
       <Link href="/profil" className="link inline-flex min-h-11 items-center text-sm">← {t("backToProfile")}</Link>
       <AreaHeader eyebrow={tp("area")} title={t("editTitle")} intro={t("editIntro")} />
       {events.length === 0 ? (
-        <p className="card text-sm">{t("editNotDealer")}</p>
+        <div className="card space-y-3 text-sm">
+          <p>{t("editNotDealer")}</p>
+          <Link href="/haendler" className="btn-primary w-full">{t("editNotDealerAction")}</Link>
+        </div>
       ) : (
         <DealerShopForm
           userId={me.id}

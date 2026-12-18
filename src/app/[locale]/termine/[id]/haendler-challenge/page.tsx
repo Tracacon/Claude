@@ -62,13 +62,19 @@ export default async function DealerChallengeApplyPage({ params }: PageProps<"/[
       {over ? (
         <p className="card text-sm">{t("over")}</p>
       ) : !booking && !isTeam && !mine ? (
-        <section className="card space-y-2 text-sm">
+        <section className="card space-y-3 text-sm">
           <h2 className="font-semibold">{t("notDealerTitle")}</h2>
           <p>{t("notDealerText")}</p>
+          <Link href="/haendler" className="btn-primary w-full">{t("notDealerAction")}</Link>
         </section>
       ) : (
         <>
           {mine && <h2 className="font-semibold">{t("changeTitle")}</h2>}
+          {mine?.status === "approved" && (
+            <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 p-3 text-sm">
+              ⚠️ {t("changeApprovedWarning")}
+            </p>
+          )}
           <ApplyForm
             eventId={id}
             userId={profile.id}
