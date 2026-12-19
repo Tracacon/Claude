@@ -4,16 +4,16 @@ import { FLOOR_DEALERS } from "./event-floor-plan";
 /** Ein oder mehrere Händler pro Stand; jede Gruppe hat ihre eigenen Ersatzquellen. */
 export type FloorLogos = Record<number, readonly (readonly string[])[]>;
 
-const LOCAL_LOGOS = new Set([3, 9, 18, 19, 22, 24, 30, 31, 32, 33, 35]);
-const PRIVATE_STANDS = new Set([2, 4, 5, 7, 8, 10, 11, 13, 14, 16, 17, 20, 23, 26, 27, 38, 39, 42]);
+const LOCAL_LOGOS = new Set([3, 9, 18, 19, 24, 30, 31, 32, 33, 35]);
+const PRIVATE_STANDS = new Set([2, 4, 7, 8, 10, 11, 13, 14, 16, 17, 20, 22, 23, 26, 27, 38, 39, 42]);
 const LOGO_HOSTS = new Set(["tracacon.de", "www.tracacon.de", "tracacon.odoo.com"]);
 
 // Geprüfte Abweichungen zwischen Buchungsname/Standplan und Shopprofil.
 // Keine Zuordnung nur nach Vornamen, ähnlich klingenden Namen oder Logo-Dateinummern.
 const SHOP_ALIASES: Record<number, readonly string[]> = {
+  5: ["Tims Pokémon Laden", "Tims Pokéladen"],
   6: ["Nick3Corners"],
   19: ["711", "711 Games"],
-  22: ["Tims Pokémon Laden"],
   24: ["VERLEIHNIX - Games & More"],
   32: ["Luke's Cardshop"],
   33: ["Game Shop 66"],

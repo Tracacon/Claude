@@ -23,7 +23,9 @@ describe("Ausstellerplan New Year Cardshow", () => {
     expect(row.map(t => [t.nr, t.color])).toEqual([[47, "turquoise"], [47, "turquoise"], [6, "red"], [6, "red"], [4, "red"]]);
     expect(FLOOR_DEALERS.find(s => s.nr === 6)?.name).toBe("Nick 3 Corners");
     expect(FLOOR_DEALERS.find(s => s.nr === 6)?.odoo).toBe(409);
-    expect(FLOOR_DEALERS.some(s => s.name === "Franken Cards")).toBe(false);
+    expect(FLOOR_DEALERS.filter(s => s.name === "Franken Cards")).toHaveLength(1);
+    expect(FLOOR_DEALERS.find(s => s.nr === 5)?.name).toBe("Franken Cards");
+    expect(FLOOR_DEALERS.find(s => s.nr === 22)?.name).toBe("Dejan");
     expect(FLOOR_DEALERS.find(s => s.nr === 43)?.name).toBe("Emre Il.");
     expect(FLOOR_TABLES.filter(t => t.nr === 11).map(t => [t.x, t.y])).toEqual([[546.1, 89.1], [574.3, 89.1]]);
     expect(FLOOR_TABLES.filter(t => t.nr === null)).toHaveLength(1);
