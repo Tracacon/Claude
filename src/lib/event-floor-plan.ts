@@ -52,7 +52,7 @@ export const FLOOR_DEALERS: { nr: number; name: string; odoo?: number }[] = [
   { nr: 4, name: "Robin Gi.", odoo: 305 },
   { nr: 17, name: "Theodoros Pa.", odoo: 279 },
   { nr: 43, name: "Emre Il.", odoo: 336 },
-  { nr: 5, name: "Dejan", odoo: 25 },
+  { nr: 5, name: "Franken Cards", odoo: 390 },
   { nr: 3, name: "Hooked Cards", odoo: 260 },
   { nr: 37, name: "Dream Cards", odoo: 311 },
   { nr: 10, name: "Tobis Pokémon Shop", odoo: 75 },
@@ -80,7 +80,7 @@ export const FLOOR_DEALERS: { nr: number; name: string; odoo?: number }[] = [
   { nr: 39, name: "Manuel Ha.", odoo: 267 },
   { nr: 41, name: "Patriks Trödelladen", odoo: 320 },
   { nr: 20, name: "Michael Be.", odoo: 349 },
-  { nr: 22, name: "Tims Pokéladen", odoo: 390 },
+  { nr: 22, name: "Dejan", odoo: 25 },
 ];
 
 /**
