@@ -291,9 +291,6 @@ globalThis.DasK = (() => {
   obstacle("stairs", 3.98, 9.08, 2.3, 2.3, { solid: false });
   obstacle("glass", .08, 13.95, .12, 7.4, { solid: false, height: 2.45 });
   obstacle("glass", 2.42, 15.3, .15, 3.9, { solid: false });
-  obstacle("column", 2.24, 10.6, .35, .35);
-  obstacle("column", 21.67, 9.4, .36, .36);
-  obstacle("column", 32.11, 14.73, .36, .36);
   obstacle("regie",regie.x+regie.w/2,regie.z+regie.d/2,regie.w,regie.d,{id:"festsaal-regie",height:2.20});
   obstacle("sculpture", 4.64, 20.48, 1.48, 1.05, { id:"sculpture-2", outdoor:true });
   obstacle("plant", 6.1, 18.33, .58, .54);
