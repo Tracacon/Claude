@@ -138,7 +138,7 @@ Tippe auf die **Lupe**. Sie zeigt dir **Mitglieder** und **Termine** sofort beim
 8. Willst du die Karte zu einer Messe mitbringen? Setze den Haken beim Termin.
 9. Speichern.
 
-Gut zu wissen: Du kannst höchstens **30 neue Inserate in 24 Stunden** einstellen. Der Preis gilt **pro Stück**. Hast du mehrere gleiche Karten, trage den Preis für eine Karte ein und bei „Anzahl“ die Menge.
+Gut zu wissen: Du kannst höchstens **30 neue Inserate in 24 Stunden** einstellen. Bei mehreren gleichen Karten schreibst du in den Titel oder die Beschreibung, ob der Preis pro Stück oder fürs Paket gilt.
 
 **Meine Inserate:** Profilmenü → „Meine Inserate“. Dort ändern oder löschen. Du kannst den Status wählen: **Aktiv**, **Reserviert**, **Erledigt**. Wenn du etwas verkauft hast, setze es auf „Erledigt“.
 

@@ -73,7 +73,7 @@ with sync_playwright() as p:
     expect(seller.get_by_text("Wird hochgeladen")).to_have_count(0, timeout=15000)
     seller.get_by_label("Titel").fill("Elsa Enchanted Lorcana")
     seller.get_by_label("TCG", exact=True).select_option("lorcana")
-    seller.get_by_label("Preis pro Stück (€)").fill("300")
+    seller.get_by_label("Preis (€)").fill("300")
     seller.get_by_label("Zustand").select_option("near_mint")
     seller.get_by_role("button", name="Inserat veröffentlichen").click()
     expect(seller).to_have_url(re.compile(r"/de/marktplatz/[0-9a-f-]{36}$"))

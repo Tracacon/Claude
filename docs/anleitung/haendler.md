@@ -121,7 +121,7 @@ Du inserierst wie jedes Mitglied. Ausführlich: Besucher-Anleitung, Abschnitt 9.
 - **Höchstens 30 neue Inserate in 24 Stunden.** Bei mehr kommt die Meldung „Zu viele Versuche, bitte warte kurz“. Sie bedeutet in Wahrheit: Das Tageslimit ist erreicht. Teile größere Mengen auf zwei Tage auf.
 - **Menge:** Pro Inserat 1 bis 999 Stück. Bei größeren Kartenpaketen (Bulk) gibst du die ungefähre Kartenzahl an.
 - **Meine Inserate:** Es gibt zwei Stellen mit diesem Namen. Im Reiter **Shop** zeigt „Meine Inserate“ nur deine aktiven Inserate, so wie Besucher sie sehen. Im **Profilmenü** zeigt „Meine Inserate“ alles, auch Sammlung und erledigte Karten. Status: Aktiv, Reserviert, Erledigt.
-- **Preis bei mehreren Stück:** Der Preis im Inserat gilt **immer pro Stück**. Bei 3 Stück für je 5 € trägst du 5 € ein. Die App zeigt dann „5,00 € pro Stück“.
+- **Preis bei mehreren Stück:** Ob der Preis pro Stück oder für das ganze Paket gilt, schreibst du am besten in den Titel oder die Beschreibung. (Eine feste Regel „Preis pro Stück“ ist in Planung.)
 - Wenn die Ware weg ist: Status **Erledigt** setzen. Dann verschwindet sie aus dem Marktplatz.
 - **Karte bearbeiten:** Auf dem Inserat „Bearbeiten“. Du kannst Menge, Preis, Variante und deinen **privaten Kartenwert** (nur für dich) ändern.
 - Interessenten schreiben dir über **Nachrichten**.

@@ -1,7 +1,5 @@
--- Händler: 50 Gratis-Scans je freigegebener Messe, nur für Messen ab 3.1.2027 (keine Nachbuchung für frühere Messen). Preis im Inserat gilt pro Stück (Sammlungswert rechnet Preis x Stück).
--- Im Supabase SQL Editor die vollständige Datei ausführen. Abhängig von 20261221130000_scan_boni_event_challenge.sql
--- und (für den Sammlungswert-Teil) 20261221120000_sammlungswert_oeffentliche_summe.sql. Darf mehrmals laufen.
--- Hinweis: Eine Stufe "Pro" mit 100 Scans gibt es im System noch nicht; sie ist hier bewusst nicht gebaut.
+-- Händler: 50 Gratis-Scans je freigegebener Messe, nur für Messen ab 3.1.2027 (keine Nachbuchung für frühere Messen).
+-- Im Supabase SQL Editor die vollständige Datei ausführen. Abhängig von 20261221130000_scan_boni_event_challenge.sql. Darf mehrmals laufen.
 begin;
 
 alter table public.scan_credit_rewards drop constraint if exists scan_credit_rewards_reason_check;
@@ -69,38 +67,6 @@ begin
   if v_add > 0 then
     update public.scan_credit set balance = balance + v_add where user_id = p_user;
   end if;
-end;
-$$;
-
-
--- Preis im Inserat ist der Preis pro Stück: Sammlungswert rechnet Preis x Stückzahl.
--- Die beiden betroffenen Funktionen werden aus ihrer bestehenden Fassung umgeschrieben (nur diese eine Zeile).
-do $$
-declare
-  v_oid oid;
-  v_def text;
-  v_new text;
-  v_name text;
-begin
-  foreach v_name in array array['get_collection_valuation_data', 'capture_my_collection_value_snapshot'] loop
-    for v_oid in
-      select p.oid from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-       where n.nspname = 'public' and p.proname = v_name
-    loop
-      v_def := pg_get_functiondef(v_oid);
-      v_new := replace(v_def,
-        'then l.price_cents::bigint' || E'\n',
-        'then l.price_cents::bigint * greatest(coalesce(l.quantity, 1), 1)' || E'\n');
-      -- Methodenversion in die Vergleichsbasis: der Wechsel zählt als "Bewertungsgrundlage geändert",
-      -- damit über die Grenze kein Gewinn/Trend entsteht. Alte Tageswerte bleiben unverändert.
-      v_new := replace(v_new,
-        'md5(coalesce(string_agg(basis_entry, E''\n'' order by id), ''''))',
-        'md5(''preis-pro-stueck-v1'' || E''\n'' || coalesce(string_agg(basis_entry, E''\n'' order by id), ''''))');
-      if v_new <> v_def then
-        execute v_new;
-      end if;
-    end loop;
-  end loop;
 end;
 $$;
 

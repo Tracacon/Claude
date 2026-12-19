@@ -32,7 +32,7 @@ Händler-Shop 2.0 mit Produktentscheidung: Standware getrennt vom Marktplatz? Be
 
 ## Entschieden von Dani am 18.12.
 - Etiketten und Verkauf bleiben für Händler **ausgeschaltet** und werden nur angeteasert (Seiten zeigen „Bald verfügbar“).
-- Preis im Inserat gilt **nur pro Stück** (Sammlungswert rechnet Preis × Stück).
+- Preis pro Stück: Entscheidung steht, Umsetzung folgt separat (Altbestand unverändert, neue Preise als Stückpreis kennzeichnen; Vorschlag von Dot).
 - Händler bekommen **50 Gratis-Scans je freigegebener Messe**. Eine Stufe „Pro“ mit 100 Scans gibt es im System noch nicht; offen, was „Pro“ genau ist.
 - Limit 30 Inserate pro Tag: unverändert (Dani hat nicht geantwortet).
 
