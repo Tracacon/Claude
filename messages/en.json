@@ -2123,6 +2123,8 @@
     "linkOnlyJapan": "The app shows no price of its own for this Japanese card. The link searches Cardmarket for the card, filtered by language, condition and variant. Tap the matching print there."
   },
   "EventPassVisit": {
+    "onsiteTrade": "Trade at the event",
+    "onsiteTradeHint": "With an account, you can see who’s checked in and up for a trade, and message them in the app.",
     "afterVisitTitle": "Explore the show",
     "tradeOpen": "See what people are bringing",
     "tradeHint": "Explore cards with listings for this show. With an account, you can message the seller and arrange a swap in the Trade Area.",
