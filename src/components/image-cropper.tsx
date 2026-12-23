@@ -72,6 +72,7 @@ export function ImageCropper({
   onDone,
   confirmLabel,
   adjustable = false,
+  fitInitial = false,
 }: {
   src: string;
   img: HTMLImageElement;
@@ -83,11 +84,16 @@ export function ImageCropper({
   confirmLabel?: string;
   /** Zusätzlich Helligkeit, Kontrast, Sättigung und Wärme anpassen */
   adjustable?: boolean;
+  /** Bei geteilten Karten zunächst das ganze Bild zeigen. */
+  fitInitial?: boolean;
 }) {
   const t = useTranslations("Photos");
   const boxRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 320, h: 420 });
-  const [view, setView] = useState<View>({ zoom: 1, x: 0, y: 0, rotation: 0, tilt: 0 });
+  const [view, setView] = useState<View>(() => {
+    const sx=output.width/img.naturalWidth, sy=output.height/img.naturalHeight;
+    return { zoom: fitInitial ? Math.min(sx,sy)/Math.max(sx,sy) : 1, x: 0, y: 0, rotation: 0, tilt: 0 };
+  });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ dist: number; zoom: number; angle: number; tilt: number } | null>(null);
   const [adjusting, setAdjusting] = useState(false);

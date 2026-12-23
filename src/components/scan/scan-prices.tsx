@@ -3,6 +3,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "@/i18n/navigation";
 import { CardPriceBox } from "@/components/card-price-box";
 import { hasPriceSource, isOnePieceId } from "@/lib/card-game-pick";
 import { cardmarketLookupUrl } from "@/lib/cardmarket";
@@ -28,6 +29,7 @@ export function ScanPriceCheck({
   onChange,
   onNext,
   onCollect,
+  onShare,
 }: {
   stack: ScanStack;
   /** Preise je Karten-Kennung: fehlt die Kennung, wird noch geladen; null = keine Preise bekannt */
@@ -35,8 +37,10 @@ export function ScanPriceCheck({
   onChange: (s: ScanStack) => void;
   onNext: () => void;
   onCollect: () => void;
+  onShare?: () => void;
 }) {
   const t = useTranslations("PriceCheck");
+  const tFeed=useTranslations("Feed");
   const tScan = useTranslations("ScanMode");
   const tVariant = useTranslations("Variant");
   const tCond = useTranslations("Condition");
@@ -75,10 +79,14 @@ export function ScanPriceCheck({
     ? cardmarketLookupUrl({ name: h.name, name_en: h.name_en, number: h.number, onepiece }, locale, { language: it.language, variant: it.variant, condition: it.condition })
     : null;
   const img = h?.image ?? it.thumb;
+  const offerQuery = h ? new URLSearchParams({
+    hand:"1",scan:"1",karte:h.id,name:nameOf(h),code:h.code??"",nummer:h.number??"",
+    spiel:onepiece?"one_piece":"pokemon",sprache:it.language??"",zustand:it.condition??"",variante:it.variant??"",anzahl:String(it.quantity)
+  }).toString() : "";
   const chip = (on: boolean) => `min-h-11 rounded-full border-2 px-3.5 text-sm font-bold ${on ? "border-ink bg-brand text-on-brand" : "border-line text-cream/80"}`;
 
   return (
-    <div className="mx-auto max-w-lg space-y-4 pb-52">
+    <div className="mx-auto max-w-lg space-y-4 pb-64">
       <h1 className="text-2xl font-bold">{tScan("priceTitle")}</h1>
 
       <section className="card space-y-3" aria-label={h ? nameOf(h) : tScan("unknown")}>
@@ -168,6 +176,10 @@ export function ScanPriceCheck({
             </div>
           </div>
         )}
+        {h && onShare && <div className="mx-auto mb-2 grid max-w-lg grid-cols-2 gap-2">
+          <button type="button" className="btn-ghost min-h-11 text-sm" onClick={onShare}>{tFeed("cardPostShow")}</button>
+          <Link href={`/marktplatz/neu?${offerQuery}`} className="btn-ghost min-h-11 text-center text-sm">{tFeed("cardPostOffer")}</Link>
+        </div>}
         <div className="mx-auto flex max-w-lg gap-2">
           <button type="button" onClick={onNext} className="btn btn-primary flex-1">{t("next")}</button>
           {/* Die Sammlung kennt bisher nur Pokémon-Karten */}

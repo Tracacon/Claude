@@ -5,6 +5,8 @@ import { BackTarget } from "@/components/back-target";
 import { AddChoices, addHrefs } from "@/components/add-choices";
 import { canUseScanner, requireProfile } from "@/lib/auth";
 import { ensureEventsFresh, getEvents } from "@/lib/events";
+import { CARD_ID_PATTERN } from "@/lib/cards";
+import { CARD_LANGUAGES,CONDITIONS,VARIANTS,MAX_QUANTITY } from "@/lib/marketplace";
 import { getMyBinders } from "@/lib/binders";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/marktplatz/neu">): Promise<Metadata> {
@@ -37,6 +39,15 @@ export default async function NewListingPage({ params, searchParams }: PageProps
         : preset.length ? `/termine/${preset[0]}#mitbringen` : undefined;
   const fach = typeof sp.fach === "string" && /^\d{1,4}$/.test(sp.fach) && presetBinder ? sp.fach : "";
   const t = await getTranslations("Listing");
+  // Scan-Vorauswahl ist nur ein editierbarer Entwurf. Die bestehende
+  // Listing-Aktion prüft die gewählte Karten-ID und alle weiteren Angaben.
+  const scan=sp.scan==="1" && !toCollection;
+  const field=(v:unknown,n:number)=>typeof v==="string"?v.trim().slice(0,n):"";
+  const allowed=(v:unknown,list:readonly string[])=>typeof v==="string"&&list.includes(v)?v:"";
+  const scanGame=sp.spiel==="one_piece"?"one_piece":"pokemon";
+  const cardID=scanGame==="pokemon" && typeof sp.karte==="string" && CARD_ID_PATTERN.test(sp.karte)?sp.karte:undefined;
+  const code=field(sp.code,12), number=field(sp.nummer,20);
+  const qty=typeof sp.anzahl==="string"&&/^\d{1,3}$/.test(sp.anzahl)?Math.max(1,Math.min(MAX_QUANTITY,Number(sp.anzahl))):1;
 
   const scanner = canUseScanner(profile);
   // Zuerst die Wahl: scannen, Binder-Seite scannen oder von Hand (?hand=1). Ohne Scanner direkt von Hand.
@@ -62,17 +73,17 @@ export default async function NewListingPage({ params, searchParams }: PageProps
         userId={profile.id}
         returnTo={returnTo}
         initial={{
-          title: "",
+          title: scan?field(sp.name,100):"",
           description: "",
-          tcg: "pokemon",
+          tcg: scan?scanGame:"pokemon",
           kind: "single",
           offer: toCollection ? "collection" : preset.length ? "trade" : "sell",
-          quantity: "1",
+          quantity: scan?String(qty):"1",
           price: "",
           negotiable: false,
-          condition: "",
-          card_language: locale === "de" ? "de" : "en",
-          variant: "",
+          condition: scan?allowed(sp.zustand,CONDITIONS):"",
+          card_language: scan?allowed(sp.sprache,CARD_LANGUAGES):(locale === "de" ? "de" : "en"),
+          variant: scan?allowed(sp.variante,VARIANTS):"",
           grading: "",
           city: profile.city ?? "",
           handover_event: true,
@@ -80,8 +91,9 @@ export default async function NewListingPage({ params, searchParams }: PageProps
           handover_shipping: false,
           photos: [],
           events: preset,
-          card_code: "",
-          card_no: "",
+          card_code: scan?code:"",
+          card_no: scan?number:"",
+          card_id: scan&&code&&number?cardID:undefined,
           binder: presetBinder,
           pocket: fach,
         }}

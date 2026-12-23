@@ -3,6 +3,7 @@
 
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { Link } from "@/i18n/navigation";
 import { scanCard, type ScanActionResult, type ScanError } from "@/lib/actions/cards";
 import { setScanLearning } from "@/lib/actions/scan-learning";
@@ -123,6 +124,8 @@ function detailOf(src: HTMLCanvasElement, cardTop: number, cardHeight: number) {
 }
 
 /** Eine fotografierte Karte, die auf die Erkennung wartet (shot/queued: Zeitpunkte für die Tempo-Messung) */
+const PostComposer = dynamic(() => import("@/app/[locale]/beitrag/neu/composer").then(m=>m.PostComposer), { ssr:false });
+
 type Job = { blob: Blob; detail: Blob | null; gray: ReturnType<typeof grayForMatch> | null; thumb: string; sig: Uint8ClampedArray; shot: number; queued: number };
 
 type ImageCaptureLike = { takePhoto(): Promise<Blob> };
@@ -160,6 +163,8 @@ function useFeedback() {
 }
 
 export type ScanModeProps = {
+  userId: string;
+  privateProfile: boolean;
   /** price: Preis-Check – Karten scannen und Preise ansehen, ohne sie zu speichern */
   mode: "cards" | "page" | "price";
   binders: MyBinder[];
@@ -196,6 +201,11 @@ export function ScanMode(props: ScanModeProps) {
   const [phase, setPhase] = useState<Phase>(props.mode !== "page" && props.left !== 0 ? "live" : "intro");
   /** Preis-Check: Karten doch in die Sammlung übernehmen (dann die normale Übersicht zum Speichern) */
   const [collect, setCollect] = useState(false);
+  // Current real scan image, kept only in memory. Never reuse a previous
+  // account's sessionStorage thumbnail or a catalog image as a shared photo.
+  const sharePhoto = useRef<{key:string;file:File}|null>(null);
+  const [share,setShare] = useState<{file?:File;caption:string}|null>(null);
+  const tFeed=useTranslations("Feed");
   const priceMode = props.mode === "price";
   const [left, setLeft] = useState<number | null>(props.left);
   const [error, setError] = useState<ScanError | "camera" | null>(null);
@@ -505,6 +515,7 @@ export function ScanMode(props: ScanModeProps) {
         return;
       }
       ping("ok");
+      sharePhoto.current={key:item.key,file:new File([job.blob],"Scan-Karte.jpg",{type:"image/jpeg"})};
       setStack((s) => ({ ...s, items: [{ ...item, variant: null }] }));
       stopped.current = true;
       queue.current = [];
@@ -760,20 +771,32 @@ export function ScanMode(props: ScanModeProps) {
   const errorText = error === "camera" ? t("cameraError") : error ? tErr(error) : null;
 
   if (phase === "review" && priceMode && !collect) {
-    return (
-      <ScanPriceCheck
+    return <>
+      {share && <div className="mx-auto max-w-[470px] space-y-4">
+    <button type="button" className="btn-ghost min-h-11" onClick={()=>setShare(null)}>← {tFeed("cardPostBack")}</button>
+    <h1 className="text-2xl font-bold">{tFeed("cardPostShow")}</h1>
+    <PostComposer userId={props.userId} privateProfile={props.privateProfile} sourceFile={share.file} initialCaption={share.caption}/>
+  </div>}
+      <div hidden={Boolean(share)}><ScanPriceCheck
         key={stack.items.at(-1)?.key ?? "leer"}
         stack={stack}
         prices={prices}
         onChange={setStack}
         onNext={() => {
           setError(null);
+          sharePhoto.current=null;
           setStack((s) => ({ ...s, items: [] }));
           void startLive();
         }}
         onCollect={() => setCollect(true)}
-      />
-    );
+        onShare={()=>{
+          const it=stack.items.at(-1);
+          const hit=it?.hits[it.picked];
+          if(!it||!hit) return;
+          setShare({file:sharePhoto.current?.key===it.key?sharePhoto.current.file:undefined,caption:nameOf(hit)});
+        }}
+      /></div>
+    </>;
   }
 
   if (phase === "review") {

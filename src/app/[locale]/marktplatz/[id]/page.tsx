@@ -15,6 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 import { DeleteListing, ModerateListing, ReportForm, StartConversation, StatusSwitch } from "./listing-actions";
 import { BrandText } from "@/components/brand-text";
 import { BackLink } from "@/components/back-link";
+import { ContentHighlightButton } from "@/components/content-highlight-button";
 import { CardLikeButton } from "@/components/card-like-button";
 import { InterestButton } from "@/components/interest-button";
 import { QuickMarkPanel } from "@/components/quick-mark-panel";
@@ -98,6 +99,10 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
   return (
     <article className="space-y-5">
       <BackLink fallback={inCollection ? `/u/${owner.nickname}` : "/marktplatz"} label={inCollection ? t("backToCollection") : t("backToList")} />
+      {isOwner && (publicVisible || inCollection) && <div className="flex flex-wrap gap-2">
+        <Link href={`/beitrag/neu?karte=${l.id}`} className="btn-primary min-h-11">{(await getTranslations("Feed"))("cardPostShow")}</Link>
+        <ContentHighlightButton id={l.id} kind="listing"/>
+      </div>}
       {l.status === "removed" && (
         <div role="alert" className="card border-danger/50">
           <p className="font-semibold text-danger">{t("removedTitle")}</p>

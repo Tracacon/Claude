@@ -45,6 +45,7 @@ const PUBLIC_DEFINER_FUNCTIONS = [
   "profile_dealer_shop", // Händlerprofil: selbst gepflegte Shop-Angaben (Logo, Name, Sortiment), öffentlich wie das Profil
   "profile_events",
   "profile_highlights",
+  "profile_highlights_v2",
   "profile_listings",
   "profile_posts",
   "search_listings",
