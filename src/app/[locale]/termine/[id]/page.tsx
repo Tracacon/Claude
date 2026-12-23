@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
+import { MessepassEntryCard } from "@/components/event-pass/entry-card";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { connection } from "next/server";
 import { ListingCard } from "@/components/listing-card";
@@ -18,6 +19,7 @@ import { EventDealers } from "@/components/event-dealers";
 import { EventFloorPlan } from "@/components/event-floor-plan";
 import { DAS_K_EVENT_ID, EventWalkthroughLink } from "@/components/event-walkthrough-link";
 import { linkedVisitEvent } from "@/lib/event-pass/physical-visit";
+import { eventTradeAvailable } from "@/lib/event-trade-ready";
 import { standInfos } from "@/lib/stand-infos";
 import { getStandInfoRows } from "@/lib/stand-infos-data";
 import { hasDasKHallPlan } from "@/lib/event-hall-plan";
@@ -78,7 +80,9 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
     planLabel ? getStandInfoRows(id) : Promise.resolve([]),
     e.published && !e.is_past ? linkedVisitEvent().catch(() => null) : Promise.resolve(null),
   ]);
-  const passLabel = visitEvent === e.id ? (await getTranslations("EventPass"))("title") : null;
+  const hasMessepass = visitEvent === e.id;
+  const onsiteTradeLabel = hasMessepass && await eventTradeAvailable(e.id)
+    ? (await getTranslations("EventPassVisit"))("onsiteTrade") : null;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const isTeam = profile?.role === "team" || profile?.role === "admin";
 
@@ -153,7 +157,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
           </div>
         </div>
 
-        {(e.ticket_url && !e.is_past || planLabel || passLabel || entryStatus || deskStatus) && (
+        {(e.ticket_url && !e.is_past || planLabel || entryStatus || deskStatus) && (
           <div className="grid gap-2 min-[420px]:grid-cols-2 sm:flex sm:flex-wrap">
             {e.ticket_url && !e.is_past && (
               <a href={e.ticket_url} target="_blank" rel="noopener noreferrer" className="btn-primary min-h-11 text-center">
@@ -162,14 +166,18 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
             )}
             {planLabel && <a href="#hallenplan" className="btn-ghost min-h-11 text-center">{planLabel}</a>}
             {tourLabel && <EventWalkthroughLink label={tourLabel} eventId={id} className="btn-ghost min-h-11 text-center" />}
-            {passLabel && <Link href="/messepass" prefetch={false} className="btn-ghost min-h-11 text-center">{passLabel}</Link>}
             {entryStatus && entryLabels && <Link href={`/einlass/${id}`} className="btn-ghost min-h-11 text-center">🚪 {entryLabels("guest")}</Link>}
             {deskStatus && entryLabels && <Link href={`/einlass/${id}?tageskasse=1`} className="btn-ghost min-h-11 text-center">{entryLabels("deskGuest")}</Link>}
           </div>
         )}
 
+        {hasMessepass && <MessepassEntryCard />}
+
         {(!e.is_past || dealers.length > 0) && (
           <ul className="flex flex-wrap items-center gap-x-4 text-sm">
+            {onsiteTradeLabel && (
+              <li><Link href={`/termine/${e.id}/vor-ort`} prefetch={false} className="link inline-flex min-h-11 items-center">{onsiteTradeLabel}</Link></li>
+            )}
             <li><a href="#mitbringen" className="link inline-flex min-h-11 items-center">{t("bringing")}</a></li>
             <li><a href="#haendler" className="link inline-flex min-h-11 items-center">{t("dealersTitle")}</a></li>
           </ul>
@@ -189,16 +197,20 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
           </div>
         </details>
 
-        <p className="text-sm text-cream/70">
-          {e.checked_in
-            ? `✓ ${t("youWereThere")}`
-            : e.checkin_open
-              ? t("checkinHowTo")
-              : e.is_past
-                ? t("checkinOver")
-                : t("checkinLater")}
-          {e.checkin_count > 0 && ` · ${t("checkinCount", { count: e.checkin_count })}`}
-        </p>
+        {(!hasMessepass || e.checked_in || e.checkin_count > 0) && (
+          <p className="text-sm text-cream/70">
+            {e.checked_in
+              ? `✓ ${t("youWereThere")}`
+              : hasMessepass
+                ? null
+                : e.checkin_open
+                  ? t("checkinHowTo")
+                  : e.is_past
+                    ? t("checkinOver")
+                    : t("checkinLater")}
+            {e.checkin_count > 0 && <span>{e.checked_in || !hasMessepass ? " · " : ""}{t("checkinCount", { count: e.checkin_count })}</span>}
+          </p>
+        )}
       </section>
 
       {e.published && !e.is_past && e.id === DAS_K_EVENT_ID && (

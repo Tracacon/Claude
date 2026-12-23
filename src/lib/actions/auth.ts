@@ -4,6 +4,7 @@ import { RedirectType } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { postLoginDestination } from "@/lib/post-login";
+import { botToken, isBotCheckError } from "@/lib/bot-check";
 import { mapDbError } from "@/lib/db-errors";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -43,9 +44,10 @@ export async function signInWithPassword(_prev: PasswordLoginState, formData: Fo
   if (!parsed.success) return { email, errors: toFieldErrors(parsed.error) };
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { data, error } = await supabase.auth.signInWithPassword({ ...parsed.data, options: { captchaToken: botToken(formData) } });
   if (error || !data.user) {
     if (error?.code === "email_not_confirmed") return { email, errors: { _form: "email_not_confirmed" } };
+    if (isBotCheckError(error?.code)) return { email, errors: { _form: "bot_check_failed" } };
     return { email, errors: { _form: isRateLimited(error?.status, error?.code) ? "rate_limited" : "login_wrong" } };
   }
   return afterLogin(data.user.id);
@@ -86,7 +88,7 @@ export async function register(_prev: RegisterState, formData: FormData): Promis
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
-    options: { data: { locale, nickname: parsed.data.nickname, show_signup: formData.get("showSignup") === "on" } },
+    options: { captchaToken: botToken(formData), data: { locale, nickname: parsed.data.nickname, show_signup: formData.get("showSignup") === "on" } },
   });
 
   if (error) {
@@ -95,6 +97,7 @@ export async function register(_prev: RegisterState, formData: FormData): Promis
     }
     if (error.code === "weak_password") return { step: "form", values, errors: { password: "password_weak" } };
     if (isRateLimited(error.status, error.code)) return { step: "form", values, errors: { _form: "rate_limited" } };
+    if (isBotCheckError(error.code)) return { step: "form", values, errors: { _form: "bot_check_failed" } };
     console.error("signUp", error.status, error.code);
     return { step: "form", values, errors: { _form: "generic" } };
   }
@@ -158,10 +161,11 @@ export async function resendRegistration(_prev: RegisterState, formData: FormDat
   const email = str(formData, "email");
   const nickname = str(formData, "nickname");
   const supabase = await createClient();
-  const { error } = await supabase.auth.resend({ type: "signup", email });
+  const { error } = await supabase.auth.resend({ type: "signup", email, options: { captchaToken: botToken(formData) } });
   if (error && isRateLimited(error.status, error.code)) {
     return { step: "code", email, nickname, errors: { token: "rate_limited" } };
   }
+  if (isBotCheckError(error?.code)) return { step: "code", email, nickname, errors: { token: "bot_check_failed" } };
   return { step: "code", email, nickname, resent: true };
 }
 
@@ -177,10 +181,12 @@ export async function requestResetCode(_prev: ResetState, formData: FormData): P
 
   const supabase = await createClient();
   // shouldCreateUser: false – hier entstehen keine neuen Konten
-  const { error } = await supabase.auth.signInWithOtp({ email: parsed.data.email, options: { shouldCreateUser: false } });
+  const { error } = await supabase.auth.signInWithOtp({ email: parsed.data.email, options: { shouldCreateUser: false, captchaToken: botToken(formData) } });
   if (error && isRateLimited(error.status, error.code)) {
     return { step: "email", email: parsed.data.email, errors: { _form: "rate_limited" } };
   }
+  // Supabase prüft das vor der Adresse: verrät nicht, ob es das Konto gibt
+  if (isBotCheckError(error?.code)) return { step: "email", email: parsed.data.email, errors: { _form: "bot_check_failed" } };
   // Gleiche Antwort für bekannte und unbekannte Adressen
   return { step: "code", email: parsed.data.email, resent: formData.get("resend") === "1" };
 }

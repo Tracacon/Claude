@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getEvent } from "@/lib/events";
+import { eventTradeAvailable } from "@/lib/event-trade-ready";
 import { linkedVisitEvent, physicalTicketStatus, readPhysicalVisit } from "@/lib/event-pass/physical-visit";
 import { VisitCamera } from "./visit-camera";
 import { VisitStations } from "./visit-stations";
@@ -52,6 +53,17 @@ export async function FlyerPass({ probe, scan }: { probe?: string; scan?: string
   const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin", hourCycle: "h23" });
   const winnerCopy = { headline: t("winnerHeadline"), next: t("winnerNext"), number: t("number"), dismiss: t("winnerDismiss") };
   const drawAt = (when: string) => t("drawAt", { time: time.format(new Date(when)) });
+  const canScan = !rehearsal && event?.published;
+  const hasTicket = Boolean(ticket && ownRound);
+  const showScanFirst = canScan && !visit && !hasTicket;
+  const showAfterVisit = !rehearsal && event?.published && Boolean(visit || hasTicket);
+  const showOnsiteTrade = !rehearsal && event?.published && visit?.event_id === event.id
+    && await eventTradeAvailable(event.id);
+  const showPriceLink = profile?.nickname ? showEventPriceCheck(profile) : process.env.SCANNER_FUER_ALLE !== "0";
+  const camera = canScan ? <VisitCamera locale={locale} copy={{
+    start: v(visit || hasTicket ? "scanAnother" : "scanStart"), instruction: v("scanHint"), cancel: v("scanCancel"),
+    unavailable: v("cameraUnavailable"), pending: v("cameraPending"),
+  }} /> : null;
   return <div className="mx-auto grid max-w-3xl gap-5">
     <header id="los" className="relative grid gap-3 rounded-2xl border-2 border-ink bg-[#172335] p-5 text-[#fff5dd] shadow-pop sm:p-8">
       <p className="text-sm font-black uppercase tracking-widest text-[#5ce5e9]">{probe ? labels("probeTag") : t("event")}</p>
@@ -62,12 +74,15 @@ export async function FlyerPass({ probe, scan }: { probe?: string; scan?: string
           <span aria-hidden>←</span> {v("eventDetails")}
         </Link>
       </div>}
-      <p className="text-xl font-bold">{t("giveaway")}</p>
-      {previewsFor && !probe && <p className="font-bold">{labels(previewsFor.bucket)} · {drawAt(previewsFor.starts_at)}</p>}
-      <p>{t("guestHint")}</p>
+      {rehearsal && <>
+        <p className="text-xl font-bold">{t("giveaway")}</p>
+        <p>{t("guestHint")}</p>
+      </>}
+      {showScanFirst && <p className="text-xl font-bold">{v("scanTitle")}</p>}
       {!rehearsal && visit && <p role="status" className="text-xl font-black">{v("checkedIn")}</p>}
       {!rehearsal && (scan === "invalid" || scan === "closed" || scan === "unavailable" || scan === "locked") &&
         <p role="status">{v(`scan_${scan}`)}</p>}
+      {showScanFirst && camera}
       {ticket && ownRound ? (
         <div className="rounded-xl border-2 border-ink bg-brand p-4 text-on-brand">
           <p className="text-xl font-black"><span aria-hidden>✓ </span>{t("saved")}</p>
@@ -76,6 +91,7 @@ export async function FlyerPass({ probe, scan }: { probe?: string; scan?: string
           <p className="font-bold">{labels(ownRound.bucket)}{!probe && ` · ${drawAt(ownRound.starts_at)}`}</p>
           {!rehearsal && visitRound && visit?.challenge_bonus === true && <p className="mt-2 rounded-lg border border-current p-2 text-sm font-bold">{v("challengeBonus")}</p>}
           <p className="mt-2">{ticket.status ? labels(ticket.status) : t("pickup")}</p>
+          {!rehearsal && !profile?.nickname && <p className="mt-2 text-sm">{v("guestReceiptHint")}</p>}
           {ticket.status !== "claimed" && ticket.status !== "absent" && <WinnerSignal locale={locale} probe={probe}
             number={ticketNumber(ownRound.bucket, ticket.number)}
             window={{ startsAt: ownRound.starts_at, endsAt: ownRound.ends_at }} copy={winnerCopy} />}
@@ -87,20 +103,37 @@ export async function FlyerPass({ probe, scan }: { probe?: string; scan?: string
         saved: t("saved"), number: t("number"), draw: t("draw"), pickup: t("pickup"), explore: t("discover"), early: labels("early"), late: labels("late"),
       }} /> : rehearsal ? <div><p role="status" className="text-lg font-bold">{!pool.length ? t("notReady") : t("closed")}</p><RefreshTicket label={t("reload")} /></div> :
         visit && <p>{v("noTicket")}</p>}
-      {!rehearsal && event?.published && <VisitCamera locale={locale} copy={{
-        start: v(visit ? "scanAnother" : "scanStart"), instruction: v("scanHint"), cancel: v("scanCancel"),
-        unavailable: v("cameraUnavailable"), pending: t("pending"),
-      }} />}
+      {showAfterVisit && <section aria-labelledby="messe-weiter" className="grid gap-3 rounded-xl border-2 border-ink bg-night-2 p-4 text-cream">
+        <h2 id="messe-weiter" className="text-xl">{v("afterVisitTitle")}</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid content-start gap-1">
+            <Link href={`/termine/${event.id}#mitbringen`} prefetch={false} className={pill}>{v("tradeOpen")}</Link>
+            <p className="text-sm text-cream/85">{v("tradeHint")}</p>
+          </div>
+          {showPriceLink && <div className="grid content-start gap-1">
+            <a href={`/${locale}${FLYER_PRICE_ROUTE}`} className={pill}>{v("priceOpen")}</a>
+            {!profile?.nickname && <p className="text-sm text-cream/85">{v("priceHint")}</p>}
+          </div>}
+        </div>
+        {showOnsiteTrade && <div className="grid gap-1">
+          <Link href={`/termine/${event.id}/vor-ort`} prefetch={false} className={pill}>{v("onsiteTrade")}</Link>
+          <p className="text-sm text-cream/85">{v("onsiteTradeHint")}</p>
+        </div>}
+        {!profile?.nickname && <div className="border-t border-line pt-3">
+          <p className="text-sm">{v("accountBenefit")}</p>
+          <Link href="/weiter/messepass" prefetch={false} className="link inline-flex min-h-11 items-center font-bold underline">{v("account")}</Link>
+        </div>}
+      </section>}
+      {!showScanFirst && camera}
       {!rehearsal && !event?.published && <p>{v("notLinked")}</p>}
-      {!rehearsal && visit && !profile?.nickname && <div>
-        <p>{v("accountBenefit")}</p>
-        <Link href="/weiter/messepass" prefetch={false} className="inline-flex min-h-12 items-center font-black underline">{v("account")}</Link>
-      </div>}
-      {!probe && pool.length > 0 && <ul className="grid gap-1 text-sm">
-        {pool.map(r => <li key={r.id}><strong>{labels(r.bucket)}:</strong> {labels("schedule", {
-          cutoff: time.format(new Date(r.cutoff_at)), draw: time.format(new Date(r.starts_at)),
-        })}</li>)}
-      </ul>}
+      {!rehearsal && pool.length > 0 && <section aria-label={t("giveaway")} className="grid gap-1">
+        <p className="font-bold">{t("giveaway")}</p>
+        <ul className="grid gap-1 text-sm">
+          {pool.map(r => <li key={r.id}><strong>{labels(r.bucket)}:</strong> {labels("schedule", {
+            cutoff: time.format(new Date(r.cutoff_at)), draw: time.format(new Date(r.starts_at)),
+          })}</li>)}
+        </ul>
+      </section>}
     </header>
     {prizes.length > 0 && <section className="rounded-2xl border-2 border-ink bg-night-2 p-4 sm:p-6">
       <h2 className="text-3xl">{t("prizes")}</h2>
@@ -117,12 +150,12 @@ export async function FlyerPass({ probe, scan }: { probe?: string; scan?: string
         <a className={pill} href="#trade-area">{labels("spot_trade")}</a>
         {!rehearsal && <a className={pill} href="#messestationen">{v("stations")}</a>}
         <Link className={pill} href="/">{t("app")}</Link>
-        {(!profile?.nickname || showEventPriceCheck(profile)) &&
+        {!showAfterVisit && showPriceLink &&
           <a className={pill} href={`/${locale}${FLYER_PRICE_ROUTE}`}>{t(profile?.nickname ? "price" : "priceLogin")}</a>}
       </div>
     </section>
     <HallPlan showTour={rehearsal} />
     {showDealerPlan && <EventFloorPlan id="haendlerplan" logos={floorLogos(event.details?.dealers ?? [], event.details?.floor_brands)} brands={event.details?.floor_brands} infos={standInfos(event.details?.dealers ?? [], standRows)} eventId={event.id} showTour={showTour} />}
-    {!rehearsal && <VisitStations knownGuest={Boolean(visit && !profile?.nickname)} />}
+    {!rehearsal && <VisitStations />}
   </div>;
 }
