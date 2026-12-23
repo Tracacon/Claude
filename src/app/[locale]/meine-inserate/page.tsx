@@ -6,6 +6,7 @@ import { AreaHeader } from "@/components/area-navigation";
 import { Link } from "@/i18n/navigation";
 import { requireProfile } from "@/lib/auth";
 import { photoUrl, type ListingStatus, type Offer, type Tcg } from "@/lib/marketplace";
+import { groupMine, MINE_VIEWS, parseMineView } from "@/lib/my-listings";
 import { createClient } from "@/lib/supabase/server";
 
 type Mine = {
@@ -34,13 +35,16 @@ const statusColor: Record<ListingStatus, string> = {
   removed: "bg-danger/15 text-danger",
 };
 
-export default async function MyListingsPage({ params }: PageProps<"/[locale]/meine-inserate">) {
+export default async function MyListingsPage({ params, searchParams }: PageProps<"/[locale]/meine-inserate">) {
   const { locale } = await params;
   setRequestLocale(locale);
   const profile = await requireProfile();
   const supabase = await createClient();
   const { data } = await supabase.rpc("my_listings");
-  const items = (data ?? []) as Mine[];
+  const all = (data ?? []) as Mine[];
+  const groups = groupMine(all);
+  const view = parseMineView((await searchParams).ansicht);
+  const items = groups[view];
 
   const t = await getTranslations("Listing");
   const tStatus = await getTranslations("Status");
@@ -52,8 +56,24 @@ export default async function MyListingsPage({ params }: PageProps<"/[locale]/me
       <AreaHeader title={t("mineTitle")}>
         <Link href="/marktplatz/neu" className="btn-primary min-h-11">+ {t("mineNew")}</Link>
       </AreaHeader>
+      {all.length > 0 && (
+        <nav className="flex flex-wrap gap-2" aria-label={t("mineFilter")}>
+          {MINE_VIEWS.map((v) => (
+            <Link
+              key={v}
+              href={v === "inserate" ? "/meine-inserate" : `/meine-inserate?ansicht=${v}`}
+              aria-current={view === v ? "page" : undefined}
+              className={`inline-flex min-h-11 items-center rounded-full border px-3 text-sm ${
+                view === v ? "border-brand bg-brand/15 font-semibold text-brand-ink" : "border-line text-cream/75"
+              }`}
+            >
+              {t(`mineView_${v}`)} ({groups[v].length})
+            </Link>
+          ))}
+        </nav>
+      )}
       {items.length === 0 ? (
-        <p className="card text-cream/70">{t("mineEmpty")}</p>
+        <p className="card text-cream/70">{all.length === 0 ? t("mineEmpty") : t(`mineEmpty_${view}`)}</p>
       ) : (
         <ul className="space-y-2">
           {items.map((l) => (

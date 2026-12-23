@@ -22,6 +22,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/haendler
 /**
  * Einstieg für Händler, z. B. vom Knopf „Für Händler“ auf tracacon.de.
  * Händler landen direkt in ihrem Händlerprofil. Alle anderen sehen, was das Händlerprofil kann,
+ * (mit ?weitere=1 bleiben sie hier und beantragen die nächste Messe),
  * können „Händler werden“ beantragen (das Team gibt frei) und sehen, auf welchen Messen noch Tische frei sind.
  */
 export default async function DealerHubPage({ params, searchParams }: PageProps<"/[locale]/haendler">) {
@@ -33,12 +34,18 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
   const tp = await getTranslations("DealerPortal");
   const linked = portal && me?.nickname ? await myPortal() : [];
   const upcoming = await getEvents(false);
-  const target = (await searchParams).messe;
+  const query = await searchParams;
+  const target = query.messe;
+  const more = query.weitere === "1";
   const invitedFor = typeof target === "string" ? upcoming.find(e => e.id === target) : undefined;
-  if (linked?.length && (!invitedFor || linked.some(e=>e.event_id === invitedFor.id))) {
+  if (!more && linked?.length && (!invitedFor || linked.some(e=>e.event_id === invitedFor.id))) {
     return redirect({href:"/haendler/profil",locale});
   }
-  if (!invitedFor && me?.nickname && (await getMyDealerOverview(me)).events.length > 0) redirect({ href: "/profil", locale });
+  const mine = me?.nickname ? await getMyDealerOverview(me) : { events: [], demo: false };
+  if (!more && !invitedFor && mine.events.length > 0) redirect({ href: "/profil", locale });
+  // Beispiel-Messen der Händler-Ansicht des Teams zählen nicht als Freigabe
+  const approved = mine.demo ? [] : mine.events;
+  const again = approved.length > 0 || Boolean(linked?.length);
   const events = upcoming.filter((e) => e.tables?.on_sale && e.tables.free > 0).slice(0, 5);
   const ta = await getTranslations("DealerAccounts");
   let requests: MyRequest[] = [];
@@ -47,15 +54,16 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
     if (error) console.error("my_dealer_requests", error.message);
     requests = Array.isArray(data) ? (data as MyRequest[]) : [];
   }
-  const asked = new Set(requests.map((r) => r.event_id));
+  const asked = new Set([...requests.map((r) => r.event_id), ...approved.map((e) => e.event_id), ...(linked ?? []).map((e) => e.event_id)]);
   const open = (invitedFor ? [invitedFor] : upcoming).filter((e) => !asked.has(e.id)).slice(0, 10)
     .map((e) => ({ id: e.id, label: [e.name, eventDay(e, locale)].filter(Boolean).join(" · ") }));
+  const shopName = approved[0]?.name.slice(0, 60);
 
   return (
     <div className="mx-auto max-w-md space-y-5">
       <AreaHeader eyebrow={tp("area")} title={t("hubTitle")} intro={t("hubIntro")} />
 
-      {portal && <section className="card space-y-3">
+      {portal && !linked?.length && <section className="card space-y-3">
         <h2 className="text-xl">{tp("booking")}</h2>
         <p>{!me ? tp("loginHint") : linked === null ? tp("offline") : tp("noLink")}</p>
         {!me && <a className="btn-primary w-full" href={`/${locale}/haendler/start`}>{tp("open")}</a>}
@@ -73,8 +81,8 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
 
       {me?.nickname ? (
         <section className="card space-y-3 border-sun bg-sun/10">
-          <h2 className="text-lg font-bold">{portal ? tp("specialTitle") : ta("requestTitle")}{invitedFor ? ` · ${invitedFor.name}` : ""}</h2>
-          <p className="text-sm">{portal ? tp("special") : ta("requestIntro")}</p>
+          <h2 className="text-lg font-bold">{portal ? tp("specialTitle") : again ? ta("moreTitle") : ta("requestTitle")}{invitedFor ? ` · ${invitedFor.name}` : ""}</h2>
+          <p className="text-sm">{portal ? tp("special") : again ? ta("moreIntro") : ta("requestIntro")}</p>
           {requests.length > 0 && (
             <ul className="space-y-1 text-sm">
               {requests.map((r) => (
@@ -85,12 +93,13 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
               ))}
             </ul>
           )}
+          {again && open.length === 0 && <p className="text-sm font-semibold">{ta("moreNone")}</p>}
           {open.length > 0 && (portal ? (
             <details className="space-y-3">
               <summary className="cursor-pointer font-semibold">{tp("exception")}</summary>
-              <DealerRequestForm events={open} portal />
+              <DealerRequestForm events={open} portal shopName={shopName} />
             </details>
-          ) : <DealerRequestForm events={open} />)}
+          ) : <DealerRequestForm events={open} shopName={shopName} />)}
         </section>
       ) : portal ? null : (
         <section className="card space-y-3">

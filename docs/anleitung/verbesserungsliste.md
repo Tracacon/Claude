@@ -36,6 +36,9 @@ Händler-Shop 2.0 mit Produktentscheidung: Standware getrennt vom Marktplatz? Be
 - Händler bekommen **50 Gratis-Scans je freigegebener Messe**. Eine Stufe „Pro“ mit 100 Scans gibt es im System noch nicht; offen, was „Pro“ genau ist.
 - Limit 30 Inserate pro Tag: unverändert (Dani hat nicht geantwortet).
 
+## Erledigt am 23.12. (Messe-Paket Händler)
+- Nr. 8 (Meldung beim Inserat-Limit), Nr. 32 („Meine Inserate“ führt überall zur selben Seite, getrennt nach Inserate, Erledigt, Nur Sammlung), Nr. 35 („Weitere Messe beantragen“).
+
 ## Fragen an dich (Stand 17.12., teils beantwortet, siehe oben)
 - Etiketten am 3.1. an oder aus?
 - Ist das Händlerportal schon produktiv?

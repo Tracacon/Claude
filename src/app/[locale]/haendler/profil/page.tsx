@@ -38,6 +38,10 @@ export default async function DealerShopEditPage({ params }: PageProps<"/[locale
           <p className="text-sm">{shop ? shop.name : tp("private")}</p>
           <Link className="link" href={`/termine/${event_id}#haendler`}>{tp("show")}</Link>
         </li>)}</ul>
+      <p className="text-sm">
+        {t("requestMoreHint")}{" "}
+        <Link href="/haendler?weitere=1" className="link inline-flex min-h-11 items-center font-semibold">{t("requestMore")} →</Link>
+      </p>
       <div className="card space-y-3">
         <h2 className="text-xl">{tp("siteTitle")}</h2>
         <p className="text-sm">{tp("source")}</p>

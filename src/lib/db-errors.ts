@@ -49,6 +49,16 @@ const ALIASES: Record<string, string> = {
   onboarding_required: "profile_incomplete",
 };
 
+/**
+ * Neue Karten anlegen: "rate_limited" heißt hier nicht „kurz warten“. Die Datenbank zählt über 24 Stunden
+ * (30 neue Inserate bzw. 500 Karten insgesamt, siehe listings_before_insert).
+ */
+export function mapListingInsertError(error: DbError, target: "market" | "collection"): string {
+  const code = mapDbError(error);
+  if (code !== "rate_limited") return code;
+  return target === "market" ? "listing_limit_market" : "listing_limit_collection";
+}
+
 /** Übersetzt Fehler aus Postgres/PostgREST in Fehlercodes der Oberfläche (messages/*.json → Errors). */
 export function mapDbError(error: DbError): string {
   const text = `${error.message ?? ""} ${error.details ?? ""}`;

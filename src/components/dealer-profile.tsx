@@ -136,7 +136,7 @@ export async function DealerProfile({ events, shop: ownShop, isMe, isPrivate = f
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <Link href={shopHref} className="btn-primary flex-1 whitespace-nowrap">🛍️ {isMe ? t("myShop") : t("toShop")}</Link>
+            <Link href={isMe ? "/meine-inserate" : shopHref} className="btn-primary flex-1 whitespace-nowrap">🛍️ {isMe ? t("myShop") : t("toShop")}</Link>
             {isMe && <Link href="/haendler/profil" className="btn-ghost flex-1 whitespace-nowrap">✏️ {t("editShop")}</Link>}
           </div>
           {isMe && !standTools && <p className="rounded-lg border-2 border-dashed border-ink bg-night-3/50 p-2.5 text-sm" data-testid="stand-werkzeuge-bald">🏷️ {tLabels("toolsSoon")}</p>}
@@ -276,6 +276,14 @@ export async function DealerProfile({ events, shop: ownShop, isMe, isPrivate = f
             ))}
           </ul>
         </section>
+      )}
+
+      {/* Nur für den Händler: Freigabe für eine weitere Messe beantragen */}
+      {isMe && (
+        <p className="text-sm">
+          {t("requestMoreHint")}{" "}
+          <Link href="/haendler?weitere=1" className="link inline-flex min-h-11 items-center font-semibold">{t("requestMore")} →</Link>
+        </p>
       )}
 
       {/* Vergangene Messen */}
