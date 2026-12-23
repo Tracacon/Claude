@@ -13,6 +13,7 @@ import { NO_BINDER } from "@/lib/binder-shared";
 import { getProfileBinders } from "@/lib/binders";
 import { getBinderLikes, getCardLikes } from "@/lib/card-likes";
 import { getOwnerCardValueMap, type OwnerCardValueInfo } from "@/lib/collection-value";
+import { ShareIcon } from "@/components/icons";
 import { CardLikeButton } from "@/components/card-like-button";
 import { collectionImage, UUID_PATTERN, type CollectionItem } from "@/lib/marketplace";
 import { getProfileCollection, getPublicProfile } from "@/lib/profiles";
@@ -89,6 +90,8 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
   const dealer = isDealerProfile(profile) || (profile.is_me && (await getMyProfile())?.view === "haendler");
   const name = binder?.name ?? tC("noBinder");
 
+  const feedT = await getTranslations("Feed");
+
   return (
     <div className="space-y-4">
       {/* Ohne ?tab= öffnet das Profil die Sammlung, außer bei Händlern (dort der Reiter „Händler“) */}
@@ -136,6 +139,11 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
           </div>
         )}
       </header>
+      {profile.is_me && binder && (
+        <Link href={`/beitrag/neu?binder=${binder.id}`} className="btn-ghost inline-flex min-h-11 items-center gap-2">
+          <ShareIcon className="size-5" /> {feedT("binderPostShare")}
+        </Link>
+      )}
       <BinderView
         cards={cards}
         color={binder?.color ?? "black"}

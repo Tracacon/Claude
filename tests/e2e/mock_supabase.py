@@ -164,8 +164,15 @@ def ev_public(e, uid):
         "checked_in": (e["id"], uid) in checkins}
 
 
+def can_view_binder(uid, binder):
+    return bool(binder) and (uid == binder["owner_id"] or is_team(uid)
+        or binder["visibility"] == "public" and can_view(uid, binder["owner_id"])
+        or binder["visibility"] == "followers" and follows.get((uid,binder["owner_id"])) == "accepted")
+
+
 def can_view_post(uid, po):
     return bool(po) and (not po["hidden"] or po["author_id"] == uid or is_team(uid)) and can_view(uid, po["author_id"]) \
+        and (not po.get("binder_id") or can_view_binder(uid,custom_binders.get(po["binder_id"]))) \
         and (uid is None or is_team(uid) or not blocked_between(uid, po["author_id"])) \
         and (po.get("audience", "public") == "public" or po["author_id"] == uid or is_team(uid)
              or follows.get((uid, po["author_id"])) == "accepted")
@@ -181,6 +188,7 @@ def post_item(po, uid):
             "caption": po["caption"], "highlighted": bool(po.get("highlighted_at")) and po.get("source", "app") == "app", "hidden": po["hidden"],
             "source": po.get("source", "app"), "external_url": po.get("external_url"), "is_video": po.get("is_video", False),
             "audience": po.get("audience", "public"),
+            "binder": custom_binders.get(po.get("binder_id")),
             "author": {"id": a["id"], "nickname": a["nickname"], "avatar_id": a["avatar_id"], "role": a["role"]},
             "photos": photos_of(po["id"]), "like_count": sum(1 for (p_, _) in post_likes if p_ == po["id"]),
             "comment_count": sum(1 for c in comments.values() if c["post_id"] == po["id"]),
@@ -769,7 +777,7 @@ class Handler(BaseHTTPRequestHandler):
                 "city": p["city"] if cv else None, "website": p["website"] if cv else None,
                 "instagram": p.get("instagram") if cv else None,
                 "listing_count": sum(1 for l in listings.values() if l["owner_id"] == p["id"] and l["status"] in ("active", "reserved")),
-                "post_count": sum(1 for po in posts.values() if po["author_id"] == p["id"] and not po["hidden"]),
+                "post_count": sum(1 for po in posts.values() if po["author_id"] == p["id"] and not po["hidden"] and (not po.get("binder_id") or can_view_post(uid,po))),
                 "follower_count": sum(1 for (a, b), st in follows.items() if b == p["id"] and st == "accepted"),
                 "following_count": sum(1 for (a, b), st in follows.items() if a == p["id"] and st == "accepted"),
                 "my_follow": follows.get((uid, p["id"]), "none"), "follows_me": follows.get((p["id"], uid)) == "accepted",
@@ -948,17 +956,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, None)
         if name in ("my_binders", "profile_binders", "profile_collection"):
             me = self.me()
-            if not me:
+            viewer = me["id"] if me else None
+            target = profiles.get(viewer) if name == "my_binders" else profile_by_nick(data.get("p_nickname"))
+            if not target or not can_view(viewer,target["id"]):
                 return self.send(200, [])
-            if name != "my_binders" and data.get("p_nickname") != profiles[me["id"]]["nickname"]:
-                return self.send(200, [])
-            rows = [l for l in listings.values() if l["owner_id"] == me["id"] and l.get("binder_id") == SCAN_BINDER["id"]]
+            own = [b for b in custom_binders.values() if b["owner_id"] == target["id"] and can_view_binder(viewer,b)]
+            scan_rows = [l for l in listings.values() if l["owner_id"] == target["id"] and l.get("binder_id") == SCAN_BINDER["id"]]
+            if me and viewer == target["id"] and me["email"] == "scan@example.com" and not scan_binder_deleted:
+                own.append({**SCAN_BINDER, "card_count": len(scan_rows)})
+            allowed = {b["id"] for b in own}
+            rows = [l for l in listings.values() if l["owner_id"] == target["id"] and l.get("binder_id") in allowed]
             if name == "profile_collection":
-                return self.send(200, [{**l, "cover_photo_id": None} for l in rows] if me["email"] == "scan@example.com" and not scan_binder_deleted else [])
-            own = [b for b in custom_binders.values() if b["owner_id"] == me["id"]]
-            if me["email"] == "scan@example.com" and not scan_binder_deleted:
-                own.append({**SCAN_BINDER, "card_count": len(rows)})
-            return self.send(200, own)
+                return self.send(200, [{**l,"cover_photo_id":(listing_photos(l["id"]) or [None])[0]} for l in rows])
+            return self.send(200, [{**b,"card_count":sum(1 for l in rows if l["binder_id"]==b["id"])} for b in own])
         if name == "listing_like_state":
             me = self.me()
             uid = me["id"] if me else None
@@ -982,7 +992,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {"liked": key in listing_likes, "count": sum(1 for (x, _) in listing_likes if x == l["id"])})
         if name in ("list_events", "get_event", "event_listings", "listing_event_list", "event_sync_state", "profile_events"):
             return self.event_rpc(name, data)
-        if name in ("feed", "get_post", "post_comments", "profile_posts", "explore_posts", "search_profiles"):
+        if name in ("feed", "get_post", "post_comments", "profile_posts", "explore_posts", "search_profiles", "post_binder_previews"):
             return self.feed_rpc(name, data)
         return self.private_rpc(name, data)
 
@@ -1015,6 +1025,8 @@ class Handler(BaseHTTPRequestHandler):
             before = data.get("p_before") or "9999"
             items = sorted((i for i in items if i["sort_at"] < before), key=lambda i: i["sort_at"], reverse=True)
             return self.send(200, items[: data.get("p_limit") or 10])
+        if name == "post_binder_previews":
+            return self.send(200, [{"post_id":id,"binder":custom_binders[posts[id]["binder_id"]]} for id in data["p_ids"] if id in posts and posts[id].get("binder_id") and can_view_post(uid,posts[id])])
         if name == "get_post":
             po = posts.get(data["p_id"])
             return self.send(200, post_item(po, uid) if can_view_post(uid, po) else None)
@@ -1252,6 +1264,9 @@ class Handler(BaseHTTPRequestHandler):
             lid = str(uuid.uuid4())
             l = {"id": lid, "owner_id": u["id"], "status": "active", "removed_reason": None, "created_at": now_iso()}
             apply_payload(l, p)
+            if p.get("status") == "collection" and p.get("binder_id") in custom_binders and custom_binders[p["binder_id"]]["owner_id"] == u["id"]:
+                l["status"] = "collection"
+                l["binder_id"], l["pocket"] = p["binder_id"], p.get("pocket",0)
             if len(p.get("photos") or []) > 6:
                 raise RpcError(400, "54000", "too_many_photos")
             listings[lid] = l
@@ -1663,6 +1678,16 @@ class Handler(BaseHTTPRequestHandler):
             old = me["avatar_id"]
             me["avatar_id"] = data.get("p_avatar_id")
             return self.send(200, old)
+        if name == "create_binder_post":
+            b = custom_binders.get(data["p_binder"])
+            if not b or b["owner_id"] != u["id"]:
+                raise RpcError(404,"P0002","not_found")
+            if b["visibility"] == "private":
+                raise RpcError(400,"22023","binder_private")
+            audience = "followers" if b["visibility"] == "followers" or me["profile_visibility"] == "followers" else data.get("p_audience","public")
+            pid = str(uuid.uuid4())
+            posts[pid] = {"id":pid,"author_id":u["id"],"caption":data["p_caption"],"created_at":now_iso(),"highlighted_at":None,"hidden":False,"audience":audience,"binder_id":b["id"]}
+            return self.send(200,pid)
         if name == "create_post":
             if not me["nickname"]:
                 raise RpcError(403, "42501", "onboarding_required")

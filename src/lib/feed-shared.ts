@@ -1,3 +1,5 @@
+import type { BinderColor, BinderEffect, BinderVisibility } from "@/lib/binder-shared";
+
 /** Gemeinsame Typen und Hilfen für den Feed (Server und Browser). */
 
 export const POST_BUCKET = "post-photos";
@@ -6,6 +8,10 @@ export const COMMENT_MAX = 500;
 export const POST_PHOTOS_MAX = 10;
 
 export type FeedAuthor = { id: string; nickname: string; avatar_id: string | null; role: string };
+
+export type BinderPostPreview = {
+  id: string; name: string; color: BinderColor; effect: BinderEffect; visibility: BinderVisibility; cover_image: string | null;
+};
 
 export type PostItem = {
   type: "post";
@@ -23,6 +29,7 @@ export type PostItem = {
   audience?: "public" | "followers";
   author: FeedAuthor;
   photos: string[];
+  binder?: BinderPostPreview | null;
   like_count: number;
   comment_count: number;
   liked: boolean;
@@ -54,6 +61,7 @@ export type GridPost = {
   id: string;
   author_id: string;
   cover_photo_id: string | null;
+  binder?: BinderPostPreview | null;
   photo_count: number;
   like_count: number;
   comment_count: number;

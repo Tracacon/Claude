@@ -3,6 +3,8 @@
 
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { useRef, useState, useTransition } from "react";
+import { BinderCover } from "@/components/binder/binder-cover";
+import { photoUrl } from "@/lib/marketplace";
 import { Avatar } from "@/components/avatar";
 import { CommentIcon, HeartIcon, ShareIcon } from "@/components/icons";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -104,6 +106,19 @@ export function PostCard({
         </span>
       </header>
 
+      {post.binder ? (
+        <Link href={`/u/${post.author.nickname}/binder/${post.binder.id}`}
+          aria-label={`${t("binderPostOpen")}: ${post.binder.name}`}
+          className="group flex flex-col items-center gap-3 bg-night-3 px-5 py-5">
+          <div className="w-full max-w-[16rem]">
+            <BinderCover name={post.binder.name} color={post.binder.color} effect={post.binder.effect}
+              imageUrl={post.binder.cover_image ? photoUrl(post.author.id, post.binder.cover_image, "thumb") : null}
+              subtitle={t("binderPostOpen")}
+            />
+          </div>
+          <span className="btn-ghost min-h-11">{t("binderPostOpen")} →</span>
+        </Link>
+      ) : (
       <div className="relative bg-black" onClick={onTap}>
         <div
           ref={track}
@@ -131,6 +146,7 @@ export function PostCard({
           </span>
         )}
       </div>
+      )}
 
       <div className="space-y-1.5 px-3 pt-2.5">
         <div className="flex items-center gap-4">

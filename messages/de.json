@@ -453,6 +453,7 @@
     "confirm": "Bitte bestätige kurz, dass du ein Mensch bist."
   },
   "Errors": {
+    "binder_private": "Dieser Binder ist privat. Ändere zuerst seine Sichtbarkeit.",
     "invalid_email": "Bitte gib eine gültige E-Mail-Adresse ein.",
     "invalid_code": "Der Code besteht nur aus Ziffern.",
     "code_wrong": "Der Code ist falsch oder abgelaufen. Fordere bei Bedarf einen neuen an.",
@@ -1240,6 +1241,14 @@
     "productGraded": "Graded"
   },
   "Feed": {
+    "binderPostTitle": "Binder teilen",
+    "binderPostShare": "Binder als Beitrag teilen",
+    "binderPostOpen": "Binder öffnen",
+    "binderPostHint": "Dein Beitrag zeigt den aktuellen Binder. Andere können ihn direkt öffnen, sofern sie ihn sehen dürfen.",
+    "binderPostCaption": "Was möchtest du über deinen Binder erzählen? (freiwillig)",
+    "binderPostFollowers": "Nur deine Follower können diesen Beitrag sehen.",
+    "binderPostPrivate": "Dieser Binder ist privat. Ändere zuerst seine Sichtbarkeit, wenn du ihn teilen möchtest.",
+    "binderPostSettings": "Binder-Einstellungen",
     "cardPostOffer": "Karte anbieten",
     "cardPostBack": "Zurück zum Scan",
     "cardPostUsePhoto": "Foto übernehmen",

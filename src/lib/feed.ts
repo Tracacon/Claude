@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { isSupabaseConfigured } from "@/lib/env";
-import type { FeedItem, GridPost, PostComment, PostItem } from "@/lib/feed-shared";
+import type { BinderPostPreview, FeedItem, GridPost, PostComment, PostItem } from "@/lib/feed-shared";
 import { UUID_PATTERN } from "@/lib/marketplace";
 import { createClient } from "@/lib/supabase/server";
 
@@ -42,11 +42,22 @@ function grid(rows: unknown): GridPost[] {
   }));
 }
 
+async function gridWithBinders(rows: unknown): Promise<GridPost[]> {
+  const posts = grid(rows);
+  const ids = posts.filter((post) => !post.cover_photo_id && post.photo_count === 0).map((post) => post.id);
+  if (!ids.length) return posts;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("post_binder_previews", { p_ids: ids });
+  if (error) console.error("post_binder_previews", error.message);
+  const previews = new Map(((data ?? []) as { post_id: string; binder: BinderPostPreview }[]).map((row) => [row.post_id, row.binder]));
+  return posts.map((post) => ({ ...post, binder: previews.get(post.id) }));
+}
+
 export async function getProfilePosts(nickname: string): Promise<GridPost[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("profile_posts", { p_nickname: nickname, p_limit: 120 });
   if (error) console.error("profile_posts", error.message);
-  return grid(data);
+  return gridWithBinders(data);
 }
 
 export async function getExplore(): Promise<GridPost[]> {
@@ -54,7 +65,7 @@ export async function getExplore(): Promise<GridPost[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("explore_posts", { p_limit: 30 });
   if (error) console.error("explore_posts", error.message);
-  return grid(data);
+  return gridWithBinders(data);
 }
 
 export type ProfileHit = { id: string; nickname: string; avatar_id: string | null; role: string; follower_count: number };
