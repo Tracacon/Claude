@@ -453,6 +453,7 @@
     "confirm": "Please confirm that you are human."
   },
   "Errors": {
+    "binder_private": "This binder is private. Change its visibility before sharing it.",
     "invalid_email": "Please enter a valid email address.",
     "invalid_code": "The code consists of digits only.",
     "code_wrong": "The code is wrong or has expired. Request a new one if needed.",
@@ -1239,6 +1240,14 @@
     "productGraded": "Graded"
   },
   "Feed": {
+    "binderPostTitle": "Share binder",
+    "binderPostShare": "Share binder as a post",
+    "binderPostOpen": "Open binder",
+    "binderPostHint": "Your post shows the current binder. Other people can open it if they have permission to see it.",
+    "binderPostCaption": "Tell us about your binder (optional)",
+    "binderPostFollowers": "Only your followers can see this post.",
+    "binderPostPrivate": "This binder is private. Change its visibility before sharing it.",
+    "binderPostSettings": "Binder settings",
     "cardPostOffer": "Offer card",
     "cardPostBack": "Back to scan",
     "cardPostUsePhoto": "Use photo",
