@@ -106,9 +106,10 @@ begin
 end;
 $$;
 
--- Freigabesignal für einen Link, kein Zugriff auf Profile, Check-ins oder Tauschstatus.
+-- Freigabesignal für einen Link. Die Abfrage nutzt die vorhandenen Leserechte auf öffentliche Termine.
+-- Kein Zugriff auf Profile, Check-ins oder Tauschstatus; auch Teamkonten sehen hier keine privaten Termine.
 create or replace function public.event_trade_available(p_event uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
+returns boolean language sql stable security invoker set search_path = '' as $$
   select exists (select 1 from public.events e
     where e.id = p_event and e.published and e.starts_at <= now() and now() < e.ends_at);
 $$;
