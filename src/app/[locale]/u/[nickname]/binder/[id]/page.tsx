@@ -59,6 +59,7 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
 
   const t = await getTranslations("Binder");
   const tC = await getTranslations("Collection");
+  const tNav = await getTranslations("Nav");
   const cards = loose
     ? items
         .filter((i) => !i.binder_id)
@@ -95,8 +96,8 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
   return (
     <div className="space-y-4">
       {/* Ohne ?tab= öffnet das Profil die Sammlung, außer bei Händlern (dort der Reiter „Händler“) */}
-      <BackTarget href={`${profilePath}?tab=sammlung`} alias={dealer ? undefined : profilePath} />
-      <BackLink fallback={`${profilePath}?tab=sammlung`} label={t("backToCollection")} />
+      <BackTarget href={`${profilePath}?tab=sammlung`} fixed={false} alias={dealer ? undefined : profilePath} />
+      <BackLink fallback={`${profilePath}?tab=sammlung`} label={tNav("back")} />
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="break-words text-2xl font-black normal-case sm:text-3xl">{name}</h1>

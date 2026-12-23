@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { mainIndex, neighbor } from "@/lib/swipe";
 import { useSwipe, useSwipeEnter } from "./use-swipe";
@@ -12,7 +13,8 @@ import { useSwipe, useSwipeEnter } from "./use-swipe";
 export function MainSwipe({ hrefs }: { hrefs: string[] }) {
   const pathname = usePathname();
   const router = useRouter();
-  const current = mainIndex(pathname, hrefs);
+  const query = useSearchParams().toString();
+  const current = mainIndex(pathname + (query ? "?" + query : ""), hrefs);
 
   // Nachbarn schon vorladen, damit das Wechseln sofort geht
   useEffect(() => {

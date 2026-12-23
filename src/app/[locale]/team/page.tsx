@@ -23,13 +23,13 @@ export default async function TeamPage({ params }: PageProps<"/[locale]/team">) 
   const ui = await getTranslations("AreaUX");
   const desk: AreaLink[] = [
     { href: "/team/einlass", icon: "door", label: entry("title"), hint: ui("entryHint") },
-    { href: "/team/termine", icon: "calendar", label: t("teamEvents"), hint: ui("eventsHint") },
-    { href: "/team/stationen", icon: "pin", label: t("teamStations"), hint: ui("stationsHint") },
+    { href: "/team/termine", icon: "calendar", label: t("teamEvents") },
+    { href: "/team/stationen", icon: "pin", label: t("teamStations") },
     { href: "/team/zufallsgenerator", icon: "ticket", label: ui("numberDraw"), hint: ui("numberDrawHint") },
     ...(hasServiceKey() ? [{ href: "/team/messepass", icon: "ticket" as const, label: t("teamPassLive"), hint: ui("raffleHint") }] : []),
   ];
   const staff: AreaLink[] = [
-    { href: "/team/haendler", icon: "shop", label: t("teamDealers"), hint: ui("dealersHint") },
+    { href: "/team/haendler", icon: "shop", label: t("teamDealers") },
     { href: "/team/haendler-challenge", icon: "cards", label: ui("challenge"), hint: ui("challengeHint") },
     { href: "/team/rollen", icon: "team", label: t("teamRoles") },
     { href: "/team/zahlen", icon: "stats", label: t("teamStats") },
@@ -43,7 +43,7 @@ export default async function TeamPage({ params }: PageProps<"/[locale]/team">) 
 
   return (
     <div className="mx-auto max-w-3xl space-y-7">
-      <AreaHeader title={t("teamTitle")} intro={ui("teamIntro")} />
+      <AreaHeader title={t("teamTitle")} />
       <AreaLinkGroup title={ui("venue")} items={desk} columns />
       <AreaLinkGroup title={ui("management")} items={staff} columns />
       <AreaLinkGroup title={ui("rehearsal")} items={rehearsal} columns />

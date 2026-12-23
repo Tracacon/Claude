@@ -13,7 +13,7 @@ let entering: { scope: string; dir: "next" | "prev"; at: number } | null = null;
 
 /** Stellen, an denen Wischen etwas anderes bedeutet (Eingabe, Kamera, Fenster) */
 function ignored(target: EventTarget | null): boolean {
-  return target instanceof Element && Boolean(target.closest('input, textarea, select, video, canvas, [contenteditable="true"], [data-no-swipe], [role="dialog"], [aria-modal="true"]'));
+  return target instanceof Element && Boolean(target.closest('input, textarea, select, video, canvas, [contenteditable="true"], [data-no-swipe], [data-no-nav-gesture], dialog, [role="dialog"], [aria-modal="true"]'));
 }
 
 /** Nächster seitlich verschiebbarer Bereich unter dem Finger (z. B. Bilder eines Beitrags) */
@@ -27,13 +27,6 @@ function scroller(target: EventTarget | null): HTMLElement | null {
     el = el.parentElement;
   }
   return null;
-}
-
-/** Kann dieser Bereich in die Wischrichtung noch weiter? Dann wischt man in ihm, nicht die Seite */
-function canScroll(el: HTMLElement, dx: number): boolean {
-  const left = Math.abs(el.scrollLeft);
-  const max = el.scrollWidth - el.clientWidth;
-  return dx < 0 ? left < max - 2 : left > 2;
 }
 
 const EASE = "cubic-bezier(0.22, 0.61, 0.36, 1)";
@@ -104,9 +97,10 @@ export function useSwipe(options: SwipeOptions) {
       horizontal = false;
       if (e.touches.length !== 1) return;
       const t = e.touches[0];
-      if (t.clientX < EDGE || t.clientX > window.innerWidth - EDGE || ignored(e.target)) return;
+      if (t.clientX <= EDGE || t.clientX >= window.innerWidth - EDGE || ignored(e.target)) return;
       const below = opts.current.below?.current;
-      if (opts.current.below && (!below || t.clientY < below.getBoundingClientRect().top)) return;
+      if (opts.current.below && (!below || !(e.target instanceof Node) || !below.contains(e.target))) return;
+      if (!opts.current.below && e.target instanceof Element && e.target.closest("[data-tab-swipe]")) return;
       start = { x: t.clientX, y: t.clientY, t: performance.now(), inner: scroller(e.target) };
       last = { x: t.clientX, t: start.t, v: 0 };
     };
@@ -124,8 +118,8 @@ export function useSwipe(options: SwipeOptions) {
           return;
         }
         if (Math.abs(dx) < 10) return;
-        // In Bildreihen o. Ä. erst bis zum Ende wischen, danach geht es zum nächsten Bereich
-        if (start.inner && canScroll(start.inner, dx)) {
+        // Eine Bilderreihe gehört der Bilderreihe, auch an ihrem Ende.
+        if (start.inner) {
           start = null;
           return;
         }
@@ -168,7 +162,7 @@ export function useSwipe(options: SwipeOptions) {
           setStyle(s, `translate3d(${out * 0.6}px,0,0)`, "0", `transform 170ms ${EASE}, opacity 170ms ${EASE}`);
           // Falls der neue Inhalt ausbleibt (z. B. Fehler): nach kurzer Zeit zurück
           window.setTimeout(() => {
-            if (entering && Date.now() - entering.at > 1400 && s.style.opacity === "0") {
+            if (s.style.opacity === "0" && (!entering || Date.now() - entering.at > 1400)) {
               entering = null;
               setStyle(s, "", "", `transform 200ms ${EASE}, opacity 200ms ${EASE}`);
               window.setTimeout(() => clear(s), 220);
@@ -216,6 +210,6 @@ export function useSwipeEnter(scope: string, key: string, el: () => HTMLElement 
     void target.offsetWidth; // Startlage übernehmen, dann gleiten
     setStyle(target, "translate3d(0,0,0)", "1", `transform 240ms ${EASE}, opacity 200ms ${EASE}`);
     const done = window.setTimeout(() => clear(target), 260);
-    return () => window.clearTimeout(done);
+    return () => { window.clearTimeout(done); clear(target); };
   }, [scope, key]);
 }

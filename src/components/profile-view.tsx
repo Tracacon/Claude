@@ -14,7 +14,7 @@ import { getDealerOverview, getDealerShop, type VisitedEvent } from "@/lib/profi
 import { getEvents } from "@/lib/events";
 import { getMyProfile } from "@/lib/auth";
 import { getMyDealerOverview } from "@/lib/dealer-demo";
-import { DealerProfile, dealerStand, isUpcoming } from "@/components/dealer-profile";
+import { DealerProfile, dealerStand, upcomingDealerEvents } from "@/components/dealer-profile";
 import { PostGrid } from "@/components/feed/post-grid";
 import { InstagramIcon } from "@/components/icons";
 import type { GridPost } from "@/lib/feed-shared";
@@ -194,7 +194,7 @@ export async function ProfileView({
     ? (await getEvents(false)).filter((e) => e.tables?.on_sale && e.tables.free > 0 && !dealerEvents.some((d) => d.event_id === e.id)).slice(0, 5)
     : [];
   const tDealer = dealer ? await getTranslations("DealerProfile") : null;
-  const nextEvent = dealerEvents.filter((ev) => isUpcoming(ev)).at(-1) ?? null;
+  const nextEvent = upcomingDealerEvents(dealerEvents)[0] ?? null;
   const nextStand = nextEvent ? dealerStand(nextEvent) : null;
 
   return (
@@ -284,8 +284,8 @@ export async function ProfileView({
             </>
           ) : !loggedIn ? (
             <>
-              <Link href="/anmelden" className="btn-primary flex-1">{t("follow")}</Link>
-              <Link href="/anmelden" className="btn-ghost flex-1">{t("message")}</Link>
+              <a href={`/${locale}/weiter/profil-${encodeURIComponent(p.nickname)}`} className="btn-primary flex-1">{t("follow")}</a>
+              <a href={`/${locale}/weiter/profil-${encodeURIComponent(p.nickname)}`} className="btn-ghost flex-1">{t("message")}</a>
             </>
           ) : null}
         </div>

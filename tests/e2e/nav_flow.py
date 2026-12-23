@@ -109,12 +109,14 @@ with sync_playwright() as p:
     expect(page).to_have_url(re.compile(r"/de/profil$"))
     step("Kummerkasten → Zurück → Profil")
 
-    # 3) Direkt geöffnet (ohne Vorgeschichte): Termine → Zurück = Startseite
+    # 3) Die Termine sind eine Hauptseite wie Start; eine sekundäre Suche hat dagegen einen Rückweg.
     page2 = browser.new_context(**mobile).new_page()
     page2.goto(f"{BASE}/de/termine")
+    expect(page2.get_by_role("button", name="Zurück", exact=True)).to_have_count(0)
+    page2.goto(f"{BASE}/de/suche")
     back(page2)
-    expect(page2).to_have_url(re.compile(r"/de/?$"))
-    step("Direkt geöffnete Seite (z. B. geteilter Link): Zurück → übergeordnete Seite")
+    expect(page2).to_have_url(re.compile(r"/de/termine$"))
+    step("Termine bleibt Hauptseite; Suche kehrt zur Quelle zurück")
 
     # 4) Wischen vom linken Rand = Zurück
     page.goto(f"{BASE}/de/einstellungen")

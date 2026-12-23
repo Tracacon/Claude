@@ -66,7 +66,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           <SiteHeader />
           <Suspense fallback={null}><EntryAlerts /></Suspense>
           <ViewBanner />
-          <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-[calc(env(safe-area-inset-bottom)+6rem)] pt-6 sm:pb-10 sm:pt-10">{children}</main>
+          <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-[calc(env(safe-area-inset-bottom)+6rem)] pt-6 md:pb-10 sm:pt-10">{children}</main>
           <SiteFooter />
           </div>
           <InstallBanner />

@@ -18,7 +18,7 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ locale:
 
   const profile = await getMyProfile();
   if (profile?.nickname) return to(path);
-  const res = to(profile ? `/willkommen?weiter=${ziel}` : `/anmelden?weiter=${ziel}`);
+  const res = to(profile ? `/willkommen?weiter=${ziel}` : request.nextUrl.searchParams.get("registrieren") === "1" ? "/registrieren" : `/anmelden?weiter=${ziel}`);
   res.cookies.set(RETURN_COOKIE, ziel, pendingCookie(request.nextUrl.protocol === "https:"));
   return res;
 }
