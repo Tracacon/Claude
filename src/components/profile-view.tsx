@@ -33,17 +33,16 @@ export function parseOfferFilter(v: unknown): OfferFilter {
 }
 
 /** Reihenfolge der Reiter (auch fürs Wischen); Händler haben vorne zusätzlich den Reiter „Händler“ */
-const PROFILE_TABS = ["beitraege", "sammlung", "inserate", "abzeichen"] as const;
+const PROFILE_TABS = ["sammlung", "inserate", "beitraege", "abzeichen"] as const;
 const DEALER_TABS = ["haendler", ...PROFILE_TABS] as const;
 
 /** Händlerprofil: Abzeichen „Händler“ (Tischbuchung auf tracacon.de oder Einladung des Teams) */
 export const isDealerProfile = (p: Pick<PublicProfile, "badges" | "can_view">) => p.can_view && p.badges.includes("dealer");
 
 export function parseProfileTab(v: unknown, dealer = false): ProfileTab {
-  if (v === "sammlung" || v === "inserate" || v === "abzeichen") return v;
-  if (dealer) return v === "beitraege" ? "beitraege" : "haendler";
-  // Ohne Angabe öffnet das Profil die Beiträge (wie bei Instagram), bei Händlern den Reiter „Händler“
-  return "beitraege";
+  if (PROFILE_TABS.includes(v as (typeof PROFILE_TABS)[number])) return v as ProfileTab;
+  // Ohne Angabe öffnet das Profil die Sammlung, bei Händlern den Reiter „Händler“
+  return dealer ? "haendler" : "sammlung";
 }
 import { BADGE_ICONS, type PublicProfile } from "@/lib/social";
 import { MessageButton } from "@/components/message-button";
@@ -175,7 +174,7 @@ export async function ProfileView({
   // Händlerprofil: Händler mit Tischbuchung auf tracacon.de (oder Einladung des Teams)
   const dealer = isDealerProfile(p) || view === "haendler";
   const tabs: readonly ProfileTab[] = dealer ? DEALER_TABS : PROFILE_TABS;
-  const defaultTab: ProfileTab = dealer ? "haendler" : "beitraege";
+  const defaultTab: ProfileTab = dealer ? "haendler" : "sammlung";
   const profileHref = (tab?: ProfileTab, offer?: OfferFilter) => {
     const query = new URLSearchParams();
     if (tab && tab !== defaultTab) query.set("tab", tab);

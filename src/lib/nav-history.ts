@@ -75,13 +75,14 @@ export type BackDecision = { kind: "go"; delta: number } | { kind: "replace"; hr
 /**
  * Wohin Zurück führt.
  * @param trail besuchte Seiten (Pfad mit Suchteil, ohne Sprachkürzel), trail[pos] = aktuelle Seite
- * @param declared von der Seite festgelegtes Ziel: fixed = immer dorthin, fallback = nur als Ersatz
+ * @param declared von der Seite festgelegtes Ziel: fixed = immer dorthin, fallback = nur als Ersatz,
+ *   alias = andere Adresse derselben Seite (das Profil ohne ?tab= öffnet die Sammlung)
  */
 export function decideBack(
   trail: string[],
   pos: number,
   currentPath: string,
-  declared: { href: string; fixed: boolean } | null = null,
+  declared: { href: string; fixed: boolean; alias?: string } | null = null,
 ): BackDecision {
   if (TOP_LEVEL.has(currentPath)) return { kind: "none" };
   const before = trail.slice(0, Math.max(0, Math.min(pos, trail.length)));
@@ -90,7 +91,7 @@ export function decideBack(
   const fixed = declared?.fixed ? declared.href : fixedParent(currentPath);
   if (fixed) {
     // Mit Suchteil (z. B. ?tab=sammlung) muss der Eintrag genau passen, sonst landet man im falschen Reiter
-    const matches = fixed.includes("?") ? (e: string) => e === fixed : (e: string) => strip(e) === fixed;
+    const matches = fixed.includes("?") ? (e: string) => e === fixed || e === declared?.alias : (e: string) => strip(e) === fixed;
     for (let i = before.length - 1; i >= 0; i--) {
       if (matches(before[i])) return { kind: "go", delta: i - pos };
     }
@@ -104,6 +105,17 @@ export function decideBack(
     return { kind: "go", delta: i - pos };
   }
   return { kind: "replace", href: declared?.href ?? defaultParent(currentPath) };
+}
+
+/** Adresse, zu der Zurück führen würde (z. B. nach dem Löschen einer Karte: Binder, Marktplatz, Meine Inserate) */
+export function backHref(trail: string[], pos: number, currentPath: string, fallback: string): string {
+  const d = decideBack(trail, pos, currentPath, { href: fallback, fixed: false });
+  return d.kind === "go" ? trail[pos + d.delta] : d.kind === "replace" ? d.href : fallback;
+}
+
+/** Interne Adresse aus einem Formular: nur Seiten dieser App, keine fremden Ziele */
+export function safeAppPath(value: unknown): string | null {
+  return typeof value === "string" && value.length <= 500 && /^\/(?!\/)[\w\-./~%@?=&+]*$/.test(value) ? value : null;
 }
 
 /* ---------- Spur im Browser (sessionStorage) ---------- */
@@ -131,12 +143,12 @@ export function writeTrail(trail: string[], pos: number) {
  * Eine Seite kann festlegen, wohin Zurück führt (z. B. Inserat bearbeiten → zurück zum Binder).
  * Gilt nur, solange man auf dieser Seite ist.
  */
-let declared: { path: string; href: string; fixed: boolean } | null = null;
-export function setBackTarget(t: { path: string; href: string; fixed?: boolean } | null) {
+let declared: { path: string; href: string; fixed: boolean; alias?: string } | null = null;
+export function setBackTarget(t: { path: string; href: string; fixed?: boolean; alias?: string } | null) {
   declared = t ? { ...t, fixed: t.fixed !== false } : null;
 }
 export function getBackTarget(path: string) {
-  return declared && declared.path === path ? { href: declared.href, fixed: declared.fixed } : null;
+  return declared && declared.path === path ? { href: declared.href, fixed: declared.fixed, alias: declared.alias } : null;
 }
 
 export { strip as pathOf };

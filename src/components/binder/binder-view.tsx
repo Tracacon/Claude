@@ -594,6 +594,10 @@ export function BinderView({
               list.map((x) => (x.id === quick.id ? { ...x, mark: nextMark, offer, price_cents: cents } : x)),
             );
           }}
+          onDeleted={() => {
+            setCards((list) => list.filter((x) => x.id !== quick.id));
+            setQuickId(null);
+          }}
         />
       )}
 

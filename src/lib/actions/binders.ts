@@ -56,17 +56,59 @@ export async function autosaveBinder(input: BinderAutosave): Promise<{ id?: stri
   return { id: data as string };
 }
 
-/** Binder löschen. Die Karten bleiben in der Sammlung (Ohne Binder). */
+/** Sichtbare Karten eines Binders; erledigte und vom Team entfernte bleiben wie bisher ohne Binder erhalten */
+const BINDER_CARDS = ["collection", "active", "reserved"];
+
+/** Alle Karten eines eigenen Binders endgültig löschen: in einem Schritt, also alle oder keine */
+async function deleteBinderCards(ownerId: string, binderId: string): Promise<string | null> {
+  const supabase = await createClient();
+  // Fotos vorher merken: mit den Karten verschwinden auch ihre Einträge
+  const cardIds: string[] = [];
+  for (let from = 0; ; from += 500) {
+    const { data, error } = await supabase.from("listings").select("id").eq("binder_id", binderId).eq("owner_id", ownerId)
+      .in("status", BINDER_CARDS).order("id").range(from, from + 499);
+    if (error) return mapDbError(error);
+    cardIds.push(...(data ?? []).map((x) => x.id as string));
+    if ((data ?? []).length < 500) break;
+  }
+  if (cardIds.length === 0) return null;
+  const photos: string[] = [];
+  for (let i = 0; i < cardIds.length; i += 100) {
+    const { data, error } = await supabase.from("listing_photos").select("id").in("listing_id", cardIds.slice(i, i + 100));
+    if (error) return mapDbError(error);
+    photos.push(...(data ?? []).map((x) => x.id as string));
+  }
+  const { data: gone, error } = await supabase.from("listings").delete().eq("binder_id", binderId).eq("owner_id", ownerId)
+    .in("status", BINDER_CARDS).select("tcg, kind");
+  if (error) return mapDbError(error);
+  // Statistik wie beim Löschen einer einzelnen Karte
+  const { error: e2 } = await supabase.from("collection_removals").insert((gone ?? []).map((x) => ({ reason: "other", tcg: x.tcg, kind: x.kind })));
+  if (e2) console.error("collection_removals", e2.message);
+  for (let i = 0; i < photos.length; i += 400) {
+    const { error: e3 } = await supabase.storage.from(PHOTO_BUCKET).remove(photos.slice(i, i + 400).flatMap((p) => photoPaths(ownerId, p)));
+    if (e3) console.error("Fotos konnten nicht gelöscht werden", e3.message);
+  }
+  return null;
+}
+
+/** Binder löschen. Die Karten bleiben in der Sammlung (Ohne Binder), außer mit cards=delete: dann verschwinden auch sie. */
 export async function deleteBinder(_prev: BinderFormState, formData: FormData): Promise<BinderFormState> {
   const me = await requireProfile();
   const id = String(formData.get("id") ?? "");
   if (!UUID_PATTERN.test(id)) return { error: "generic" };
   const supabase = await createClient();
+  if (formData.get("cards") === "delete") {
+    const failed = await deleteBinderCards(me.id, id);
+    if (failed) {
+      revalidatePath("/", "layout");
+      return { error: failed };
+    }
+  }
   const { error } = await supabase.from("binders").delete().eq("id", id).eq("owner_id", me.id);
   if (error) return { error: mapDbError(error) };
   revalidatePath("/", "layout");
   const locale = await getLocale();
-  return redirect({ href: "/profil", locale }, RedirectType.replace);
+  return redirect({ href: "/profil?tab=sammlung", locale }, RedirectType.replace);
 }
 
 /** Karte im Binder in ein anderes Fach legen (belegtes Fach: beide tauschen) */

@@ -164,6 +164,26 @@ describe("Binder", () => {
     expect(await sees(ben, removed)).toBe(false); // moderierte Karte bleibt weg
   });
 
+  it("löscht einen privaten Binder samt seinen Karten, aber keine fremden", async () => {
+    const id = await binder(ana, "Weg damit", "private");
+    const c1 = await card(ana, "Sammlungsstück");
+    const c2 = await card(ana, "Reserviertes Stück");
+    const done = await card(ana, "Verkauftes Stück");
+    const elsewhere = await card(ana, "Lose Karte");
+    for (const l of [c1, c2, done]) await put(ana, l, id);
+    await t.db.query("update public.listings set status = 'reserved', offer = 'trade' where id = $1", [c2]);
+    await t.db.query("update public.listings set status = 'done' where id = $1", [done]);
+    const wipe = "delete from public.listings where binder_id = $1 and status in ('collection', 'active', 'reserved') returning tcg, kind";
+    expect((await t.as(ben, wipe, [id])).rows).toHaveLength(0);
+    expect((await t.as(ana, wipe, [id])).rows).toHaveLength(2);
+    await t.as(ana, "insert into public.collection_removals (reason, tcg, kind) values ('other', 'pokemon', 'single')");
+    await t.as(ana, "delete from public.binders where id = $1", [id]);
+    const left = await t.db.query<{ id: string }>("select id from public.listings where id = any($1)", [[c1, c2, done, elsewhere]]);
+    expect(left.rows.map((x) => x.id).sort()).toEqual([done, elsewhere].sort());
+    const photos = await t.db.query("select 1 from public.listing_photos where listing_id = any($1)", [[c1, c2]]);
+    expect(photos.rows).toHaveLength(0);
+  });
+
   it("schützt Sammlungskarten aus nicht öffentlichen Bindern (privat, nur Follower)", async () => {
     const priv = await binder(ana, "Geheim", "private");
     const priv2 = await binder(ana, "Geheim 2", "private");

@@ -1770,7 +1770,7 @@
     "saving": "Speichert …",
     "delete": "Binder löschen",
     "deleteConfirm": "Binder wirklich löschen? Die Karten bleiben in deiner Sammlung und liegen danach unter „Ohne Binder“.",
-    "deletePrivateWarning": "Dieser Binder ist nicht öffentlich. Solange Sammlungskarten darin liegen, kann er nicht gelöscht werden, weil die Karten sonst für alle sichtbar würden, die dein Profil sehen. Leg die Karten vorher in einen gleich oder stärker geschützten Binder oder lösche sie.",
+    "deletePrivateWarning": "Dieser Binder ist nicht öffentlich. Ohne ihn wären die Karten für alle sichtbar, die dein Profil sehen. Wenn du die Karten behalten möchtest, leg sie vorher in einen gleich oder stärker geschützten Binder.",
     "deleteYes": "Ja, löschen",
     "cancel": "Abbrechen",
     "page": "Seite {page} von {count}",
@@ -1818,7 +1818,13 @@
     "libraryCards": "Deine Karten",
     "libraryUseCover": "Dieses Titelbild verwenden",
     "libraryUseCard": "Diese Karte als Titelbild zuschneiden",
-    "libraryForget": "Aus der Auswahl entfernen"
+    "libraryForget": "Aus der Auswahl entfernen",
+    "deleteChoose": "Was soll mit den Karten in diesem Binder passieren?",
+    "deleteKeepCards": "Nur den Binder löschen, Karten behalten",
+    "deleteWithCards": "Binder mit allen Karten löschen",
+    "deleteEmptyConfirm": "Binder wirklich löschen?",
+    "deleteCardsConfirm": "{count, plural, one {Die Karte in diesem Binder wird} other {Alle # belegten Fächer mit ihren Karten werden}} endgültig gelöscht, auch aus dem Marktplatz. Das lässt sich nicht rückgängig machen.",
+    "deleteCardsYes": "Ja, alles löschen"
   },
   "Highlights": {
     "title": "Highlights",
@@ -1854,7 +1860,13 @@
     "apply": "Übernehmen",
     "saved": "Gespeichert",
     "title": "Markieren",
-    "opening": "Wird geöffnet …"
+    "opening": "Wird geöffnet …",
+    "delete": "Löschen",
+    "cancel": "Abbrechen",
+    "deleteYes": "Ja, löschen",
+    "deleteConfirm": "Karte endgültig löschen? Das lässt sich nicht rückgängig machen.",
+    "deleteConfirmOffer": "Karte endgültig löschen, auch aus dem Marktplatz? Tippe dafür auf den Grund. Das lässt sich nicht rückgängig machen.",
+    "deleteAllCopies": "Alle {count} Exemplare werden gelöscht."
   },
   "Feedback": {
     "title": "Kummerkasten",

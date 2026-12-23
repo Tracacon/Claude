@@ -12,7 +12,7 @@ from playwright.sync_api import expect, sync_playwright
 mock = os.environ.get("MOCK_URL", "http://127.0.0.1:54321")
 base = sys.argv[1]
 which = sys.argv[2] if len(sys.argv) > 2 else "pc"
-with_card = len(sys.argv) > 3 and sys.argv[3] == "mitkarte"  # privater Binder mit Karte: Löschen muss mit Hinweis scheitern
+with_card = len(sys.argv) > 3 and sys.argv[3] == "mitkarte"  # privater Binder mit Karte: nur samt Karten löschbar
 binder_id = "00000000-0000-4000-8000-00000000b001"
 password = secrets.token_urlsafe(24)
 
@@ -48,22 +48,25 @@ with sync_playwright() as pw:
     delete = page.get_by_role("button", name="Binder löschen")
     expect(delete).to_be_visible(timeout=15000)
     delete.click()
-    expect(page.get_by_role("note")).to_contain_text("nicht öffentlich")  # Mock-Binder ist privat
+    if with_card:
+        expect(page.get_by_role("note")).to_contain_text("nicht öffentlich")  # Mock-Binder ist privat
+        expect(page.get_by_role("button", name="Karten behalten")).to_have_count(0)
+        page.get_by_role("button", name="Binder mit allen Karten löschen").click()
     # Bestätigung muss sichtbar und nicht von der festen Vorschau oder Leiste verdeckt sein
-    yes = page.get_by_role("button", name="Ja, löschen")
+    yes = page.get_by_role("button", name="Ja, alles löschen" if with_card else "Ja, löschen")
     expect(yes).to_be_visible()
     page.wait_for_timeout(800)
     box = yes.bounding_box()
     top = page.evaluate("([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.textContent", [box["x"] + 10, box["y"] + 10])
-    assert top and "Ja, löschen" in top, f"Knopf verdeckt: {top}"
+    assert top and "Ja, " in top, f"Knopf verdeckt: {top}"
     yes.click()
     if with_card:
-        expect(page.get_by_text("nicht öffentlichen Binder")).to_be_visible()
-        expect(page).to_have_url(re.compile(r"/bearbeiten$"))
+        expect(page).to_have_url(re.compile(r"/de/profil\?tab=sammlung$"))
+        assert mock_post("/rest/v1/rpc/profile_collection", {"p_nickname": "KarteTest"}, auth["access_token"]) == []
         browser.close()
         print("OK mit Karte", which)
         sys.exit(0)
-    expect(page).to_have_url(re.compile(r"/de/profil$"))
+    expect(page).to_have_url(re.compile(r"/de/profil\?tab=sammlung$"))
     page.goto(f"{base}/de/binder/{binder_id}/bearbeiten")
     expect(page.get_by_text("404").first).to_be_visible()
     browser.close()

@@ -1770,7 +1770,7 @@
     "saving": "Saving …",
     "delete": "Delete binder",
     "deleteConfirm": "Really delete this binder? The cards stay in your collection under “No binder”.",
-    "deletePrivateWarning": "This binder is not public. It cannot be deleted while it holds collection cards, because they would become visible to everyone who can see your profile. Move the cards to an equally or more private binder first, or delete them.",
+    "deletePrivateWarning": "This binder is not public. Without it, the cards would be visible to everyone who can see your profile. To keep the cards, move them to an equally or more private binder first.",
     "deleteYes": "Yes, delete",
     "cancel": "Cancel",
     "page": "Page {page} of {count}",
@@ -1818,7 +1818,13 @@
     "libraryCards": "Your cards",
     "libraryUseCover": "Use this cover image",
     "libraryUseCard": "Crop this card as cover image",
-    "libraryForget": "Remove from selection"
+    "libraryForget": "Remove from selection",
+    "deleteChoose": "What should happen to the cards in this binder?",
+    "deleteKeepCards": "Delete only the binder, keep the cards",
+    "deleteWithCards": "Delete the binder and all its cards",
+    "deleteEmptyConfirm": "Really delete this binder?",
+    "deleteCardsConfirm": "{count, plural, one {The card in this binder} other {All # occupied pockets and their cards}} will be permanently deleted, also from the marketplace. This can't be undone.",
+    "deleteCardsYes": "Yes, delete everything"
   },
   "Highlights": {
     "title": "Highlights",
@@ -1854,7 +1860,13 @@
     "apply": "Apply",
     "saved": "Saved",
     "title": "Mark",
-    "opening": "Opening …"
+    "opening": "Opening …",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "deleteYes": "Yes, delete",
+    "deleteConfirm": "Permanently delete this card? This can't be undone.",
+    "deleteConfirmOffer": "Permanently delete this card, also from the marketplace? Tap the reason to confirm. This can't be undone.",
+    "deleteAllCopies": "All {count} copies will be deleted."
   },
   "Feedback": {
     "title": "Feedback box",

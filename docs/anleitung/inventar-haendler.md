@@ -73,7 +73,7 @@ Es gibt vier Wege zur Händlerfreigabe (Tabelle `dealer_approvals`, Quelle `requ
 ## 2. Händlerprofil
 
 ### 2.1 Reiter "Shop" im eigenen Profil und Besucheransicht
-- Pfad: Profil (`/profil`) bzw. fremdes Profil (`/u/<spitzname>`), Reiter-Beschriftung "Shop" (`DealerProfile.tab`), erster Reiter bei Händlern. Händler-Abzeichen "🏪 Händler" neben dem Namen. Reihenfolge der Reiter: Shop, Beiträge, Sammlung, Inserate, Abzeichen.
+- Pfad: Profil (`/profil`) bzw. fremdes Profil (`/u/<spitzname>`), Reiter-Beschriftung "Shop" (`DealerProfile.tab`), erster Reiter bei Händlern. Händler-Abzeichen "🏪 Händler" neben dem Namen. Reihenfolge der Reiter: Shop, Sammlung, Inserate, Beiträge, Abzeichen.
 - Inhalt (Händler selbst und Besucher): Titelbild (Messe-Cover), Logo, Shop-Name, Beschreibung, Spiele-/Waren-Chips, Link, drei Zahlen (vergangene Messen, kommende Messen, Inserate), Knöpfe "Meine Inserate"/"Inserate ansehen" und (nur Händler selbst) "Shop bearbeiten"; je kommender Messe: Datum, Ort, Standnummer, Tischzahl, "Das bringe ich mit", Challenge-Status, Knopf "Mein Stand im Hallenplan"/"Stand im Hallenplan"; weitere buchbare Messen (nur für den Händler selbst); vergangene Messen als Liste.
 - Quelle: `src/components/profile-view.tsx:36-37, 176-199, 321-323`, `src/components/dealer-profile.tsx` (komplett), `src/lib/profiles.ts:47-131`.
 - Sichtbarkeit: nur wenn das Profil für den Betrachter sichtbar ist (`can_view_profile`). Bei Profilsichtbarkeit "nur Follower" sehen Fremde weder Händlertab noch Shop-Angaben.
