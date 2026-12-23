@@ -2,6 +2,7 @@
 
 import { Link, usePathname } from "@/i18n/navigation";
 import { CalendarIcon, HomeIcon, MarketIcon, ScanIcon } from "./icons";
+import { mainSwipeHrefs } from "@/lib/swipe";
 import { MainSwipe } from "./swipe/main-swipe";
 import { UserMenu, type UserMenuData } from "./user-menu";
 
@@ -30,7 +31,8 @@ export function BottomNav({ loggedIn, onboarded, menu, labels, scanHref }: {
     </Link>
   );
 
-  const swipeHrefs = onboarded ? ["/", "/marktplatz", "/nachrichten", "/profil"] : ["/", "/marktplatz"];
+  const profileHref = onboarded ? "/profil" : loggedIn ? "/willkommen" : "/anmelden";
+  const swipeHrefs = mainSwipeHrefs(scanHref, profileHref);
   return (
     <>
       <MainSwipe hrefs={swipeHrefs} />

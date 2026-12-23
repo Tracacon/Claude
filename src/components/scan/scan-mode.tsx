@@ -167,6 +167,8 @@ export type ScanModeProps = {
   privateProfile: boolean;
   /** price: Preis-Check – Karten scannen und Preise ansehen, ohne sie zu speichern */
   mode: "cards" | "page" | "price";
+  /** Beim Wischen nur den Scanner-Einstieg zeigen, Kamera erst bewusst starten. */
+  startIntro?: boolean;
   binders: MyBinder[];
   binder: string | null;
   /** Gewünschtes Fach (aus einem leeren Fach im Binder) */
@@ -198,7 +200,7 @@ export function ScanMode(props: ScanModeProps) {
     return { mode: props.mode, binder: props.binder, items: [] };
   });
   // Karten scannen: Kamera startet sofort (Startseite nur, wenn die Kamera nicht geht). Binder-Seite: erst Seite wählen.
-  const [phase, setPhase] = useState<Phase>(props.mode !== "page" && props.left !== 0 ? "live" : "intro");
+  const [phase, setPhase] = useState<Phase>(!props.startIntro && props.mode !== "page" && props.left !== 0 ? "live" : "intro");
   /** Preis-Check: Karten doch in die Sammlung übernehmen (dann die normale Übersicht zum Speichern) */
   const [collect, setCollect] = useState(false);
   // Current real scan image, kept only in memory. Never reuse a previous
@@ -1025,7 +1027,7 @@ export function ScanMode(props: ScanModeProps) {
               {/* Kamera-App des Handys: schärfere Fotos, die kleine Nummer unten ist lesbar */}
               <label className="btn btn-ghost cursor-pointer">
                 {t("cameraApp")}
-                <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { void fromCameraApp(e.target.files?.[0]); e.target.value = ""; }} />
+                <input type="file" accept="image/*" capture="environment" aria-describedby="scan-photo-quality" className="sr-only" onChange={(e) => { void fromCameraApp(e.target.files?.[0]); e.target.value = ""; }} />
               </label>
               {/* Auslöser wie bei der Kamera: fotografiert sofort, auch wenn der Rahmen nicht grün ist */}
               <button
@@ -1043,6 +1045,7 @@ export function ScanMode(props: ScanModeProps) {
                 <button type="button" onClick={stopLive} className="btn btn-primary flex-1">{t("done", { count })}</button>
               )}
             </div>
+            <p id="scan-photo-quality" className="text-xs text-cream/70">{t("cameraPhotoHint")}</p>
           </>
         )}
       </div>

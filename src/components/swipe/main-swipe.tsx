@@ -6,7 +6,7 @@ import { mainIndex, neighbor } from "@/lib/swipe";
 import { useSwipe, useSwipeEnter } from "./use-swipe";
 
 /**
- * Wischen zwischen den Hauptbereichen der unteren Leiste (Home · Marktplatz · Nachrichten · Profil).
+ * Wischen zwischen den Hauptbereichen der unteren Leiste (Start · Termine · Scanner · Marktplatz · Profil).
  * Nur auf genau diesen Seiten, nicht auf Unterseiten wie einem einzelnen Inserat.
  */
 export function MainSwipe({ hrefs }: { hrefs: string[] }) {

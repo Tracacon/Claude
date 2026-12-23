@@ -2107,6 +2107,7 @@
     "save": "Save {count, plural, one {# card} other {# cards}}",
     "allVariant": "Variant for all",
     "cameraApp": "Camera app",
+    "cameraPhotoHint": "For sharper photos to share, use the Camera app.",
     "removeCard": "Remove {name}",
     "removeAsk": "Remove “{name}” from the list?",
     "removeCancel": "Cancel",
