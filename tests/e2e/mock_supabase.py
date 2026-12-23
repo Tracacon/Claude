@@ -12,6 +12,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import sys
 import time
 import uuid
@@ -198,6 +199,7 @@ def is_dealer(p):
 
 dealer_shops: dict[str, dict] = {}  # user_id -> wie public.dealer_profiles
 dealer_offers: dict[tuple[str, str], dict] = {}  # (event_id, user_id) -> „Das bringe ich mit“
+used_captchas: set[str] = set()
 dealer_requests: dict[tuple[str, str], dict] = {}  # (event_id, user_id) -> Antrag „Händler werden“
 DEALER_TCG_KEYS = ["pokemon", "onepiece", "lorcana", "magic", "yugioh", "dragonball", "digimon", "riftbound", "cyberpunk"]
 DEALER_PRODUCT_KEYS = ["singles", "sealed", "graded"]
@@ -545,6 +547,13 @@ class Handler(BaseHTTPRequestHandler):
             file_owner[f"{bucket}/{path}"] = u["id"]
             return self.send(200, {"Key": f"{bucket}/{path}", "Id": path})
         data = self.body()
+        # Wie Supabase mit eingeschaltetem Botschutz (MOCK_CAPTCHA=1): jedes Ergebnis gilt nur einmal
+        if os.environ.get("MOCK_CAPTCHA") == "1" and (url.path in ("/auth/v1/otp", "/auth/v1/signup", "/auth/v1/resend")
+                                                      or (url.path == "/auth/v1/token" and "grant_type=password" in (url.query or ""))):
+            token = (data.get("gotrue_meta_security") or {}).get("captcha_token") or ""
+            if not token.startswith("ok-") or token in used_captchas:
+                return self.send(400, {"error_code": "captcha_failed", "code": "captcha_failed", "msg": "captcha protection: request disallowed"})
+            used_captchas.add(token)
         if url.path == "/auth/v1/otp":
             email = data["email"].lower()
             if email not in users:

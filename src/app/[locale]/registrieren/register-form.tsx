@@ -2,13 +2,14 @@
 
 import { useTranslations } from "next-intl";
 import { useActionState, type ReactNode } from "react";
+import { BotCheck } from "@/components/bot-check";
 import { CodeInput } from "@/components/code-input";
 import { FormError } from "@/components/form-error";
 import { Link } from "@/i18n/navigation";
 import { confirmRegistration, register, resendRegistration, type RegisterState } from "@/lib/actions/auth";
 
 /** Registrierung: erst alle Angaben, dann einmalig der Bestätigungscode aus der E-Mail. */
-export function RegisterForm({ google }: { google?: ReactNode }) {
+export function RegisterForm({ google, botKey }: { google?: ReactNode; botKey?: string | null }) {
   const t = useTranslations("Register");
   const tO = useTranslations("Onboarding");
   const [state, action, pending] = useActionState<RegisterState, FormData>(register, { step: "form" });
@@ -38,6 +39,7 @@ export function RegisterForm({ google }: { google?: ReactNode }) {
           <button type="submit" className="link inline-flex min-h-11 items-center" disabled={resending}>{t("resend")}</button>
           {resendState.resent && !resending && <span role="status" className="ml-2 text-ok">{t("resent")}</span>}
           <FormError code={resendState.errors?.token} />
+          <BotCheck siteKey={botKey} attempt={resendState} />
         </form>
       </div>
     );
@@ -123,6 +125,7 @@ export function RegisterForm({ google }: { google?: ReactNode }) {
           <input type="checkbox" name="showSignup" defaultChecked className="mt-1 size-5 accent-brand" />
           <span className="text-sm text-cream/85">{t("showSignup")}</span>
         </label>
+        <BotCheck siteKey={botKey} attempt={state} />
         <FormError code={e._form} />
         <button type="submit" className="btn-primary w-full" disabled={pending}>
           {pending ? t("submitting") : t("submit")}

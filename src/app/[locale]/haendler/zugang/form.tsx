@@ -1,10 +1,11 @@
 "use client";
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
+import { BotCheck } from "@/components/bot-check";
 import { CodeInput } from "@/components/code-input";
 import { dealerLogin, type DealerLogin } from "@/lib/actions/dealer-login";
 
-export function PortalCode() {
+export function PortalCode({ botKey }: { botKey?: string | null }) {
   const t = useTranslations("DealerPortal");
   const [state, submit, pending] = useActionState<DealerLogin,FormData>(dealerLogin,{step:"email"});
   const code = state.step === "code";
@@ -18,6 +19,7 @@ export function PortalCode() {
       <p className="text-sm">{t("emailHint")}</p>
       <label className="label" htmlFor="email">{t("email")}</label>
       <input className="input" type="email" name="email" id="email" autoComplete="email" defaultValue={state.email} maxLength={254} required />
+      <BotCheck siteKey={botKey} attempt={state} />
     </>}
     {state.problem && <p className="text-sm" role="alert">{t(state.problem)}</p>}
     <button className="btn-primary w-full" type="submit" name="intent" value={code ? "verify" : "send"} disabled={pending}>

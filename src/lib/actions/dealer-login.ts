@@ -2,6 +2,7 @@
 
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
+import { botCheckKey, botToken } from "../bot-check";
 import { getSessionUser } from "../auth";
 import { dealerCodeAllowed } from "../dealer-portal-server";
 import { portalMode } from "../dealer-portal";
@@ -9,7 +10,7 @@ import { postLoginDestination } from "../post-login";
 import { createClient } from "../supabase/server";
 import { emailSchema, otpSchema } from "../validation";
 
-export type DealerLogin = { step:"email" | "code"; email?:string; problem?:"emailError" | "codeError" | "offline" };
+export type DealerLogin = { step:"email" | "code"; email?:string; problem?:"emailError" | "codeError" | "offline" | "botError" };
 
 export async function dealerLogin(_previous: DealerLogin, form: FormData): Promise<DealerLogin> {
   const locale = await getLocale();
@@ -21,11 +22,15 @@ export async function dealerLogin(_previous: DealerLogin, form: FormData): Promi
   const intent = form.get("intent");
   if (intent === "back") return {step:"email",email};
   if (intent === "send") {
+    const captchaToken = botToken(form);
+    // Vor der Suche nach der Adresse melden: Die Antwort darf nicht verraten, ob es sie gibt.
+    if (botCheckKey() && !captchaToken) return {step:"email",email,problem:"botError"};
     // Gleiche Antwort bei unbekannten Adressen. Kein Kennwort aus Odoo und kein Admin-Anmeldelink.
     try {
       if (await dealerCodeAllowed(email)) {
         const supabase = await createClient();
-        await supabase.auth.signInWithOtp({email, options:{shouldCreateUser:true}});
+        const {error} = await supabase.auth.signInWithOtp({email, options:{shouldCreateUser:true,captchaToken}});
+        if (error) console.error("dealerLogin", error.status, error.code);
       }
     } catch { /* Keine Rückschlüsse auf ein bestehendes Konto ermöglichen. */ }
     return {step:"code",email};
