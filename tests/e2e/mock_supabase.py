@@ -40,6 +40,7 @@ blocks: set[tuple[str, str]] = set()
 
 PUBLIC_BUCKETS = ("listing-photos", "avatars", "post-photos", "haendler-logos")
 posts: dict[str, dict] = {}
+profile_pins: dict[str, dict] = {}
 post_photos: dict[str, dict] = {}  # foto_id -> {post_id, position}
 post_likes: set[tuple[str, str]] = set()  # (post_id, user_id)
 listing_likes: set[tuple[str, str]] = set()  # (listing_id, user_id) – Herzen für Karten
@@ -449,6 +450,9 @@ class Handler(BaseHTTPRequestHandler):
             if url.path.endswith("listing_photos"):
                 return self.send(200, [{"id": p} for l in own if l["id"] in q["listing_id"][0] for p in listing_photos(l["id"])])
             return self.send(200, [{"id": l["id"]} for l in own if l.get("binder_id") == q["binder_id"][0][3:] and l["status"] in q["status"][0]])
+        if url.path == "/rest/v1/profile_highlights":
+            u=self.me()
+            return self.send(200,[p for p in profile_pins.values() if u and p["owner_id"]==u["id"]])
         if url.path == "/rest/v1/profiles":
             u = self.me()
             if not u:
@@ -675,6 +679,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_DELETE(self):
         global scan_binder_deleted
         url = urlparse(self.path)
+        if url.path=="/rest/v1/profile_highlights":
+            u=self.me()
+            q=parse_qs(url.query)
+            for k, pin in list(profile_pins.items()):
+                if u and pin["owner_id"]==u["id"] and (q.get("id",[""])[0]=="eq."+k or (pin["binder_id"] and q.get("binder_id",[""])[0]=="eq."+pin["binder_id"])):
+                    del profile_pins[k]
+            return self.send(204)
         if url.path == "/rest/v1/binders":
             u = self.me()
             if not u:
@@ -851,6 +862,45 @@ class Handler(BaseHTTPRequestHandler):
         if name in ("search_listings", "get_listing", "get_profile", "profile_listings", "list_follows", "profile_dealer_overview",
                     "profile_dealer_shop", "dealer_profile_save", "dealer_event_offer_save", "my_dealer_offers", "label_lookup"):
             return self.public_rpc(name, data)
+        if name in ("profile_highlights","profile_highlights_v2","my_highlight_candidates","save_content_highlight"):
+            u=self.me()
+            uid=u["id"] if u else None
+            if name in ("profile_highlights","profile_highlights_v2"):
+                profile=profile_by_nick(data["p_nickname"])
+                if not profile or not can_view(uid,profile["id"]): return self.send(200,[])
+                out=[]
+                for pin in profile_pins.values():
+                    if pin["owner_id"]!=profile["id"]: continue
+                    post=posts.get(pin["post_id"])
+                    listing=listings.get(pin["listing_id"])
+                    if post and not post["hidden"] and can_view_post(uid,post):
+                        kind="post"; photo=(photos_of(post["id"]) or [None])[0]; card_photo=None; card_image=None
+                    elif listing and listing["status"] in ("collection","active","reserved") and visible(listing,uid):
+                        kind="card" if listing["status"]=="collection" else "listing"; photo=None; card_photo=(listing_photos(listing["id"]) or [None])[0]; card_image=listing.get("card_image")
+                    else: continue
+                    if name=="profile_highlights": continue
+                    out.append({**pin,"kind":kind,"target_id":pin["post_id"] or pin["listing_id"],"color":"night","cover_image":None,"card_photo":card_photo,"post_photo":photo,"card_image":card_image})
+                return self.send(200,out)
+            if not uid: raise RpcError(403,"42501","permission denied")
+            kind=data["p_kind"]
+            if name=="my_highlight_candidates":
+                query=(data.get("p_query") or "").lower()
+                if kind=="post":
+                    return self.send(200,[{"target_id":p["id"],"title":p["caption"] or "Beitrag","kind":"post","photo_id":(photos_of(p["id"]) or [None])[0],"card_image":None} for p in posts.values() if p["author_id"]==uid and not p["hidden"] and query in p["caption"].lower()][:60])
+                return self.send(200,[{"target_id":l["id"],"title":l["title"],"kind":kind,"photo_id":(listing_photos(l["id"]) or [None])[0],"card_image":l.get("card_image")} for l in listings.values() if l["owner_id"]==uid and query in l["title"].lower() and ((kind=="card" and l["status"]=="collection") or (kind=="listing" and l["status"] in ("active","reserved")))][:60])
+            target=data["p_target"]
+            post=posts.get(target) if kind=="post" else None
+            listing=listings.get(target) if kind=="listing" else None
+            if not ((post and post["author_id"]==uid and not post["hidden"]) or (listing and listing["owner_id"]==uid and listing["status"] in ("collection","active","reserved"))):
+                raise RpcError(404,"P0002","not_found")
+            pin=next((x for x in profile_pins.values() if x["post_id"]==target or x["listing_id"]==target),None)
+            title=(data.get("p_title") or "").strip()[:20]
+            if pin:
+                if title: pin["title"]=title
+                return self.send(200,pin["id"])
+            key=str(uuid.uuid4())
+            profile_pins[key]={"id":key,"owner_id":uid,"title":title or (post["caption"] if post else listing["title"])[:20] or "Beitrag","binder_id":None,"post_id":target if post else None,"listing_id":target if listing else None}
+            return self.send(200,key)
         if name in ("my_binders", "profile_binders", "profile_collection"):
             me = self.me()
             if not me or me["email"] != "scan@example.com" or scan_binder_deleted:

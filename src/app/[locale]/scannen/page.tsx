@@ -48,7 +48,9 @@ export default async function ScanPage({ params, searchParams }: PageProps<"/[lo
 
   return (
     <ScanModeLoader
-      key={mode}
+      key={mode + profile.id}
+      userId={profile.id}
+      privateProfile={profile.profile_visibility === "followers"}
       mode={mode}
       binders={binders}
       binder={binder}

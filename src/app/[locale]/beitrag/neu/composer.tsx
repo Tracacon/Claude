@@ -14,7 +14,9 @@ import { createClient } from "@/lib/supabase/client";
 type Photo = { id: string; preview: string; state: "uploading" | "ready" | "error" };
 
 /** Neuer Beitrag: Fotos wählen, im Hochformat 4:5 zuschneiden, Text schreiben, teilen */
-export function PostComposer({ userId, privateProfile }: { userId: string; privateProfile: boolean }) {
+export function PostComposer({ userId, privateProfile, sourceFile, sourceUrl, initialCaption = "" }: {
+  userId: string; privateProfile: boolean; sourceFile?: File; sourceUrl?: string; initialCaption?: string;
+}) {
   const t = useTranslations("Feed");
   const tP = useTranslations("Photos");
   const [state, action, pending] = useActionState<PostState, FormData>(createPost, {});
@@ -22,7 +24,8 @@ export function PostComposer({ userId, privateProfile }: { userId: string; priva
   const [sheet, setSheet] = useState(false);
   const [queue, setQueue] = useState<File[]>([]);
   const [crop, setCrop] = useState<{ img: HTMLImageElement; url: string } | null>(null);
-  const [caption, setCaption] = useState("");
+  const [caption, setCaption] = useState(initialCaption.slice(0,CAPTION_MAX));
+  const [importing,setImporting] = useState(false);
   const [audience, setAudience] = useState<PostAudience>("public");
   const [error, setError] = useState<string | null>(null);
 
@@ -35,6 +38,21 @@ export function PostComposer({ userId, privateProfile }: { userId: string; priva
       setError("not_an_image");
       void openNext(list.slice(1));
     }
+  }
+
+  async function importSource() {
+    setError(null);
+    if(sourceFile) { onFiles([sourceFile]); return; }
+    if(!sourceUrl) return;
+    setImporting(true);
+    try {
+      const r=await fetch(sourceUrl);
+      if(!r.ok) throw new Error("source");
+      const blob=await r.blob();
+      if(!blob.type.startsWith("image/")) throw new Error("source");
+      onFiles([new File([blob],"karte.jpg",{type:blob.type})]);
+    } catch { setError("not_an_image"); }
+    finally { setImporting(false); }
   }
 
   function onFiles(files: File[]) {
@@ -74,6 +92,11 @@ export function PostComposer({ userId, privateProfile }: { userId: string; priva
     <form action={action} className="space-y-5">
       <input type="hidden" name="photos" value={ready.map((p) => p.id).join(",")} />
 
+      {photos.length===0 && (sourceFile||sourceUrl) && <div className="card space-y-2">
+        <p className="font-bold">{t("cardPostSource")}</p>
+        <p className="text-sm text-cream/70">{t("cardPostSourceHint")}</p>
+        <button type="button" className="btn-primary w-full" disabled={importing} onClick={()=>void importSource()}>{importing?t("uploading"):t("cardPostUsePhoto")}</button>
+      </div>}
       {photos.length === 0 ? (
         <button
           type="button"
@@ -167,7 +190,7 @@ export function PostComposer({ userId, privateProfile }: { userId: string; priva
       )}
 
       <FormError code={error ?? state.error} />
-      <button type="submit" className="btn-primary w-full" disabled={pending || uploading || ready.length === 0}>
+      <button type="submit" className="btn-primary w-full" disabled={pending || importing || uploading || ready.length === 0}>
         {pending ? t("sharing") : uploading ? t("uploading") : t("share_post")}
       </button>
 
@@ -183,6 +206,7 @@ export function PostComposer({ userId, privateProfile }: { userId: string; priva
       {crop && (
         <ImageCropper
           adjustable
+          fitInitial={Boolean(sourceFile||sourceUrl)}
           key={crop.url}
           src={crop.url}
           img={crop.img}
