@@ -19,6 +19,7 @@ import { EventDealers } from "@/components/event-dealers";
 import { EventFloorPlan } from "@/components/event-floor-plan";
 import { DAS_K_EVENT_ID, EventWalkthroughLink } from "@/components/event-walkthrough-link";
 import { linkedVisitEvent } from "@/lib/event-pass/physical-visit";
+import { eventTradeAvailable } from "@/lib/event-trade-ready";
 import { standInfos } from "@/lib/stand-infos";
 import { getStandInfoRows } from "@/lib/stand-infos-data";
 import { hasDasKHallPlan } from "@/lib/event-hall-plan";
@@ -80,6 +81,8 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
     e.published && !e.is_past ? linkedVisitEvent().catch(() => null) : Promise.resolve(null),
   ]);
   const hasMessepass = visitEvent === e.id;
+  const onsiteTradeLabel = hasMessepass && await eventTradeAvailable(e.id)
+    ? (await getTranslations("EventPassVisit"))("onsiteTrade") : null;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const isTeam = profile?.role === "team" || profile?.role === "admin";
 
@@ -172,6 +175,9 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
 
         {(!e.is_past || dealers.length > 0) && (
           <ul className="flex flex-wrap items-center gap-x-4 text-sm">
+            {onsiteTradeLabel && (
+              <li><Link href={`/termine/${e.id}/vor-ort`} prefetch={false} className="link inline-flex min-h-11 items-center">{onsiteTradeLabel}</Link></li>
+            )}
             <li><a href="#mitbringen" className="link inline-flex min-h-11 items-center">{t("bringing")}</a></li>
             <li><a href="#haendler" className="link inline-flex min-h-11 items-center">{t("dealersTitle")}</a></li>
           </ul>

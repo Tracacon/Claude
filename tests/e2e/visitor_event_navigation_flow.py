@@ -50,12 +50,14 @@ class Fixture(BaseHTTPRequestHandler):
     visit = {}
     open_draw = True
     station_reads = []
+    trade_feature = None
+    trade_checks = []
     def log_message(self, *_):
         pass
 
-    def send_json(self, payload):
+    def send_json(self, payload, status=200):
         encoded = json.dumps(payload).encode()
-        self.send_response(200)
+        self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(encoded)))
         self.end_headers()
@@ -81,6 +83,12 @@ class Fixture(BaseHTTPRequestHandler):
             self.send_json(EVENTS.get(args.get("p_id")))
         elif rpc == "dealer_challenge_board":
             self.send_json(None)
+        elif rpc == "event_trade_available":
+            self.trade_checks.append(args["p_event"])
+            if self.trade_feature is None:
+                self.send_json({"code": "PGRST202", "message": "RPC absent before migration"}, status=404)
+            else:
+                self.send_json(self.trade_feature)
         elif rpc == "event_pass_station_scan":
             assert args["p_kind"] == "station"
             assert args["p_code"] in STATIONS
@@ -162,6 +170,7 @@ def run():
             page.get_by_role("link", name=re.compile("New Year Cardshow")).click()
             expect(page.get_by_role("heading", name=EVENTS[DAS_K]["name"])).to_be_visible(timeout=60000)
             expect(page.get_by_role("link", name="Tickets bei EVENTIM")).to_have_attribute("href", EVENTS[DAS_K]["ticket_url"])
+            expect(page.get_by_role("link", name="Vor Ort tauschen")).to_have_count(0)
             expect(page.get_by_role("link", name="In Kalender eintragen")).not_to_be_visible()
             page.get_by_text("Weitere Optionen", exact=True).click()
             expect(page.get_by_role("link", name="In Kalender eintragen")).to_be_visible()
@@ -177,6 +186,7 @@ def run():
             expect(page).to_have_url(re.compile(r"#hallenplan$"))
 
             expect(page.get_by_text("QR-Code am Eingang", exact=False)).to_have_count(0)
+            Fixture.trade_feature = True
             page.get_by_role("link", name="Messepass & Gewinnspiel").click()
             expect(page.get_by_role("heading", name=EVENTS[DAS_K]["name"])).to_be_visible(timeout=60000)
             expect(page.get_by_role("link", name="Messe in 3D erkunden").first).to_be_visible()
@@ -185,15 +195,21 @@ def run():
             expect(page.get_by_role("link", name="Konto erstellen & Fortschritt sichern")).to_have_count(0)
             expect(page.get_by_text("Deine Losnummer", exact=True)).to_have_count(0)
             expect(page.get_by_role("heading", name="Jetzt die Messe entdecken")).to_have_count(0)
+            expect(page.get_by_role("link", name="Vor Ort tauschen")).to_have_count(0)
             assert Fixture.station_reads == []
             assert_mobile_width(page)
 
             # These are artificial station paths on the local server, not real QR codes.
             Fixture.open_draw = False
+            Fixture.trade_feature = None
             page.goto(base + f"/de/qr/{STATIONS[0]}")
             expect(page).to_have_url(base + "/de/messepass")
             expect(page.get_by_text("Du bist eingecheckt!")).to_be_visible()
             expect(page.get_by_text("hast aber noch kein Los", exact=False)).to_be_visible()
+            expect(page.get_by_role("link", name="Vor Ort tauschen")).to_have_count(0)
+            Fixture.trade_feature = True
+            page.reload()
+            expect(page.get_by_role("link", name="Vor Ort tauschen")).to_have_attribute("href", f"/de/termine/{DAS_K}/vor-ort")
             expect(page.get_by_text("Deine Losnummer", exact=True)).to_have_count(0)
 
             Fixture.open_draw = True
@@ -205,6 +221,12 @@ def run():
             expect(page.get_by_role("heading", name="Jetzt die Messe entdecken")).to_be_visible()
             expect(page.get_by_role("link", name="Karten auf dieser Messe entdecken")).to_have_attribute("href", f"/de/termine/{DAS_K}#mitbringen")
             expect(page.get_by_role("link", name="Kartenpreise scannen")).to_have_attribute("href", "/de/messepass/preis")
+            expect(page.get_by_role("link", name="Vor Ort tauschen")).to_have_attribute("href", f"/de/termine/{DAS_K}/vor-ort")
+            Fixture.trade_feature = False
+            page.reload()
+            expect(page.get_by_role("link", name="Vor Ort tauschen")).to_have_count(0)
+            expect(page.get_by_text("A-0123", exact=True)).to_be_visible()
+            Fixture.trade_feature = True
             assert len(Fixture.visit) == 1
             assert [code for code, _ in Fixture.station_reads] == list(STATIONS)
             page.reload()
@@ -224,20 +246,25 @@ def run():
             expect(page.get_by_role("heading", name=EVENTS[OTHER]["name"])).to_be_visible()
             expect(page.get_by_role("link", name="Messepass & Gewinnspiel")).to_have_count(0)
             expect(page.get_by_role("link", name="Messe in 3D erkunden")).to_have_count(0)
+            expect(page.get_by_role("link", name="Vor Ort tauschen")).to_have_count(0)
             assert_mobile_width(page)
 
             page.goto(base + f"/en/termine/{DAS_K}")
             expect(page.get_by_text("More options", exact=True)).to_be_visible()
             expect(page.get_by_role("link", name="Event pass & giveaway")).to_have_attribute("href", "/en/messepass")
+            expect(page.get_by_role("link", name="Trade at the event")).to_have_attribute("href", f"/en/termine/{DAS_K}/vor-ort")
             assert_mobile_width(page)
 
             Fixture.linked = False
+            checks_before_unlink = len(Fixture.trade_checks)
             page.goto(base + "/de")
             expect(page.get_by_role("link", name="Messepass & Gewinnspiel")).to_have_count(0)
             page.goto(base + "/de/termine")
             expect(page.get_by_role("link", name="Messepass & Gewinnspiel")).to_have_count(0)
             page.goto(base + f"/de/termine/{DAS_K}")
             expect(page.get_by_role("link", name="Messepass & Gewinnspiel")).to_have_count(0)
+            expect(page.get_by_role("link", name="Vor Ort tauschen")).to_have_count(0)
+            assert len(Fixture.trade_checks) == checks_before_unlink
             browser.close()
         print("Visitor event navigation passed: mobile DE/EN, calendar, hall plan, 3D return, linked and unlinked entry, guest receipt.")
     finally:

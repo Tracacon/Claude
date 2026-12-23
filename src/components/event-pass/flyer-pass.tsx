@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getEvent } from "@/lib/events";
+import { eventTradeAvailable } from "@/lib/event-trade-ready";
 import { linkedVisitEvent, physicalTicketStatus, readPhysicalVisit } from "@/lib/event-pass/physical-visit";
 import { VisitCamera } from "./visit-camera";
 import { VisitStations } from "./visit-stations";
@@ -56,6 +57,8 @@ export async function FlyerPass({ probe, scan }: { probe?: string; scan?: string
   const hasTicket = Boolean(ticket && ownRound);
   const showScanFirst = canScan && !visit && !hasTicket;
   const showAfterVisit = !rehearsal && event?.published && Boolean(visit || hasTicket);
+  const showOnsiteTrade = !rehearsal && event?.published && visit?.event_id === event.id
+    && await eventTradeAvailable(event.id);
   const showPriceLink = profile?.nickname ? showEventPriceCheck(profile) : process.env.SCANNER_FUER_ALLE !== "0";
   const camera = canScan ? <VisitCamera locale={locale} copy={{
     start: v(visit || hasTicket ? "scanAnother" : "scanStart"), instruction: v("scanHint"), cancel: v("scanCancel"),
@@ -112,6 +115,10 @@ export async function FlyerPass({ probe, scan }: { probe?: string; scan?: string
             {!profile?.nickname && <p className="text-sm text-cream/85">{v("priceHint")}</p>}
           </div>}
         </div>
+        {showOnsiteTrade && <div className="grid gap-1">
+          <Link href={`/termine/${event.id}/vor-ort`} prefetch={false} className={pill}>{v("onsiteTrade")}</Link>
+          <p className="text-sm text-cream/85">{v("onsiteTradeHint")}</p>
+        </div>}
         {!profile?.nickname && <div className="border-t border-line pt-3">
           <p className="text-sm">{v("accountBenefit")}</p>
           <Link href="/weiter/messepass" prefetch={false} className="link inline-flex min-h-11 items-center font-bold underline">{v("account")}</Link>

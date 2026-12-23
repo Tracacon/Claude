@@ -2123,6 +2123,8 @@
     "linkOnlyJapan": "Für diese japanische Karte zeigt die App keinen eigenen Preis. Der Link sucht die Karte bei Cardmarket, mit Sprache, Zustand und Variante als Filter. Dort die passende Ausgabe antippen."
   },
   "EventPassVisit": {
+    "onsiteTrade": "Vor Ort tauschen",
+    "onsiteTradeHint": "Mit einem Konto siehst du, wer eingecheckt ist und gerade tauschen möchte. Schreib der Person direkt in der App.",
     "afterVisitTitle": "Jetzt die Messe entdecken",
     "tradeOpen": "Karten auf dieser Messe entdecken",
     "tradeHint": "Schau, was andere mitbringen. Mit einem Konto kannst du zu einem Inserat schreiben und einen Tausch in der Trade Area verabreden.",
