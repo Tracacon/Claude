@@ -14,26 +14,28 @@ chrome = os.environ.get("CHROME_PATH", "/usr/bin/chromium")
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=chrome, args=["--no-sandbox", "--disable-gpu"])
-    for locale, width, heading, search in [
-        ("de", 320, "Kartenpreis prüfen", "Karten suchen ohne Konto"),
-        ("en", 1366, "Check a card price", "Search cards without an account"),
+    for locale, width, heading, start, login in [
+        ("de", 320, "Was ist deine Karte wert?", "Jetzt Karte scannen", "Ich habe schon ein Konto"),
+        ("en", 1366, "What is your card worth?", "Scan a card now", "I already have an account"),
     ]:
         with browser.new_context(viewport={"width": width, "height": 844}) as context:
             page = context.new_page()
-            page.goto(f"{base}/{locale}/scannen/einstieg")
+            page.goto(f"{base}/{locale}/preis")
+            expect(page).to_have_url(re.compile(rf"/{locale}/scannen/einstieg$"))
             main = page.get_by_role("main")
             expect(main.get_by_role("heading", name=heading)).to_be_visible()
-            alternative = main.get_by_role("link", name=search)
-            expect(alternative).to_have_attribute("href", f"/{locale}/suche")
+            button = main.get_by_role("button", name=start)
+            assert button.bounding_box()["height"] >= 44 and button.bounding_box()["y"] < 700
+            alternative = main.get_by_role("link", name=login)
             assert alternative.bounding_box()["height"] >= 44
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             alternative.click()
-            expect(page).to_have_url(re.compile(rf"/{locale}/suche$"))
+            expect(page).to_have_url(re.compile(rf"/{locale}/anmelden\?weiter=preis$"))
 
     with browser.new_context(viewport={"width": 390, "height": 844}, locale="de-DE") as context:
         page = context.new_page()
         page.goto(f"{base}/de/scannen/einstieg")
-        page.get_by_role("main").get_by_role("link", name="Anmelden oder Konto erstellen").click()
+        page.get_by_role("main").get_by_role("link", name="Ich habe schon ein Konto").click()
         expect(page).to_have_url(re.compile(r"/de/anmelden\?weiter=preis$"))
         main = page.get_by_role("main")
         expect(main.get_by_text("Danach geht es direkt zum Preis-Check.", exact=False)).to_be_visible()

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "@/i18n/routing";
 import { getMyProfile } from "@/lib/auth";
+import { guestScansLeft } from "@/lib/guest-scan";
 import { RETURN_COOKIE, pendingCookie } from "@/lib/stations";
 import { resolveReturnTarget } from "@/lib/stations-shared";
 
@@ -18,6 +19,8 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ locale:
 
   const profile = await getMyProfile();
   if (profile?.nickname) return to(path);
+  // Preis-Check geht auch ohne Konto (Gratis-Scans)
+  if (!profile && ziel === "preis" && (await guestScansLeft()) !== null) return to("/scannen/einstieg");
   const res = to(profile ? `/willkommen?weiter=${ziel}` : `/anmelden?weiter=${ziel}`);
   res.cookies.set(RETURN_COOKIE, ziel, pendingCookie(request.nextUrl.protocol === "https:"));
   return res;

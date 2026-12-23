@@ -14,6 +14,14 @@ Stand: 11. Dezember 2026.
 | Preis-Check `/scannen?modus=preis` | `src/components/scan/scan-mode.tsx`, Ansicht `scan-prices.tsx` | Immer **eine** Karte (seit 11.12. abends): Sobald sie erkannt ist, geht die Kamera aus. Dann Variante (Normal, Holo, Reverse Holo, 1. Edition) und Zustand wählen, die Sprache ist aus der Erkennung vorausgewählt. Erst danach „Preis anzeigen“: Cardmarket-Preise (Reverse Holo eigene) und Link mit Sprache, Mindest-Zustand und Variante als Filter. Speichert nichts, eigener Stapel (`PRICE_STACK_KEY`), auf Wunsch „In die Sammlung“. Preise: TCGdex (Cardmarket, Euro, gratis), gelten für die Karte insgesamt; Zustand und Sprache filtern nur die Angebote hinter dem Link. Erkennt auch **One Piece** (seit 11.12.: ein Fingerabdruck, zwei Katalogsuchen, Pokémon unverändert; One Piece gewinnt nur, wenn es besser passt und selbst gut genug ist, `card-game-pick.ts`; ohne KI-Lesung). One Piece und japanische Karten aus der offiziellen Liste haben keine Preise: Nach Variante (One Piece: Normal / Alternate Art) und Zustand gibt es „Bei Cardmarket ansehen“, eine Suche mit Kartennummer (One Piece) bzw. englischem Namen (japanische Pokémon, `englishCardName`) samt Sprache, Zustand und Variante als Filter (`cardmarketLookupUrl`). One Piece kann nicht in die Sammlung. Gäste vom Messe-Flyer kommen über `/messepass/preis` (Dot, #132) hierher. |
 | Scanner-Test `/team/scan-test` | `src/components/scan/scan-test.tsx` | Nur Team: Foto per Knopf. Zeigt Treffer, Sicherheit und Dauer je Schritt. **Speichert jedes Foto** (Speicher `scan-tests`) für Messungen. Rückmeldung „stimmt / andere Karte“ ist freiwillig. |
 
+**Preis-Check ohne Konto (seit 23.12.2026):** `/preis` (Adresse des gedruckten QR-Codes, Aushang unter `/team/preis-qr`)
+führt Mitglieder direkt in den Preis-Check, alle anderen nach `/scannen/einstieg`. Dort gibt es 10 Gratis-Scans ohne Konto,
+danach das Angebot, ein Konto anzulegen (dann wie bisher 50 Scans zum Start). Code: `src/lib/guest-scan.ts`,
+Zählung in der Datenbank: `20261224090000_gratis_scans_gaeste.sql`. Nicht erkannte Karten kosten Gäste nichts (höchstens
+30 Versuche je Browser). Kostenschutz: 3000 Gast-Scans am Tag für alle, 1500 je Internetanschluss, getrennt von der
+Tagesgrenze der Mitglieder. Wer die Cookies löscht, bekommt wieder 10 Scans; das ist gewollt einfach gehalten.
+Ohne die Migration, ohne `SUPABASE_SECRET_KEY` oder mit `SCANNER_FUER_ALLE=0` gilt wie früher: erst anmelden.
+
 Beide Seiten haben zusätzlich den Knopf **„Kamera-App“**: Er öffnet die normale Kamera des Handys
 (`<input type="file" capture="environment">`). Diese Fotos sind deutlich schärfer als Bilder aus der Vorschau,
 erst damit ist die kleine Nummer unten links lesbar (siehe Messungen).

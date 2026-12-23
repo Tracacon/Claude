@@ -157,6 +157,8 @@ Du fotografierst eine Karte. Die App erkennt sie und zeigt den **Cardmarket-Prei
 4. Tippe „Preis anzeigen“.
 5. Du siehst Trend und Durchschnittspreise und einen Link zu Cardmarket.
 
+Ohne Konto kannst du 10 Karten gratis prüfen. Mit einem kostenlosen Konto bekommst du 50 weitere Scans.
+
 **Mehrere Karten einscannen:** „+“ → „Karten einscannen“. Optional einen Binder wählen. Karten nacheinander zeigen, am Ende „Fertig“, prüfen und speichern. Die Karten landen in deiner **Sammlung**.
 
 **Eine ganze Binderseite (9 Karten) auf einmal:** „+“ → „Binderseite scannen“. Foto machen, die vier Ecken anpassen, „9 Fächer erkennen“.

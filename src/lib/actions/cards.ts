@@ -8,6 +8,7 @@ import { onePieceWins } from "@/lib/card-game-pick";
 import { STRONG_FINE } from "@/lib/card-name-match";
 import { pickByNumber } from "@/lib/card-number-match";
 import { searchByCode, searchCards, type CodeSearchResult } from "@/lib/cards";
+import { claimGuestScan, isScanGuest } from "@/lib/guest-scan";
 import { getCardPrices } from "@/lib/card-prices";
 import type { CardPrices } from "@/lib/card-prices-shared";
 import { mapDbError } from "@/lib/db-errors";
@@ -50,6 +51,8 @@ export type ScanError =
   | "scan_limit_reached"
   | "scan_busy"
   | "scan_credit_empty"
+  | "guest_scan_empty"
+  | "guest_scan_busy"
   | "scan_unavailable"
   | "scan_unreadable"
   | "scan_failed";
@@ -130,9 +133,11 @@ export async function getScansLeft(): Promise<number | null> {
  */
 export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   const profile = await getMyProfile();
-  if (!profile?.nickname) return { error: "not_authenticated", left: null };
+  // Ohne Konto: nur Preis-Check, mit Gratis-Scans (claimGuestScan prüft Verfügbarkeit und Grenzen)
+  const guest = !profile && formData.get("modus") === "preis";
+  if (!profile?.nickname && !guest) return { error: "not_authenticated", left: null };
   // Für alle Mitglieder (Mitglieder zahlen mit Scan-Guthaben); bei Notschalter nur Team und Admins
-  if (!canUseScanner(profile)) return { error: "scan_unavailable", left: null };
+  if (!guest && !canUseScanner(profile)) return { error: "scan_unavailable", left: null };
 
   const photo = formData.get("photo");
   if (!validScanBlob(photo, MAX_SCAN_BYTES)) return { error: "scan_image_invalid", left: null };
@@ -148,15 +153,17 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   const started = Date.now();
   const since = (t: number) => Date.now() - t;
   const timing: ScanTiming = { claim: 0, image: null, reading: null, info: 0, total: 0 };
+  const guestClaim = guest ? await claimGuestScan() : null;
+  if (guestClaim && "error" in guestClaim) return { error: guestClaim.error, left: guestClaim.error === "guest_scan_empty" ? 0 : null };
   const supabase = await createClient();
   // Scan zählen. Gleichzeitig läuft schon der Bildvergleich (günstig, nur Fingerabdruck und Katalogsuche);
   // die teure KI-Lesung startet nur, wenn der Scan gezählt ist und der Bildvergleich unsicher war.
   // Mitglieder zahlen danach 1 Scan vom Guthaben (Team und Admins nicht). Erst nach der Tagesgrenze abbuchen,
   // damit niemand Guthaben verliert, wenn die Tagesgrenze greift.
-  const credit = usesScanCredit(profile);
-  const claimTask = supabase
-    .rpc("claim_card_scan")
-    .then(async (r) => (r.error || !credit ? r : await supabase.rpc("use_scan_credit")))
+  const credit = !!profile && usesScanCredit(profile);
+  const claimTask = (guestClaim
+    ? Promise.resolve({ data: guestClaim.left as unknown, error: null })
+    : supabase.rpc("claim_card_scan").then(async (r) => (r.error || !credit ? r : await supabase.rpc("use_scan_credit"))))
     .then((r) => {
       timing.claim = since(started);
       return r;
@@ -198,7 +205,10 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
     if (infoFrom !== undefined) timing.info = since(infoFrom);
     timing.total = since(started);
     const learn = learning ? await learning : null;
-    return { ...r, left: left as number, timing, ...(learn && "match" in r ? { learn } : {}) };
+    // Gäste: Eine nicht erkannte Karte kostet keinen Gratis-Scan
+    const missed = !("match" in r) || r.match.hits.length === 0;
+    const rest = guestClaim && missed ? ((await guestClaim.refund()) ?? guestClaim.left) : (left as number);
+    return { ...r, left: rest, timing, ...(learn && "match" in r ? { learn } : {}) };
   };
 
   if (!ai) {
@@ -240,7 +250,7 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   // jedem Scan die KI, auch wenn der Bildvergleich schon sicher war; Entscheidung Daniel, 11.12.2026).
   const waitFrom = Date.now();
   // Mitglied hat zugestimmt, dass der Scanner aus seinen Fotos lernt: Foto gleichzeitig mit der KI-Lesung speichern
-  const upload = formData.get("learn") === "1" ? uploadLearningPhoto(supabase, profile.id, photo) : null;
+  const upload = profile && formData.get("learn") === "1" ? uploadLearningPhoto(supabase, profile.id, photo) : null;
   const detailImage = detail ? { base64: Buffer.from(await detail.arrayBuffer()).toString("base64"), mime: detail.type } : null;
   const read = await readAndMatch(ai, { base64, mime: photo.type }, process.env.CARD_SCAN_MODEL || DEFAULT_SCAN_MODEL, detailImage).then(
     (m) => ({ ok: true as const, match: m }),
@@ -283,6 +293,12 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
     if (m) return done({ match: { ...m, sure: false } }, t);
   }
   return done({ error: "scan_unreadable" });
+}
+
+/** Preis der gerade gescannten Karte ohne Konto (nur im Browser, der schon einen Gratis-Scan gemacht hat) */
+export async function guestCardPrices(cardId: string): Promise<CardPrices | null> {
+  if (typeof cardId !== "string" || !(await isScanGuest())) return null;
+  return getCardPrices(cardId);
 }
 
 /** Cardmarket-Preise einer Karte für den Scanner (nur für angemeldete Mitglieder) */

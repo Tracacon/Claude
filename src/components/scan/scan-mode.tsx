@@ -5,7 +5,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Link } from "@/i18n/navigation";
-import { scanCard, type ScanActionResult, type ScanError } from "@/lib/actions/cards";
+import { guestCardPrices, scanCard, type ScanActionResult, type ScanError } from "@/lib/actions/cards";
 import { setScanLearning } from "@/lib/actions/scan-learning";
 import { cardPricesMany } from "@/lib/actions/scan-save";
 import { hasPriceSource } from "@/lib/card-game-pick";
@@ -30,6 +30,7 @@ import {
   type Point,
 } from "@/lib/scan-detect";
 import { appendGray, cardFromFile, cardShot, findCardIn, grayForMatch } from "./gray";
+import { GuestCounter, GuestWall, guestAccountHref } from "./guest-offer";
 import { ScanPriceCheck } from "./scan-prices";
 import { ScanReview } from "./scan-review";
 import { useStationQr } from "./station-qr";
@@ -179,6 +180,8 @@ export type ScanModeProps = {
   /** left ist das Scan-Guthaben (Mitglied) statt der Tagesgrenze (Team/Admin) */
   credit?: boolean;
   handHref: string;
+  /** Ohne Konto: Preis-Check mit Gratis-Scans, left = so viele sind noch übrig */
+  guest?: boolean;
   /** Darf der Scanner aus meinen Fotos lernen? null = noch nicht gefragt (Migration 20261211190000) */
   learning?: boolean | null;
 };
@@ -191,6 +194,7 @@ export type ScanModeProps = {
 export function ScanMode(props: ScanModeProps) {
   const t = useTranslations("ScanMode");
   const tErr = useTranslations("Scan.error");
+  const tGuest = useTranslations("GuestScan");
   const tVariant = useTranslations("Variant");
   const format = useFormatter();
   const locale = useLocale();
@@ -481,7 +485,7 @@ export function ScanMode(props: ScanModeProps) {
         setStatus({ kind: "none" });
         return;
       }
-      if (r.error === "scan_limit_reached" || r.error === "scan_busy" || r.error === "scan_credit_empty" || r.error === "scan_unavailable" || r.error === "not_authenticated") {
+      if (r.error === "scan_limit_reached" || r.error === "scan_busy" || r.error === "scan_credit_empty" || r.error === "guest_scan_empty" || r.error === "guest_scan_busy" || r.error === "scan_unavailable" || r.error === "not_authenticated") {
         setError(r.error);
         stopLive();
         return;
@@ -541,13 +545,15 @@ export function ScanMode(props: ScanModeProps) {
     if (!missingKey) return;
     let live = true;
     const ids = missingKey.split(",");
-    cardPricesMany(ids)
+    (props.guest
+      ? guestCardPrices(ids[0]).then((p): Record<string, CardPrices | null> => ({ [ids[0]]: p }))
+      : cardPricesMany(ids))
       .catch(() => ({}) as Record<string, CardPrices | null>)
       .then((p) => live && setPrices((all) => ({ ...all, ...Object.fromEntries(ids.map((id) => [id, p[id] ?? null])) })));
     return () => {
       live = false;
     };
-  }, [missingKey]);
+  }, [missingKey, props.guest]);
   const trendOf = (it: ScanItem) => {
     const h = hitOf(it);
     const p = h ? prices[h.id] : null;
@@ -779,7 +785,7 @@ export function ScanMode(props: ScanModeProps) {
     <h1 className="text-2xl font-bold">{tFeed("cardPostShow")}</h1>
     <PostComposer userId={props.userId} privateProfile={props.privateProfile} sourceFile={share.file} initialCaption={share.caption}/>
   </div>}
-      <div hidden={Boolean(share)}><ScanPriceCheck
+      <div hidden={Boolean(share)} className="space-y-4">{props.guest && left !== null && <div className="mx-auto max-w-lg"><GuestCounter left={left} /></div>}<ScanPriceCheck
         key={stack.items.at(-1)?.key ?? "leer"}
         stack={stack}
         prices={prices}
@@ -788,10 +794,16 @@ export function ScanMode(props: ScanModeProps) {
           setError(null);
           sharePhoto.current=null;
           setStack((s) => ({ ...s, items: [] }));
-          void startLive();
+          // Gratis-Scans verbraucht: jetzt das Konto anbieten
+          if (props.guest && left === 0) setPhase("intro");
+          else void startLive();
         }}
-        onCollect={() => setCollect(true)}
-        onShare={()=>{
+        onCollect={() => {
+          // Ohne Konto keine Sammlung: erst Konto anlegen
+          if (props.guest) window.location.assign(guestAccountHref(locale, "neu"));
+          else setCollect(true);
+        }}
+        onShare={props.guest ? undefined : ()=>{
           const it=stack.items.at(-1);
           const hit=it?.hits[it.picked];
           if(!it||!hit) return;
@@ -821,6 +833,27 @@ export function ScanMode(props: ScanModeProps) {
         onSaved={() => saveStack(null, props.mode)}
         showSpeed={!props.credit}
       />
+    );
+  }
+
+  if (phase === "intro" && props.guest) {
+    if (left === 0 || error === "guest_scan_empty" || error === "guest_scan_busy") return <GuestWall busy={error === "guest_scan_busy"} />;
+    return (
+      <section className="mx-auto max-w-lg space-y-4" aria-labelledby="guest-scan-title">
+        <h1 id="guest-scan-title" className="text-3xl font-bold">{tGuest("title")}</h1>
+        <div className="card space-y-3">
+          <p>{tGuest("intro")}</p>
+          <p className="font-bold" data-testid="guest-left">{tGuest("left", { count: left ?? 0 })}</p>
+          {errorText && <p role="alert" className="error">{errorText}</p>}
+        </div>
+        <button type="button" onClick={startLive} className="btn btn-primary min-h-11 w-full">{tGuest("start")}</button>
+        <p className="text-center text-sm text-cream/70">{tGuest("startHint")}</p>
+        <div className="space-y-2 border-t-2 border-line pt-4">
+          <p className="text-sm">{tGuest("orAccount")}</p>
+          <a href={guestAccountHref(locale, "neu")} className="btn btn-ghost min-h-11 w-full justify-center text-center">{tGuest("create")}</a>
+          <a href={guestAccountHref(locale, "login")} className="link flex min-h-11 items-center justify-center text-sm">{tGuest("login")}</a>
+        </div>
+      </section>
     );
   }
 

@@ -105,7 +105,7 @@ Alles andere führt zur Anmeldung (Marktplatz-Kontakt, Likes, Folgen, Kommentier
 
 ### 3.1 Untere Leiste (Handy, bis Breite `md`)
 - **Fünf Plätze:** Startseite (Feed) · Termine · Preis-Check/Scannen · Marktplatz · Profil (Profilbild, bei Gast "Profil" mit Kreis, führt zur Anmeldung).
-- **Scan-Platz:** Mitglieder mit Scanner → `/scannen?modus=preis`. Alle anderen (Gast, Konto ohne Scanner) → `/scannen/einstieg` (Erklärseite: Konto nötig, "Anmelden oder Konto erstellen" und "Karten suchen ohne Konto" = `/suche`).
+- **Scan-Platz:** Mitglieder mit Scanner → `/scannen?modus=preis`. Gäste → `/scannen/einstieg`: 10 Gratis-Scans im Preis-Check ohne Konto, danach "Kostenloses Konto anlegen" (kurze Adresse für QR-Codes: `/preis`). Konto ohne Scanner → dieselbe Adresse mit Erklärseite und "Karten suchen".
 - **Quelle:** `src/components/bottom-nav.tsx`, `site-header.tsx`.
 
 ### 3.2 Kopfzeile
