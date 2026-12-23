@@ -51,7 +51,7 @@ Hast du uns eine andere E-Mail genannt oder hast du einen Link von uns bekommen?
 ### Weg 4: Händlerbereich per E-Mail-Code (nur wenn freigeschaltet)
 Wenn wir den Händlerbereich eingeschaltet haben, kommst du mit deiner Buchungs-E-Mail und einem Code (kein Passwort) hinein. Dann kommen Name, Logo und Rechnungsangaben aus deinem Konto auf tracacon.de und lassen sich in der App nicht ändern.
 
-**Hinweis:** Die Freigabe gilt **pro Messe**. Für die nächste Messe brauchst du die neue Freigabe.
+**Hinweis:** Die Freigabe gilt **pro Messe**. Für die nächste Messe brauchst du die neue Freigabe. Du beantragst sie im Reiter „Shop“ unten über „Weitere Messe beantragen“.
 
 ---
 
@@ -97,7 +97,7 @@ Das ist die wichtigste Erklärung für Händler.
 
 **Regeln:**
 - Es gibt **nur einen Warenbestand: deine Inserate.**
-- Der Knopf „Meine Inserate“ im Reiter „Shop“ führt zu deinen Inseraten.
+- Der Knopf „Meine Inserate“ im Reiter „Shop“ führt zur Seite „Meine Inserate“. Es ist dieselbe Seite wie im Profilmenü.
 - Besucher gelangen mit „Inserate ansehen“, aus dem Hallenplan („Zum Shop in der App“) oder aus dem 3D-Rundgang zu deinen Inseraten.
 - Händler haben im Marktplatz **kein Sonderzeichen**. Deine Inserate sehen aus wie die der anderen Mitglieder.
 - Einen **eigenen Online-Shop** kannst du bei „Link zu eurem Online-Shop“ eintragen. Das ist nur ein Link nach draußen.
@@ -118,9 +118,9 @@ Du inserierst wie jedes Mitglied. Ausführlich: Besucher-Anleitung, Abschnitt 9.
 6. Speichern.
 
 **Gut zu wissen:**
-- **Höchstens 30 neue Inserate in 24 Stunden.** Bei mehr kommt die Meldung „Zu viele Versuche, bitte warte kurz“. Sie bedeutet in Wahrheit: Das Tageslimit ist erreicht. Teile größere Mengen auf zwei Tage auf.
+- **Höchstens 30 neue Inserate in 24 Stunden.** Bei mehr sagt dir die App, dass das Limit erreicht ist. Teile größere Mengen auf zwei Tage auf.
 - **Menge:** Pro Inserat 1 bis 999 Stück. Bei größeren Kartenpaketen (Bulk) gibst du die ungefähre Kartenzahl an.
-- **Meine Inserate:** Es gibt zwei Stellen mit diesem Namen. Im Reiter **Shop** zeigt „Meine Inserate“ nur deine aktiven Inserate, so wie Besucher sie sehen. Im **Profilmenü** zeigt „Meine Inserate“ alles, auch Sammlung und erledigte Karten. Status: Aktiv, Reserviert, Erledigt.
+- **Meine Inserate:** Der Knopf im Reiter **Shop** und der Eintrag im **Profilmenü** führen zur selben Seite. Oben wählst du: **Inserate** (eingestellte Ware), **Erledigt** oder **Nur Sammlung**. So wie Besucher deine Inserate sehen, siehst du sie im Profil im Reiter „Inserate“. Status: Aktiv, Reserviert, Erledigt.
 - **Preis bei mehreren Stück:** Ob der Preis pro Stück oder für das ganze Paket gilt, schreibst du am besten in den Titel oder die Beschreibung. (Eine feste Regel „Preis pro Stück“ ist in Planung.)
 - Wenn die Ware weg ist: Status **Erledigt** setzen. Dann verschwindet sie aus dem Marktplatz.
 - **Karte bearbeiten:** Auf dem Inserat „Bearbeiten“. Du kannst Menge, Preis, Variante und deinen **privaten Kartenwert** (nur für dich) ändern.

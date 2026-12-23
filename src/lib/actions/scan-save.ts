@@ -6,7 +6,7 @@ import { getMyProfile, usesScanCredit } from "@/lib/auth";
 import { getCardPrices } from "@/lib/card-prices";
 import type { CardPrices } from "@/lib/card-prices-shared";
 import { CARD_ID_PATTERN, getCardInfo } from "@/lib/cards";
-import { mapDbError } from "@/lib/db-errors";
+import { mapListingInsertError } from "@/lib/db-errors";
 import { CARD_LANGUAGES, CONDITIONS, UUID_PATTERN, VARIANTS, type CardInfo } from "@/lib/marketplace";
 import { createClient } from "@/lib/supabase/server";
 import { MAX_SCAN_BATCH, arrangeBinderCopies } from "@/lib/scan-binder-placement";
@@ -96,7 +96,7 @@ export async function saveScannedCards(input: { binder: string | null; cards: Sc
   const supabase = await createClient();
   for (let i = 0; i < placement.length; i += CHUNK) {
     const { error } = await supabase.rpc("add_scanned_cards", { p_binder: binder, p_cards: placement.slice(i, i + CHUNK) });
-    if (error) return { error: mapDbError(error) };
+    if (error) return { error: mapListingInsertError(error, "collection") };
   }
 
   // Lernen aus Nutzerfotos: Zu welchem gespeicherten Foto gehört welche Karte? (Fehler stören das Speichern nicht)

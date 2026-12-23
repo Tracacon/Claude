@@ -10,7 +10,7 @@ import {
   resolveSubmittedCardHit,
   type ExistingCardSnapshot,
 } from "@/lib/card-hit-selection";
-import { mapDbError } from "@/lib/db-errors";
+import { mapDbError, mapListingInsertError } from "@/lib/db-errors";
 import { RedirectType } from "next/navigation";
 import { parseEuroToCents, PHOTO_BUCKET, RETURN_PATTERN, STATUSES, TCGS_WITH_CARD_LOOKUP, UUID_PATTERN, photoPaths } from "@/lib/marketplace";
 import { bringReturn } from "@/lib/bring";
@@ -300,7 +300,10 @@ export async function createListing(_prev: ListingFormState, formData: FormData)
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_listing", { p: listing });
-  if (error || !data) return { errors: { _form: error ? mapDbError(error) : "generic" }, values };
+  if (error || !data) {
+    const target = listing.status === "collection" ? "collection" : "market";
+    return { errors: { _form: error ? mapListingInsertError(error, target) : "generic" }, values };
+  }
   // Erst die Karte nachschlagen: Eine erkannte Karte darf im Marktplatz ohne eigenen Titel stehen
   const cardDetails = await applyCardDetailsPlan(data as string, cardPlan, title_auto);
   if (title_auto) await setTitleAuto(data as string, true);

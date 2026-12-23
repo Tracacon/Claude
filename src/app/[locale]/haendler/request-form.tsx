@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { requestDealer, type DealerRequestState } from "@/lib/actions/dealer-accounts";
 
 /** Mitglied: „Händler werden“ für eine Messe beantragen. Das Team gibt den Antrag frei. */
-export function DealerRequestForm({ events, portal = false }: { events: { id: string; label: string }[]; portal?: boolean }) {
+export function DealerRequestForm({ events, portal = false, shopName }: { events: { id: string; label: string }[]; portal?: boolean; shopName?: string }) {
   const t = useTranslations("DealerAccounts");
   const [state, action, pending] = useActionState<DealerRequestState, FormData>(requestDealer, {});
   if (state.ok) return <p role="status" className="rounded-xl border-2 border-brand bg-brand/10 p-3 text-sm font-semibold">{t(portal ? "reviewSent" : "requestSent")}</p>;
@@ -19,7 +19,7 @@ export function DealerRequestForm({ events, portal = false }: { events: { id: st
       </label>
       <label className="block space-y-1 text-sm">
         <span className="font-semibold">{t("inviteName")}</span>
-        <input name="name" required maxLength={60} className="input" placeholder={t("inviteNamePlaceholder")} />
+        <input name="name" required maxLength={60} defaultValue={shopName} className="input" placeholder={t("inviteNamePlaceholder")} />
       </label>
       <label className="block space-y-1 text-sm">
         <span className="font-semibold">{t("requestNote")}</span>

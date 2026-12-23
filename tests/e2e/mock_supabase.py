@@ -198,6 +198,7 @@ def is_dealer(p):
 
 dealer_shops: dict[str, dict] = {}  # user_id -> wie public.dealer_profiles
 dealer_offers: dict[tuple[str, str], dict] = {}  # (event_id, user_id) -> „Das bringe ich mit“
+dealer_requests: dict[tuple[str, str], dict] = {}  # (event_id, user_id) -> Antrag „Händler werden“
 DEALER_TCG_KEYS = ["pokemon", "onepiece", "lorcana", "magic", "yugioh", "dragonball", "digimon", "riftbound", "cyberpunk"]
 DEALER_PRODUCT_KEYS = ["singles", "sealed", "graded"]
 
@@ -1120,6 +1121,9 @@ class Handler(BaseHTTPRequestHandler):
             if not me.get("nickname"):
                 raise RpcError(403, "42501", "profile_incomplete")
             p = data["p"]
+            # Wie die Datenbank: höchstens 30 neue Inserate in 24 Stunden (hier ohne Zeitfenster)
+            if p.get("status") != "collection" and sum(1 for x in listings.values() if x["owner_id"] == u["id"] and x["status"] != "collection") >= 30:
+                raise RpcError(400, "54000", "rate_limited")
             lid = str(uuid.uuid4())
             l = {"id": lid, "owner_id": u["id"], "status": "active", "removed_reason": None, "created_at": now_iso()}
             apply_payload(l, p)
@@ -1259,6 +1263,12 @@ class Handler(BaseHTTPRequestHandler):
                 l["quantity"] = min((l.get("quantity") or 1) + x["quantity"], 999)
                 return self.send(200, "restored")
             return self.send(200, "removed")
+        if name == "my_dealer_requests":
+            return self.send(200, [{"event_id": e, "event": events[e]["name"], "name": r["name"], "status": r["status"]}
+                                   for (e, who), r in dealer_requests.items() if who == u["id"] and e in events])
+        if name == "dealer_request":
+            dealer_requests[(data["p_event"], u["id"])] = {"name": data["p_name"], "status": "pending"}
+            return self.send(200, "ok")
         if name == "my_listings":
             rows = [{"id": l["id"], "title": l["title"], "tcg": l["tcg"], "offer": l["offer"], "price_cents": l["price_cents"],
                      "status": l["status"], "removed_reason": l["removed_reason"], "created_at": l["created_at"],
