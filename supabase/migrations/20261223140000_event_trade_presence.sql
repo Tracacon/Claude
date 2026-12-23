@@ -106,6 +106,16 @@ begin
 end;
 $$;
 
+-- Freigabesignal für einen Link, kein Zugriff auf Profile, Check-ins oder Tauschstatus.
+create or replace function public.event_trade_available(p_event uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.events e
+    where e.id = p_event and e.published and e.starts_at <= now() and now() < e.ends_at);
+$$;
+
+revoke all on function public.event_trade_available(uuid) from public, anon, authenticated;
+grant execute on function public.event_trade_available(uuid) to anon, authenticated;
+
 revoke all on function public._event_trade_gate(uuid), public._event_trade_visible(uuid, uuid),
   public.event_trade_roster(uuid, int), public.event_trade_set_presence(uuid, boolean),
   public.event_trade_open_chat(uuid, uuid) from public, anon, authenticated;

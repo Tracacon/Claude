@@ -39,6 +39,18 @@ beforeAll(async () => {
 afterAll(async () => { await t?.db.close(); });
 
 describe("explicit on-site trading presence", () => {
+  it("exposes only the availability of the feature, not attendance data", async () => {
+    const available = async (id: string) => (await t.as<{ result: boolean }>(
+      null, "select public.event_trade_available($1) result", [id])).rows[0].result;
+    expect(await available(EVENT)).toBe(true);
+    expect(await available(uid(5555))).toBe(false);
+    await t.db.query("update public.events set published=false where id=$1", [EVENT]);
+    expect(await available(EVENT)).toBe(false);
+    await t.db.query("update public.events set published=true, starts_at=now()+interval '1 hour' where id=$1", [EVENT]);
+    expect(await available(EVENT)).toBe(false);
+    await t.db.query("update public.events set starts_at=now()-interval '1 hour' where id=$1", [EVENT]);
+  });
+
   it("denies anonymous and unchecked clients or direct access to membership data", async () => {
     await expect(roster(null)).rejects.toThrow("permission denied");
     await expect(set(null, true)).rejects.toThrow("permission denied");
