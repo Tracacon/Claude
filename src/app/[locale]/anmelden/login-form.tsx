@@ -2,12 +2,13 @@
 
 import { useTranslations } from "next-intl";
 import { useActionState, type ReactNode } from "react";
+import { BotCheck } from "@/components/bot-check";
 import { FormError } from "@/components/form-error";
 import { Link } from "@/i18n/navigation";
 import { signInWithPassword, type PasswordLoginState } from "@/lib/actions/auth";
 
 /** Klassische Anmeldung mit E-Mail und Passwort. */
-export function LoginForm({ google, hint, guestSearch = false }: { google?: ReactNode; hint?: string; guestSearch?: boolean }) {
+export function LoginForm({ google, hint, guestSearch = false, botKey }: { botKey?: string | null; google?: ReactNode; hint?: string; guestSearch?: boolean }) {
   const t = useTranslations("Login");
   const n = useTranslations("Nav");
   const [state, action, pending] = useActionState<PasswordLoginState, FormData>(signInWithPassword, {});
@@ -63,6 +64,7 @@ export function LoginForm({ google, hint, guestSearch = false }: { google?: Reac
           <input id="password" name="password" type="password" autoComplete="current-password" aria-invalid={state.errors?.password ? true : undefined} required className="input" />
           <FormError code={state.errors?.password} />
         </div>
+        <BotCheck siteKey={botKey} attempt={state} />
         <FormError code={state.errors?._form} />
         <button type="submit" className="btn-primary w-full" disabled={pending}>
           {pending ? t("verifying") : t("submit")}

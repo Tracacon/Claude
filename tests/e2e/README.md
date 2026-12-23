@@ -23,6 +23,8 @@ NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE
 
 `card_editor_flow.py` prüft Binder → Karte bearbeiten → Abbrechen/Speichern im Browser bei 320, 390 und 1280 px. Es braucht nur den lokalen Supabase-Mock, keine Scanner- oder Odoo-Konfiguration. Der Test startet mit einem frischen Mock.
 
+`bot_check_flow.py` (Schutz vor Bots) braucht den Testserver mit `MOCK_CAPTCHA=1` und die App mit `TURNSTILE_SITE_KEY=test`; das Skript von Cloudflare wird im Browser nachgestellt.
+
 Vor jedem Flow `mock_supabase.py` neu starten (er hält alles im Speicher).
 
 Im Cloudflare-Simulator (empfohlen, deckt Fehler des Adapters auf):

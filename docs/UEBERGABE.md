@@ -40,7 +40,7 @@ Stand: 12. Dezember 2026.
 
 **Server-Variablen bei Cloudflare** (Dashboard → Workers → tracacon-app → Settings → Variables), je nach Funktion:
 `SUPABASE_SECRET_KEY`, `OPERATOR_*` (Impressum), `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (Mitteilungen), `ODOO_API_KEY`,
-`ODOO_LOGIN`, `ODOO_DB`, `INSTAGRAM_TOKEN`, `INSTAGRAM_AUTHOR`, optional `CARD_SCAN_MODEL`, `SCANNER_FUER_ALLE` (Notschalter: `0` = Scanner nur für Team und Admins; ohne Eintrag oder `1` = für alle Mitglieder mit Scan-Guthaben).
+`ODOO_LOGIN`, `ODOO_DB`, `INSTAGRAM_TOKEN`, `INSTAGRAM_AUTHOR`, optional `TURNSTILE_SITE_KEY` (Schutz vor Bots, siehe `docs/BOTSCHUTZ.md`), `CARD_SCAN_MODEL`, `SCANNER_FUER_ALLE` (Notschalter: `0` = Scanner nur für Team und Admins; ohne Eintrag oder `1` = für alle Mitglieder mit Scan-Guthaben).
 Öffentliche Werte (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) stehen in `.env.production`.
 
 ## 3. Technik in Kürze
@@ -95,7 +95,8 @@ die Abfrage neu erzeugen (Skript im Pull Request #113). Am 10.12.2026 fehlte so 
 - **Kartenscanner:** siehe `docs/SCANNER.md`, Abschnitt „Nächste Schritte“.
 - E-Mail-Benachrichtigung bei neuen Chat-Nachrichten fehlt (E-Mail-Dienst noch nicht gewählt).
 - Impressum, Datenschutz und Community-Regeln sind Platzhalter.
-- Vor dem Start: Botschutz bei Anmeldung und Registrierung (z. B. Cloudflare Turnstile, braucht Schlüssel) und automatischer
+- Botschutz bei Anmeldung und Registrierung ist eingebaut, muss aber eingeschaltet werden: `docs/BOTSCHUTZ.md`.
+- Vor dem Start: automatischer
   Paket-Scan (Dependabot, `npm audit`). Ein erster Entwurf liegt im Zweig `sicherheit` (geschlossener Pull Request #54).
 - `package.json` → `overrides`: `cookie@0.7.2` für `@opennextjs/aws` nicht entfernen (sonst Absturz, siehe README).
 - Android: Nichts darf seitlich über den Bildschirm ragen. `overflow-x: clip` auf `html`/`body` verhindert, dass

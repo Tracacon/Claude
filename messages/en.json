@@ -448,11 +448,16 @@
     "rules3": "You agree on payment and shipping directly with each other. Tracacon is not a party to the deal.",
     "rules4": "Report content that breaks these rules. The team reviews every report."
   },
+  "BotCheck": {
+    "wait": "One moment, we are checking that you are not a bot …",
+    "confirm": "Please confirm that you are human."
+  },
   "Errors": {
     "invalid_email": "Please enter a valid email address.",
     "invalid_code": "The code consists of digits only.",
     "code_wrong": "The code is wrong or has expired. Request a new one if needed.",
     "rate_limited": "Too many attempts. Please wait a moment and try again.",
+    "bot_check_failed": "The security check did not work. Please try again. If that doesn't help, reload the page or briefly turn off your ad blocker.",
     "listing_limit_market": "You have already added 30 new listings in the last 24 hours. You can add new ones again within 24 hours at the latest. You can still add cards to your collection.",
     "listing_limit_collection": "You have already added a lot of cards in the last 24 hours. The maximum is 500. Please continue later, after 24 hours at the latest.",
     "invalid_nickname": "Invalid nickname: 3 to 24 characters, only letters, digits, dot, underscore, hyphen.",
@@ -1436,6 +1441,7 @@
         "h": "Hosting (Cloudflare)",
         "p": [
           "The app runs on Cloudflare (Cloudflare, Inc.). When you use it, Cloudflare processes technically necessary data such as IP address, browser, time and requested page to deliver the app and protect it from attacks. Cloudflare may also process data in the USA and is certified under the EU-US Data Privacy Framework.",
+          "Protection against bots: when you register, sign in or request a code, the app may use Cloudflare Turnstile to check that a human is filling in the form. Cloudflare processes technical data such as the IP address and information about browser and device. Supabase verifies the result when you sign in.",
           "Legal basis: legitimate interest in a secure, working service (Art. 6(1)(f) GDPR)."
         ]
       },
@@ -2571,6 +2577,7 @@
     "again": "Change address or request another code",
     "emailError": "Check your email address.",
     "codeError": "We could not confirm access. Check the code and your booking email.",
+    "botError": "The security check did not work. Please try again. If that doesn't help, reload the page or briefly turn off your ad blocker.",
     "offline": "The connection is unavailable. Your booking is still in place. Please try again later.",
     "fallback": "Shared sign-in was unavailable. You can request a personal code.",
     "member": "Use an existing app account",

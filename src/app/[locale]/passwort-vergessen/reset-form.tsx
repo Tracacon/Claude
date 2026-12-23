@@ -2,13 +2,14 @@
 
 import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
+import { BotCheck } from "@/components/bot-check";
 import { CodeInput } from "@/components/code-input";
 import { FormError } from "@/components/form-error";
 import { Link } from "@/i18n/navigation";
 import { requestResetCode, saveNewPassword, verifyResetCode, type ResetState } from "@/lib/actions/auth";
 
 /** Passwort vergessen: E-Mail → Code → neues Passwort. */
-export function ResetForm() {
+export function ResetForm({ botKey }: { botKey?: string | null }) {
   const t = useTranslations("Reset");
   const tO = useTranslations("Onboarding");
   const [requestState, requestAction, requesting] = useActionState<ResetState, FormData>(requestResetCode, { step: "email" });
@@ -32,6 +33,7 @@ export function ResetForm() {
               <input id="email" name="email" type="email" inputMode="email" autoComplete="email" required defaultValue={email} className="input" />
               <FormError code={requestState.errors?.email} />
             </div>
+            <BotCheck siteKey={botKey} attempt={requestState} />
             <FormError code={requestState.errors?._form} />
             <button type="submit" className="btn-primary w-full" disabled={requesting}>{t("sendCode")}</button>
           </form>
@@ -53,6 +55,7 @@ export function ResetForm() {
               <input type="hidden" name="email" value={email} />
               <input type="hidden" name="resend" value="1" />
               <button type="submit" className="link" disabled={requesting}>{t("resend")}</button>
+              <BotCheck siteKey={botKey} attempt={requestState} />
             </form>
           </div>
         </>
