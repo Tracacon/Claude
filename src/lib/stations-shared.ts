@@ -10,12 +10,15 @@ export const RETURN_TARGETS = {
 export type ReturnTarget = keyof typeof RETURN_TARGETS;
 export const isReturnTarget = (x: string): x is ReturnTarget => Object.hasOwn(RETURN_TARGETS, x);
 const DEALER_EVENT_TARGET = /^haendler-([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i;
+const TRADE_EVENT_TARGET = /^tausch-([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i;
 
 /** Rücksprung bleibt auf App-Routen beschränkt. Ein Event-Link vergibt keine Händlerrechte. */
 export function resolveReturnTarget(key: string) {
   if (isReturnTarget(key)) return RETURN_TARGETS[key];
   const event = DEALER_EVENT_TARGET.exec(key)?.[1];
-  return event ? `/haendler?messe=${event.toLowerCase()}` : null;
+  if (event) return `/haendler?messe=${event.toLowerCase()}`;
+  const tradeEvent = TRADE_EVENT_TARGET.exec(key)?.[1];
+  return tradeEvent ? `/termine/${tradeEvent.toLowerCase()}/vor-ort` : null;
 }
 
 /** Fehler der Datenbankfunktion claim_event_station, die die Ergebnisseite erklärt */
