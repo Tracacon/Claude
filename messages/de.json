@@ -2113,6 +2113,7 @@
     "save": "{count, plural, one {# Karte} other {# Karten}} speichern",
     "allVariant": "Variante für alle",
     "cameraApp": "Kamera-App",
+    "cameraPhotoHint": "Für schärfere Fotos zum Teilen: Kamera-App nutzen.",
     "removeCard": "{name} entfernen",
     "removeAsk": "„{name}“ aus der Liste entfernen?",
     "removeCancel": "Abbrechen",
