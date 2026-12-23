@@ -13,6 +13,7 @@ import { NO_BINDER } from "@/lib/binder-shared";
 import { getProfileBinders } from "@/lib/binders";
 import { getBinderLikes, getCardLikes } from "@/lib/card-likes";
 import { getOwnerCardValueMap, type OwnerCardValueInfo } from "@/lib/collection-value";
+import { ShareIcon } from "@/components/icons";
 import { CardLikeButton } from "@/components/card-like-button";
 import { collectionImage, UUID_PATTERN, type CollectionItem } from "@/lib/marketplace";
 import { getProfileCollection, getPublicProfile } from "@/lib/profiles";
@@ -58,6 +59,7 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
 
   const t = await getTranslations("Binder");
   const tC = await getTranslations("Collection");
+  const tNav = await getTranslations("Nav");
   const cards = loose
     ? items
         .filter((i) => !i.binder_id)
@@ -89,11 +91,13 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
   const dealer = isDealerProfile(profile) || (profile.is_me && (await getMyProfile())?.view === "haendler");
   const name = binder?.name ?? tC("noBinder");
 
+  const feedT = await getTranslations("Feed");
+
   return (
     <div className="space-y-4">
       {/* Ohne ?tab= öffnet das Profil die Sammlung, außer bei Händlern (dort der Reiter „Händler“) */}
-      <BackTarget href={`${profilePath}?tab=sammlung`} alias={dealer ? undefined : profilePath} />
-      <BackLink fallback={`${profilePath}?tab=sammlung`} label={t("backToCollection")} />
+      <BackTarget href={`${profilePath}?tab=sammlung`} fixed={false} alias={dealer ? undefined : profilePath} />
+      <BackLink fallback={`${profilePath}?tab=sammlung`} label={tNav("back")} />
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="break-words text-2xl font-black normal-case sm:text-3xl">{name}</h1>
@@ -136,6 +140,11 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
           </div>
         )}
       </header>
+      {profile.is_me && binder && (
+        <Link href={`/beitrag/neu?binder=${binder.id}`} className="btn-ghost inline-flex min-h-11 items-center gap-2">
+          <ShareIcon className="size-5" /> {feedT("binderPostShare")}
+        </Link>
+      )}
       <BinderView
         cards={cards}
         color={binder?.color ?? "black"}

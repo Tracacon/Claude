@@ -45,6 +45,7 @@ export function CreateMenu({
         <PlusIcon className="size-[26px]" />
       </button>
       <dialog
+        data-no-nav-gesture data-no-swipe
         ref={dialogRef}
         onClose={() => {
           setOpen(false);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { HeartIcon } from "@/components/icons";
 import { useRouter } from "@/i18n/navigation";
@@ -35,6 +35,7 @@ export function CardLikeButton({
   binder?: boolean;
 }) {
   const t = useTranslations("CardLike");
+  const locale = useLocale();
   const router = useRouter();
   const [liked, setLiked] = useState(initialLiked);
   const [count, setCount] = useState(initialCount);
@@ -63,7 +64,10 @@ export function CardLikeButton({
     e.preventDefault();
     e.stopPropagation();
     if (!loggedIn) {
-      router.push("/anmelden");
+      // Like after login, not automatically: open the same card or collector again.
+      const target = binder ? null : `karte-${listingId}`;
+      if (target) window.location.assign(`/${locale}/weiter/${target}`);
+      else router.push("/anmelden");
       return;
     }
     if (pending) return;

@@ -33,6 +33,12 @@ describe("Sammel-Einladung nach Anmeldung", () => {
     expect(resolveReturnTarget(`haendler-${event}`)).toBe(`/haendler?messe=${event}`);
     expect(resolveReturnTarget("haendler")).toBe("/haendler");
     expect(resolveReturnTarget("preis")).toBe("/scannen?modus=preis");
+    expect(resolveReturnTarget("profil-Name_123")).toBe("/u/Name_123");
+    expect(resolveReturnTarget(`karte-${event}`)).toBe(`/marktplatz/${event}`);
+    expect(resolveReturnTarget(`beitrag-${event}`)).toBe(`/p/${event}`);
+    expect(resolveReturnTarget("profil-../../admin")).toBeNull();
+    expect(resolveReturnTarget(`karte-${event}?redirect=//example.com`)).toBeNull();
+    expect(resolveReturnTarget("admin")).toBeNull();
     expect(resolveReturnTarget("messepass")).toBe("/messepass");
     expect(resolveReturnTarget("//example.com/")).toBeNull();
     expect(resolveReturnTarget(`haendler-${event}?redirect=//example.com`)).toBeNull();

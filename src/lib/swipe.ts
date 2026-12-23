@@ -4,7 +4,7 @@
  */
 
 /** Rand, an dem das Handy selbst „zurück“ macht (iPhone): dort nicht eingreifen */
-export const EDGE = 16;
+export const EDGE = 28;
 
 /** Nachbar in einer Reihe von Zielen, oder null am Ende */
 export function neighbor<T>(items: readonly T[], current: number, dir: "next" | "prev" | null): T | null {
@@ -22,7 +22,12 @@ export function mainSwipeHrefs(scanHref: string, profileHref: string): string[] 
 
 /** Index des aktuellen Hauptbereichs (nur genau diese Seiten, keine Unterseiten) */
 export function mainIndex(pathname: string, hrefs: readonly string[]): number {
-  const path = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
+  const [route, query] = pathname.split("?");
+  const path = route.length > 1 ? route.replace(/\/$/, "") : route;
+  if (path === "/scannen") {
+    const params = new URLSearchParams(query);
+    if (params.get("modus") !== "preis" || params.has("binder") || params.has("fach")) return -1;
+  }
   return hrefs.findIndex((href) => href.split("?")[0] === path);
 }
 

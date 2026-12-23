@@ -4,11 +4,12 @@ import { canUseScanner } from "@/lib/auth";
 import { touchPresence } from "@/lib/notifications";
 import { getUserMenu } from "@/lib/user-menu-data";
 import { BackButton } from "./back-button";
+import { DesktopNav, HeaderHome } from "./desktop-nav";
 import { BottomNav } from "./bottom-nav";
 import { NavGestures } from "./nav-gestures";
 import { NavTracker } from "./nav-tracker";
 import { CreateMenu } from "./create-menu";
-import { HeartIcon, MessageIcon, ScanIcon, SearchIcon } from "./icons";
+import { HeartIcon, MessageIcon, SearchIcon } from "./icons";
 import { LanguageSwitch } from "./language-switch";
 import { ThemeToggle } from "./theme-toggle";
 import { PresencePing } from "./presence-ping";
@@ -42,31 +43,22 @@ export async function SiteHeader() {
       <NavTracker />
       <NavGestures refreshLabel={t("refreshing")} backLabel={t("back")} />
       <header className="theme-dark sticky top-0 z-20 border-b-[3px] border-brand bg-bar/95 pt-[env(safe-area-inset-top)] backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
+        <div className="mx-auto flex max-w-5xl items-center gap-1.5 px-4 py-2.5 sm:gap-2.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
           <BackButton label={t("back")} />
           {/* Logo gibt auf schmalen Handys nach, damit alle Symbole rechts daneben Platz haben */}
-          <Link href="/" className="min-w-0 shrink" aria-label="Tracacon">
+          <HeaderHome>
             {/* Lokale Kopie der offiziellen Wortmarke: kein zusätzlicher Abruf der Homepage */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={LOGO_URL} alt="Tracacon" width={112} height={32} className="h-8 w-auto max-w-full object-contain object-left" />
-          </Link>
-          <nav className="ml-auto flex shrink-0 items-center gap-1 text-sm sm:gap-2">
-            <Link href="/termine" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink md:inline">
-              {t("events")}
-            </Link>
-            <Link href="/marktplatz" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink md:inline">
-              {t("market")}
-            </Link>
-            <Link href="/suche" aria-label={t("search")} className="hidden items-center rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink md:inline-flex">
-              <SearchIcon className="size-5 lg:hidden" /><span className="hidden lg:inline">{t("search")}</span>
-            </Link>
-            <Link href={scanHref} aria-label={t("scanTab")} className="hidden rounded-lg p-1.5 text-cream hover:text-brand-ink md:inline-flex">
-              <ScanIcon className="size-[26px]" />
-              <span className="ml-1 hidden font-semibold lg:inline">{t("scanTab")}</span>
+          </HeaderHome>
+          <nav className="ml-auto flex shrink-0 items-center gap-0.5 text-sm sm:gap-1">
+            <DesktopNav labels={{ events: t("events"), scan: t("scanTab"), market: t("market") }} scanHref={scanHref} />
+            <Link href="/suche" aria-label={t("search")} className="hidden min-h-11 items-center rounded-lg px-1.5 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink md:inline-flex">
+              <SearchIcon className="size-5 xl:hidden" /><span className="hidden xl:inline">{t("search")}</span>
             </Link>
             {onboarded && (
               <Link href="/nachrichten" aria-label={unread > 0 ? t("messagesCount", { count: unread }) : t("messages")} className="relative hidden items-center rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink md:inline-flex">
-                <MessageIcon className="size-5 lg:hidden" /><span className="hidden lg:inline">{t("messages")}</span>
+                <MessageIcon className="size-5 xl:hidden" /><span className="hidden xl:inline">{t("messages")}</span>
                 {unread > 0 && (
                   <span className="ml-1 rounded-full bg-brand px-1.5 py-0.5 text-xs font-bold text-on-brand">{unread}</span>
                 )}

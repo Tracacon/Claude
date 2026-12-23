@@ -4,6 +4,7 @@
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
+import { ShareIcon } from "@/components/icons";
 import { FormError } from "@/components/form-error";
 import { QuickMarkPanel } from "@/components/quick-mark-panel";
 import { PendingLink } from "@/components/pending-link";
@@ -48,6 +49,7 @@ export function QuickMarkSheetBody({
   onDeleted: () => void;
 }) {
   const t = useTranslations("QuickMark");
+  const tFeed = useTranslations("Feed");
   const tOffer = useTranslations("Offer");
   const tListing = useTranslations("Listing");
   const format = useFormatter();
@@ -115,6 +117,12 @@ export function QuickMarkSheetBody({
         >
           <EditIcon />
           <span>{t("edit")}</span>
+        </PendingLink>
+        <PendingLink href={`/beitrag/neu?karte=${card.id}`}
+          className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-night/70 px-3 py-2 text-sm font-bold text-cream transition-colors hover:border-brand/70"
+          pendingLabel={t("opening")}>
+          <ShareIcon className="size-4" />
+          <span>{tFeed("cardPostShow")}</span>
         </PendingLink>
       </div>
 

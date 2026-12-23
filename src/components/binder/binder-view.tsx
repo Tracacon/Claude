@@ -509,6 +509,10 @@ export function BinderView({
                           ref={refFn}
                           {...pressProps}
                           onClick={() => {
+                            // Öffnet sich das Kartenmenü, darf eine alte Druckgeste nicht
+                            // beim Antippen eines Menüeintrags noch eine Karte verschieben.
+                            if (press.current?.timer) window.clearTimeout(press.current.timer);
+                            press.current = null;
                             writeSavedBinderPage(pageStorageKey, pageForPocket(card.pocket, POCKETS_PER_PAGE, perView));
                             setQuickId(card.id);
                           }}

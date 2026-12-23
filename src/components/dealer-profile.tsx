@@ -20,6 +20,7 @@ export function dealerStand(ev: DealerOverviewEvent): { nr: number; tables: numb
 }
 
 export const isUpcoming = (ev: DealerOverviewEvent) => ev.upcoming;
+export const upcomingDealerEvents = (events: DealerOverviewEvent[]) => events.filter(isUpcoming).sort((a,b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
 
 const TCG_LABEL = new Map<string, string>(DEALER_TCGS.map((x) => [x.key, x.label]));
 const PRODUCT_KEYS = DEALER_PRODUCTS.map((p) => p.key) as readonly string[];
@@ -66,8 +67,8 @@ export async function DealerProfile({ events, shop: ownShop, isMe, isPrivate = f
   const tLabels = await getTranslations("Labels");
   const locale = await getLocale();
   const standTools = isMe && canUseStandTools(await getMyProfile());
-  const upcoming = events.filter(isUpcoming).reverse(); // nächste zuerst
-  const past = events.filter((ev) => !isUpcoming(ev));
+  const upcoming = upcomingDealerEvents(events); // nächste zuerst
+  const past = events.filter((ev) => !isUpcoming(ev)).sort((a,b) => Date.parse(b.starts_at) - Date.parse(a.starts_at));
   const shop = shopCard(events, ownShop);
   const visitors = events.reduce((s, ev) => s + (ev.challenge?.claims ?? 0), 0);
   const cover = upcoming.find((ev) => ev.cover_url)?.cover_url ?? null;

@@ -1,6 +1,8 @@
 "use server";
 
 import { RedirectType } from "next/navigation";
+import { cookies } from "next/headers";
+import { VIEW_COOKIE } from "@/lib/auth";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { postLoginDestination } from "@/lib/post-login";
@@ -228,6 +230,7 @@ export async function saveNewPassword(_prev: ResetState, formData: FormData): Pr
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  (await cookies()).delete(VIEW_COOKIE);
   const locale = await getLocale();
   redirect({ href: "/", locale }, RedirectType.replace);
 }

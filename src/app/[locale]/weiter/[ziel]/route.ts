@@ -19,9 +19,10 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ locale:
 
   const profile = await getMyProfile();
   if (profile?.nickname) return to(path);
-  // Preis-Check geht auch ohne Konto (Gratis-Scans)
-  if (!profile && ziel === "preis" && (await guestScansLeft()) !== null) return to("/scannen/einstieg");
-  const res = to(profile ? `/willkommen?weiter=${ziel}` : `/anmelden?weiter=${ziel}`);
+  const register = request.nextUrl.searchParams.get("registrieren") === "1";
+  // Preis-Check geht auch ohne Konto (Gratis-Scans), außer jemand möchte ausdrücklich ein Konto anlegen
+  if (!profile && ziel === "preis" && !register && (await guestScansLeft()) !== null) return to("/scannen/einstieg");
+  const res = to(profile ? `/willkommen?weiter=${ziel}` : register ? "/registrieren" : `/anmelden?weiter=${ziel}`);
   res.cookies.set(RETURN_COOKIE, ziel, pendingCookie(request.nextUrl.protocol === "https:"));
   return res;
 }

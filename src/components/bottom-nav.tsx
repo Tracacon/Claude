@@ -2,6 +2,8 @@
 
 import { Link, usePathname } from "@/i18n/navigation";
 import { CalendarIcon, HomeIcon, MarketIcon, ScanIcon } from "./icons";
+import { useSearchParams } from "next/navigation";
+import { mainSection } from "@/lib/nav-history";
 import { mainSwipeHrefs } from "@/lib/swipe";
 import { MainSwipe } from "./swipe/main-swipe";
 import { UserMenu, type UserMenuData } from "./user-menu";
@@ -17,7 +19,8 @@ export function BottomNav({ loggedIn, onboarded, menu, labels, scanHref }: {
   scanHref: string;
 }) {
   const pathname = usePathname();
-  const is = (href: string) => href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
+  const query = useSearchParams().toString();
+  const activeSection = mainSection(pathname + (query ? "?" + query : ""), menu?.nickname);
   const item = (
     href: string, Icon: typeof HomeIcon, label: string, active: boolean,
   ) => (
@@ -37,16 +40,17 @@ export function BottomNav({ loggedIn, onboarded, menu, labels, scanHref }: {
     <>
       <MainSwipe hrefs={swipeHrefs} />
       <nav aria-label={labels.nav} className="theme-dark fixed inset-x-0 bottom-0 z-20 flex border-t-[3px] border-brand bg-bar/95 px-[env(safe-area-inset-left)] pb-[max(env(safe-area-inset-bottom),0.25rem)] backdrop-blur md:hidden">
-        {item("/", HomeIcon, labels.home, is("/"))}
-        {item("/termine", CalendarIcon, labels.events, is("/termine"))}
-        {item(scanHref, ScanIcon, labels.scan, is("/scannen"))}
-        {item("/marktplatz", MarketIcon, labels.market, is("/marktplatz"))}
+        {item("/", HomeIcon, labels.home, activeSection === "home")}
+        {item("/termine", CalendarIcon, labels.events, activeSection === "events")}
+        {item(scanHref, ScanIcon, labels.scan, activeSection === "scan")}
+        {item("/marktplatz", MarketIcon, labels.market, activeSection === "market")}
         {menu ? (
-          <UserMenu data={menu} variant="bottom" bottomLabel={labels.profile} />
+          <UserMenu data={menu} variant="bottom" bottomLabel={labels.profile} bottomActive={activeSection === "profile"} />
         ) : (
           <Link
             href={loggedIn ? "/willkommen" : "/anmelden"}
             aria-label={loggedIn ? labels.profile : labels.login}
+            aria-current={activeSection === "profile" ? "page" : undefined}
             className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 py-2.5 font-semibold text-cream/75"
           >
             <span aria-hidden className="size-6 rounded-full border-2 border-current" />
