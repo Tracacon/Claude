@@ -48,7 +48,10 @@ with sync_playwright() as pw:
     guest.goto(post_url)
     expect(guest.get_by_role("link",name="Binder öffnen: Lieblingsbinder")).to_be_visible()
     assert guest.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    # The dev server hydrates relative timestamps; a link can be replaced during hydration.
+    guest.wait_for_timeout(1200)
     guest.get_by_role("link",name="Binder öffnen: Lieblingsbinder").click()
+    expect(guest).to_have_url(url,timeout=30000)
     expect(guest.get_by_role("heading",name="Lieblingsbinder")).to_be_visible(timeout=30000)
     owner.goto(base+"/de/profil?tab=beitraege")
     expect(owner.get_by_text("Lieblingsbinder",exact=True)).to_be_visible()
