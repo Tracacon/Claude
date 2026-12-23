@@ -5,6 +5,7 @@ CHROME_PATH=/usr/bin/chromium python3 tests/e2e/event_trade_flow.py
 import json
 import os
 import re
+import secrets
 import socket
 import subprocess
 import threading
@@ -23,6 +24,7 @@ ANNA = "356265da-a72c-4000-8000-000000000002"
 BEN = "356265da-a72c-4000-8000-000000000003"
 CHAT = "356265da-a72c-4000-8000-000000000004"
 CODE = "a" * 24
+FIXTURE_PASSWORD = secrets.token_urlsafe(24)
 people = set()
 opens = []
 supa.events[EVENT] = {**event(EVENT, "Testmesse", 5531), "starts_at": supa.odoo_time(-1).replace(" ", "T") + "Z",
@@ -30,7 +32,7 @@ supa.events[EVENT] = {**event(EVENT, "Testmesse", 5531), "starts_at": supa.odoo_
 supa.checkin_codes[EVENT] = CODE
 for user_id, nick in ((ANNA, "AnnaTrade"), (BEN, "BenTrade")):
     email = f"{nick.lower()}@example.invalid"
-    supa.users[email] = {"id": user_id, "email": email, "confirmed": True, "role": "authenticated"}
+    supa.users[email] = {"id": user_id, "email": email, "confirmed": True, "role": "authenticated", "password": FIXTURE_PASSWORD}
     supa.profiles[user_id] = {"id": user_id, "nickname": nick, "role": "member", "profile_visibility": "public", "locale": "de", "avatar_id": None}
 
 
@@ -106,7 +108,7 @@ def run():
                               if urlparse(route.request.url).netloc in {f"127.0.0.1:{port}", f"127.0.0.1:{fixture.server_port}"}
                               else route.abort())
                 if id:
-                    user = next(x for x in supa.users.values() if x["id"] == id)
+                    user = {k: v for k, v in next(x for x in supa.users.values() if x["id"] == id).items() if k != "password"}
                     token = supa.make_jwt(user)
                     raw = json.dumps({"access_token": token, "expires_in": 3600, "expires_at": int(time.time()) + 3600,
                                       "refresh_token": "fixture-only", "user": user})
@@ -116,10 +118,18 @@ def run():
             guest = new_page()
             guest.goto(route)
             expect(guest.get_by_role("heading", name="Vor Ort tauschen")).to_be_visible(timeout=60000)
-            expect(guest.get_by_role("link", name="Anmelden", exact=True).last).to_be_visible()
+            login = guest.get_by_role("link", name="Anmelden", exact=True).last
+            expect(login).to_have_attribute("href", f"/de/weiter/tausch-{EVENT}")
+            login.click()
+            expect(guest).to_have_url(base + f"/de/anmelden?weiter=tausch-{EVENT}")
+            assert any(c["name"] == "tc_weiter" and c["value"] == f"tausch-{EVENT}" for c in guest.context.cookies())
             expect(guest.get_by_role("heading", name="Wer möchte tauschen?")).to_have_count(0)
             assert guest.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-            anna = new_page(ANNA)
+            guest.get_by_label("E-Mail-Adresse").fill("annatrade@example.invalid")
+            guest.get_by_label("Passwort", exact=True).fill(FIXTURE_PASSWORD)
+            guest.get_by_role("button", name="Anmelden", exact=True).click()
+            expect(guest).to_have_url(route)
+            anna = guest
             ben = new_page(BEN, 1280)
             anna.goto(route)
             expect(anna.get_by_text("Scanne vor Ort den Check-in-QR-Code", exact=False)).to_be_visible()

@@ -90,7 +90,7 @@ export default async function EventTradePage({ params, searchParams }: PageProps
           <p className="text-cream/80">{state.status === "sign_in" ? t("signIn")
             : state.status === "checkin" ? t("checkin") : state.status === "inactive" ? t("inactive") : t("rosterUnavailable")}</p>
           {state.status === "sign_in" && (
-            <Link prefetch={false} href={profile ? "/willkommen" : showPass ? "/anmelden?weiter=messepass" : "/anmelden"} className="btn-primary min-h-11">
+            <Link prefetch={false} href={`/weiter/tausch-${id}`} className="btn-primary min-h-11">
               {profile ? t("setup") : t("login")}
             </Link>
           )}
