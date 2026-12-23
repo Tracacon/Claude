@@ -18,6 +18,15 @@ from playwright.sync_api import expect, sync_playwright
 
 DAS_K = "c770cd6b-d38a-4269-ab29-d157e2c71f03"
 OTHER = "00000000-0000-4000-8000-000000000008"
+STATIONS = ("fixtureqr1", "fixtureqr2")
+ROUNDS = [
+    {"id": "early-round", "bucket": "early", "opens_at": "2027-01-03T10:00:00+01:00",
+     "cutoff_at": "2027-01-03T12:30:00+01:00", "starts_at": "2027-01-03T13:00:00+01:00",
+     "ends_at": "2027-01-03T13:20:00+01:00", "revision": 0},
+    {"id": "late-round", "bucket": "late", "opens_at": "2027-01-03T14:00:00+01:00",
+     "cutoff_at": "2027-01-03T16:30:00+01:00", "starts_at": "2027-01-03T17:00:00+01:00",
+     "ends_at": "2027-01-03T17:20:00+01:00", "revision": 0},
+]
 
 
 def event(id, name, odoo_id):
@@ -37,6 +46,10 @@ EVENTS = {DAS_K: event(DAS_K, "New Year Cardshow – Test", 9),
 
 
 class Fixture(BaseHTTPRequestHandler):
+    linked = True
+    visit = {}
+    open_draw = True
+    station_reads = []
     def log_message(self, *_):
         pass
 
@@ -51,7 +64,11 @@ class Fixture(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         if path == "/rest/v1/event_pass_ops":
-            self.send_json({"source_event_id": DAS_K})
+            self.send_json({"source_event_id": DAS_K if self.linked else None, "live": self.linked})
+        elif path == "/rest/v1/event_pass_rounds":
+            self.send_json(ROUNDS)
+        elif path in ("/rest/v1/event_pass_tickets", "/rest/v1/event_pass_draws"):
+            self.send_json(None)
         else:
             self.send_json([])
 
@@ -64,6 +81,23 @@ class Fixture(BaseHTTPRequestHandler):
             self.send_json(EVENTS.get(args.get("p_id")))
         elif rpc == "dealer_challenge_board":
             self.send_json(None)
+        elif rpc == "event_pass_station_scan":
+            assert args["p_kind"] == "station"
+            assert args["p_code"] in STATIONS
+            visitor = args["p_hash"]
+            if visitor is None:
+                self.send_json({"status": "eligible"})
+                return
+            assert args.get("p_user") is None
+            self.station_reads.append((args["p_code"], visitor))
+            if visitor not in self.visit or self.visit[visitor]["number"] is None:
+                self.visit[visitor] = ({"status": "ok", "event_id": DAS_K, "ticket_id": "test-ticket",
+                                        "bucket": "early", "number": 123} if self.open_draw else
+                                       {"status": "ok", "event_id": DAS_K, "ticket_id": None,
+                                        "bucket": None, "number": None})
+            self.send_json(self.visit[visitor])
+        elif rpc == "event_pass_visit_state":
+            self.send_json(self.visit.get(args.get("p_hash")))
         else:
             self.send_json([])
 
@@ -82,7 +116,7 @@ def run():
     fixture = ThreadingHTTPServer(("127.0.0.1", 0), Fixture)
     threading.Thread(target=fixture.serve_forever, daemon=True).start()
     port = app_port()
-    base = f"http://127.0.0.1:{port}"
+    base = f"http://localhost:{port}"
     env = dict(os.environ, NEXT_PUBLIC_SUPABASE_URL=f"http://127.0.0.1:{fixture.server_port}",
                NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="test", SUPABASE_SECRET_KEY="test",
                EVENT_PASS_ENABLED="true", RUNDGANG_TEST="1", NEXT_TELEMETRY_DISABLED="1")
@@ -104,7 +138,7 @@ def run():
             context = browser.new_context(**{**pw.devices["iPhone 13"], "viewport": {"width": 320, "height": 700}})
             def local_requests(route):
                 url = urlparse(route.request.url)
-                if url.netloc != f"127.0.0.1:{port}":
+                if url.netloc != f"localhost:{port}":
                     route.abort()
                     return
                 if url.path == "/rundgang-das-k/index.html":
@@ -116,8 +150,15 @@ def run():
                     route.continue_()
             context.route(re.compile(r"^https?://"), local_requests)
             page = context.new_page()
+            page.goto(base + "/de", wait_until="domcontentloaded")
+            expect(page.get_by_role("link", name="Messepass & Gewinnspiel")).to_be_visible(timeout=60000)
+            expect(page.get_by_text("Messepass · Check-in vor Ort")).to_be_in_viewport()
+            assert_mobile_width(page)
+            assert Fixture.station_reads == []
+
             page.goto(base + "/de/termine", wait_until="domcontentloaded")
             expect(page.get_by_role("heading", name="Termine", exact=True)).to_be_visible(timeout=60000)
+            expect(page.get_by_role("link", name="Messepass & Gewinnspiel")).to_have_attribute("href", "/de/messepass")
             page.get_by_role("link", name=re.compile("New Year Cardshow")).click()
             expect(page.get_by_role("heading", name=EVENTS[DAS_K]["name"])).to_be_visible(timeout=60000)
             expect(page.get_by_role("link", name="Tickets bei EVENTIM")).to_have_attribute("href", EVENTS[DAS_K]["ticket_url"])
@@ -135,25 +176,70 @@ def run():
             page.get_by_role("link", name="Zurück zum Hallenplan").click()
             expect(page).to_have_url(re.compile(r"#hallenplan$"))
 
-            page.get_by_role("link", name="Dein Messepass").click()
+            expect(page.get_by_text("QR-Code am Eingang", exact=False)).to_have_count(0)
+            page.get_by_role("link", name="Messepass & Gewinnspiel").click()
             expect(page.get_by_role("heading", name=EVENTS[DAS_K]["name"])).to_be_visible(timeout=60000)
             expect(page.get_by_role("link", name="Messe in 3D erkunden").first).to_be_visible()
+            expect(page.get_by_role("button", name="QR-Code scannen")).to_be_in_viewport()
+            expect(page.get_by_text("Ohne Konto.", exact=False)).to_be_visible()
+            expect(page.get_by_role("link", name="Konto erstellen & Fortschritt sichern")).to_have_count(0)
+            expect(page.get_by_text("Deine Losnummer", exact=True)).to_have_count(0)
+            expect(page.get_by_role("heading", name="Jetzt die Messe entdecken")).to_have_count(0)
+            assert Fixture.station_reads == []
             assert_mobile_width(page)
-            page.get_by_role("link", name="Event-Infos").click()
-            expect(page).to_have_url(base + f"/de/termine/{DAS_K}")
+
+            # These are artificial station paths on the local server, not real QR codes.
+            Fixture.open_draw = False
+            page.goto(base + f"/de/qr/{STATIONS[0]}")
+            expect(page).to_have_url(base + "/de/messepass")
+            expect(page.get_by_text("Du bist eingecheckt!")).to_be_visible()
+            expect(page.get_by_text("hast aber noch kein Los", exact=False)).to_be_visible()
+            expect(page.get_by_text("Deine Losnummer", exact=True)).to_have_count(0)
+
+            Fixture.open_draw = True
+            page.goto(base + f"/de/qr/{STATIONS[1]}")
+            expect(page).to_have_url(base + "/de/messepass")
+            expect(page.get_by_text("A-0123", exact=True)).to_be_visible()
+            expect(page.get_by_text("Öffne dein Los zur Ziehung wieder auf diesem Gerät im selben Browser.")).to_be_visible()
+            expect(page.get_by_role("link", name="Konto erstellen & Fortschritt sichern")).to_be_visible()
+            expect(page.get_by_role("heading", name="Jetzt die Messe entdecken")).to_be_visible()
+            expect(page.get_by_role("link", name="Karten auf dieser Messe entdecken")).to_have_attribute("href", f"/de/termine/{DAS_K}#mitbringen")
+            expect(page.get_by_role("link", name="Kartenpreise scannen")).to_have_attribute("href", "/de/messepass/preis")
+            assert len(Fixture.visit) == 1
+            assert [code for code, _ in Fixture.station_reads] == list(STATIONS)
+            page.reload()
+            expect(page.get_by_text("A-0123", exact=True)).to_be_visible()
+            assert_mobile_width(page)
+            page.get_by_role("link", name="Kartenpreise scannen").click()
+            expect(page).to_have_url(base + "/de/anmelden?weiter=preis")
+            expect(page.get_by_text("Danach geht es direkt zum Preis-Check.", exact=False)).to_be_visible()
+            page.goto(base + "/de/messepass")
+            expect(page.get_by_text("A-0123", exact=True)).to_be_visible()
+            page.get_by_role("link", name="Karten auf dieser Messe entdecken").click()
+            expect(page).to_have_url(base + f"/de/termine/{DAS_K}#mitbringen")
+            expect(page.get_by_role("heading", name="Das bringt die Community mit")).to_be_visible()
 
             page.get_by_role("link", name="Alle Termine").first.click()
             page.get_by_role("link", name=re.compile("Zweiter Termin")).click()
             expect(page.get_by_role("heading", name=EVENTS[OTHER]["name"])).to_be_visible()
-            expect(page.get_by_role("link", name="Dein Messepass")).to_have_count(0)
+            expect(page.get_by_role("link", name="Messepass & Gewinnspiel")).to_have_count(0)
             expect(page.get_by_role("link", name="Messe in 3D erkunden")).to_have_count(0)
             assert_mobile_width(page)
 
             page.goto(base + f"/en/termine/{DAS_K}")
             expect(page.get_by_text("More options", exact=True)).to_be_visible()
+            expect(page.get_by_role("link", name="Event pass & giveaway")).to_have_attribute("href", "/en/messepass")
             assert_mobile_width(page)
+
+            Fixture.linked = False
+            page.goto(base + "/de")
+            expect(page.get_by_role("link", name="Messepass & Gewinnspiel")).to_have_count(0)
+            page.goto(base + "/de/termine")
+            expect(page.get_by_role("link", name="Messepass & Gewinnspiel")).to_have_count(0)
+            page.goto(base + f"/de/termine/{DAS_K}")
+            expect(page.get_by_role("link", name="Messepass & Gewinnspiel")).to_have_count(0)
             browser.close()
-        print("Visitor event navigation passed: mobile DE/EN, calendar, hall plan, 3D return, linked pass, unrelated event.")
+        print("Visitor event navigation passed: mobile DE/EN, calendar, hall plan, 3D return, linked and unlinked entry, guest receipt.")
     finally:
         app.terminate()
         app.wait(timeout=15)

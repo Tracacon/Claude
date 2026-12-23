@@ -1,3 +1,4 @@
+import { MessepassEntryCard } from "@/components/event-pass/entry-card";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { connection } from "next/server";
 import { FeedList } from "@/components/feed/feed-list";
@@ -8,6 +9,7 @@ import { PushSettings } from "@/components/push-settings";
 import { Link } from "@/i18n/navigation";
 import { getMyProfile } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/env";
+import { linkedVisitEvent } from "@/lib/event-pass/physical-visit";
 import { ensureEventsFresh, getEvents } from "@/lib/events";
 import { FEED_PAGE, getFeed } from "@/lib/feed";
 import { ensureInstagramFresh } from "@/lib/instagram";
@@ -23,7 +25,10 @@ export default async function FeedPage({ params }: PageProps<"/[locale]">) {
   const tHome = await getTranslations("Home");
   const configured = isSupabaseConfigured();
   await Promise.all([ensureEventsFresh(), ensureInstagramFresh()]);
-  const [profile, events, items, newMembers] = await Promise.all([getMyProfile(), getEvents(false, 12), getFeed(), getNewMembers(8)]);
+  const [profile, events, items, newMembers, visitEventId] = await Promise.all([
+    getMyProfile(), getEvents(false, 12), getFeed(), getNewMembers(8), linkedVisitEvent().catch(() => null),
+  ]);
+  const visitEvent = events.find(event => event.id === visitEventId);
   const loggedIn = Boolean(profile?.nickname);
   const online = loggedIn ? await getOnlineContacts() : [];
   const isTeam = profile?.role === "team" || profile?.role === "admin";
@@ -31,6 +36,7 @@ export default async function FeedPage({ params }: PageProps<"/[locale]">) {
   return (
     <div className="mx-auto max-w-[470px] space-y-5">
       <h1 className="sr-only">{t("title")}</h1>
+      {visitEvent && <MessepassEntryCard eventName={visitEvent.name} />}
 
       {!profile && (
         <section className="kritzel-hero relative isolate overflow-hidden rounded-2xl border-[3px] border-[#120d17] p-5 pb-6 text-[#120d17] shadow-[7px_7px_0_#120d17] sm:p-6">
