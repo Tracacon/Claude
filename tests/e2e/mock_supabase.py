@@ -66,6 +66,8 @@ scanned_saves: list[dict] = []  # Scan-Modus: gemeinsam gespeicherte Karten
 SCAN_BINDER = {"id": "00000000-0000-4000-8000-00000000b001", "name": "Scan-Testbinder",
                "color": "red", "visibility": "private", "effect": "none", "cover_image": None}
 scan_binder_deleted = False  # Binder löschen (DELETE /rest/v1/binders)
+custom_binders: dict[str, dict] = {}
+cover_library: dict[tuple[str,str],str] = {}
 notes: list[dict] = []  # Benachrichtigungen "search_match" und "follow_request"
 
 
@@ -615,6 +617,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, self.session(self.public_user(user)))
         if url.path == "/auth/v1/logout":
             return self.send(204)
+        if url.path == "/rest/v1/image_library":
+            u = self.me()
+            if not u or "owner_id" in data:
+                return self.send(403, {"code":"42501","message":"permission denied"})
+            cover_library.setdefault((u["id"], data["image_id"]), now_iso())
+            return self.send(201)
         if url.path == "/rest/v1/collection_removals":
             return self.send(201)
         if url.path.startswith("/rest/v1/rpc/"):
@@ -901,16 +909,56 @@ class Handler(BaseHTTPRequestHandler):
             key=str(uuid.uuid4())
             profile_pins[key]={"id":key,"owner_id":uid,"title":title or (post["caption"] if post else listing["title"])[:20] or "Beitrag","binder_id":None,"post_id":target if post else None,"listing_id":target if listing else None}
             return self.send(200,key)
+        if name == "move_listing_pocket":
+            me = self.me()
+            card = listings.get(data["p_listing"])
+            if not me or not card or card["owner_id"] != me["id"] or not card.get("binder_id"):
+                raise RpcError(404, "P0002", "not_found")
+            pocket = data["p_pocket"]
+            occupied = next((l for l in listings.values() if l["owner_id"] == me["id"] and l.get("binder_id") == card["binder_id"] and l.get("pocket") == pocket and l["id"] != card["id"]), None)
+            if occupied:
+                occupied["pocket"] = card["pocket"]
+            card["pocket"] = pocket
+            return self.send(200)
+        if name in ("save_binder", "set_binder_cover", "my_image_library", "remove_library_image"):
+            me = self.me()
+            if not me:
+                raise RpcError(401, "42501", "not_authenticated")
+            uid = me["id"]
+            if name == "my_image_library":
+                return self.send(200, [{"image_id": image, "kind": "cover", "created_at": created} for (owner,image),created in cover_library.items() if owner == uid])
+            if name == "remove_library_image":
+                image = data["p_image"]
+                cover_library.pop((uid,image),None)
+                return self.send(200, not any(b["owner_id"] == uid and b["cover_image"] == image for b in custom_binders.values()))
+            if name == "save_binder":
+                binder_id = data["p_id"] or str(uuid.uuid4())
+                if data["p_id"] and custom_binders.get(binder_id,{}).get("owner_id") != uid:
+                    raise RpcError(404, "P0002", "not_found")
+                existing = custom_binders.get(binder_id, {})
+                custom_binders[binder_id] = {"id":binder_id,"owner_id":uid,"name":data["p_name"],"color":data["p_color"],"visibility":data["p_visibility"],"effect":data["p_effect"],"cover_image":existing.get("cover_image"),"card_count":0}
+                return self.send(200, binder_id)
+            binder = custom_binders.get(data["p_binder"])
+            if not binder or binder["owner_id"] != uid:
+                raise RpcError(404, "P0002", "not_found")
+            image = data.get("p_image")
+            binder["cover_image"] = image
+            if image:
+                cover_library[(uid,image)] = now_iso()
+            return self.send(200, None)
         if name in ("my_binders", "profile_binders", "profile_collection"):
             me = self.me()
-            if not me or me["email"] != "scan@example.com" or scan_binder_deleted:
+            if not me:
                 return self.send(200, [])
             if name != "my_binders" and data.get("p_nickname") != profiles[me["id"]]["nickname"]:
                 return self.send(200, [])
             rows = [l for l in listings.values() if l["owner_id"] == me["id"] and l.get("binder_id") == SCAN_BINDER["id"]]
             if name == "profile_collection":
-                return self.send(200, [{**l, "cover_photo_id": None} for l in rows])
-            return self.send(200, [{**SCAN_BINDER, "card_count": len(rows)}])
+                return self.send(200, [{**l, "cover_photo_id": None} for l in rows] if me["email"] == "scan@example.com" and not scan_binder_deleted else [])
+            own = [b for b in custom_binders.values() if b["owner_id"] == me["id"]]
+            if me["email"] == "scan@example.com" and not scan_binder_deleted:
+                own.append({**SCAN_BINDER, "card_count": len(rows)})
+            return self.send(200, own)
         if name == "listing_like_state":
             me = self.me()
             uid = me["id"] if me else None

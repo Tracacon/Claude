@@ -124,6 +124,23 @@ describe("Binder", () => {
     await t.as(ana, "delete from public.binders where id = $1", [id]);
   });
 
+  it("merkt ein neues Foto schon vor dem ersten Binder und nutzt es in mehreren eigenen Bindern", async () => {
+    const img = "60000000-0000-0000-0000-000000000003";
+    const remember = "insert into public.image_library (image_id) values ($1) on conflict (owner_id, image_id) do nothing";
+    await t.as(cem, remember, [img]);
+    await t.as(cem, remember, [img]);
+    expect((await t.as(cem, "select image_id from public.my_image_library() where kind='cover'")).rows).toEqual([{image_id:img}]);
+    expect((await t.as(ana, "select image_id from public.my_image_library() where image_id=$1", [img])).rows).toEqual([]);
+    await expect(t.as(ana, "insert into public.image_library (owner_id,image_id) values ($1,$2)", [cem,img])).rejects.toThrow();
+    const a = await binder(cem,"Erstes Cover");
+    const b = await binder(cem,"Zweites Cover");
+    await t.as(cem,"select public.set_binder_cover($1,$2)",[a,img]);
+    await t.as(cem,"select public.set_binder_cover($1,$2)",[b,img]);
+    await t.as(cem,"delete from public.binders where id=$1",[a]);
+    expect((await t.as(cem,"select cover_image from public.my_binders() where id=$1",[b])).rows).toEqual([{cover_image:img}]);
+    expect((await t.as(cem,"select image_id from public.my_image_library() where kind='cover'")).rows).toEqual([{image_id:img}]);
+  });
+
   it("ändert und löscht Binder; Karten landen dann in „Ohne Binder“", async () => {
     await t.as(ana, "select public.save_binder($1, 'Kanto', 'blue', 'public')", [main]);
     await expect(t.as(ben, "select public.save_binder($1, 'Gekapert', 'blue', 'public')", [main])).rejects.toThrow(/not_found/);

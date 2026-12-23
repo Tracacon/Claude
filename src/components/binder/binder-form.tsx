@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { FormError } from "@/components/form-error";
 import { ImageCropper } from "@/components/image-cropper";
 import { PhotoSourceSheet } from "@/components/photo-source-sheet";
-import { autosaveBinder, getMyImages, removeLibraryImage, type LibraryImage } from "@/lib/actions/binders";
+import { autosaveBinder, getMyImages, rememberBinderCover, removeLibraryImage, type LibraryImage } from "@/lib/actions/binders";
 import {
   BINDER_COLORS,
   BINDER_COLOR_STYLES,
@@ -19,7 +19,6 @@ import { canvasToJpeg, loadImage } from "@/lib/image";
 import { PHOTO_BUCKET, photoUrl } from "@/lib/marketplace";
 import { createClient } from "@/lib/supabase/client";
 import { BinderCover } from "./binder-cover";
-import { DeleteBinder } from "./delete-binder";
 import { useReturn } from "@/lib/use-return";
 
 type Section = "color" | "effect" | "visibility" | null;
@@ -57,7 +56,7 @@ export function BinderForm({
 }: {
   userId: string;
   nickname: string;
-  binder?: { id: string; name: string; color: BinderColor; visibility: string; effect: BinderEffect; cover_image: string | null; card_count: number };
+  binder?: { id: string; name: string; color: BinderColor; visibility: string; effect: BinderEffect; cover_image: string | null };
 }) {
   const t = useTranslations("Binder");
   const tP = useTranslations("Photos");
@@ -78,14 +77,30 @@ export function BinderForm({
   const [coverError, setCoverError] = useState<string | null>(null);
   // Eigene Bilder (frühere Titelbilder, Kartenvorderseiten) zur Auswahl im Foto-Menü
   const [library, setLibrary] = useState<LibraryImage[] | null>(null);
+  const [libraryError, setLibraryError] = useState(false);
+  const [libraryAttempt, retryLibrary] = useState(0);
   useEffect(() => {
-    if (!sourceOpen || library) return;
+    if (!sourceOpen) return;
     let off = false;
-    void getMyImages().then((x) => !off && setLibrary(x));
-    return () => {
-      off = true;
-    };
-  }, [sourceOpen, library]);
+    void getMyImages().then((result) => {
+      if (!off) {
+        setLibrary(result.images);
+        setLibraryError(Boolean(result.error));
+      }
+    }).catch(() => { if (!off) { setLibrary([]); setLibraryError(true); } });
+    return () => { off = true; };
+  }, [sourceOpen, libraryAttempt]);
+
+  function openLibrary() {
+    setLibrary(null);
+    setLibraryError(false);
+    setSourceOpen(true);
+  }
+  function retryImages() {
+    setLibrary(null);
+    setLibraryError(false);
+    retryLibrary((n) => n + 1);
+  }
   const goTo = useReturn();
 
   // Vorschau bleibt unter der oberen Leiste stehen: deren Höhe messen
@@ -116,18 +131,18 @@ export function BinderForm({
     setSave("saving");
     const r = await autosaveBinder({ id: v.id, name: v.name, color: v.color, effect: v.effect, visibility: v.visibility, cover: v.cover });
     busy.current = false;
+    if (!v.id && r.id) {
+      setId(r.id);
+      latest.current.id = r.id;
+      // Adresse auf "bearbeiten" umstellen, damit Neuladen bzw. Zurück den Binder behält
+      window.history.replaceState(window.history.state, "", window.location.pathname.replace(/\/binder\/neu$/, `/binder/${r.id}/bearbeiten`));
+    }
     if (r.error) {
       setSave("error");
       setSaveError(r.error);
     } else {
       setSave("saved");
       setSaveError(undefined);
-      if (!v.id && r.id) {
-        setId(r.id);
-        latest.current.id = r.id;
-        // Adresse auf "bearbeiten" umstellen, damit Neuladen bzw. Zurück den Binder behält
-        window.history.replaceState(window.history.state, "", window.location.pathname.replace(/\/binder\/neu$/, `/binder/${r.id}/bearbeiten`));
-      }
     }
     if (again.current) {
       again.current = false;
@@ -161,6 +176,7 @@ export function BinderForm({
   /** Früheres Titelbild direkt übernehmen (hat schon das Einband-Format) */
   function pickLibraryCover(imageId: string) {
     setSourceOpen(false);
+    setCoverError(null);
     setCover({ id: imageId, preview: photoUrl(userId, imageId, "thumb") });
   }
 
@@ -178,8 +194,12 @@ export function BinderForm({
   }
 
   async function forgetImage(imageId: string) {
+    const result = await removeLibraryImage(imageId);
+    if (result.error) {
+      setLibraryError(true);
+      return;
+    }
     setLibrary((l) => l?.filter((x) => !(x.kind === "cover" && x.image_id === imageId)) ?? l);
-    await removeLibraryImage(imageId);
   }
 
   async function uploadCover(canvas: HTMLCanvasElement) {
@@ -197,7 +217,13 @@ export function BinderForm({
         supabase.storage.from(PHOTO_BUCKET).upload(`${userId}/${newId}_t.jpg`, thumb, opts),
       ]);
       if (a.error || b.error) throw a.error ?? b.error;
+      const registered = await rememberBinderCover(newId);
       setCover({ id: newId, preview });
+      if (registered.error) {
+        setCoverError(t("librarySaveError"));
+      } else {
+        setLibrary(null);
+      }
     } catch (e) {
       console.error("Titelbild", e);
       setCoverError(t("coverError"));
@@ -218,7 +244,7 @@ export function BinderForm({
           <BinderCover name={name || t("namePlaceholder")} color={color} effect={effect} imageUrl={cover?.preview ?? null} subtitle={t("preview")} />
           <button
             type="button"
-            onClick={() => setSourceOpen(true)}
+            onClick={openLibrary}
             disabled={uploading}
             className="absolute -bottom-2 -right-3 grid size-12 place-items-center rounded-full border-2 border-night bg-brand text-on-brand shadow-lg transition-transform hover:scale-105 disabled:opacity-60"
             aria-label={cover ? t("coverChange") : t("coverAdd")}
@@ -238,11 +264,14 @@ export function BinderForm({
             </button>
           )}
         </div>
-        <p className="mt-3 min-h-4 text-center text-xs text-cream/60" role="status">
+        <button type="button" className="btn-ghost mx-auto mt-3 block min-h-11 text-sm" disabled={uploading} onClick={openLibrary}>
+          {t("libraryOpen")}
+        </button>
+        <p className="mt-1 min-h-4 text-center text-xs text-cream/60" role="status">
           {save === "saving" ? t("autosaving") : save === "saved" ? `✓ ${t("autosaved")}` : !id && name.trim() === "" ? t("nameFirst") : ""}
         </p>
         {coverError && <p role="alert" className="error text-center">{coverError}</p>}
-        {save === "error" && <div className="text-center"><FormError code={saveError} /></div>}
+        {save === "error" && <div className="text-center"><FormError code={saveError} /><button type="button" className="btn-ghost min-h-11 text-sm" onClick={() => void persist()}>{t("retrySave")}</button></div>}
       </div>
 
       <div className="divide-y divide-line overflow-hidden rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop">
@@ -350,7 +379,6 @@ export function BinderForm({
         </button>
       )}
 
-      {id && <DeleteBinder id={id} isPublic={visibility === "public"} cardCount={binder?.card_count ?? 0} />}
 
       <PhotoSourceSheet
         idPrefix="binder-cover"
@@ -364,8 +392,15 @@ export function BinderForm({
       >
         {library === null ? (
           <p className="px-4 py-3 text-sm text-cream/60">{t("libraryLoading")}</p>
+        ) : libraryError ? (
+          <div className="px-4 py-3" role="alert">
+            <p className="text-sm text-cream/75">{t("libraryError")}</p>
+            <button type="button" className="btn-ghost mt-2 min-h-11 text-sm" onClick={retryImages}>{t("retrySave")}</button>
+          </div>
         ) : (
-          (["cover", "card"] as const).map((kind) => {
+          <>
+            {!library.some((x) => x.kind === "cover") && <p className="px-4 py-3 text-sm text-cream/70">{t("libraryEmpty")}</p>}
+          {(["cover", "card"] as const).map((kind) => {
             const list = library.filter((x) => x.kind === kind);
             if (list.length === 0) return null;
             return (
@@ -401,7 +436,8 @@ export function BinderForm({
                 </ul>
               </div>
             );
-          })
+          })}
+          </>
         )}
       </PhotoSourceSheet>
       {crop && (

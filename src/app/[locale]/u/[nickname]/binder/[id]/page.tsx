@@ -121,7 +121,15 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
         {profile.is_me && (
           <div className="flex gap-2">
             {binder ? (
-              <Link href={`/binder/${binder.id}/bearbeiten`} className="btn-ghost min-h-11">{t("binderSettings")}</Link>
+              <>
+                <Link href={`/binder/${binder.id}/bearbeiten`} className="btn-ghost min-h-11">{t("binderSettings")}</Link>
+                <details className="relative">
+                  <summary className="btn-ghost min-h-11 cursor-pointer list-none" aria-label={t("moreOptions")} title={t("moreOptions")}>•••</summary>
+                  <div className="absolute right-0 top-full z-30 mt-2 w-[min(18rem,calc(100vw-2rem))]">
+                    <DeleteBinder id={binder.id} isPublic={binder.visibility === "public"} cardCount={cards.length} />
+                  </div>
+                </details>
+              </>
             ) : (
               <Link href="/marktplatz/neu?sammlung=1&zurueck=ohne" className="btn-primary">+ {tC("add")}</Link>
             )}
@@ -142,7 +150,6 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
         own={profile.is_me}
         canScan={profile.is_me && canUseScanner(await getMyProfile())}
       />
-      {profile.is_me && binder && <DeleteBinder id={binder.id} isPublic={binder.visibility === "public"} cardCount={cards.length} />}
     </div>
   );
 }
