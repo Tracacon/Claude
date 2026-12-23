@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { MessepassEntryCard } from "@/components/event-pass/entry-card";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { connection } from "next/server";
 import { EventCard } from "@/components/event-card";
 import { FormError } from "@/components/form-error";
+import { linkedVisitEvent } from "@/lib/event-pass/physical-visit";
 import { ensureEventsFresh, getEvents } from "@/lib/events";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/termine">): Promise<Metadata> {
@@ -18,7 +20,10 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/[
   const sp = await searchParams;
   const t = await getTranslations("Events");
   await ensureEventsFresh();
-  const [upcoming, past] = await Promise.all([getEvents(false), getEvents(true, 20)]);
+  const [upcoming, past, visitEventId] = await Promise.all([
+    getEvents(false), getEvents(true, 20), linkedVisitEvent().catch(() => null),
+  ]);
+  const visitEvent = upcoming.find(event => event.id === visitEventId);
   const checkinError = typeof sp.checkin === "string" ? sp.checkin : null;
   const labels = (n: number, checked: boolean, e?: (typeof upcoming)[number]) => ({
     listings: t("listingCount", { count: n }),
@@ -37,6 +42,8 @@ export default async function EventsPage({ params, searchParams }: PageProps<"/[
         <h1 className="text-2xl font-bold">{t("title")}</h1>
         <p className="text-sm text-cream/70">{t("intro")}</p>
       </div>
+
+      {visitEvent && <MessepassEntryCard eventName={visitEvent.name} />}
 
       {checkinError && (
         <div className="card border-danger/40">
