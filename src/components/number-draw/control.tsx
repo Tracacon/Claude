@@ -3,8 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import {
-  activeDraw, drawNumber, finishDraw, MAX_NUMBER, MAX_PRIZE_COUNT, openNumbers, poolSize, prizeLeft, totalPrizes, validPrize, validRange,
-  type DrawSetup,
+  activeDraw, COLOR_KEYS, DRAW_COLORS, drawNumber, finishDraw, isDrawColor, MAX_NUMBER, MAX_PRIZE_COUNT, openTickets, overlaps, poolSize, prizeLeft,
+  rangeUsed, totalPrizes, validPrize, validRange, type DrawColor, type DrawSetup,
 } from "@/lib/number-draw";
 import { updateDrawSetup, useDrawSetup } from "./store";
 
@@ -13,11 +13,15 @@ const whole = (form: FormData, key: string) => {
   return /^\d{1,6}$/.test(text) ? Number(text) : NaN;
 };
 
+function Swatch({ color }: { color: DrawColor }) {
+  return <span aria-hidden className="inline-block size-5 shrink-0 rounded border-2 border-ink align-[-0.2em]" style={{ background: DRAW_COLORS[color].background }} />;
+}
+
 export function NumberDrawControl() {
   const t = useTranslations("NumberDraw");
   const setup = useDrawSetup();
   const [failed, setFailed] = useState(false);
-  const [rangeError, setRangeError] = useState(false);
+  const [rangeError, setRangeError] = useState<"rangeInvalid" | "rangeOverlap" | null>(null);
   const [prizeError, setPrizeError] = useState(false);
   const [askReset, setAskReset] = useState(false);
   const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
@@ -30,12 +34,16 @@ export function NumberDrawControl() {
     return ok;
   };
 
-  function saveRange(event: FormEvent<HTMLFormElement>) {
+  function addRange(event: FormEvent<HTMLFormElement>, current: DrawSetup) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const from = whole(form, "from"), to = whole(form, "to");
-    setRangeError(!validRange(from, to));
-    if (validRange(from, to)) save((s) => ({ ...s, from, to }));
+    const element = event.currentTarget;
+    const form = new FormData(element);
+    const color = form.get("color"), from = whole(form, "from"), to = whole(form, "to");
+    if (!isDrawColor(color) || !validRange(from, to)) return setRangeError("rangeInvalid");
+    if (overlaps(current.ranges, { color, from, to })) return setRangeError("rangeOverlap");
+    setRangeError(null);
+    const range = { id: crypto.randomUUID(), color, from, to };
+    if (save((s) => (overlaps(s.ranges, range) ? s : { ...s, ranges: [...s.ranges, range] }))) element.reset();
   }
 
   function addPrize(event: FormEvent<HTMLFormElement>) {
@@ -48,7 +56,7 @@ export function NumberDrawControl() {
   }
 
   async function copyList(s: DrawSetup) {
-    const text = s.draws.map((d) => `${d.number}\t${s.prizes.find((p) => p.id === d.prizeId)?.name}\t${label[d.status]}`).join("\n");
+    const text = s.draws.map((d) => `${t(`colors.${d.color}`)}\t${d.number}\t${s.prizes.find((p) => p.id === d.prizeId)?.name}\t${label[d.status]}`).join("\n");
     try {
       await navigator.clipboard.writeText(text);
       setCopied("ok");
@@ -61,7 +69,7 @@ export function NumberDrawControl() {
   const size = poolSize(setup), total = totalPrizes(setup), active = activeDraw(setup);
   const activePrize = active && setup.prizes.find((p) => p.id === active.prizeId);
   const remaining = setup.prizes.filter((p) => prizeLeft(setup, p) > 0);
-  const empty = size > 0 && !openNumbers(setup).length;
+  const empty = size > 0 && !openTickets(setup).length;
 
   return (
     <div className="grid gap-5">
@@ -69,14 +77,38 @@ export function NumberDrawControl() {
 
       <section className="card space-y-3" aria-labelledby="nd-numbers">
         <h2 id="nd-numbers" className="text-2xl font-bold">{t("numbers")}</h2>
-        <form key={`${setup.from}-${setup.to}`} onSubmit={saveRange} noValidate className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        {setup.ranges.length > 0 && (
+          <ul className="divide-y divide-line">
+            {setup.ranges.map((r) => {
+              const name = t("range", { color: t(`colors.${r.color}`), from: String(r.from), to: String(r.to) });
+              return (
+                <li key={r.id} className="flex items-center gap-3 py-2">
+                  <Swatch color={r.color} />
+                  <span className="min-w-0 flex-1 font-semibold tabular-nums">{name}</span>
+                  {!rangeUsed(setup, r) && (
+                    <button type="button" className="link min-h-11 shrink-0 text-sm" aria-label={t("removePrize", { name })}
+                      onClick={() => save((s) => rangeUsed(s, r) ? s : { ...s, ranges: s.ranges.filter((x) => x.id !== r.id) })}>
+                      {t("remove")}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <form onSubmit={(event) => addRange(event, setup)} noValidate className="grid grid-cols-2 gap-3 sm:grid-cols-[1.4fr_1fr_1fr_auto] sm:items-end">
+          <label className="col-span-2 sm:col-span-1"><span className="label">{t("color")}</span>
+            <select name="color" defaultValue="" className="input">
+              <option value="" disabled>{t("colorChoose")}</option>
+              {COLOR_KEYS.map((key) => <option key={key} value={key}>{t(`colors.${key}`)}</option>)}
+            </select></label>
           <label><span className="label">{t("from")}</span>
-            <input name="from" type="number" inputMode="numeric" min={1} max={MAX_NUMBER} defaultValue={setup.from ?? 1} className="input" /></label>
+            <input name="from" type="number" inputMode="numeric" min={1} max={MAX_NUMBER} defaultValue={1} className="input" /></label>
           <label><span className="label">{t("to")}</span>
-            <input name="to" type="number" inputMode="numeric" min={1} max={MAX_NUMBER} defaultValue={setup.to ?? ""} className="input" /></label>
-          <button type="submit" className="btn-ghost min-h-11">{t("saveRange")}</button>
+            <input name="to" type="number" inputMode="numeric" min={1} max={MAX_NUMBER} className="input" /></label>
+          <button type="submit" className="btn-ghost col-span-2 min-h-11 sm:col-span-1">{t("addRange")}</button>
         </form>
-        {rangeError && <p role="alert" className="error">{t("rangeInvalid")}</p>}
+        {rangeError && <p role="alert" className="error">{t(rangeError)}</p>}
         <p role="status" className="font-bold">{size ? t("rangeSaved", { count: size }) : t("rangeMissing")}</p>
         <p className="text-sm text-cream/75">{t("rangeHint")}</p>
       </section>
@@ -114,7 +146,10 @@ export function NumberDrawControl() {
         {active && activePrize ? (
           <div className="grid gap-3 rounded-xl border-2 border-ink bg-brand p-4 text-center text-on-brand">
             <p className="text-sm font-bold">{t("called")}</p>
-            <p className="font-display text-7xl font-extrabold tabular-nums" role="status" data-testid="drawn-number">{active.number}</p>
+            <div role="status" className="rounded-lg border-2 border-[#120d17] py-3 font-display font-extrabold" style={{ background: DRAW_COLORS[active.color].background, color: DRAW_COLORS[active.color].text }}>
+              <p className="text-3xl uppercase" data-testid="drawn-color">{t(`colors.${active.color}`)}</p>
+              <p className="text-7xl tabular-nums" data-testid="drawn-number">{active.number}</p>
+            </div>
             <p className="text-lg font-bold [overflow-wrap:anywhere]">{activePrize.name}</p>
             <div className="grid gap-2 sm:grid-cols-2">
               <button type="button" className="min-h-12 rounded-lg border-2 border-[#120d17] bg-[#120d17] px-3 font-extrabold text-white"
@@ -145,7 +180,7 @@ export function NumberDrawControl() {
           <ol className="divide-y divide-line">
             {setup.draws.toReversed().map((d) => (
               <li key={d.id} className="flex flex-wrap items-baseline gap-x-3 py-2">
-                <strong className="tabular-nums">{d.number}</strong>
+                <strong className="tabular-nums"><Swatch color={d.color} /> {t(`colors.${d.color}`)} {d.number}</strong>
                 <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{setup.prizes.find((p) => p.id === d.prizeId)?.name}</span>
                 <span className="text-sm text-cream/75">{label[d.status]}</span>
               </li>

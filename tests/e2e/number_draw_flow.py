@@ -1,4 +1,4 @@
-# Zufallsgenerator: Nummern und Gewinne festlegen, ziehen, Beamerfenster, ohne Internet, 320 px.
+# Zufallsgenerator: Losfarben, Nummern und Gewinne festlegen, ziehen, Beamerfenster, ohne Internet, 320 px.
 # python3 tests/e2e/number_draw_flow.py http://127.0.0.1:3005 ./screenshots
 import os, re, secrets, sys
 from playwright.sync_api import sync_playwright, expect
@@ -8,6 +8,13 @@ OUT = sys.argv[2] if len(sys.argv) > 2 else "screenshots"
 os.makedirs(OUT, exist_ok=True)
 PASSWORD = secrets.token_urlsafe(24)
 EMAIL = "team@example.invalid"  # das erste Konto auf dem Testserver ist Admin
+
+
+def add_range(page, color, first, last):
+    page.get_by_label("Farbe der Lose").select_option(label=color)
+    page.get_by_label("Von Nummer").fill(str(first))
+    page.get_by_label("Bis Nummer").fill(str(last))
+    page.get_by_role("button", name="Lose hinzufügen").click()
 
 
 def add_prize(page, name, count):
@@ -37,23 +44,24 @@ with sync_playwright() as p:
     a.goto(f"{BASE}/de/team")
     a.get_by_role("link", name=re.compile("Zufallsgenerator")).click()
     expect(a.get_by_role("heading", name="Zufallsgenerator")).to_be_visible()
-    expect(a.get_by_text("Leg zuerst Nummern und Gewinne fest.")).to_be_visible()
+    expect(a.get_by_text("Leg zuerst Lose und Gewinne fest.")).to_be_visible()
 
-    a.get_by_label("Von Nummer").fill("9")
-    a.get_by_label("Bis Nummer").fill("3")
-    a.get_by_role("button", name="Nummern speichern").click()
+    add_range(a, "Rot", 9, 3)
     expect(a.get_by_text("„Bis“ darf nicht kleiner sein", exact=False)).to_be_visible()
-    a.get_by_label("Von Nummer").fill("101")
-    a.get_by_label("Bis Nummer").fill("104")
-    a.get_by_role("button", name="Nummern speichern").click()
-    expect(a.get_by_text("4 Nummern sind im Lostopf.")).to_be_visible()
+    add_range(a, "Rot", 101, 102)
+    add_range(a, "Rot", 102, 110)
+    expect(a.get_by_text("Diese Farbe hat schon Lose mit diesen Nummern.")).to_be_visible()
+    add_range(a, "Gelb", 101, 102)
+    add_range(a, "Blau", 1, 50)
+    a.get_by_role("button", name="Blau 1 bis 50 entfernen").click()
+    expect(a.get_by_text("4 Lose sind im Lostopf.")).to_be_visible()
     add_prize(a, "Booster-Display", 1)
     add_prize(a, "Falsch", 1)
     a.get_by_role("button", name="Falsch entfernen").click()
     add_prize(a, "Booster-Pack", 2)
-    expect(a.get_by_text("Insgesamt werden 3 Nummern ausgelost.")).to_be_visible()
+    expect(a.get_by_text("Insgesamt werden 3 Lose gezogen.")).to_be_visible()
     a.screenshot(path=f"{OUT}/ziehung-1-vorbereitung.png", full_page=True)
-    print("  ✓ Nummern und Gewinne festgelegt")
+    print("  ✓ Losfarben, Nummern und Gewinne festgelegt")
 
     with c.expect_page() as popup:
         a.get_by_role("button", name="Beamerfenster öffnen").click()
@@ -62,11 +70,13 @@ with sync_playwright() as p:
     expect(stage.get_by_text("Die nächste Ziehung folgt.")).to_be_visible()
 
     c.set_offline(True)
-    a.get_by_role("button", name="Nummer ziehen für Booster-Display").click()
+    a.get_by_role("button", name="Los ziehen für Booster-Display").click()
     number = a.get_by_test_id("drawn-number")
-    first = number.inner_text()
-    assert 101 <= int(first) <= 104, first
-    expect(stage.locator("[data-stage-number]")).to_have_text(first)
+    ticket = lambda: f"{a.get_by_test_id('drawn-color').inner_text()} {number.inner_text()}"
+    on_stage = lambda text: expect(stage.locator("[data-stage-color]")).to_have_text(re.compile(rf"{text.split()[0]}\s*{text.split()[1]}$", re.I))
+    first = ticket()
+    assert re.fullmatch(r"(ROT|GELB) 10[12]", first), first
+    on_stage(first)
     expect(stage.locator("[data-stage-card]")).to_contain_text("Booster-Display")
     stage.wait_for_timeout(9000)
     stage.screenshot(path=f"{OUT}/ziehung-2-beamer.png")
@@ -79,20 +89,20 @@ with sync_playwright() as p:
     assert card["y"] >= bar["y"] + bar["height"] - 1 and card["y"] + card["height"] <= height, (card, bar, height)
     stage.screenshot(path=f"{OUT}/ziehung-5-vollbild.png")
     a.get_by_role("button", name="Nicht da · neu ziehen").click()
-    expect(number).not_to_have_text(first)
-    second = number.inner_text()
-    expect(stage.locator("[data-stage-number]")).to_have_text(second)
+    second = ticket()
+    assert second != first
+    on_stage(second)
     a.get_by_role("button", name="Gewinn übergeben").click()
     expect(stage.get_by_text("Die nächste Ziehung folgt.")).to_be_visible()
     seen = {first, second}
     for _ in range(2):
-        a.get_by_role("button", name="Nummer ziehen für Booster-Pack").click()
-        seen.add(number.inner_text())
+        a.get_by_role("button", name="Los ziehen für Booster-Pack").click()
+        seen.add(ticket())
         a.get_by_role("button", name="Gewinn übergeben").click()
     assert len(seen) == 4, seen
     expect(a.get_by_text("Alle Gewinne sind vergeben.")).to_be_visible()
     c.set_offline(False)
-    print("  ✓ Ziehen, Nicht da, Übergeben und Beamer, auch ohne Internet; keine Nummer doppelt")
+    print("  ✓ Ziehen, Nicht da, Übergeben und Beamer, auch ohne Internet; kein Los doppelt")
 
     a.reload()
     expect(a.get_by_text("Alle Gewinne sind vergeben.")).to_be_visible()
@@ -103,8 +113,8 @@ with sync_playwright() as p:
     a.screenshot(path=f"{OUT}/ziehung-4-liste.png", full_page=True)
     a.get_by_role("button", name="Ziehungen löschen").click()
     a.get_by_role("button", name="Ja, löschen").click()
-    expect(a.get_by_role("button", name="Nummer ziehen für Booster-Display")).to_be_visible()
-    expect(a.get_by_text("4 Nummern sind im Lostopf.")).to_be_visible()
+    expect(a.get_by_role("button", name="Los ziehen für Booster-Display")).to_be_visible()
+    expect(a.get_by_text("4 Lose sind im Lostopf.")).to_be_visible()
     print("  ✓ Nach Neuladen noch da, Probe löschbar, nichts ragt heraus")
 
     g = b.new_context().new_page()

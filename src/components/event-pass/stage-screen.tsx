@@ -53,7 +53,12 @@ export function StageView({ draw, offline = false, copy, displayCopy }: {
           <div className="tc-stage-card" data-stage-card>
             <div className="tc-stage-card-inner">
               <p className="tc-stage-ticket-caption">{copy.ticket}</p>
-              <strong className="tc-stage-draw-number" data-stage-number>{draw.number}</strong>
+              {draw.color ? (
+                <div className="tc-stage-color" data-stage-color style={{ background: draw.color.background, color: draw.color.text }}>
+                  <span>{draw.color.label}</span>
+                  <strong className="tc-stage-draw-number" data-stage-number>{draw.number}</strong>
+                </div>
+              ) : <strong className="tc-stage-draw-number" data-stage-number>{draw.number}</strong>}
               <p className="tc-stage-prize">{draw.prize}</p>
             </div>
           </div>

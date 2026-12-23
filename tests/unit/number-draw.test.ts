@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { activeDraw, drawNumber, EMPTY_SETUP, finishDraw, openNumbers, parseSetup, prizeLeft, randomIndex, validPrize, validRange, type DrawSetup } from "@/lib/number-draw";
+import { activeDraw, drawNumber, EMPTY_SETUP, finishDraw, openTickets, overlaps, parseSetup, poolSize, prizeLeft, randomIndex, rangeUsed, validPrize, validRange, type DrawSetup } from "@/lib/number-draw";
 
-const setup = (over: Partial<DrawSetup> = {}): DrawSetup => ({ from: 1, to: 5, prizes: [{ id: "a", name: "Display", count: 2 }], draws: [], ...over });
+const setup = (over: Partial<DrawSetup> = {}): DrawSetup => ({ ranges: [{ id: "r", color: "red", from: 1, to: 3 }, { id: "b", color: "blue", from: 1, to: 2 }], prizes: [{ id: "a", name: "Display", count: 2 }], draws: [], ...over });
 
 describe("Zufallsgenerator", () => {
   it("prüft Nummernbereich und Gewinne", () => {
@@ -13,15 +13,26 @@ describe("Zufallsgenerator", () => {
     expect(validPrize("Booster", 0)).toBe(false);
   });
 
-  it("zieht jede Nummer höchstens einmal, auch nach „Nicht da“", () => {
+  it("zieht jedes Los aus allen Farben höchstens einmal, auch nach „Nicht da“", () => {
     let s = setup({ prizes: [{ id: "a", name: "Display", count: 5 }] });
     for (let i = 0; i < 5; i++) {
       s = drawNumber(s, "a", `d${i}`);
       s = finishDraw(s, `d${i}`, i % 2 ? "absent" : "claimed");
     }
-    expect(s.draws.map((d) => d.number).sort()).toEqual([1, 2, 3, 4, 5]);
-    expect(openNumbers(s)).toEqual([]);
+    expect(s.draws.map((d) => `${d.color} ${d.number}`).sort()).toEqual(["blue 1", "blue 2", "red 1", "red 2", "red 3"]);
+    expect(openTickets(s)).toEqual([]);
     expect(drawNumber(s, "a", "x")).toBe(s);
+  });
+
+  it("erkennt doppelte Lose nur innerhalb derselben Farbe", () => {
+    const s = setup();
+    expect(poolSize(s)).toBe(5);
+    expect(overlaps(s.ranges, { color: "red", from: 3, to: 9 })).toBe(true);
+    expect(overlaps(s.ranges, { color: "red", from: 4, to: 9 })).toBe(false);
+    expect(overlaps(s.ranges, { color: "green", from: 1, to: 3 })).toBe(false);
+    const drawn = drawNumber(s, "a", "d1", () => 4);
+    expect(drawn.draws[0]).toMatchObject({ color: "blue", number: 2 });
+    expect(drawn.ranges.map((r) => rangeUsed(drawn, r))).toEqual([false, true]);
   });
 
   it("vergibt nicht mehr Gewinne als festgelegt und ruft immer nur eine Nummer auf", () => {
@@ -49,6 +60,6 @@ describe("Zufallsgenerator", () => {
     const s = drawNumber(setup(), "a", "d1");
     expect(parseSetup(JSON.stringify(s))).toEqual(s);
     expect(parseSetup(null)).toEqual(EMPTY_SETUP);
-    for (const raw of ["kaputt", "null", "[]", '{"from":9,"to":1,"prizes":[{"id":1}],"draws":[{}]}']) expect(parseSetup(raw)).toEqual(EMPTY_SETUP);
+    for (const raw of ["kaputt", "null", "[]", '{"ranges":[{"id":"r","color":"neon","from":1,"to":3},{"id":"b","color":"blue","from":9,"to":1}],"prizes":[{"id":1}],"draws":[{}]}']) expect(parseSetup(raw)).toEqual(EMPTY_SETUP);
   });
 });
