@@ -51,7 +51,10 @@ export async function autosaveBinder(input: BinderAutosave): Promise<{ id?: stri
   // Titelbild setzen; frühere Bilder bleiben in der Bildersammlung
   const image = input.cover && UUID_PATTERN.test(input.cover) ? input.cover : null;
   const { error: e2 } = await supabase.rpc("set_binder_cover", { p_binder: data as string, p_image: image });
-  if (e2) console.error("set_binder_cover", e2.message);
+  if (e2) {
+    console.error("set_binder_cover", e2.message);
+    return { id: data as string, error: mapDbError(e2) };
+  }
   revalidatePath("/", "layout");
   return { id: data as string };
 }
@@ -143,15 +146,28 @@ export async function addToBinder(binderId: string, listingIds: string[], pocket
 export type LibraryImage = { image_id: string; kind: "cover" | "card"; created_at: string };
 
 /** Eigene Bilder zur Auswahl: frühere Titelbilder und Vorderseiten der eigenen Karten */
-export async function getMyImages(): Promise<LibraryImage[]> {
+export async function getMyImages(): Promise<{ images: LibraryImage[]; error?: string }> {
   await requireProfile();
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("my_image_library");
   if (error) {
     console.error("my_image_library", error.message);
-    return [];
+    return { images: [], error: mapDbError(error) };
   }
-  return (data ?? []) as LibraryImage[];
+  return { images: (data ?? []) as LibraryImage[] };
+}
+
+/** Ein fertig hochgeladenes Cover sofort merken, auch wenn der Binder noch keinen Namen hat. */
+export async function rememberBinderCover(imageId: string): Promise<{ error?: string }> {
+  await requireProfile();
+  if (!UUID_PATTERN.test(imageId)) return { error: "generic" };
+  const supabase = await createClient();
+  // owner_id wird von auth.uid() gesetzt; die RLS erlaubt nur die eigene Sammlung.
+  const { error } = await supabase.from("image_library").upsert(
+    { image_id: imageId },
+    { onConflict: "owner_id,image_id", ignoreDuplicates: true },
+  );
+  return error ? { error: mapDbError(error) } : {};
 }
 
 /** Früheres Titelbild aus der Bildersammlung entfernen (Datei wird gelöscht, wenn kein Binder es nutzt) */

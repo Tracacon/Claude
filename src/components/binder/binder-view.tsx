@@ -49,8 +49,7 @@ export type PocketCard = {
 /**
  * Aufgeschlagener Sammelkartenbinder: Seiten mit 3 × 3 Fächern zum Durchblättern.
  * Handy: eine Seite, wischen. Breiter Bildschirm: Doppelseite wie ein echter Binder.
- * Eigentümer können Karten umsortieren (gedrückt halten und mit dem Finger ziehen, oder
- * im Modus „Umsortieren“ antippen) und über das
+ * Eigentümer können Karten direkt umsortieren (gedrückt halten und ziehen) und über das
  * Plus in leeren Fächern neue oder vorhandene Karten genau dort einsortieren.
  */
 export function BinderView({
@@ -365,12 +364,7 @@ export function BinderView({
           <button type="button" onClick={() => setSheet({ pocket: null })} className="btn-primary min-h-11">
             + {t("addCards")}
           </button>
-          {cards.length > 0 && (
-            <details className="rounded-xl border border-line bg-night-2 text-sm text-cream/75">
-              <summary className="min-h-11 cursor-pointer px-3 py-3 font-semibold">{t("organizeHelp")}</summary>
-              <p className="max-w-sm px-3 pb-3">{t("sortIntro")}</p>
-            </details>
-          )}
+
         </div>
       )}
       {drag && <p className="text-sm text-cream/80" role="status">{t("dragging")}</p>}

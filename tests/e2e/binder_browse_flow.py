@@ -77,11 +77,26 @@ with sync_playwright() as pw:
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         box = previous.bounding_box()
         assert box and box["height"] >= 44 and box["width"] >= 44
-        page.locator("summary").filter(has_text="Karten umsortieren").click()
-        expect(page.get_by_text("Halte eine Karte kurz gedrückt", exact=False)).to_be_visible()
+        expect(page.get_by_text("Karten umsortieren", exact=True)).to_have_count(0)
         if len(sys.argv) > 2:
             os.makedirs(sys.argv[2], exist_ok=True)
             page.screenshot(path=os.path.join(sys.argv[2], f"binder-{width}.png"))
+
+    # Drag directly, without activating a sorting mode.
+    page.goto(binder_url + "?seite=1")
+    card = page.get_by_role("button", name=re.compile("Erste Karte"))
+    target = page.get_by_role("button", name="Leeres Fach 2: Karte hier einsortieren")
+    card.scroll_into_view_if_needed()
+    a, b = card.bounding_box(), target.bounding_box()
+    assert a and b
+    page.mouse.move(a["x"]+a["width"]/2, a["y"]+a["height"]/2)
+    page.mouse.down()
+    page.mouse.move(b["x"]+b["width"]/2, b["y"]+b["height"]/2, steps=12)
+    page.mouse.up()
+    expect(page.get_by_role("button", name="Leeres Fach 1: Karte hier einsortieren")).to_be_visible(timeout=15000)
+    page.wait_for_timeout(500)
+    rows=mock_post("/rest/v1/rpc/profile_collection", {"p_nickname":"KarteTest"}, auth["access_token"])
+    assert next(row for row in rows if row["title"]=="Erste Karte")["pocket"] == 1
 
     page.goto(base + "/de/profil?tab=sammlung")
     expect(page.get_by_role("heading", name="Sammlung")).to_be_visible()
