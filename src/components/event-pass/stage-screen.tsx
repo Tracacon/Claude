@@ -4,18 +4,18 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import type { PublicDraw } from "@/lib/event-pass/model";
 import { StageDisplay, type StageDisplayCopy } from "./stage-display";
 
-export function StageScreen({ initial, initialOffline, statusUrl, copy, displayCopy }: {
-  initial: PublicDraw | null;
-  initialOffline: boolean;
-  statusUrl: string;
+export type StageCopy = { idle: string; brand: string; offline: string; ticket: string };
+
+/** Leinwand mit Auslosung; woher die Ziehung kommt (Server oder dieses Gerät), entscheidet der Aufrufer. */
+export function StageView({ draw, offline = false, copy, displayCopy }: {
+  draw: PublicDraw | null;
+  offline?: boolean;
   displayCopy: StageDisplayCopy;
-  copy: { idle: string; brand: string; offline: string; ticket: string };
+  copy: StageCopy;
 }) {
   const stage = useRef<HTMLElement>(null);
   const [presenting, setPresenting] = useState(false);
   const [run, setRun] = useState(0);
-  const [draw, setDraw] = useState(initial);
-  const [offline, setOffline] = useState(initialOffline);
   useEffect(() => {
     const currentStage = stage.current;
     let wasFullscreen = false;
@@ -30,31 +30,6 @@ export function StageScreen({ initial, initialOffline, statusUrl, copy, displayC
     return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
   }, []);
 
-  useEffect(() => {
-    let stop = false;
-    let controller: AbortController | undefined;
-    let timer: ReturnType<typeof setTimeout>;
-    async function poll() {
-      controller = new AbortController();
-      const deadline = setTimeout(() => controller?.abort(), 4000);
-      try {
-        const response = await fetch(statusUrl, { cache: "no-store", signal: controller.signal });
-        if (!response.ok) throw new Error("stage unavailable");
-        const data = (await response.json()) as { draw: PublicDraw | null };
-        if (!stop) {
-          setDraw(data.draw);
-          setOffline(false);
-        }
-      } catch {
-        if (!stop) setOffline(true);
-      } finally {
-        clearTimeout(deadline);
-        if (!stop) timer = setTimeout(poll, 1800);
-      }
-    }
-    void poll();
-    return () => { stop = true; clearTimeout(timer); controller?.abort(); };
-  }, [statusUrl]);
   return (
     <section ref={stage} className="tc-stage" data-stage-screen data-presenting={presenting ? "true" : "false"}>
       <div className="tc-stage-bar" aria-hidden="true"><img src="/tracacon-wortmarke.webp" alt="" /></div>
@@ -91,4 +66,41 @@ export function StageScreen({ initial, initialOffline, statusUrl, copy, displayC
       </div>}
     </section>
   );
+}
+
+export function StageScreen({ initial, initialOffline, statusUrl, copy, displayCopy }: {
+  initial: PublicDraw | null;
+  initialOffline: boolean;
+  statusUrl: string;
+  displayCopy: StageDisplayCopy;
+  copy: StageCopy;
+}) {
+  const [draw, setDraw] = useState(initial);
+  const [offline, setOffline] = useState(initialOffline);
+  useEffect(() => {
+    let stop = false;
+    let controller: AbortController | undefined;
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll() {
+      controller = new AbortController();
+      const deadline = setTimeout(() => controller?.abort(), 4000);
+      try {
+        const response = await fetch(statusUrl, { cache: "no-store", signal: controller.signal });
+        if (!response.ok) throw new Error("stage unavailable");
+        const data = (await response.json()) as { draw: PublicDraw | null };
+        if (!stop) {
+          setDraw(data.draw);
+          setOffline(false);
+        }
+      } catch {
+        if (!stop) setOffline(true);
+      } finally {
+        clearTimeout(deadline);
+        if (!stop) timer = setTimeout(poll, 1800);
+      }
+    }
+    void poll();
+    return () => { stop = true; clearTimeout(timer); controller?.abort(); };
+  }, [statusUrl]);
+  return <StageView draw={draw} offline={offline} copy={copy} displayCopy={displayCopy} />;
 }

@@ -25,6 +25,7 @@ export default async function TeamPage({ params }: PageProps<"/[locale]/team">) 
     { href: "/team/einlass", icon: "door", label: entry("title"), hint: ui("entryHint") },
     { href: "/team/termine", icon: "calendar", label: t("teamEvents"), hint: ui("eventsHint") },
     { href: "/team/stationen", icon: "pin", label: t("teamStations"), hint: ui("stationsHint") },
+    { href: "/team/zufallsgenerator", icon: "ticket", label: ui("numberDraw"), hint: ui("numberDrawHint") },
     ...(hasServiceKey() ? [{ href: "/team/messepass", icon: "ticket" as const, label: t("teamPassLive"), hint: ui("raffleHint") }] : []),
   ];
   const staff: AreaLink[] = [

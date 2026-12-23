@@ -1,0 +1,115 @@
+# Zufallsgenerator: Nummern und Gewinne festlegen, ziehen, Beamerfenster, ohne Internet, 320 px.
+# python3 tests/e2e/number_draw_flow.py http://127.0.0.1:3005 ./screenshots
+import os, re, secrets, sys
+from playwright.sync_api import sync_playwright, expect
+
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:3005"
+OUT = sys.argv[2] if len(sys.argv) > 2 else "screenshots"
+os.makedirs(OUT, exist_ok=True)
+PASSWORD = secrets.token_urlsafe(24)
+EMAIL = "team@example.invalid"  # das erste Konto auf dem Testserver ist Admin
+
+
+def add_prize(page, name, count):
+    page.get_by_label("Gewinn", exact=True).fill(name)
+    page.get_by_label("Wie oft?").fill(str(count))
+    page.get_by_role("button", name="Gewinn hinzufügen").click()
+
+
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
+    c = b.new_context(viewport={"width": 390, "height": 844}, locale="de-DE", device_scale_factor=2)
+    a = c.new_page()
+    errors = []
+    a.on("pageerror", lambda e: errors.append(str(e)))
+    a.goto(f"{BASE}/de/registrieren")
+    a.get_by_label("E-Mail-Adresse").fill(EMAIL)
+    a.get_by_label("Nickname").fill("Buehnenteam")
+    a.get_by_label("Passwort", exact=True).fill(PASSWORD)
+    a.get_by_label("Passwort wiederholen").fill(PASSWORD)
+    a.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
+    a.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
+    a.get_by_role("button", name="Konto erstellen").click()
+    a.get_by_label("Bestätigungscode").fill("123456")
+    a.get_by_role("button", name="Konto aktivieren").click()
+    expect(a).to_have_url(re.compile(r"/de/profil$"))
+
+    a.goto(f"{BASE}/de/team")
+    a.get_by_role("link", name=re.compile("Zufallsgenerator")).click()
+    expect(a.get_by_role("heading", name="Zufallsgenerator")).to_be_visible()
+    expect(a.get_by_text("Leg zuerst Nummern und Gewinne fest.")).to_be_visible()
+
+    a.get_by_label("Von Nummer").fill("9")
+    a.get_by_label("Bis Nummer").fill("3")
+    a.get_by_role("button", name="Nummern speichern").click()
+    expect(a.get_by_text("„Bis“ darf nicht kleiner sein", exact=False)).to_be_visible()
+    a.get_by_label("Von Nummer").fill("101")
+    a.get_by_label("Bis Nummer").fill("104")
+    a.get_by_role("button", name="Nummern speichern").click()
+    expect(a.get_by_text("4 Nummern sind im Lostopf.")).to_be_visible()
+    add_prize(a, "Booster-Display", 1)
+    add_prize(a, "Falsch", 1)
+    a.get_by_role("button", name="Falsch entfernen").click()
+    add_prize(a, "Booster-Pack", 2)
+    expect(a.get_by_text("Insgesamt werden 3 Nummern ausgelost.")).to_be_visible()
+    a.screenshot(path=f"{OUT}/ziehung-1-vorbereitung.png", full_page=True)
+    print("  ✓ Nummern und Gewinne festgelegt")
+
+    with c.expect_page() as popup:
+        a.get_by_role("button", name="Beamerfenster öffnen").click()
+    stage = popup.value
+    stage.set_viewport_size({"width": 1280, "height": 720})
+    expect(stage.get_by_text("Die nächste Ziehung folgt.")).to_be_visible()
+
+    c.set_offline(True)
+    a.get_by_role("button", name="Nummer ziehen für Booster-Display").click()
+    number = a.get_by_test_id("drawn-number")
+    first = number.inner_text()
+    assert 101 <= int(first) <= 104, first
+    expect(stage.locator("[data-stage-number]")).to_have_text(first)
+    expect(stage.locator("[data-stage-card]")).to_contain_text("Booster-Display")
+    stage.wait_for_timeout(9000)
+    stage.screenshot(path=f"{OUT}/ziehung-2-beamer.png")
+    a.screenshot(path=f"{OUT}/ziehung-3-gezogen.png", full_page=True)
+    stage.get_by_role("button", name="Vollbild starten").click()
+    expect(stage.locator("[data-stage-screen]")).to_have_attribute("data-presenting", "true")
+    stage.wait_for_timeout(9000)
+    card, bar = stage.locator("[data-stage-card]").bounding_box(), stage.locator(".tc-stage-bar").bounding_box()
+    height = stage.evaluate("innerHeight")
+    assert card["y"] >= bar["y"] + bar["height"] - 1 and card["y"] + card["height"] <= height, (card, bar, height)
+    stage.screenshot(path=f"{OUT}/ziehung-5-vollbild.png")
+    a.get_by_role("button", name="Nicht da · neu ziehen").click()
+    expect(number).not_to_have_text(first)
+    second = number.inner_text()
+    expect(stage.locator("[data-stage-number]")).to_have_text(second)
+    a.get_by_role("button", name="Gewinn übergeben").click()
+    expect(stage.get_by_text("Die nächste Ziehung folgt.")).to_be_visible()
+    seen = {first, second}
+    for _ in range(2):
+        a.get_by_role("button", name="Nummer ziehen für Booster-Pack").click()
+        seen.add(number.inner_text())
+        a.get_by_role("button", name="Gewinn übergeben").click()
+    assert len(seen) == 4, seen
+    expect(a.get_by_text("Alle Gewinne sind vergeben.")).to_be_visible()
+    c.set_offline(False)
+    print("  ✓ Ziehen, Nicht da, Übergeben und Beamer, auch ohne Internet; keine Nummer doppelt")
+
+    a.reload()
+    expect(a.get_by_text("Alle Gewinne sind vergeben.")).to_be_visible()
+    for width in (320, 390, 1280):
+        a.set_viewport_size({"width": width, "height": 800})
+        assert a.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+    a.set_viewport_size({"width": 390, "height": 844})
+    a.screenshot(path=f"{OUT}/ziehung-4-liste.png", full_page=True)
+    a.get_by_role("button", name="Ziehungen löschen").click()
+    a.get_by_role("button", name="Ja, löschen").click()
+    expect(a.get_by_role("button", name="Nummer ziehen für Booster-Display")).to_be_visible()
+    expect(a.get_by_text("4 Nummern sind im Lostopf.")).to_be_visible()
+    print("  ✓ Nach Neuladen noch da, Probe löschbar, nichts ragt heraus")
+
+    g = b.new_context().new_page()
+    g.goto(f"{BASE}/de/team/zufallsgenerator")
+    expect(g.get_by_role("heading", name="Zufallsgenerator")).to_have_count(0)
+    assert not errors, errors
+    print("  ✓ Für Gäste nicht erreichbar")
+    b.close()
