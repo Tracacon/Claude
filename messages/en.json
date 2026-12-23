@@ -659,6 +659,7 @@
     "page": "Page {page} of {pages}",
     "tradeOnly": "Trade",
     "vb": "OBO",
+    "sellerProfile": "Open profile of {nickname}",
     "noPhoto": "No photo",
     "sell": "Sell",
     "giftOnly": "Free",
