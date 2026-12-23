@@ -7,8 +7,8 @@ import { useSwipe, useSwipeEnter } from "./use-swipe";
 
 /**
  * Eigener Wischbereich für Reiter (z. B. im Profil: Beiträge · Sammlung · Inserate · Abzeichen).
- * Gilt für alles ab der Reiterleiste nach unten. Am ersten bzw. letzten Reiter geht das Wischen
- * an die Hauptbereiche weiter.
+ * Gilt für den Reiterinhalt. Am ersten/letzten Reiter bleibt man im Profil;
+ * oberhalb der Reiter kann weiterhin zwischen Hauptbereichen gewischt werden.
  */
 export function TabSwipe({ hrefs, current, children, className }: { hrefs: string[]; current: number; children: ReactNode; className?: string }) {
   const router = useRouter();
@@ -30,7 +30,7 @@ export function TabSwipe({ hrefs, current, children, className }: { hrefs: strin
   });
   useSwipeEnter("tabs", String(current), () => box.current);
   return (
-    <div ref={box} className={className}>
+    <div ref={box} data-tab-swipe className={className}>
       {children}
     </div>
   );

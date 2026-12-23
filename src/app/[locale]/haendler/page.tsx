@@ -107,7 +107,7 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
           <div className="flex flex-wrap gap-2">
             {/* Kein Vorabladen: /weiter merkt sich das Ziel in einem Cookie */}
             <a href={`/${locale}/weiter/haendler${invitedFor ? `-${invitedFor.id}` : ""}`} className="btn-primary flex-1">{t("hubLoginButton")}</a>
-            <Link href="/registrieren" className="btn-ghost flex-1">{t("hubRegister")}</Link>
+            <a href={`/${locale}/weiter/haendler${invitedFor ? `-${invitedFor.id}` : ""}?registrieren=1`} className="btn-ghost flex-1">{t("hubRegister")}</a>
           </div>
           <p className="hint mt-0">{t("hubLoginHint")}</p>
         </section>

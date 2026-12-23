@@ -14,6 +14,7 @@ import { photoUrl } from "@/lib/marketplace";
 import { createClient } from "@/lib/supabase/server";
 import { DeleteListing, ModerateListing, ReportForm, StartConversation, StatusSwitch } from "./listing-actions";
 import { BrandText } from "@/components/brand-text";
+import { BackTarget } from "@/components/back-target";
 import { BackLink } from "@/components/back-link";
 import { ContentHighlightButton } from "@/components/content-highlight-button";
 import { CardLikeButton } from "@/components/card-like-button";
@@ -82,9 +83,9 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
     user ? (
       <InterestButton listingId={l.id} ownerId={l.owner_id} initial={interest.mine} />
     ) : (
-      <Link href="/anmelden" className="rounded-full border border-tint/25 bg-night/80 px-4 py-2.5 text-sm font-bold text-cream shadow-lg backdrop-blur">
+      <a href={`/${locale}/weiter/karte-${l.id}`} className="rounded-full border border-tint/25 bg-night/80 px-4 py-2.5 text-sm font-bold text-cream shadow-lg backdrop-blur">
         🔁 {tInt("button")}
-      </Link>
+      </a>
     )
   ) : null;
   const tEv = await getTranslations("Events");
@@ -98,7 +99,8 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
 
   return (
     <article className="space-y-5">
-      <BackLink fallback={inCollection ? `/u/${owner.nickname}` : "/marktplatz"} label={inCollection ? t("backToCollection") : t("backToList")} />
+      {inCollection && <BackTarget href={l.binder_id ? `/u/${owner.nickname}/binder/${l.binder_id}` : `/u/${owner.nickname}?tab=sammlung`} fixed={false} />}
+      <BackLink fallback="/marktplatz" label={(await getTranslations("Nav"))("back")} />
       {isOwner && (publicVisible || inCollection) && <div className="flex flex-wrap gap-2">
         <Link href={`/beitrag/neu?karte=${l.id}`} className="btn-primary min-h-11">{(await getTranslations("Feed"))("cardPostShow")}</Link>
         <ContentHighlightButton id={l.id} kind="listing"/>
@@ -265,7 +267,7 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
           {!user ? (
             <>
               <p className="text-sm text-cream/80">{t("contactLogin")}</p>
-              <Link href="/anmelden" className="btn-primary w-full">{t("contactLoginButton")}</Link>
+              <a href={`/${locale}/weiter/karte-${l.id}`} className="btn-primary w-full">{t("contactLoginButton")}</a>
             </>
           ) : existingConversation ? (
             <Link href={`/nachrichten/${existingConversation}`} className="btn-primary w-full">{t("openConversation")}</Link>

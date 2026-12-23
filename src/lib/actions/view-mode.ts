@@ -1,5 +1,6 @@
 "use server";
 
+import { RedirectType } from "next/navigation";
 import { cookies } from "next/headers";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
@@ -23,5 +24,5 @@ export async function setViewMode(fd: FormData) {
   } else {
     jar.delete(VIEW_COOKIE);
   }
-  return redirect({ href: view === "admin" ? "/admin" : "/profil", locale });
+  return redirect({ href: view === "admin" ? "/admin" : "/profil", locale }, RedirectType.replace);
 }

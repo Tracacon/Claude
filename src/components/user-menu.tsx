@@ -3,6 +3,8 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
+import { useSearchParams } from "next/navigation";
+import { mainSection } from "@/lib/nav-history";
 import { signOut } from "@/lib/actions/auth";
 import { setViewMode } from "@/lib/actions/view-mode";
 import { avatarUrl } from "@/lib/social";
@@ -45,14 +47,17 @@ function Face({ data, size }: { data: UserMenuData; size: string }) {
  * Profilmenü: Auf breiten Bildschirmen als Aufklappmenü in der Kopfzeile,
  * auf dem Handy als Blatt von unten (aus der Leiste am unteren Rand).
  */
-export function UserMenu({ data, variant, bottomLabel }: { data: UserMenuData; variant: "header" | "bottom" | "sheet"; bottomLabel?: string }) {
+export function UserMenu({ data, variant, bottomLabel, bottomActive }: { data: UserMenuData; variant: "header" | "bottom" | "sheet"; bottomLabel?: string; bottomActive?: boolean }) {
   const pathname = usePathname();
+  const query = useSearchParams().toString();
+  const section = mainSection(pathname + (query ? "?" + query : ""), data.nickname);
   // Menü merkt sich die Seite, auf der es geöffnet wurde; nach einem Seitenwechsel ist es zu.
   const [openOn, setOpenOn] = useState<string | null>(null);
-  const open = openOn === pathname;
+  const menuContext = pathname + "?" + query + ":" + (data.view ?? "team");
+  const open = openOn === menuContext;
   const setOpen = (value: boolean | ((o: boolean) => boolean)) => {
     const next = typeof value === "function" ? value(open) : value;
-    setOpenOn(next ? pathname : null);
+    setOpenOn(next ? menuContext : null);
   };
   const panelId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -115,6 +120,7 @@ export function UserMenu({ data, variant, bottomLabel }: { data: UserMenuData; v
 
   const panel = (
     <div
+      data-no-nav-gesture data-no-swipe
       ref={panelRef}
       id={panelId}
       role="region"
@@ -171,20 +177,23 @@ export function UserMenu({ data, variant, bottomLabel }: { data: UserMenuData; v
 
   if (variant === "header") {
     return (
-      <div className="relative hidden md:block">
+      <div className="relative hidden md:flex md:items-center">
+        <Link href="/profil" aria-label={L.myProfile} aria-current={section === "profile" ? "page" : undefined} onClick={() => setOpen(false)} className="relative grid size-11 shrink-0 place-items-center rounded-full hover:bg-tint/5">
+          <span className={section === "profile" ? "rounded-full ring-2 ring-brand ring-offset-2 ring-offset-night" : "rounded-full"}>
+            <Face data={data} size="size-8" />
+          </span>
+          {badgeCount > 0 && <span className="absolute right-1 top-1 size-3 rounded-full border-2 border-night bg-brand" />}
+        </Link>
         <button
           ref={triggerRef}
           type="button"
           onClick={() => setOpen((o) => !o)}
+          aria-label={`${L.menu} · ${data.nickname}`}
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
-          className="flex min-h-11 items-center gap-2 rounded-full py-1 pl-1 pr-3 hover:bg-tint/5"
+          className="flex min-h-11 min-w-8 items-center gap-1 rounded-full px-1 hover:bg-tint/5"
         >
-          <span className="relative">
-            <Face data={data} size="size-8" />
-            {badgeCount > 0 && <span className="absolute -right-1 -top-1 size-3 rounded-full border-2 border-night bg-brand" />}
-          </span>
-          <span className="max-w-32 truncate text-sm font-semibold">{data.nickname}</span>
+          <span className="sr-only max-w-24 truncate text-sm font-semibold xl:not-sr-only">{data.nickname}</span>
           <span aria-hidden className="text-xs">▾</span>
         </button>
         {open && panel}
@@ -194,7 +203,7 @@ export function UserMenu({ data, variant, bottomLabel }: { data: UserMenuData; v
 
   // Leiste unten: Profilbild führt direkt zum eigenen Profil (das Menü sitzt dort oben rechts)
   if (variant === "bottom") {
-    const active = pathname.startsWith("/profil") || pathname.startsWith("/einstellungen");
+    const active = bottomActive ?? section === "profile";
     return (
       <Link href="/profil" aria-label={L.myProfile} aria-current={active ? "page" : undefined} className="relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 py-2.5 font-semibold text-cream">
         <span className={`relative rounded-full ${active ? "ring-2 ring-cream ring-offset-1 ring-offset-black" : ""}`}>
@@ -224,7 +233,7 @@ export function UserMenu({ data, variant, bottomLabel }: { data: UserMenuData; v
       </button>
       {open && (
         <>
-          <button type="button" aria-label={L.close} tabIndex={-1} aria-hidden="true" className="fixed inset-0 z-40 bg-black/55" onClick={() => setOpen(false)} />
+          <button data-no-nav-gesture data-no-swipe type="button" aria-label={L.close} tabIndex={-1} aria-hidden="true" className="fixed inset-0 z-40 bg-black/55" onClick={() => setOpen(false)} />
           {panel}
         </>
       )}

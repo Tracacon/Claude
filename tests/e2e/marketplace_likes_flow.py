@@ -103,6 +103,6 @@ with sync_playwright() as p:
 
     guest.reload()
     tile(guest).get_by_role("button", name="Gefällt mir · 0 Herzen").click()
-    expect(guest).to_have_url(re.compile(r"/de/anmelden$"))
+    expect(guest).to_have_url(re.compile(r"/de/anmelden\?weiter=karte-[a-f0-9-]+$"))
     browser.close()
     print("Marktplatz-Herzen: Autor, 0/1, Like/Unlike, Reload, eigene Karte, Gast, Profil/Detail und 320/390/1280 px OK.")

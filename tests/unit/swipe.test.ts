@@ -34,7 +34,10 @@ describe("Nachbarn", () => {
       expect(neighbor(tabs,i+1,"prev")).toBe(tabs[i]);
     }
     expect(mainIndex("/nachrichten",tabs)).toBe(-1);
-    expect(mainIndex("/scannen",tabs)).toBe(2);
+    expect(mainIndex("/scannen?modus=preis&einstieg=1",tabs)).toBe(2);
+    expect(mainIndex("/scannen",tabs)).toBe(-1);
+    expect(mainIndex("/scannen?modus=seite",tabs)).toBe(-1);
+    expect(mainIndex("/scannen?modus=preis&binder=7",tabs)).toBe(-1);
   });
   it("nur genau die Hauptseiten, keine Unterseiten", () => {
     expect(mainIndex("/marktplatz", tabs)).toBe(3);

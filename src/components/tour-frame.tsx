@@ -41,7 +41,7 @@ export function TourFrame({
   }, []);
 
   return (
-    <div className="fixed inset-0 z-[1000] flex touch-none flex-col bg-[#120d17] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+    <div data-no-nav-gesture data-no-swipe className="fixed inset-0 z-[1000] flex touch-none flex-col bg-[#120d17] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <Link
         href={backHref}
         className="flex min-h-11 flex-none items-center border-b border-white/10 px-4 text-sm font-bold text-[#fbf8f3] no-underline transition hover:text-[#5ce5e9]"

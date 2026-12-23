@@ -10,6 +10,7 @@ import { getCollectionValuation } from "@/lib/collection-value";
 import { getProfileHighlights } from "@/lib/highlights";
 import { parseCollectionMark } from "@/lib/binder-shared";
 import { getProfileCollection, getProfileEvents, getProfileListings, getPublicProfile } from "@/lib/profiles";
+import { BackTarget } from "@/components/back-target";
 import { ProfileMoreMenu } from "@/components/profile-more-menu";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/u/[nickname]">): Promise<Metadata> {
@@ -26,7 +27,14 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
   const nickname = decodeURIComponent(raw);
   const [profile, me] = await Promise.all([getPublicProfile(nickname), getMyProfile()]);
   if (!profile) notFound();
-  if (profile.is_me && !tour) redirect({ href: typeof sp.tab === "string" ? `/profil?tab=${parseProfileTab(sp.tab, isDealerProfile(profile))}` : "/profil", locale });
+  if (profile.is_me && !tour) {
+    const query = new URLSearchParams();
+    if (typeof sp.tab === "string") query.set("tab", parseProfileTab(sp.tab, isDealerProfile(profile) || me?.view === "haendler"));
+    if (parseOfferFilter(sp.angebot) !== "alle") query.set("angebot", parseOfferFilter(sp.angebot));
+    if (parseCollectionMark(sp.filter) !== "alle") query.set("filter", parseCollectionMark(sp.filter));
+    if (typeof sp.binder === "string" && /^(ohne|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(sp.binder)) query.set("binder", sp.binder);
+    redirect({ href: query.size ? `/profil?${query}` : "/profil", locale });
+  }
 
   const tab = parseProfileTab(sp.tab, isDealerProfile(profile));
   const highlights = profile.can_view ? await getProfileHighlights(profile.nickname) : [];
@@ -42,6 +50,7 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
   const posts = tab === "beitraege" && profile.can_view ? await getProfilePosts(profile.nickname) : [];
   return (
     <div className="space-y-6">
+      {tour && <BackTarget href={`/termine/${tour}/rundgang`} />}
       {tour && <Link href={`/termine/${tour}/rundgang`} className="inline-flex min-h-11 items-center rounded-full border-2 border-ink bg-brand px-4 font-bold text-on-brand shadow-cta transition hover:bg-brand-light">
         {locale === "en" ? "← Back to the 3D tour" : "← Zurück in den 3D-Rundgang"}
       </Link>}
