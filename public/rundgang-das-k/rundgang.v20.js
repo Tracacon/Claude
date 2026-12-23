@@ -64,8 +64,8 @@ window.DasKRundgang = (() => {
     post(-width/2,2.35,width,.17);
   }
 
-  function glassFront(mesh,panes,axis,coord,begin,end,height,tall=false,frosted=false,material=paint.glass) {
-    const colour=tall?paint.darkFrame:paint.frame;
+  function glassFront(mesh,panes,axis,coord,begin,end,height,tall=false,frosted=false,material=paint.glass,bistro=false) {
+    const colour=bistro?["#25282b",0]:tall?paint.darkFrame:paint.frame;
     const band=(start,len,y,h,thickness=.086)=> {
       const depth=unit(thickness);
       if(axis==="x")box(mesh,coord-depth/2,start,depth,len,y,h,colour);
@@ -74,12 +74,18 @@ window.DasKRundgang = (() => {
     const face=(along,y)=>axis==="x"?[coord,y,along]:[along,y,coord];
     quad(panes,[face(begin,.11),face(end,.11),face(end,height-.11),face(begin,height-.11)],
       material,(end-begin)*scale,height);
+    if(bistro){
+      // A low opaque sill and white roller blinds above the upper transom,
+      // as in the actual restaurant glazing. Main sightlines remain clear.
+      const wall={axis,at:coord};
+      alongWall(mesh,wall,begin,end,height-.34,.23,unit(.045),["#d7dcda",0]);
+    }
     if(frosted)band(begin,end-begin,1.17,.047,.011);
     const count=Math.max(1,Math.ceil((end-begin)*scale/(tall?2.45:1.75)));
     const span=(end-begin)/count;
     band(begin,end-begin,0,.12,.13);
     band(begin,end-begin,height-.11,.11,.14);
-    for (const y of tall?[.52,1.64,2.88,4.14]:[1.08,2.19]){
+    for (const y of tall?[.52,1.64,2.88,4.14]:bistro?[1.02,2.21]:[1.08,2.19]){
       if(y<height-.14)band(begin,end-begin,y,tall?.10:.047,tall?.13:.10);
     }
     const mullion=unit(tall?.13:.092);
@@ -115,10 +121,16 @@ window.DasKRundgang = (() => {
   }
 
   function walls(mesh,panes,segments) {
-    for(const wall of segments){
+    const facade=[];
+    for(const wall of segments.filter(s=>s.bistroGlazing).sort((a,b)=>a.id.localeCompare(b.id)||a.from-b.from)){
+      const previous=facade.at(-1);
+      if(previous&&previous.id===wall.id&&previous.axis===wall.axis&&previous.at===wall.at&&previous.height===wall.height&&Math.abs(previous.to-wall.from)<1e-6)previous.to=wall.to;
+      else facade.push({...wall});
+    }
+    for(const wall of [...segments.filter(s=>!s.bistroGlazing),...facade]){
       const {axis,at,from,to,floor,height,tall,material}=wall;
       const surface=wallPaint(wall);
-      if(material==="glass"&&!floor)glassFront(mesh,panes,axis,at,from,to,height,tall,false,surface);
+      if(material==="glass"&&!floor)glassFront(mesh,panes,axis,at,from,to,height,tall,false,surface,wall.bistroGlazing);
       else {
         alongWall(material==="glass"?panes:mesh,wall,from,to,floor,height-floor,.052,surface);
         if(!floor&&material!=="glass"&&to-from>.11)
@@ -135,7 +147,7 @@ window.DasKRundgang = (() => {
       const jamb=unit(.055);
       const trim=door.flush?paint.darkWood:glass?paint.frame:paint.darkFrame;
       const surface=wallPaint(door);
-      const wall=door.material==="glass"?paint.concrete:surface;
+      const wall=door.wallColor?[door.wallColor,0]:door.material==="glass"?paint.concrete:surface;
       for(const [from,to] of door.sides){
         if(door.material==="glass")glassFront(mesh,panes,axis,at,from,to,head,false,true,surface);
         else alongWall(mesh,door,from,to,0,head,depth,wall);
@@ -157,7 +169,18 @@ window.DasKRundgang = (() => {
           const horizontal=w>d;
           glassFront(mesh,panes,horizontal?"z":"x",horizontal?z:x,
             horizontal?x-w/2:z-d/2,horizontal?x+w/2:z+d/2,head-.035);
-        }else box(mesh,x-w/2,z-d/2,w,d,.027,head-.07,paint.darkWood);
+        }else {
+          const material=door.leafColor?[door.leafColor,0]:paint.darkWood;
+          box(mesh,x-w/2,z-d/2,w,d,.027,head-.07,material);
+          if(door.leafColor){
+            const alongX=w>d;
+            // Small inset frames on the white wooden connecting door.
+            for(const [dy,h] of [[.23,.64],[1.08,.82]]){
+              if(alongX)box(mesh,x-w*.37,z+d/2,w*.74,unit(.012),dy,h,["#d6d2cb",0]);
+              else box(mesh,x+w/2,z-d*.37,unit(.012),d*.74,dy,h,["#d6d2cb",0]);
+            }
+          }
+        }
         const horizontal=w>d;
         const hX=horizontal?x+door.opens*w*.28:x;
         const hZ=horizontal?z:z+door.opens*d*.28;
@@ -387,18 +410,179 @@ window.DasKRundgang = (() => {
     }
   }
 
+  // Bistro furniture from the 17 December restaurant reference footage.
+  // Keep the walkable footprint local to the same plan units as collisions.
+  const bistro={
+    oak:["#b8804b",2], oakEdge:["#a06439",3], case:["#272b2c",0],
+    trim:["#414548",0], glass:["#dce8e7",5], metal:["#afb8b9",0],
+    red:["#963743",4], gray:["#807c77",4], booth:["#483d3b",4],
+    cream:["#efebe4",0], green:["#536c3e",4],
+  };
+  function disc(mesh,x,z,r,y,mat,segments=16){
+    for(let i=0;i<segments;i++){
+      const a=i/segments*2*Math.PI,b=(i+1)/segments*2*Math.PI;
+      quad(mesh,[[x,y,z],[x+Math.cos(a)*r,y,z+Math.sin(a)*r],[x+Math.cos(b)*r,y,z+Math.sin(b)*r],[x,y,z]],mat,1,1);
+    }
+  }
+  function roundShape(mesh,x,z,rx,rz,y,h,mat,segments=20){
+    const pts=Array.from({length:segments+1},(_,i)=>[x+Math.cos(i/segments*Math.PI*2)*rx,z+Math.sin(i/segments*Math.PI*2)*rz]);
+    for(let i=0;i<segments;i++){
+      const a=pts[i],b=pts[i+1];
+      quad(mesh,[[a[0],y,a[1]],[b[0],y,b[1]],[b[0],y+h,b[1]],[a[0],y+h,a[1]]],mat,.2,h,.86+.13*Math.cos(i/segments*Math.PI*2));
+      quad(mesh,[[x,y+h,z],[a[0],y+h,a[1]],[b[0],y+h,b[1]],[x,y+h,z]],mat,1,1,1.04);
+    }
+  }
+  function cafeCup(mesh,x,z,y,w=.055,h=.086){
+    roundShape(mesh,x,z,unit(w),unit(w),y,h,bistro.cream,12);
+    disc(mesh,x,z,unit(w*.8),y+h+.002,bistro.trim,12);
+  }
+  function cafeChair(mesh,x,z,angle,mat){
+    const start=mesh.length,size=unit(.41),leg=unit(.032);
+    for(const dx of [-.155,.155])for(const dz of [-.15,.15])
+      box(mesh,x+unit(dx)-leg/2,z+unit(dz)-leg/2,leg,leg,.015,.42,bistro.case);
+    // Upholstered bucket seat: rounded edges, low arm sides and a broad
+    // slightly curved back instead of the former cuboid bench.
+    roundShape(mesh,x,z,size*.5,size*.48,.42,.095,mat);
+    for(let k=0;k<8;k++){
+      const a=Math.PI*.10+k*Math.PI*.80/8,b=Math.PI*.10+(k+1)*Math.PI*.80/8;
+      const r=size*.52,rb=size*.41; const height=.72+.15*Math.sin((a+b)*.5);
+      const pt=(t,radius,y)=>[x+Math.cos(t)*radius,y,z-Math.sin(t)*radius];
+      quad(mesh,[pt(a,r,.49),pt(b,r,.49),pt(b,r,height),pt(a,r,height)],mat,1,.4,.86);
+      quad(mesh,[pt(a,rb,.49),pt(b,rb,.49),pt(b,rb,height),pt(a,rb,height)],mat,1,.4,1.02);
+      quad(mesh,[pt(a,r,height),pt(b,r,height),pt(b,rb,height),pt(a,rb,height)],mat,1,.1,1.08);
+    }
+    rotateMesh(mesh,start,{x,z,angle});
+  }
+  function diningGroup(mesh,p){
+    const {x,z,w,d}=p;
+    const tableW=Math.min(w-unit(.16),unit(1.95)),tableD=unit(.78);
+    const top=.74, leg=unit(.055);
+    for(const dx of [-.33,.33])for(const dz of [-.32,.32])
+      box(mesh,x+dx*tableW-leg/2,z+dz*tableD-leg/2,leg,leg,0,top,bistro.case);
+    box(mesh,x-tableW/2,z-tableD/2,tableW,tableD,top,.048,bistro.oak);
+    // Four to six slim dining chairs fit within the collision bounds.
+    const count=tableW*scale>1.5?3:2;
+    for(let i=0;i<count;i++){
+      const cx=x+(i-(count-1)/2)*tableW/count;
+      cafeChair(mesh,cx,z-tableD/2-unit(.22),0,i%3===2?bistro.gray:bistro.red);
+      cafeChair(mesh,cx,z+tableD/2+unit(.22),180,i%3===0?bistro.gray:bistro.red);
+    }
+    roundShape(mesh,x,z,unit(.053),unit(.053),.79,.075,["#725447",0],12);
+  }
+  function boothGroup(mesh,p){
+    const {x,z,w,d}=p;
+    // Horseshoe banquette along the wall-facing half, open towards aisle.
+    const cx=x-unit(.16),rx=Math.min(w*.42,unit(.95)),rz=Math.min(d*.45,unit(1.05));
+    const thickness=unit(.18),r0=unit(.09);
+    for(let i=0;i<16;i++){
+      const a=Math.PI*.47+i/16*Math.PI*1.06,b=Math.PI*.47+(i+1)/16*Math.PI*1.06;
+      const point=(t,off,y)=>[cx+Math.cos(t)*(rx-off),y,z+Math.sin(t)*(rz-off)];
+      quad(mesh,[point(a,0,.03),point(b,0,.03),point(b,0,.52),point(a,0,.52)],bistro.booth,1,.5,.75);
+      quad(mesh,[point(a,0,.49),point(b,0,.49),point(b,thickness,.49),point(a,thickness,.49)],bistro.red,1,.3,1.04);
+      quad(mesh,[point(a,0,.50),point(b,0,.50),point(b,0,.96),point(a,0,.96)],bistro.booth,1,.6);
+      quad(mesh,[point(a,r0,.50),point(b,r0,.50),point(b,r0,.96),point(a,r0,.96)],bistro.red,1,.6,1.04);
+      quad(mesh,[point(a,0,.96),point(b,0,.96),point(b,r0,.96),point(a,r0,.96)],bistro.red,1,.1,1.05);
+    }
+    const tx=x+unit(.16);
+    roundShape(mesh,tx,z,unit(.24),unit(.24),0,.05,bistro.case);
+    roundShape(mesh,tx,z,unit(.06),unit(.06),.05,.68,bistro.case);
+    roundShape(mesh,tx,z,unit(.40),unit(.40),.73,.05,bistro.oak);
+  }
+  function counter(mesh,panes,p){
+    const {x,z,w,d}=p,left=x-w/2,front=z+d/2;
+    box(mesh,left,z-d/2,w,d,0,.895,bistro.case);
+    box(mesh,left-unit(.036),z-d/2-unit(.040),w+unit(.072),d+unit(.080),.895,.075,bistro.oak);
+    for(let at=left+unit(.11);at<left+w-unit(.10);at+=unit(.56)){
+      box(mesh,at,front-unit(.006),unit(.012),unit(.009),.105,.73,bistro.trim);
+    }
+    box(mesh,left,front-unit(.05),w,unit(.05),.04,.11,bistro.trim);
+    // Long dark worktop behind the wood lip. Taps and stacked cups stay
+    // behind the public face; no real catering products or logos.
+    for(const cx of [x+unit(.80),x+unit(1.15)]){
+      roundShape(mesh,cx,z-unit(.045),unit(.046),unit(.046),.970,.27,bistro.metal,12);
+      box(mesh,cx-unit(.04),z-unit(.135),unit(.08),unit(.14),1.221,.07,bistro.metal);
+    }
+    for(let j=0;j<4;j++)cafeCup(mesh,x-unit(.67)+unit(j*.145),z-unit(.08),.971);
+    box(mesh,x+unit(2.0),z-unit(.12),unit(.24),unit(.22),.97,.085,bistro.case);
+  }
+  function glassCase(mesh,panes,p){
+    const {x,z,w,d}=p,left=x-w/2,back=z-d/2;
+    box(mesh,left,back,w,d,0,.91,bistro.case);
+    box(mesh,left-unit(.014),back-unit(.014),w+unit(.028),d+unit(.028),.91,.067,bistro.oak);
+    const y=.978,h=.42,metal=unit(.024),glass=bistro.glass;
+    for(const dx of [0,w-metal])for(const dz of [0,d-metal])
+      box(mesh,left+dx,back+dz,metal,metal,y,h,bistro.metal);
+    for(const zEdge of [back,back+d])quad(panes,[[left,y,zEdge],[left+w,y,zEdge],[left+w,y+h,zEdge],[left,y+h,zEdge]],glass,w*scale,h);
+    for(const xEdge of [left,left+w])quad(panes,[[xEdge,y,back],[xEdge,y,back+d],[xEdge,y+h,back+d],[xEdge,y+h,back]],glass,d*scale,h);
+    flat(panes,left,back,w,d,y+h,glass);
+    for(let k=0;k<2;k++)box(mesh,left+unit(.08),back+unit(.10)+k*d*.35,w-unit(.16),d*.24,y+.006,.018,bistro.metal);
+  }
+  function backbar(mesh,panes,p){
+    const {x,z,w,d}=p,left=x-w/2,back=z-d/2;
+    box(mesh,left,back,w,d,0,.91,bistro.case);
+    box(mesh,left,back,w,d,.91,.05,bistro.trim);
+    const rear=back+unit(.04),face=back+d-unit(.05);
+    box(mesh,left,rear,w,unit(.024),.96,1.40,["#7b8686",0]);
+    for(const y of [1.32,1.76,2.13]){
+      box(mesh,left,face-unit(.13),w,unit(.16),y,.038,bistro.metal);
+      for(let dx=unit(.14);dx<w-unit(.06);dx+=unit(.19)){
+        if(y<1.6)cafeCup(mesh,left+dx,face-unit(.055),y+.04,.032,.10);
+        else {
+          roundShape(mesh,left+dx,face-unit(.068),unit(.025),unit(.025),y+.04,.06,bistro.metal,8);
+          roundShape(mesh,left+dx,face-unit(.068),unit(.038),unit(.038),y+.095,.105,["#a6bdc2",0],10);
+        }
+      }
+    }
+    for(const offset of [unit(.025),w-unit(.04)])box(mesh,left+offset,back,unit(.04),d,.96,1.4,bistro.case);
+    box(mesh,left,back,w,d,2.36,.06,bistro.case);
+    // Espresso machine & cup rack.
+    const mx=left+w-unit(.66),mz=face-unit(.17);
+    box(mesh,mx,mz,unit(.50),unit(.28),.96,.43,bistro.case);
+    box(mesh,mx+unit(.045),mz+unit(.26),unit(.41),unit(.022),1.20,.12,bistro.metal);
+    for(let i=0;i<3;i++)cafeCup(mesh,mx+unit(.10+.13*i),mz+unit(.10),1.39,.047,.07);
+  }
+  function bistroPlanter(mesh,p){
+    const {x,z,w,d}=p,left=x-w/2,back=z-d/2;
+    box(mesh,left,back,w,d,0,.74,bistro.case);
+    box(mesh,left+unit(.035),back+unit(.035),w-unit(.07),d-unit(.07),.74,.018,["#3e3225",0]);
+    for(let i=0;i<12;i++){
+      const px=left+w*(.12+.76*((i*7)%12)/11),pz=back+d*(.18+.64*((i*5)%11)/10),h=.36+.23*(i%4)/3;
+      const dx=unit((i%3-1)*.075),dz=unit((i%5-2)*.05);
+      quad(mesh,[[px-unit(.014),.755,pz],[px+unit(.014),.755,pz],[px+dx,.755+h,pz+dz],[px+dx,.755+h,pz+dz]],["#687e47",4],1,1,.88+i%3*.065);
+      quad(mesh,[[px,.755,pz-unit(.014)],[px,.755,pz+unit(.014)],[px-dx,.755+h*.91,pz-dz],[px-dx,.755+h*.91,pz-dz]],bistro.green,1,1);
+    }
+  }
+  function bistroCeiling(mesh,room){
+    const {x,z,w,d}=room,h=heightFor(room);
+    // Flat ivory ceiling, small downlights and linear recess; no hall rig.
+    for(let px=x+unit(.72);px<x+w-unit(.40);px+=unit(2.1)){
+      for(const row of [.24,.76])disc(mesh,px,z+d*row,unit(.067),h-.015,paint.light);
+    }
+    box(mesh,x+unit(.18),z+d*.08,w-unit(.36),unit(.045),h-.037,.034,["#deded8",0]);
+    if(room.id==="food"){
+      for(const prop of [{x:15.30,z:20.55},{x:17.25,z:21.55},{x:19.55,z:21.55},{x:21.85,z:21.55}]){
+        const bottom=2.14;
+        roundShape(mesh,prop.x,prop.z,unit(.009),unit(.009),bottom+.21,h-bottom-.21,bistro.case,8);
+        roundShape(mesh,prop.x,prop.z,unit(.11),unit(.11),bottom,.19,bistro.case,14);
+        disc(mesh,prop.x,prop.z,unit(.092),bottom-.003,paint.light,14);
+      }
+    }
+  }
+
   function buildWorld(space) {
     const {regions,props,stage,stageDeck,entryCurve,cloakroom,partitions,regionAt}=space;
     const mesh=[],panes=[],shade=[];
     const contact=(x,z,w,d,y=.022)=>quad(shade,[[x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2]],["#211e25",7]);
-    const rooms={plaza:paint.plaza,festsaal:paint.parquet,food:["#a89470",1]};
+    const rooms={plaza:paint.plaza,festsaal:paint.parquet,food:["#986d46",2],trade:["#a77b54",2]};
     for(const [i,room] of regions.entries()){
       const {x,z,w,d,tone}=room;
       flat(mesh,x,z,w,d,i*.0007,rooms[tone]??paint.tile);
       if(tone==="plaza")continue;
       const high=tone==="festsaal";
-      flat(mesh,x,z,w,d,heightFor(room)+i*.0006,high?paint.hallCeiling:paint.ceiling);
+      const restaurant=tone==="food"||tone==="trade";
+      flat(mesh,x,z,w,d,heightFor(room)+i*.0006,restaurant?["#eceae5",0]:high?paint.hallCeiling:paint.ceiling);
       if(high)hallLights(mesh,room);
+      else if(restaurant)bistroCeiling(mesh,room);
       else foyerCanopies(mesh,room);
     }
     for(const zone of space.dealerZones){
@@ -407,6 +591,10 @@ window.DasKRundgang = (() => {
       flat(mesh,x,z+d-.028,w,.028,.010,["#d2ba7a",0]);
     }
     outdoorView(mesh);
+    // The restaurant windows look out towards the paved plaza.
+    // Decorative beyond the existing collision boundary, not a walkable extension.
+    flat(mesh,13,22.69,12.6,6.1,-.04,["#c5c6bf",1]);
+    flat(mesh,13,28.82,12.6,2.5,-.05,["#a0ae75",0]);
     walls(mesh,panes,space.walls);
     roundedEntrance(mesh,panes,entryCurve);
     cloakroomRecess(mesh,cloakroom);
@@ -459,12 +647,30 @@ window.DasKRundgang = (() => {
       const start=mesh.length,glassStart=panes.length;
       switch(p.kind){
         case "booth": case "trade": case "ticket": case "counter":
-          cardTable(mesh,p,regionAt(p.x,p.z)?.tone==="festsaal");
+          if(p.kind==="counter"&&p.restaurant)counter(mesh,panes,p);
+          else cardTable(mesh,p,regionAt(p.x,p.z)?.tone==="festsaal");
           {
             const startShade=shade.length;
             contact(p.x,p.z+.05,p.w+.44,p.d+.35);
             rotateMesh(shade,startShade,p);
           }
+          break;
+        case "trade-chair": {
+          const leg=unit(.027),width=unit(.41),depth=unit(.42);
+          for(const dx of [-.16,.16])for(const dz of [-.17,.17])
+            box(mesh,p.x+unit(dx)-leg/2,p.z+unit(dz)-leg/2,leg,leg,.015,.43,bistro.metal);
+          box(mesh,p.x-width/2,p.z-depth/2,width,depth,.43,.045,bistro.case);
+          box(mesh,p.x-width/2,p.z-depth/2,width,unit(.045),.475,.38,bistro.case);
+          break;
+        }
+        case "cafe-return":
+          glassCase(mesh,panes,p);contact(p.x,p.z,p.w+.10,p.d+.10);
+          break;
+        case "cafe-backbar":
+          backbar(mesh,panes,p);contact(p.x,p.z,p.w+.08,p.d+.08);
+          break;
+        case "cafe-booth":
+          boothGroup(mesh,p);contact(p.x,p.z,p.w+.08,p.d+.08);
           break;
         case "regie":
           box(mesh,x,z,p.w,p.d,0,p.height,["#43464b",0]);
@@ -480,6 +686,11 @@ window.DasKRundgang = (() => {
           glassFront(mesh,panes,"x",p.x,z,z+p.d,p.height??ceiling.canopy);
           break;
         case "seat":
+          if(p.restaurant){
+            if(p.restaurant==="booth")boothGroup(mesh,p);else diningGroup(mesh,p);
+            contact(p.x,p.z,p.w+.08,p.d+.08);
+            break;
+          }
           box(mesh,x,z,p.w,p.d,0,.35,["#aa7366",4]);
           if(p.w>p.d)box(mesh,x,z,p.w,.135,.32,.32,["#ba8775",4]);
           else box(mesh,x,z,.135,p.d,.32,.32,["#ba8775",4]);
@@ -489,6 +700,7 @@ window.DasKRundgang = (() => {
           box(mesh,x+.18,z+.19,p.w-.36,p.d-.38,.28,.09,["#ba91b9",4]);
           break;
         case "plant":
+          if(p.restaurant){bistroPlanter(mesh,p);break;}
           column(mesh,p.x,p.z,p.w*.43,.33,["#ad795c",0]);
           for(const [dx,dz] of [[-.1,.1],[.09,.12],[.08,-.13],[-.11,-.06]]){
             box(mesh,p.x+unit(dx-.08),p.z+unit(dz-.08),unit(.16),unit(.16),.31,.25,["#779467",0]);
@@ -621,7 +833,10 @@ window.DasKRundgang = (() => {
           - (1.0-smoothstep(.008,.047,min(seam.x*3.0,seam.y))) * .14 * textureFade
           + sin(vUv.y * 716.0 + sin(vUv.x * 15.0) * 2.0) * .026 * textureFade;
         float glassEdge = mix(35.0, 32.5, step(8.5, vPlan.y));
-        float distanceFromGlass = (glassEdge-vPlan.x)*uScale;
+        float inBistro = step(14.24,vPlan.x)*step(vPlan.x,23.51)*step(18.0,vPlan.y)*step(vPlan.y,22.66);
+        float inTrade = step(14.24,vPlan.x)*step(vPlan.x,17.51)*step(10.98,vPlan.y)*step(vPlan.y,17.99);
+        float distanceFromGlass = mix((glassEdge-vPlan.x)*uScale,(22.65-vPlan.y)*uScale,inBistro);
+        distanceFromGlass = mix(distanceFromGlass,(vPlan.x-14.25)*uScale,inTrade);
         float windowLight = 1.0-smoothstep(.2, 13.0, distanceFromGlass);
         float bay = smoothstep(.08,.20,fract((vPlan.y*uScale+distanceFromGlass*.42)/2.45));
         colour = mix(colour, colour*1.20+vec3(.065,.067,.053), windowLight*(.49+bay*.29));
