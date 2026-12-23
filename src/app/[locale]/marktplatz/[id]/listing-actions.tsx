@@ -6,6 +6,8 @@ import { FormError } from "@/components/form-error";
 import { deleteListing, reportContent, setListingStatus, type SimpleState } from "@/lib/actions/listings";
 import { startConversation, type ChatActionState } from "@/lib/actions/chat";
 import { moderateListing, type ModerationState } from "@/lib/actions/moderation";
+import { usePathname } from "@/i18n/navigation";
+import { backHref, readTrail } from "@/lib/nav-history";
 import { REMOVAL_REASONS, REPORT_REASONS, type ListingStatus } from "@/lib/marketplace";
 
 export function StatusSwitch({ id, status }: { id: string; status: ListingStatus }) {
@@ -43,10 +45,20 @@ export function DeleteListing({ id, collection = false }: { id: string; collecti
   const t = useTranslations("Listing");
   const [state, action, pending] = useActionState<SimpleState, FormData>(deleteListing, {});
   const [confirming, setConfirming] = useState(false);
+  const [back, setBack] = useState("");
+  const pathname = usePathname();
 
   if (!confirming) {
     return (
-      <button type="button" onClick={() => setConfirming(true)} className="text-sm text-danger hover:underline">
+      <button
+        type="button"
+        onClick={() => {
+          const { trail, pos } = readTrail();
+          setBack(backHref(trail, pos, pathname, collection ? "/profil?tab=sammlung" : "/profil?tab=inserate"));
+          setConfirming(true);
+        }}
+        className="text-sm text-danger hover:underline"
+      >
         {t("delete")}
       </button>
     );
@@ -54,6 +66,7 @@ export function DeleteListing({ id, collection = false }: { id: string; collecti
   return (
     <form action={action} className="space-y-3 rounded-xl border border-danger/40 p-3">
       <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="back" value={back} />
       <p className="text-sm">{t(collection ? "deleteConfirmCard" : "deleteConfirm")}</p>
       {collection && <input type="hidden" name="reason" value="other" />}
       <fieldset hidden={collection}>

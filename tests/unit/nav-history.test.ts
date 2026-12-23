@@ -1,6 +1,6 @@
 // Zurück wie in Instagram: immer zur übergeordneten Seite, nie den getippten Weg Schritt für Schritt zurück.
 import { describe, expect, it } from "vitest";
-import { decideBack, defaultParent, fixedParent, TOP_LEVEL } from "@/lib/nav-history";
+import { backHref, safeAppPath, decideBack, defaultParent, fixedParent, TOP_LEVEL } from "@/lib/nav-history";
 
 /** Spur aufbauen; die letzte Seite ist die aktuelle. */
 function back(trail: string[], declared: { href: string; fixed: boolean } | null = null) {
@@ -68,6 +68,25 @@ describe("Zurück", () => {
   it("Binder → Zurück = Sammlung im Profil (genau dieser Reiter)", () => {
     expect(back(["/u/ana?tab=sammlung", "/u/ana/binder/7"])).toEqual({ kind: "go", delta: -1 });
     expect(back(["/u/ana", "/u/ana/binder/7"])).toEqual({ kind: "replace", href: "/u/ana?tab=sammlung" });
+  });
+
+  it("Binder → Zurück: das Profil ohne Reiterangabe zählt auch als Sammlung", () => {
+    const target = { href: "/profil?tab=sammlung", fixed: true, alias: "/profil" };
+    expect(back(["/profil", "/u/ana/binder/7"], target)).toEqual({ kind: "go", delta: -1 });
+    expect(back(["/profil?tab=beitraege", "/u/ana/binder/7"], target)).toEqual({ kind: "replace", href: "/profil?tab=sammlung" });
+  });
+
+  it("nach dem Löschen einer Karte geht es dorthin, wo sie geöffnet wurde", () => {
+    const after = (trail: string[]) => backHref(trail, trail.length - 1, "/marktplatz/1", "/profil?tab=sammlung");
+    expect(after(["/profil", "/u/ana/binder/7", "/marktplatz/1"])).toBe("/u/ana/binder/7");
+    expect(after(["/u/ana/binder/7", "/marktplatz/1", "/marktplatz/1/bearbeiten", "/marktplatz/1"])).toBe("/u/ana/binder/7");
+    expect(after(["/meine-inserate?filter=a", "/marktplatz/1"])).toBe("/meine-inserate?filter=a");
+    expect(after(["/marktplatz/1"])).toBe("/profil?tab=sammlung");
+  });
+
+  it("nimmt nur Adressen dieser App als Rücksprung an", () => {
+    for (const ok of ["/profil?tab=sammlung", "/u/M%C3%BCller/binder/7?seite=2", "/"]) expect(safeAppPath(ok)).toBe(ok);
+    for (const bad of ["//fremd.de", "https://fremd.de", "/\\fremd.de", "profil", "", null, "/x\ny"]) expect(safeAppPath(bad)).toBeNull();
   });
 
   it("von außen geöffnet: übergeordnete Seite statt Ende der App", () => {

@@ -2,10 +2,13 @@
 /* eslint-disable @next/next/no-img-element -- Bilder kommen direkt aus Supabase Storage */
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
+import { FormError } from "@/components/form-error";
 import { QuickMarkPanel } from "@/components/quick-mark-panel";
 import { PendingLink } from "@/components/pending-link";
+import { quickDelete } from "@/lib/actions/listings";
+import { REMOVAL_REASONS } from "@/lib/marketplace";
 import { resolveSheetCardPrice } from "@/lib/quick-mark-logic";
 import type { PocketCard } from "./binder-view";
 
@@ -23,21 +26,41 @@ const EditIcon = () => (
   </svg>
 );
 
+const TrashIcon = () => (
+  <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
+  </svg>
+);
+
 /** Inhalt des Binder-Kartenmenüs (separat exportiert für direkte Unit-Render-Tests ohne Portal). */
 export function QuickMarkSheetBody({
   card,
   returnTo,
   onClose,
   onMarked,
+  onDeleted,
 }: {
   card: PocketCard;
   returnTo: string;
   onClose: () => void;
   onMarked: (mark: PocketCard["mark"], offer: string, priceCents: number | null) => void;
+  /** Karte wurde gelöscht */
+  onDeleted: () => void;
 }) {
   const t = useTranslations("QuickMark");
   const tOffer = useTranslations("Offer");
+  const tListing = useTranslations("Listing");
   const format = useFormatter();
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState<string | undefined>();
+  const [deleting, startDelete] = useTransition();
+  const remove = (reason: string) =>
+    startDelete(async () => {
+      setError(undefined);
+      const result = await quickDelete(card.id, reason);
+      if (result.error) setError(result.error);
+      else onDeleted();
+    });
 
   const resolvedPrice = resolveSheetCardPrice(card);
   const formattedPrice =
@@ -51,7 +74,7 @@ export function QuickMarkSheetBody({
     : t("priceNone");
 
   return (
-    <div className="relative w-full max-w-md rounded-t-3xl border-t-2 border-ink bg-night-2 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] shadow-2xl sm:rounded-3xl sm:border-2">
+    <div className="relative max-h-[100dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border-t-2 border-ink bg-night-2 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] shadow-2xl sm:rounded-3xl sm:border-2">
       <div aria-hidden className="mx-auto mb-3.5 h-1.5 w-10 rounded-full bg-tint/25 sm:hidden" />
 
       {/* Kopfbereich: Karte + Titel/Status links, Preis-Kachel rechts */}
@@ -111,15 +134,44 @@ export function QuickMarkSheetBody({
         />
       </div>
 
-      {/* Zurück-Button (ersetzt den früheren „Sammlung“-Knopf) */}
-      <button
-        type="button"
-        onClick={onClose}
-        className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-night/50 px-4 text-sm font-bold text-cream/85 transition-colors hover:border-brand/60 hover:text-cream"
-      >
-        <span aria-hidden>←</span>
-        <span>{t("back")}</span>
-      </button>
+      {/* Unten: zurück oder löschen (mit Rückfrage) */}
+      {confirming ? (
+        <div className="mt-3 space-y-3 rounded-xl border-2 border-danger/60 p-3" role="group" aria-label={t("delete")}>
+          <p className="text-sm font-semibold">
+            {t(card.mark ? "deleteConfirmOffer" : "deleteConfirm")}
+            {card.quantity > 1 && ` ${t("deleteAllCopies", { count: card.quantity })}`}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {/* Inserate: der Grund ist zugleich die Bestätigung, wie auf der Kartenseite */}
+            {(card.mark ? REMOVAL_REASONS : (["other"] as const)).map((reason) => (
+              <button key={reason} type="button" className="btn-danger min-h-11" disabled={deleting} onClick={() => remove(reason)}>
+                {card.mark ? tListing(`removal_${reason}`) : t("deleteYes")}
+              </button>
+            ))}
+            <button type="button" className={`btn-ghost min-h-11 ${card.mark ? "col-span-2" : ""}`} disabled={deleting} onClick={() => setConfirming(false)}>{t("cancel")}</button>
+          </div>
+          <FormError code={error} />
+        </div>
+      ) : (
+        <div className="mt-3 grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-night/50 px-3 text-sm font-bold text-cream/85 transition-colors hover:border-brand/60 hover:text-cream"
+          >
+            <span aria-hidden>←</span>
+            <span>{t("back")}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirming(true)}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-danger/60 bg-night/50 px-3 text-sm font-bold text-danger transition-colors hover:border-danger"
+          >
+            <TrashIcon />
+            <span>{t("delete")}</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -132,12 +184,15 @@ export function QuickMarkSheet({
   returnTo,
   onClose,
   onMarked,
+  onDeleted,
 }: {
   card: PocketCard;
   /** Binder-Adresse: nach dem Ergänzen geht es hierhin zurück */
   returnTo: string;
   onClose: () => void;
   onMarked: (mark: PocketCard["mark"], offer: string, priceCents: number | null) => void;
+  /** Karte wurde gelöscht */
+  onDeleted: () => void;
 }) {
   const t = useTranslations("QuickMark");
 
@@ -150,7 +205,7 @@ export function QuickMarkSheet({
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={card.title}>
       <button type="button" aria-label={t("back")} className="absolute inset-0 bg-night/75 backdrop-blur-[2px]" onClick={onClose} />
-      <QuickMarkSheetBody card={card} returnTo={returnTo} onClose={onClose} onMarked={onMarked} />
+      <QuickMarkSheetBody card={card} returnTo={returnTo} onClose={onClose} onMarked={onMarked} onDeleted={onDeleted} />
     </div>,
     document.body,
   );

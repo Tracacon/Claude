@@ -61,7 +61,7 @@ export async function deletePost(_prev: PostState, formData: FormData): Promise<
   }
   revalidatePath("/", "layout");
   const locale = await getLocale();
-  return redirect({ href: "/profil", locale }, RedirectType.replace);
+  return redirect({ href: "/profil?tab=beitraege", locale }, RedirectType.replace);
 }
 
 export async function toggleLike(postId: string): Promise<{ liked: boolean; like_count: number } | { error: string }> {

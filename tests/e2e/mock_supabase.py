@@ -442,6 +442,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {k: v for k, v in u.items() if k != "password"}) if u else self.send(401, {"error_code": "bad_jwt", "code": "bad_jwt", "msg": "invalid"})
         if url.path.endswith("jwks.json"):
             return self.send(200, {"keys": []})
+        if url.path in ("/rest/v1/listings", "/rest/v1/listing_photos"):
+            u = self.me()
+            q = parse_qs(url.query)
+            own = [l for l in listings.values() if u and l["owner_id"] == u["id"]]
+            if url.path.endswith("listing_photos"):
+                return self.send(200, [{"id": p} for l in own if l["id"] in q["listing_id"][0] for p in listing_photos(l["id"])])
+            return self.send(200, [{"id": l["id"]} for l in own if l.get("binder_id") == q["binder_id"][0][3:] and l["status"] in q["status"][0]])
         if url.path == "/rest/v1/profiles":
             u = self.me()
             if not u:
@@ -604,6 +611,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, self.session(self.public_user(user)))
         if url.path == "/auth/v1/logout":
             return self.send(204)
+        if url.path == "/rest/v1/collection_removals":
+            return self.send(201)
         if url.path.startswith("/rest/v1/rpc/"):
             return self.rpc(url.path.rsplit("/", 1)[1], data)
         if url.path.startswith("/json/2/"):
@@ -679,6 +688,15 @@ class Handler(BaseHTTPRequestHandler):
                         l["binder_id"] = None
                         l["pocket"] = None
             return self.send(204)
+        if url.path == "/rest/v1/listings":
+            u = self.me()
+            q = parse_qs(url.query)
+            gone = [l for l in listings.values() if u and l["owner_id"] == u["id"] and l.get("binder_id") == q["binder_id"][0][3:] and l["status"] in q["status"][0]]
+            for l in gone:
+                for pid in listing_photos(l["id"]):
+                    photos.pop(pid)
+                listings.pop(l["id"])
+            return self.send(200, [{"tcg": l["tcg"], "kind": l["kind"]} for l in gone])
         if url.path.startswith("/storage/v1/object/"):
             u = self.me()
             bucket = url.path.split("/storage/v1/object/", 1)[1].strip("/")

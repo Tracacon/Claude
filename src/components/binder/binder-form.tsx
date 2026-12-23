@@ -1,11 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FormError } from "@/components/form-error";
 import { ImageCropper } from "@/components/image-cropper";
 import { PhotoSourceSheet } from "@/components/photo-source-sheet";
-import { autosaveBinder, deleteBinder, getMyImages, removeLibraryImage, type BinderFormState, type LibraryImage } from "@/lib/actions/binders";
+import { autosaveBinder, getMyImages, removeLibraryImage, type LibraryImage } from "@/lib/actions/binders";
 import {
   BINDER_COLORS,
   BINDER_COLOR_STYLES,
@@ -19,6 +19,7 @@ import { canvasToJpeg, loadImage } from "@/lib/image";
 import { PHOTO_BUCKET, photoUrl } from "@/lib/marketplace";
 import { createClient } from "@/lib/supabase/client";
 import { BinderCover } from "./binder-cover";
+import { DeleteBinder } from "./delete-binder";
 import { useReturn } from "@/lib/use-return";
 
 type Section = "color" | "effect" | "visibility" | null;
@@ -56,7 +57,7 @@ export function BinderForm({
 }: {
   userId: string;
   nickname: string;
-  binder?: { id: string; name: string; color: BinderColor; visibility: string; effect: BinderEffect; cover_image: string | null };
+  binder?: { id: string; name: string; color: BinderColor; visibility: string; effect: BinderEffect; cover_image: string | null; card_count: number };
 }) {
   const t = useTranslations("Binder");
   const tP = useTranslations("Photos");
@@ -75,11 +76,6 @@ export function BinderForm({
   const [crop, setCrop] = useState<{ img: HTMLImageElement; url: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [coverError, setCoverError] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState(false);
-  const deleteBox = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (confirm) deleteBox.current?.scrollIntoView({ block: "center", behavior: "smooth" });
-  }, [confirm]);
   // Eigene Bilder (frühere Titelbilder, Kartenvorderseiten) zur Auswahl im Foto-Menü
   const [library, setLibrary] = useState<LibraryImage[] | null>(null);
   useEffect(() => {
@@ -91,7 +87,6 @@ export function BinderForm({
     };
   }, [sourceOpen, library]);
   const goTo = useReturn();
-  const [del, delAction, deleting] = useActionState<BinderFormState, FormData>(deleteBinder, {});
 
   // Vorschau bleibt unter der oberen Leiste stehen: deren Höhe messen
   const [headerH, setHeaderH] = useState(64);
@@ -355,26 +350,7 @@ export function BinderForm({
         </button>
       )}
 
-      {id && (
-        <section ref={deleteBox} className="rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop px-4 py-3">
-          {!confirm ? (
-            <button type="button" className="flex items-center gap-3 text-sm text-danger hover:underline" onClick={() => setConfirm(true)}>
-              <span aria-hidden>🗑</span> {t("delete")}
-            </button>
-          ) : (
-            <form action={delAction} className="space-y-2">
-              <input type="hidden" name="id" value={id} />
-              <p className="text-sm">{t("deleteConfirm")}</p>
-              {visibility !== "public" && <p className="text-sm font-semibold text-danger" role="note">{t("deletePrivateWarning")}</p>}
-              <div className="flex gap-2">
-                <button type="submit" className="btn-danger" disabled={deleting}>{t("deleteYes")}</button>
-                <button type="button" className="btn-ghost" onClick={() => setConfirm(false)}>{t("cancel")}</button>
-              </div>
-              <FormError code={del.error} />
-            </form>
-          )}
-        </section>
-      )}
+      {id && <DeleteBinder id={id} isPublic={visibility === "public"} cardCount={binder?.card_count ?? 0} />}
 
       <PhotoSourceSheet
         idPrefix="binder-cover"
