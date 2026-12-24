@@ -117,7 +117,7 @@ globalThis.DasK = (() => {
     {id:"entrance-foyer",label:"Eingang · linke Glasdoppeltür",area:"entrance",axis:"z",at:10.12,from:0,to:1.15,center:.575,width:2.14,height:ceiling.foyer,finish:"glass",span:true,leaves:2,opens:1},
     {id:"entrance-foyer-right",label:"Eingang · rechte Glasdoppeltür",area:"entrance",axis:"z",at:10.12,from:1.15,to:2.5,center:1.825,width:2.30,height:ceiling.foyer,finish:"glass",span:true,leaves:2,opens:1},
     {id:"trade-foyer",label:"Foyer · bündige Tür zur Trade Area",area:"trade-in",axis:"z",at:10,from:15.55,to:17.05,center:16.05,width:1.24,height:ceiling.foyer,head:2.25,finish:"wood",flush:true,leaves:1,opens:1},
-    {id:"trade-food",label:"Trade Area · Drinks & Food",area:"trade-out",axis:"z",at:18,from:15.8,to:17.5,center:16.78,width:1.48,height:ceiling.side,finish:"wood",leaves:1,opens:-1},
+    {id:"trade-food",leafColor:"#eeeae4",wallColor:"#e6e3df",label:"Trade Area · Drinks & Food",area:"trade-out",axis:"z",at:18,from:15.8,to:17.5,center:16.78,width:1.48,height:ceiling.side,finish:"wood",leaves:1,opens:-1},
     {id:"chill-festsaal",label:"Festsaal · Doppelflügeltür zur Chill Area",area:"chill",axis:"z",at:15.75,from:26.3,to:29.55,center:27.17,width:1.90,height:ceiling.festsaal,head:2.39,finish:"wood",flush:true,leaves:2,opens:1,sign:true},
     {id:"food-passage",label:"Drinks & Food · Tür zum Verbindungsgang",area:"food-chill",axis:"x",at:23.5,from:18,to:20.25,center:19.12,width:1.72,height:ceiling.side,finish:"wood",leaves:2,opens:1},
     {id:"chill-food",label:"Verbindungsgang · Tür zur Chill Area",area:"food-chill",axis:"x",at:26.3,from:18,to:20.25,center:19.12,width:1.72,height:ceiling.side,finish:"wood",leaves:2,opens:-1},
@@ -297,13 +297,26 @@ globalThis.DasK = (() => {
   obstacle("trade", 14.65, 12.44, .68, 1.68);
   obstacle("trade", 17.11, 14.58, .64, 1.55);
   obstacle("trade", 14.65, 15.72, .65, 1.3);
-  obstacle("counter", 18.45, 18.75, 2.95, .53);
-  obstacle("seat", 15.30, 20.55, .66, 1.02);
-  obstacle("seat", 17.25, 21.55, .9, .55);
-  obstacle("seat", 19.55, 21.55, .9, .55);
-  obstacle("seat", 21.85, 21.55, .9, .55);
-  obstacle("plant", 17.8, 20.5, .47, .47);
-  obstacle("plant", 22.68, 18.39, .49, .49);
+  // Black, chrome-legged chairs on the aisle side of the existing trade tables.
+  for(const [x,z,angle] of [
+    [15.03,11.94,90],[15.03,12.44,90],[15.03,12.94,90],
+    [16.73,14.12,-90],[16.73,14.58,-90],[16.73,15.04,-90],
+    [15.03,15.37,90],[15.03,16.02,90],
+  ])obstacle("trade-chair",x,z,.24,.25,{angle});
+  // Restaurant reference footage 17 Dec, clips 352–354: the public room
+  // has an oak-topped dark L-shaped service counter, case, back bar, deep red
+  // upholstery and pale-brown plank flooring. Keep both routes and the
+  // original table anchor IDs; model furniture footprints including chairs.
+  obstacle("counter", 18.45, 18.75, 2.95, .53,{restaurant:true});
+  obstacle("cafe-return",17.25,19.12,.37,.45,{id:"restaurant-showcase"});
+  obstacle("cafe-backbar",18.65,18.16,2.52,.23,{id:"restaurant-backbar"});
+  obstacle("seat",15.30,20.55,.66,1.02,{restaurant:"booth",w:1.04,d:1.08});
+  obstacle("seat",17.25,21.55,.9,.55,{restaurant:"dining",w:1.13,d:.88});
+  obstacle("seat",19.55,21.55,.9,.55,{restaurant:"dining",w:1.13,d:.88});
+  obstacle("seat",21.85,21.55,.9,.55,{restaurant:"dining",w:1.13,d:.88});
+  obstacle("cafe-booth",14.95,21.86,1.10,1.03,{id:"restaurant-booth-two",restaurant:"booth"});
+  obstacle("plant",17.8,20.5,.47,.47,{restaurant:true,w:.58,d:.25});
+  obstacle("plant",22.68,18.39,.49,.49,{restaurant:true,w:.33,d:.33});
   obstacle("plant", 29.3, 16.14, .45, .45);
   obstacle("seat", 28.27, 19.98, 2.35, .61);
   obstacle("seat", 29.36, 18.67, .51, 1.55);
@@ -372,9 +385,17 @@ globalThis.DasK = (() => {
           const isStairSide=axis==="x"&&at===entryCurve.x&&begin>=entryCurve.z+entryCurve.d&&end<=11;
           const tall=room.tone==="festsaal";
           const chillGlazing=room.id==="chill"&&((axis==="x"&&outward>0)||(axis==="z"&&outward>0));
-          const glazed=!adjacent&&(chillGlazing||axis==="x"&&(tall&&at>=32.48||at===0&&room.tone==="entry"));
-          const material=glazed?"glass":isStairSide?"concrete":tall?"darkWood":"wood";
-          walls.push({id,label,axis,at,from:begin,to:end,floor,height,tall,material,...wallChanges[id]});
+          // Restaurant and Trade Area: filmed black-framed exterior glazing
+          // and burgundy accent walls. Only material changes: no new openings.
+          const dining=room.id==="food";
+          const trade=room.id==="trade";
+          const sideGlazing=(dining&&axis==="z"&&outward>0)||(trade&&axis==="x"&&outward<0);
+          const glazed=!adjacent&&(chillGlazing||sideGlazing||axis==="x"&&(tall&&at>=32.48||at===0&&room.tone==="entry"));
+          const redWall=(dining&&axis==="x")||(trade&&axis==="x"&&outward>0);
+          const material=glazed?"glass":(dining||trade||room.id==="trade-out")?"plaster":isStairSide?"concrete":tall?"darkWood":"wood";
+          const restaurantFinish=sideGlazing&&glazed?{bistroGlazing:true}:redWall&&!glazed?{color:dining?"#8b2839":"#b44252"}:
+            (dining||trade||room.id==="trade-out")&&!glazed?{color:"#e6e3df"}:{};
+          walls.push({id,label,axis,at,from:begin,to:end,floor,height,tall,material,...restaurantFinish,...wallChanges[id]});
         }
       }
     }
