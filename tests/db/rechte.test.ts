@@ -17,6 +17,7 @@ const PUBLIC_DEFINER_FUNCTIONS = [
   "entry_status", // Öffentliche Einlassanzeige; nur Gäste-Status ohne individuelle Daten
   "entry_status_v3", // Tageskasse und Einlass; private Zähler nur nach Teamprüfung
   "entry_ticket_ready", // Boolesche Gültigkeit einer Gastnummer, ohne Kennungen oder Einlassdaten
+  "entry_times_get", // Einlasszeiten eines veröffentlichten Events (nur Uhrzeiten)
   "event_listings",
   "event_stand_infos", // Händlerleiste unter dem Hallenplan: eigene Angaben freigegebener Händler (öffentlich)
   "event_stand_shops",

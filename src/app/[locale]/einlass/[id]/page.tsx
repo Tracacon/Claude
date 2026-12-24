@@ -2,13 +2,17 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import QRCode from "qrcode";
+import { ParkMonitor } from "@/components/entry/park-monitor";
 import { EntryDisplay } from "@/components/entry/entry-display";
 import { requireRole } from "@/lib/auth";
 import { entryApiUrl } from "@/lib/entry-state";
-import { readEntry } from "@/lib/entry-data";
+import { readEntry, readParkTimes } from "@/lib/entry-data";
+import { eventDay } from "@/lib/event-format";
 import { getEvent } from "@/lib/events";
+import { parkClock } from "@/lib/park-monitor";
 import "@/app/stage-projection.css";
 import "@/app/entry-projection.css";
+import "@/app/park-monitor.css";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/einlass/[id]">): Promise<Metadata> {
   const { locale } = await params;
@@ -28,6 +32,14 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/[l
   const e = await getEvent(id);
   if (!e?.published) notFound();
   const base = `/${locale}/einlass/${id}`;
+  // Freizeitpark-Monitor: läuft nach den Einlasszeiten, ohne Wartenummern
+  if (options.park === "1") {
+    const [state, times] = await Promise.all([readEntry(id, rehearsal, false, false).catch(() => null), readParkTimes(id).catch(() => null)]);
+    const timeZone = e.timezone || "Europe/Berlin";
+    return <ParkMonitor eventId={id} eventName={e.name} timeZone={timeZone} rehearsal={rehearsal} initial={state} initialTimes={times}
+      firstDay={parkClock(Date.parse(e.starts_at), timeZone).date} lastDay={parkClock(Date.parse(e.ends_at), timeZone).date} dayLabel={eventDay(e, locale)}
+      statusUrl={rehearsal ? `${base}/status?probe=1` : entryApiUrl(id, false)} />;
+  }
   const guestQr = screen && !rehearsal ? await QRCode.toDataURL(`https://tracacon-app.sm-f98.workers.dev${base}${desk ? `?${deskQuery}` : ""}`, { margin: 3, width: 240 }) : null;
   const initial = await readEntry(id, rehearsal, false, desk).catch(() => null);
   return <EntryDisplay initial={initial} statusUrl={rehearsal ? `${base}/status?probe=1${desk ? `&${deskQuery}` : ""}` : entryApiUrl(id, desk)} screen={screen}

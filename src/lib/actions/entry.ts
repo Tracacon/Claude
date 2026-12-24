@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { getMyProfile } from "@/lib/auth";
 import { ENTRY_MAX_CALL, entryActions, type EntryResult } from "@/lib/entry-state";
+import { PARK_TIME, parkTimesValid, type ParkTimes } from "@/lib/park-monitor";
 import { createClient } from "@/lib/supabase/server";
 
 const inputSchema = z.object({
@@ -28,4 +29,18 @@ export async function entryCommand(input: z.input<typeof inputSchema>): Promise<
     p_value: value, p_revision: revision, p_request: request, p_first_batch: firstBatch ?? null, p_desk: desk,
   });
   return error ? { error: "unavailable" } : data as EntryResult;
+}
+
+const parkTime = z.string().regex(PARK_TIME);
+const timesSchema = z.object({ event: z.uuid(), early: parkTime.nullable(), regular: parkTime, late: parkTime.nullable(), ends: parkTime });
+
+/** Einlasszeiten für den Freizeitpark-Monitor speichern */
+export async function entryTimesSave(input: z.input<typeof timesSchema>): Promise<{ error: string } | { times: ParkTimes }> {
+  const parsed = timesSchema.safeParse(input);
+  if (!parsed.success || !parkTimesValid(parsed.data)) return { error: "order" };
+  const profile = await getMyProfile();
+  if (profile?.role !== "team" && profile?.role !== "admin") return { error: "forbidden" };
+  const { event, early, regular, late, ends } = parsed.data;
+  const { data, error } = await (await createClient()).rpc("entry_times_save", { p_event: event, p_early: early, p_regular: regular, p_late: late, p_ends: ends });
+  return error || !data ? { error: "unavailable" } : data as { error: string } | { times: ParkTimes };
 }

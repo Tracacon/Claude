@@ -344,7 +344,10 @@ from (values
 ('20261221110000','t','listing_estimated_values',''),
 ('20261221110000','c','collection_value_history','basis_hash'),
 ('20261221110000','r','capture_my_collection_value_snapshot()',''),
-('20261224150000','r','pos_reset_rehearsal(uuid)','')
+('20261224150000','r','pos_reset_rehearsal(uuid)',''),
+('20261224160000','t','entry_times',''),
+('20261224160000','r','entry_times_get(uuid)',''),
+('20261224160000','r','entry_times_save(uuid,time without time zone,time without time zone,time without time zone,time without time zone)','')
 ) as x(m, k, o, c)
 where case k
   when 't' then to_regclass('public.' || o) is null

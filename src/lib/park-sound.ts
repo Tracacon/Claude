@@ -1,0 +1,140 @@
+/**
+ * Ton für den Freizeitpark-Monitor: Musik in Endlosschleife mit weichem Übergang, Ansagen, Zähltöne.
+ * Eine eigene Musikdatei bleibt nur auf diesem Gerät (IndexedDB) und wird nicht hochgeladen.
+ */
+const FADE = 1.2;
+const DB = "tracacon-park";
+
+function store<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T | null> {
+  return new Promise((resolve) => {
+    try {
+      const open = indexedDB.open(DB, 1);
+      open.onupgradeneeded = () => open.result.createObjectStore("musik");
+      open.onerror = () => resolve(null);
+      open.onsuccess = () => {
+        const db = open.result;
+        const request = run(db.transaction("musik", mode).objectStore("musik"));
+        request.onsuccess = () => { resolve(request.result); db.close(); };
+        request.onerror = () => { resolve(null); db.close(); };
+      };
+    } catch { resolve(null); }
+  });
+}
+export const loadOwnMusic = () => store<File | undefined>("readonly", (s) => s.get("lied")).then((f) => f ?? null);
+export const saveOwnMusic = (file: File | null) =>
+  file ? store("readwrite", (s) => s.put(file, "lied")).then((key) => key !== null) : store("readwrite", (s) => s.delete("lied")).then(() => true);
+
+export class ParkSound {
+  volume = 0.45;
+  /** leiser während der letzten Sekunden */
+  quiet = false;
+  private on = false;
+  private context: AudioContext | null = null;
+  private players: { audio: HTMLAudioElement; gain: number }[] = [];
+  private active = 0;
+  private duck = 1;
+  private voice: HTMLAudioElement | null = null;
+  private frame = 0;
+  private url: string | null = null;
+
+  /** Nur aus einem Klick heraus aufrufen, sonst sperrt der Browser den Ton. */
+  start() {
+    if (this.on) return;
+    this.on = true;
+    this.context ??= new AudioContext();
+    void this.context.resume().catch(() => {});
+    if (!this.players.length) this.build();
+    this.play(this.players[this.active].audio);
+    let last = performance.now();
+    const mix = (now: number) => {
+      this.mix(Math.min(0.2, (now - last) / 1000));
+      last = now;
+      if (this.on) this.frame = requestAnimationFrame(mix);
+    };
+    this.frame = requestAnimationFrame(mix);
+  }
+
+  stop() {
+    this.on = false;
+    cancelAnimationFrame(this.frame);
+    this.players.forEach((p) => p.audio.pause());
+    this.say([]);
+  }
+
+  dispose() {
+    this.stop();
+    this.players = [];
+    if (this.url) URL.revokeObjectURL(this.url);
+    void this.context?.close().catch(() => {});
+    this.context = null;
+  }
+
+  music(file: File | null) {
+    this.players.forEach((p) => p.audio.pause());
+    if (this.url) URL.revokeObjectURL(this.url);
+    this.url = file ? URL.createObjectURL(file) : null;
+    this.build();
+    if (this.on) this.play(this.players[0].audio);
+  }
+
+  /** Ansagen nacheinander; eine neue Ansage ersetzt die laufende. */
+  say(files: string[]) {
+    if (this.voice) {
+      this.voice.onended = this.voice.onerror = null;
+      this.voice.pause();
+      this.voice = null;
+    }
+    if (!this.on || !files.length) return;
+    const [first, ...rest] = files;
+    const voice = new Audio(`/park/${first}.mp3`);
+    this.voice = voice;
+    voice.onended = voice.onerror = () => { this.voice = null; this.say(rest); };
+    voice.play().catch(() => { if (this.voice === voice) this.voice = null; });
+  }
+
+  beep(left: number) {
+    if (!this.on || !this.context) return;
+    const length = left < 4 ? 0.3 : 0.16;
+    const at = this.context.currentTime;
+    const tone = this.context.createOscillator();
+    const gain = this.context.createGain();
+    tone.type = "triangle";
+    tone.frequency.value = left < 4 ? 880 : 587;
+    gain.gain.setValueAtTime(0.35, at);
+    gain.gain.exponentialRampToValueAtTime(0.001, at + length);
+    tone.connect(gain).connect(this.context.destination);
+    tone.start(at);
+    tone.stop(at + length);
+  }
+
+  private build() {
+    this.active = 0;
+    this.players = [0, 1].map(() => {
+      const audio = new Audio(this.url ?? "/park/musik.mp3");
+      audio.preload = "auto";
+      audio.volume = 0;
+      return { audio, gain: 0 };
+    });
+  }
+
+  private play(audio: HTMLAudioElement) { audio.play().catch(() => {}); }
+
+  private mix(passed: number) {
+    const target = this.voice ? 0.12 : this.quiet ? 0.3 : 1;
+    this.duck += (target - this.duck) * Math.min(1, passed * 5);
+    const current = this.players[this.active].audio;
+    const other = this.players[1 - this.active].audio;
+    // Sehr kurze Dateien ohne Überblendung einfach neu starten
+    if (current.ended && other.paused) this.play(current);
+    else if (current.duration > 5 && current.currentTime > current.duration - FADE - 0.4 && other.paused) {
+      other.currentTime = 0;
+      this.play(other);
+      this.active = 1 - this.active;
+    }
+    this.players.forEach((p, i) => {
+      p.gain = Math.max(0, Math.min(1, p.gain + (i === this.active ? passed : -passed) / FADE));
+      p.audio.volume = Math.min(1, p.gain * this.volume * this.duck);
+      if (i !== this.active && !p.gain && !p.audio.paused) p.audio.pause();
+    });
+  }
+}
