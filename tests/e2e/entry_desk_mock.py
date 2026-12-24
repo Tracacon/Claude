@@ -9,8 +9,17 @@ from mock_supabase import Handler, is_team, now_iso
 class EntryHandler(Handler):
     queues = {}
     lock = threading.Lock()
+    times = {}
 
     def rpc_inner(self, name, data):
+        if name == "entry_times_get":
+            return self.send(200, self.times.get(data["p_event"]))
+        if name == "entry_times_save":
+            user = self.me()
+            if not user or not is_team(user["id"]):
+                return self.send(403, {"code": "42501", "message": "forbidden"})
+            self.times[data["p_event"]] = {k: data["p_" + k] for k in ("early", "regular", "late", "ends")}
+            return self.send(200, {"times": self.times[data["p_event"]]})
         if name not in ("entry_status_v3", "entry_command_v3", "entry_ticket_ready"):
             return super().rpc_inner(name, data)
         team_view = data.get("p_team", False)
@@ -39,13 +48,15 @@ class EntryHandler(Handler):
                     queue["lastCallFrom"] = queue["calledThrough"] + 1
                     queue["calledThrough"] += number
                     queue["replacements"] += min(len(queue["missing"]) - queue["replacements"], number)
+                elif action in ("hold", "release"):
+                    queue["hold"] = action == "hold"
                 elif action == "close":
                     queue["closed"] = True
                 else:
                     return self.send(200, {"error": "invalid"})
                 queue["revision"] += 1
             state = {k: queue[k] for k in ("closed", "calledThrough", "lastCallFrom", "revision")} | dict(
-                serverNow=now_iso(), stopUntil=None, initialSeconds=0, adjustmentMinutes=0,
+                serverNow=now_iso(), stopUntil="9999-12-31T00:00:00Z" if queue.get("hold") else None, capacityHold=queue.get("hold", False), initialSeconds=0, adjustmentMinutes=0,
                 hasQueue=desk and not queue["closed"])
             if team_view or name == "entry_command_v3":
                 state |= dict(issued=4 if desk else 0, firstBatch=0, admitted=len(queue["completed"]),

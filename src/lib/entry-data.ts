@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createClient as anonymousClient } from "@supabase/supabase-js";
 import { supabaseEnv } from "@/lib/env";
 import type { EntryState } from "@/lib/entry-state";
+import type { ParkTimes } from "@/lib/park-monitor";
 
 export type PublicEntryState = Omit<EntryState, "issued" | "admitted" | "firstBatch" | "missed" | "replacementSlots" | "waitingAtDoor">;
 function publicDb() {
@@ -25,4 +26,11 @@ export async function readEntryTicket(event: string, desk: boolean, number: numb
   const result = await publicDb().rpc("entry_ticket_ready", { p_event: event, p_desk: desk, p_number: number });
   if (result.error) throw Error("entry status unavailable");
   return result.data === true;
+}
+
+/** Einlasszeiten für den Freizeitpark-Monitor; null = noch keine gespeichert */
+export async function readParkTimes(event: string): Promise<ParkTimes | null> {
+  const result = await publicDb().rpc("entry_times_get", { p_event: event });
+  if (result.error) throw Error("entry times unavailable");
+  return result.data as ParkTimes | null;
 }

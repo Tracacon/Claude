@@ -6,10 +6,13 @@ import { Link } from "@/i18n/navigation";
 import { RehearsalReset } from "@/components/kasse/rehearsal-reset";
 import { KasseDesk } from "@/components/kasse/kasse-desk";
 import { kasseState } from "@/lib/actions/kasse";
+import { ParkTimesForm } from "@/components/entry/park-times-form";
 import { EntryConsole } from "@/components/entry/entry-console";
 import { requireRole } from "@/lib/auth";
 import { getEvent } from "@/lib/events";
-import { readEntry } from "@/lib/entry-data";
+import { readEntry, readParkTimes } from "@/lib/entry-data";
+import { HOMEPAGE_PRICES } from "@/lib/kasse";
+import { parkClock } from "@/lib/park-monitor";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 export default async function EntryControl({ params, searchParams }: PageProps<"/[locale]/team/einlass/[id]">) {
@@ -24,10 +27,15 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   const event = await getEvent(id);
   if (!event?.published) notFound();
   const t = await getTranslations("Entry");
-  const [state, kasse] = await Promise.all([
+  const [state, kasse, park] = await Promise.all([
     readEntry(id, rehearsal, true, desk).catch(() => null),
     kasseState({event:id,rehearsal,at:rehearsal?"12:00":null}).catch(() => ({error:"unavailable"} as const)),
+    desk ? null : readParkTimes(id).then((times) => ({ times }), () => null),
   ]);
+  const endSeconds = parkClock(Date.parse(event.ends_at), event.timezone || "Europe/Berlin").seconds;
+  const from = (key: string) => HOMEPAGE_PRICES.find((tier) => tier.key === key)!.from;
+  const suggestion = { early: from("early"), regular: from("regular"), late: from("late"),
+    ends: `${String(Math.floor(endSeconds / 3600)).padStart(2, "0")}:${String(Math.floor(endSeconds / 60) % 60).padStart(2, "0")}` };
   const base = `/${locale}/einlass/${id}`;
   const qr = rehearsal ? null : await QRCode.toDataURL(`https://tracacon-app.sm-f98.workers.dev${base}${guestSuffix}`, { margin: 3, width: 300 });
 
@@ -48,6 +56,8 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
       <Link aria-current={!desk ? "page" : undefined} className={!desk ? "btn-primary min-h-11 text-center" : "btn-ghost min-h-11 text-center"} href={`/team/einlass/${id}${rehearsal ? "?probe=1" : ""}`}>{t("admissionLane")}</Link>
       <Link aria-current={desk ? "page" : undefined} className={desk ? "btn-primary min-h-11 text-center" : "btn-ghost min-h-11 text-center"} href={`/team/einlass/${id}?${rehearsal ? "probe=1&" : ""}tageskasse=1`}>{t("desk")}</Link>
     </nav>
+    {!desk && <ParkTimesForm eventId={id} saved={park?.times ?? null} ready={park !== null} suggestion={suggestion}
+      screenUrl={`${base}?park=1`} tryUrl={`${base}?park=1&probe=1`} />}
     {!desk && <EntryConsole key="entry-console" desk={desk} eventId={id} rehearsal={rehearsal} initial={state} statusUrl={`${base}/status?team=1${rehearsal ? "&probe=1" : ""}${deskSuffix}`}
       screenUrl={`${base}?bildschirm=1${rehearsal ? "&probe=1" : ""}${deskSuffix}`}
       guestUrl={`${base}${guestSuffix}`} qr={qr} />}

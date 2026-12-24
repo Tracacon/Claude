@@ -127,6 +127,111 @@
       "legacy_queue": "Beende den alten Tageskassenstopp, bevor du wechselst."
     }
   },
+  "Park": {
+    "soundOn": "Ton an",
+    "soundOff": "Ton aus",
+    "volume": "Lautstärke",
+    "musicChoose": "Eigene Musik wählen",
+    "musicChange": "Andere Musik wählen",
+    "musicReset": "Wieder Standardmusik",
+    "deviceHint": "Nach jedem Neuladen einmal „Ton an“ drücken, das verlangt der Browser. Deine Musik bleibt nur auf diesem Gerät gespeichert.",
+    "tryOut": "Ausprobieren:",
+    "tryBefore": "10 Minuten vor Beginn",
+    "tryOpen": "Öffnung {phase}",
+    "tryEnd": "Messe-Ende",
+    "tryNow": "Echte Uhrzeit",
+    "practice": "PROBE",
+    "clock": "Uhr",
+    "end": "Ende",
+    "opensIn": "{phase} öffnet in",
+    "cardNext": "{phase} in",
+    "cardAt": "um {time} Uhr",
+    "cardEnds": "Geöffnet bis",
+    "cardPause": "Weiter in etwa",
+    "cardGuess": "geschätzt",
+    "askTeam": "Bitte achte auf das Team an der Tür.",
+    "phase": {
+      "early": "Early Access",
+      "regular": "Regulärer Einlass",
+      "late": "Late Access"
+    },
+    "head": {
+      "early": "Hereinspaziert!",
+      "regular": "Manege frei für alle!",
+      "late": "Auf zur letzten Runde!",
+      "before": "Willkommen!",
+      "soon": "Bald ist es so weit",
+      "pause": "Die Halle ist gerade voll",
+      "closed": "Für heute geschlossen",
+      "over": "Das war’s für heute",
+      "unset": "Willkommen!"
+    },
+    "title": {
+      "before": "Gleich geht’s los",
+      "soon": "Bis bald!",
+      "pause": "Kurze Pause",
+      "closed": "Kein Einlass mehr",
+      "over": "Bis bald!",
+      "unset": "Schön, dass du da bist"
+    },
+    "sub": {
+      "early": "Das Tor ist offen für alle mit Early‑Access‑Ticket.",
+      "regular": "Tickets raus und rein ins Vergnügen!",
+      "late": "Ab jetzt gilt auch dein Late‑Access‑Ticket.",
+      "before": "Halte dein Ticket schon bereit.",
+      "soon": "Wir sehen uns: {day}",
+      "pause": "Dein Ticket bleibt gültig. Gleich geht’s weiter!",
+      "closed": "Danke für euren Besuch. Bis zum nächsten Mal!",
+      "over": "Schön, dass du da warst!",
+      "unset": "Die Einlasszeiten folgen gleich."
+    },
+    "bubble": {
+      "before": [
+        "Ich mach gleich das Tor auf!",
+        "Ticket schon in der Hand?",
+        "Kleine Karten, große Abenteuer!",
+        "Wer ist schon aufgeregt?"
+      ],
+      "open": [
+        "Schön, dass du da bist!",
+        "Ticket zeigen und los!",
+        "Wer findet heute seine Traumkarte?",
+        "Tauschen macht Freunde!",
+        "Bitte alle einsteigen!",
+        "Heute wird gesammelt!"
+      ],
+      "pause": [
+        "Einmal tief durchatmen!",
+        "Gleich seid ihr dran!",
+        "Ich zähl mal kurz durch."
+      ],
+      "over": [
+        "Kommt gut nach Hause!",
+        "Na, was habt ihr gefunden?",
+        "Bis zum nächsten Mal!"
+      ]
+    },
+    "setup": "Einlasszeiten und Freizeitpark-Monitor",
+    "setupHelp": "Der Monitor läuft nach diesen Zeiten von allein. „Halle voll“ und der Einlassstopp zeigen dort automatisch „Kurze Pause“. Der bisherige Monitor mit Wartenummern bleibt unverändert.",
+    "withEarly": "Mit Early Access",
+    "withLate": "Mit Late Access",
+    "fromEarly": "Early Access ab",
+    "fromRegular": "Regulärer Einlass ab",
+    "fromLate": "Late Access ab",
+    "until": "Messe endet um",
+    "save": "Zeiten speichern",
+    "saved": "Gespeichert. Offene Monitore übernehmen die Zeiten in etwa einer halben Minute.",
+    "saveFirst": "Speichere zuerst die Zeiten, dann kannst du den Monitor öffnen.",
+    "openScreen": "Freizeitpark-Monitor öffnen",
+    "openTry": "Ausprobieren (Probe)",
+    "errors": {
+      "order": "Die Zeiten müssen nacheinander kommen.",
+      "forbidden": "Das darf nur das Team.",
+      "inactive": "Dieser Termin ist nicht veröffentlicht.",
+      "unavailable": "Das hat nicht geklappt. Bitte gleich noch einmal versuchen.",
+      "missing": "Die Zeiten sind gerade nicht erreichbar. Falls das so bleibt, fehlt noch die SQL-Datei „20261224160000_einlasszeiten.sql“."
+    }
+  },
   "Entry": {
     "deskSingleCall": "Kunde {number}: Bitte zur Tageskasse",
     "deskQueueWhileClosed": "Tageskasse geschlossen. Wartenummern gibt es weiter beim Team.",

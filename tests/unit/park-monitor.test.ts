@@ -1,0 +1,65 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { parkClock, parkCountdown, parkScene, parkSeconds, parkSounds, parkTimesValid, type ParkTimes } from "@/lib/park-monitor";
+
+const times: ParkTimes = { early: "10:00", regular: "11:00", late: "14:00", ends: "17:00" };
+const free = { hold: false, closed: false };
+const at = (t: string, plus = 0, gate = free, x: ParkTimes | null = times) => parkScene(x, parkSeconds(t) + plus, gate);
+
+describe("Freizeitpark-Monitor", () => {
+  it("läuft durch den Tag", () => {
+    expect(at("09:00")).toMatchObject({ kind: "before", phase: null, left: 3600, next: { key: "early" }, day: 0 });
+    expect(at("10:00", -10)).toMatchObject({ kind: "countdown", left: 10 });
+    expect(at("10:00")).toMatchObject({ kind: "open", phase: "early", since: 0, next: { key: "regular" } });
+    expect(at("11:00", -1)).toMatchObject({ kind: "countdown", phase: "early", left: 1 });
+    expect(at("11:00")).toMatchObject({ kind: "open", phase: "regular" });
+    expect(at("14:00")).toMatchObject({ kind: "open", phase: "late", next: null, left: 0 });
+    expect(at("17:00")).toMatchObject({ kind: "over", day: 1 });
+  });
+  it("geht ohne Early und Late Access", () => {
+    const only = { ...times, early: null, late: null };
+    expect(at("10:30", 0, free, only)).toMatchObject({ kind: "before", next: { key: "regular" } });
+    expect(at("15:00", 0, free, only)).toMatchObject({ kind: "open", phase: "regular", next: null });
+  });
+  it("Sperren vom Team gehen vor, auch im Countdown", () => {
+    const hold = { ...free, hold: true };
+    expect(at("12:00", 0, hold).kind).toBe("pause");
+    expect(at("11:00", -5, hold).kind).toBe("pause");
+    expect(at("10:00", -5, hold).kind).toBe("pause");
+    expect(at("09:00", 0, hold).kind).toBe("before");
+    expect(at("12:00", 0, { ...hold, closed: true }).kind).toBe("closed");
+    expect(at("17:00", 0, hold).kind).toBe("over");
+  });
+  it("kennt Tage vor und nach dem Event und fehlende Zeiten", () => {
+    expect(parkScene(times, 43200, free, -1)).toMatchObject({ kind: "soon", next: { key: "early" } });
+    expect(parkScene(times, 43200, free, 1).kind).toBe("over");
+    expect(parkScene(null, 43200, free).kind).toBe("unset");
+  });
+  it("rechnet in der Ortszeit des Events, im Winter und im Sommer", () => {
+    expect(parkClock(Date.parse("2027-01-03T09:00:00Z"), "Europe/Berlin")).toEqual({ date: "2027-01-03", seconds: 36000 });
+    expect(parkClock(Date.parse("2027-07-03T22:30:05Z"), "Europe/Berlin")).toEqual({ date: "2027-07-04", seconds: 1805 });
+  });
+  it("prüft die Reihenfolge", () => {
+    expect(parkTimesValid(times)).toBe(true);
+    expect(parkTimesValid({ ...times, late: null, early: null })).toBe(true);
+    expect(parkTimesValid({ ...times, late: "11:00" })).toBe(false);
+    expect(parkTimesValid({ ...times, regular: "" })).toBe(false);
+  });
+  it("sagt nur beim Wechsel an, und jede Tondatei gibt es", () => {
+    const early = at("10:59", 55), regular = at("11:00"), pause = at("12:00", 0, { ...free, hold: true });
+    expect(parkSounds(null, regular)).toEqual([]);
+    expect(parkSounds(regular, at("11:00", 1))).toEqual([]);
+    expect(parkSounds(early, regular)).toEqual(["fanfare", "regular"]);
+    expect(parkSounds(at("11:30"), pause)).toEqual(["pause"]);
+    expect(parkSounds(pause, at("12:01"))).toEqual(["fanfare"]);
+    expect(parkSounds(at("16:59"), at("17:00"))).toEqual(["fanfare", "ende"]);
+    for (const f of ["fanfare", "early", "regular", "late", "pause", "ende", "musik"]) {
+      expect(existsSync(join(__dirname, `../../public/park/${f}.mp3`)), f).toBe(true);
+    }
+  });
+  it("schreibt die Restzeit", () => {
+    expect(parkCountdown(65)).toBe("01:05");
+    expect(parkCountdown(3 * 3600)).toBe("3:00:00");
+  });
+});

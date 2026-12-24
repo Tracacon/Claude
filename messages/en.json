@@ -127,6 +127,111 @@
       "legacy_queue": "End the old ticket-desk pause before switching."
     }
   },
+  "Park": {
+    "soundOn": "Sound on",
+    "soundOff": "Sound off",
+    "volume": "Volume",
+    "musicChoose": "Choose your own music",
+    "musicChange": "Choose other music",
+    "musicReset": "Back to standard music",
+    "deviceHint": "Press “Sound on” once after every reload, the browser requires it. Your music is only stored on this device.",
+    "tryOut": "Try it:",
+    "tryBefore": "10 minutes before start",
+    "tryOpen": "Opening {phase}",
+    "tryEnd": "End of the fair",
+    "tryNow": "Real time",
+    "practice": "REHEARSAL",
+    "clock": "",
+    "end": "End",
+    "opensIn": "{phase} opens in",
+    "cardNext": "{phase} in",
+    "cardAt": "at {time}",
+    "cardEnds": "Open until",
+    "cardPause": "Back in about",
+    "cardGuess": "estimated",
+    "askTeam": "Please follow the team at the door.",
+    "phase": {
+      "early": "Early Access",
+      "regular": "Regular Entry",
+      "late": "Late Access"
+    },
+    "head": {
+      "early": "Step right in!",
+      "regular": "The gates are open!",
+      "late": "All aboard for the last round!",
+      "before": "Welcome!",
+      "soon": "Coming soon",
+      "pause": "The hall is full right now",
+      "closed": "Closed for today",
+      "over": "That’s all for today",
+      "unset": "Welcome!"
+    },
+    "title": {
+      "before": "Starting soon",
+      "soon": "See you!",
+      "pause": "Short break",
+      "closed": "No more entry",
+      "over": "See you soon!",
+      "unset": "Great to have you"
+    },
+    "sub": {
+      "early": "The gate is open for everyone with an Early Access ticket.",
+      "regular": "Tickets out and enjoy the ride!",
+      "late": "Your Late Access ticket is now valid too.",
+      "before": "Have your ticket ready.",
+      "soon": "See you on {day}",
+      "pause": "Your ticket stays valid. We’ll continue shortly!",
+      "closed": "Thanks for coming. See you next time!",
+      "over": "Lovely to have had you here!",
+      "unset": "Entry times will follow shortly."
+    },
+    "bubble": {
+      "before": [
+        "I’ll open the gate soon!",
+        "Got your ticket ready?",
+        "Little cards, big adventures!",
+        "Who’s excited?"
+      ],
+      "open": [
+        "Great to see you!",
+        "Show your ticket and go!",
+        "Who finds their dream card today?",
+        "Trading makes friends!",
+        "All aboard!",
+        "Today we collect!"
+      ],
+      "pause": [
+        "Take a deep breath!",
+        "You’re up next!",
+        "Let me count for a moment."
+      ],
+      "over": [
+        "Get home safely!",
+        "So, what did you find?",
+        "See you next time!"
+      ]
+    },
+    "setup": "Entry times and theme park monitor",
+    "setupHelp": "The monitor follows these times on its own. “Hall full” and a stopped entry automatically show “Short break” there. The existing monitor with queue numbers stays the same.",
+    "withEarly": "With Early Access",
+    "withLate": "With Late Access",
+    "fromEarly": "Early Access from",
+    "fromRegular": "Regular entry from",
+    "fromLate": "Late Access from",
+    "until": "Fair ends at",
+    "save": "Save times",
+    "saved": "Saved. Open monitors pick up the times within about half a minute.",
+    "saveFirst": "Save the times first, then you can open the monitor.",
+    "openScreen": "Open theme park monitor",
+    "openTry": "Try it (rehearsal)",
+    "errors": {
+      "order": "The times must follow one another.",
+      "forbidden": "Only the team can do this.",
+      "inactive": "This event is not published.",
+      "unavailable": "That didn’t work. Please try again shortly.",
+      "missing": "The times can’t be reached right now. If this persists, the SQL file “20261224160000_einlasszeiten.sql” is still missing."
+    }
+  },
   "Entry": {
     "deskSingleCall": "Customer {number}: Please come to the ticket desk",
     "deskQueueWhileClosed": "Ticket desk closed. Ask staff for a waiting number.",

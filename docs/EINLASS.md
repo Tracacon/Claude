@@ -2,6 +2,19 @@
 
 **Profil → Team → Einlasssteuerung → Event.** Zuerst „Probe starten“. Die Probe hat eigene Nummern und ist nur für Team/Admin sichtbar. „Echter Einlass“ läuft erst im Zeitraum vier Stunden vor dem Event bis vier Stunden nach dem veröffentlichten Ende. Beide verwenden dieselbe App und denselben Bildschirmablauf.
 
+## Freizeitpark-Monitor
+
+Zweiter Bildschirm für den Eingang, läuft nach den Einlasszeiten von allein. Der Monitor mit Wartenummern bleibt daneben bestehen.
+
+1. **Profil → Team → Einlasssteuerung → Event → Einlasszeiten und Freizeitpark-Monitor** aufklappen. Early Access und Late Access an- oder abwählen, Zeiten eintragen, **Zeiten speichern**. Offene Monitore übernehmen Änderungen in etwa einer halben Minute.
+2. **Ausprobieren (Probe)** zeigt Knöpfe für jede Öffnung. Nur für Team und Admins.
+3. **Freizeitpark-Monitor öffnen**, einmal **Ton an** drücken, dann Vollbild. Nach jedem Neuladen muss der Ton neu angeschaltet werden (Vorgabe der Browser).
+4. **Eigene Musik wählen** speichert die Datei nur auf diesem Gerät. Sie läuft in Schleife und wird bei Ansagen leiser.
+
+„Halle voll“ und der Einlassstopp mit Timer zeigen automatisch „Kurze Pause“, „Einlass schließen“ zeigt „Kein Einlass mehr“. Das gilt immer vor den Zeiten. Ist der Monitor länger als etwa 45 Sekunden ohne Verbindung, steht auf der Tafel „Bitte achte auf das Team an der Tür.“ Die Zeiten sind ein Fahrplan, keine Kapazitätsentscheidung.
+
+Vor dem Merge `20261224160000_einlasszeiten.sql` anwenden. Bilder und Töne liegen in `public/park`, die Rechnung in `src/lib/park-monitor.ts`.
+
 ## Volle Halle
 
 **Halle voll · bis zur Freigabe stoppen** funktioniert auch während eines Countdowns und bei leeren Eingabefeldern. Das setzt den geplanten automatischen Aufruf auf null. Die Wartenummern und die offenen bezahlten Gruppen bleiben erhalten. Die Kasse lässt sich separat steuern. Die eingestellte Zeit und die tatsächliche Personenzahl sind voneinander unabhängig.
