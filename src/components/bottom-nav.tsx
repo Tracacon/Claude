@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { mainSection } from "@/lib/nav-history";
 import { mainSwipeHrefs } from "@/lib/swipe";
 import { MainSwipe } from "./swipe/main-swipe";
+import { TabPill } from "./motion/tab-pill";
 import { UserMenu, type UserMenuData } from "./user-menu";
 
 type Labels = { nav: string; home: string; events: string; scan: string; market: string; profile: string; login: string };
@@ -40,6 +41,7 @@ export function BottomNav({ loggedIn, onboarded, menu, labels, scanHref }: {
     <>
       <MainSwipe hrefs={swipeHrefs} />
       <nav aria-label={labels.nav} className="theme-dark fixed inset-x-0 bottom-0 z-20 flex border-t-[3px] border-brand bg-bar/95 px-[env(safe-area-inset-left)] pb-[max(env(safe-area-inset-bottom),0.25rem)] backdrop-blur md:hidden">
+        <TabPill active={activeSection} icon />
         {item("/", HomeIcon, labels.home, activeSection === "home")}
         {item("/termine", CalendarIcon, labels.events, activeSection === "events")}
         {item(scanHref, ScanIcon, labels.scan, activeSection === "scan")}

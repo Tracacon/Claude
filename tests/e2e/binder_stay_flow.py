@@ -96,6 +96,7 @@ with sync_playwright() as pw:
     print("  ✓ Löschen auf der Kartenseite führt auf dieselbe Binderseite, danach Zurück zur Sammlung")
 
     page.get_by_role("link", name=re.compile("Scan-Testbinder")).first.click()
+    page.locator("summary[aria-label='Weitere Binder-Optionen']").click()
     page.get_by_role("button", name="Binder löschen").click()
     expect(page.get_by_role("note")).to_contain_text("nicht öffentlich")
     shot(page, "binder-loeschen")

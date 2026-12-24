@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable @next/next/no-img-element -- Fotos kommen direkt aus Supabase Storage */
 
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { useRef, useState, useTransition } from "react";
@@ -7,6 +6,8 @@ import { BinderCover } from "@/components/binder/binder-cover";
 import { photoUrl } from "@/lib/marketplace";
 import { Avatar } from "@/components/avatar";
 import { CommentIcon, HeartIcon, ShareIcon } from "@/components/icons";
+import { LiquidHeart } from "@/components/motion/liquid-heart";
+import { RevealImage } from "@/components/motion/reveal-image";
 import { Link, useRouter } from "@/i18n/navigation";
 import { toggleLike } from "@/lib/actions/posts";
 import { fixBrand } from "@/lib/brand";
@@ -119,14 +120,14 @@ export function PostCard({
           <span className="btn-ghost min-h-11">{t("binderPostOpen")} →</span>
         </Link>
       ) : (
-      <div className="relative bg-black" onClick={onTap}>
+      <div className="relative bg-night-3" onClick={onTap}>
         <div
           ref={track}
           className="flex aspect-[4/5] snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           onScroll={(e) => setSlide(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
         >
           {post.photos.map((ph, i) => (
-            <img
+            <RevealImage
               key={ph}
               src={postPhotoUrl(post.author.id, ph)}
               alt={t("photoOf", { n: i + 1, total: post.photos.length })}
@@ -151,7 +152,7 @@ export function PostCard({
       <div className="space-y-1.5 px-3 pt-2.5">
         <div className="flex items-center gap-4">
           <button type="button" onClick={() => like()} aria-pressed={liked} aria-label={liked ? t("unlike") : t("like")} className={liked ? "text-danger" : "text-cream"}>
-            <HeartIcon filled={liked} className="size-[26px]" />
+            <LiquidHeart filled={liked} className="size-[26px]" />
           </button>
           <Link href={`/p/${post.id}#kommentare`} aria-label={t("comments")} className="text-cream">
             <CommentIcon className="size-[26px]" />

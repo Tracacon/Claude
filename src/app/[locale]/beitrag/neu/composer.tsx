@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 import { FormError } from "@/components/form-error";
 import { ImageCropper } from "@/components/image-cropper";
+import { ProgressButton } from "@/components/motion/progress-button";
 import { PhotoSourceSheet } from "@/components/photo-source-sheet";
 import { createPost, type PostState } from "@/lib/actions/posts";
 import { CAPTION_MAX, POST_AUDIENCES, POST_BUCKET, POST_PHOTOS_MAX, type PostAudience } from "@/lib/feed-shared";
@@ -114,7 +115,7 @@ export function PostComposer({ userId, privateProfile, sourceFile, sourceUrl, in
               <li key={p.id} className="relative w-40 shrink-0 snap-start">
                 <img src={p.preview} alt={t("photoOf", { n: i + 1, total: photos.length })} className="aspect-[4/5] w-full rounded-xl object-cover" />
                 {p.state === "uploading" && (
-                  <span className="absolute inset-0 flex items-center justify-center rounded-xl bg-night/60 text-xs">{t("uploading")}</span>
+                  <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 rounded-xl bg-night/60 text-xs"><span aria-hidden className="progress-track"><span className="progress-fill" /></span>{t("uploading")}</span>
                 )}
                 {p.state === "error" && (
                   <span className="absolute inset-0 flex items-center justify-center rounded-xl bg-danger/60 text-xs">{t("uploadFailed")}</span>
@@ -190,9 +191,7 @@ export function PostComposer({ userId, privateProfile, sourceFile, sourceUrl, in
       )}
 
       <FormError code={error ?? state.error} />
-      <button type="submit" className="btn-primary w-full" disabled={pending || importing || uploading || ready.length === 0}>
-        {pending ? t("sharing") : uploading ? t("uploading") : t("share_post")}
-      </button>
+      <ProgressButton busy={pending || uploading} disabled={importing || ready.length === 0} label={t("share_post")} busyLabel={pending ? t("sharing") : t("uploading")} />
 
       <PhotoSourceSheet
         idPrefix="post-photo"

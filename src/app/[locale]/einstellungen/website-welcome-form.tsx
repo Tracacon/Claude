@@ -12,7 +12,7 @@ export function WebsiteWelcomeForm({ allowed }: { allowed: boolean }) {
   return (
     <form action={action} className="card space-y-2" onChange={(event) => event.currentTarget.requestSubmit()}>
       <label className="flex items-start gap-3">
-        <input type="checkbox" name="show_website_signup" defaultChecked={allowed} disabled={pending} className="mt-1 size-5 shrink-0 accent-brand" />
+        <input type="checkbox" name="show_website_signup" defaultChecked={allowed} disabled={pending} className="switch mt-0.5" />
         <span>
           <span className="block font-semibold">{t("showWebsiteSignup")}</span>
           <span className="text-sm text-cream/70">{t("showWebsiteSignupText")}</span>

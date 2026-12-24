@@ -35,6 +35,7 @@
 
 :root {
   color-scheme: light;
+  --pill: rgb(92 229 233 / 0.7); /* gleitende Markierung hinter Reitern */
 }
 
 /* ---------------------------------------------------------------------------
@@ -54,6 +55,7 @@
   --color-pop: #5ce5e9;
   --color-btn: #5ce5e9;
   --color-on-btn: #120d17;
+  --pill: rgb(92 229 233 / 0.3);
   --color-line: rgb(241 236 247 / 0.2);
   --color-brand-ink: #5ce5e9;
   --color-bar: #000;
@@ -72,6 +74,7 @@
     --color-pop: #5ce5e9;
     --color-btn: #5ce5e9;
     --color-on-btn: #120d17;
+    --pill: rgb(92 229 233 / 0.3);
     --color-line: rgb(241 236 247 / 0.2);
     --color-brand-ink: #5ce5e9;
     --color-bar: #000;
@@ -414,4 +417,170 @@ main {
     overscroll-behavior-y: none;
     -webkit-overflow-scrolling: touch;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   Lebendige Bedienung (Bausteine in src/components/motion). Alles hier ist Zugabe:
+   ohne Skript oder mit „Bewegung reduzieren“ bleibt die normale, ruhige Ansicht. */
+
+/* Gleitende Markierung hinter Reitern */
+.tab-pill {
+  position: absolute;
+  top: 0.25rem;
+  bottom: 0.25rem;
+  display: none;
+  border-radius: 0.75rem;
+  background: var(--pill);
+  pointer-events: none;
+}
+.tab-pill-icon {
+  top: 0.4rem;
+  bottom: auto;
+  height: 1.875rem;
+  border-radius: 999px;
+}
+[data-pill="an"] > .tab-pill {
+  display: block;
+}
+[data-pill="an"] > a {
+  position: relative;
+}
+/* Die Markierung übernimmt die Hervorhebung des Links */
+[data-pill="an"] > a[aria-current="page"] {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+/* Schalter: der Knopf zieht sich beim Umlegen in die Länge und landet wieder rund */
+.switch {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 3.25rem;
+  height: 1.875rem;
+  border: 3px solid var(--color-ink);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-cream) 18%, var(--color-night-2));
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+.switch::before {
+  content: "";
+  position: absolute;
+  inset: 2px 24px 2px 2px;
+  border: 2px solid #120d17;
+  border-radius: 999px;
+  background: #fff;
+  transition: left 0.2s cubic-bezier(0.3, 0, 0.2, 1), right 0.42s cubic-bezier(0.6, 0, 0.3, 1.35), top 0.15s, bottom 0.15s;
+}
+.switch:checked {
+  background: var(--color-brand);
+}
+.switch:checked::before {
+  left: 24px;
+  right: 2px;
+  transition: right 0.2s cubic-bezier(0.3, 0, 0.2, 1), left 0.42s cubic-bezier(0.6, 0, 0.3, 1.35), top 0.15s, bottom 0.15s;
+}
+.switch:active::before {
+  top: 4px;
+  bottom: 4px;
+}
+.switch:focus-visible {
+  outline: 3px solid var(--color-brand-ink);
+  outline-offset: 2px;
+}
+.switch:disabled {
+  cursor: default;
+}
+@media (forced-colors: active) {
+  .switch {
+    appearance: auto;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .switch::before {
+    content: none;
+  }
+}
+
+/* Knopf wird zum Ladebalken */
+.progress-button {
+  position: relative;
+  display: flex;
+  height: 3rem;
+}
+.progress-button > button {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  transition: height 0.35s cubic-bezier(0.3, 1.2, 0.4, 1), border-radius 0.35s, translate 0.15s;
+}
+.progress-button[data-busy] > button {
+  height: 1.25rem;
+  border-radius: 999px;
+  opacity: 1;
+}
+.progress-label {
+  position: relative;
+  transition: opacity 0.15s;
+}
+.progress-button[data-busy] .progress-label {
+  opacity: 0;
+}
+.progress-note {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  text-align: center;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+}
+.progress-fill {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(0.92);
+  transform-origin: left;
+  background: var(--color-sun);
+  animation: progress-fill 9s cubic-bezier(0.1, 0.7, 0.3, 1);
+}
+.progress-track {
+  position: relative;
+  display: block;
+  width: 70%;
+  height: 0.75rem;
+  overflow: hidden;
+  border: 2px solid #120d17;
+  border-radius: 999px;
+  background: #fff;
+}
+@keyframes progress-fill {
+  from { transform: scaleX(0); }
+}
+
+/* Schimmer deckt den Inhalt auf */
+.shimmer,
+img[data-reveal="laden"] {
+  background: linear-gradient(100deg, var(--shimmer-a) 40%, var(--shimmer-b) 50%, var(--shimmer-a) 60%) 0 0 / 300% 100%;
+  animation: shimmer 1.2s linear infinite;
+  --shimmer-a: color-mix(in srgb, var(--color-cream) 14%, var(--color-night-2));
+  --shimmer-b: color-mix(in srgb, var(--color-cream) 4%, var(--color-night-2));
+}
+.reveal,
+img[data-reveal="zeigen"] {
+  mask: linear-gradient(100deg, #000 40%, transparent 60%) 0 0 / 300% 100%;
+  animation: reveal 0.7s cubic-bezier(0.4, 0, 0.3, 1);
+}
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+@keyframes reveal {
+  from { mask-position: 100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch, .switch::before, .progress-button > button, .progress-label { transition: none !important; }
+  .progress-fill, .shimmer, .reveal, img[data-reveal] { animation: none !important; }
 }

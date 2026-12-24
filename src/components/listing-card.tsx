@@ -1,6 +1,6 @@
-/* eslint-disable @next/next/no-img-element -- Bilder kommen direkt aus Supabase Storage */
 import { useFormatter, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { RevealImage } from "@/components/motion/reveal-image";
 import { CardLikeButton } from "@/components/card-like-button";
 import { photoUrl, type ListingSummary } from "@/lib/marketplace";
 
@@ -31,7 +31,7 @@ export function ListingCard({ item, social }: { item: ListingSummary; social?: L
       <Link href={`/marktplatz/${item.id}`} className="group flex flex-1 flex-col">
         <div className="relative aspect-[3/4] border-b-[3px] border-ink bg-night-3">
           {item.cover_photo_id ? (
-            <img
+            <RevealImage
               src={photoUrl(item.owner_id, item.cover_photo_id, "thumb")}
               alt=""
               loading="lazy"

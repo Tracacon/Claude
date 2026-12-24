@@ -14,7 +14,7 @@ export function ScanLearningForm({ allowed }: { allowed: boolean }) {
     <form action={action} className="card space-y-4" onChange={(e) => e.currentTarget.requestSubmit()}>
       <h2 className="font-semibold">{t("scanLearning")}</h2>
       <label className="flex items-start gap-3">
-        <input type="checkbox" name="scan_learning" defaultChecked={allowed} className="mt-1 size-5 accent-brand" />
+        <input type="checkbox" name="scan_learning" defaultChecked={allowed} className="switch mt-0.5" />
         <span>
           <span className="block font-semibold">{t("scanLearningLabel")}</span>
           <span className="text-sm text-cream/70">{t("scanLearningText")}</span>
