@@ -15,6 +15,7 @@ import { PAGE_SIZE } from "@/lib/marketplace";
 import { eventJsonLd, eventSearchEnabled, publicEventUrl, safeJsonLd } from "@/lib/event-search";
 import { readEntry } from "@/lib/entry-data";
 import { BrandText } from "@/components/brand-text";
+import { InstagramIcon } from "@/components/icons";
 import { EventDealers } from "@/components/event-dealers";
 import { EventFloorPlan } from "@/components/event-floor-plan";
 import { DAS_K_EVENT_ID, EventWalkthroughLink } from "@/components/event-walkthrough-link";
@@ -226,6 +227,10 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
                 <h3 className="text-lg font-bold">Cartel de Cards</h3>
                 <p className="text-sm text-cream/85">{t("creatorCartelDescription")}</p>
               </div>
+              <a href="https://www.instagram.com/carteldecards/" target="_blank" rel="noopener noreferrer" className="btn-ghost mt-auto inline-flex min-h-11 max-w-full items-center justify-center gap-2 text-sm">
+                <InstagramIcon className="size-5 shrink-0" />
+                <span className="break-all">Instagram · @carteldecards</span>
+              </a>
             </article>
             <article className="flex flex-col items-center gap-3 rounded-xl border border-brand/20 p-3 text-center">
               <div className="flex shrink-0 justify-center rounded-xl bg-brand/10 p-2" aria-hidden="true">
@@ -235,6 +240,10 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
                 <h3 className="text-lg font-bold">Sandro S.I.R.</h3>
                 <p className="text-sm text-cream/85">{t("creatorSandroDescription")}</p>
               </div>
+              <a href="https://www.instagram.com/sandrosir.official/" target="_blank" rel="noopener noreferrer" className="btn-ghost mt-auto inline-flex min-h-11 max-w-full items-center justify-center gap-2 text-sm">
+                <InstagramIcon className="size-5 shrink-0" />
+                <span className="break-all">Instagram · @sandrosir.official</span>
+              </a>
             </article>
           </div>
           {tourLabel && <EventWalkthroughLink label={tourLabel} eventId={id} className="btn-ghost min-h-11" />}
