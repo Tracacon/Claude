@@ -29,6 +29,7 @@ Zwei KIs ändern nie gleichzeitig dieselben Dateien. Ist ein Bereich belegt: Dan
 | Startseiten: „Neu dabei“, freiwillige Anzeige auf tracacon.de (App-Feed, Privatsphäre, eigener Lesezugang) | Dot | #162 | zur Prüfung |
 | Preis-Check ohne Konto (`/preis`, `src/lib/guest-scan.ts`, `src/components/scan/guest-offer.tsx`, `/team/preis-qr`) | Claude | #308 (übernommen) | Auftrag von Daniel: 10 Gratis-Scans, danach Konto |
 | Lebendige Bedienung (`src/components/motion`, `src/lib/motion.ts`, letzter Abschnitt in `globals.css`) | Claude | dieser PR | Auftrag von Daniel: Herz, gleitende Reiter, Schalter, Ladebalken, Schimmer; Abläufe unverändert |
+| Self-Check-in-Probe (Team → Einlass → Scanplatz) | Dot | dieser PR | Nur fiktive Ticket-QRs, Monitor und simulierte Status; keine EVENTIM-Entwertung oder Änderung an Kasse/Einlass live. |
 
 Ältere Pull Requests (Stand 12. Dezember): #45 (Foto-Zuschnitt), #56 (Zurück wie Instagram, Gesten), #91 und #93 (japanische Karten)
 sowie #103 (vollständiger Kartenkatalog) übernommen.

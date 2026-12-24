@@ -1,4 +1,63 @@
 {
+  "SelfCheckIn": {
+    "title": "Self-Check-in",
+    "intro": "Zwei Scanplätze und ein großer Bildschirm. Übe alle Einlassfälle mit fiktiven Tickets.",
+    "badge": "PROBE",
+    "warning": "PROBE · Keine echten Tickets gültig. Nicht zur Zutrittsfreigabe verwenden.",
+    "back": "Einlass",
+    "lane": "Scanplatz {number}",
+    "clock": "Simulierte Uhrzeit",
+    "stop": "Einlassstopp simulieren",
+    "resume": "Einlass öffnen (Probe)",
+    "disconnect": "Verbindungsausfall simulieren",
+    "reconnect": "Verbindung wiederherstellen (Probe)",
+    "reset": "Probe zurücksetzen",
+    "monitor": "Großbildschirm öffnen",
+    "monitorHelp": "Im selben Browser auf dem Mac öffnen, Fenster auf den zweiten Monitor ziehen. Bei fehlender Verbindung erscheint kein grünes Signal.",
+    "monitorTitle": "Self-Check-in · Anzeige",
+    "scan": "Probeticket scannen",
+    "camera": "Kamera einschalten (nur Probe-QR)",
+    "cameraPending": "Kamera wird geöffnet …",
+    "cameraStop": "Kamera ausschalten",
+    "cameraError": "Kamera nicht verfügbar. Verwende die Probeticket-Knöpfe darunter.",
+    "selectLane": "Scanplatz auswählen",
+    "acceptedCount": "{count} erfolgreich in der Probe",
+    "try": "Probetickets direkt auswählen oder mit der Kamera einen der fiktiven QR-Codes scannen:",
+    "canceled": "Storniertes Probeticket",
+    "unknown": "Unbekanntes Ticket",
+    "showTickets": "Probe-QR-Codes anzeigen",
+    "hideTickets": "Probe-QR-Codes ausblenden",
+    "validFrom": "Gültig ab {time} Uhr",
+    "previousLane": "Bereits in Scanplatz {number} erfasst",
+    "tier": {
+      "early": "Early Access",
+      "regular": "Regulär",
+      "late": "Late Access"
+    },
+    "age": {
+      "adult": "Erwachsene ab 18",
+      "youth": "Jugendliche 12–17",
+      "child": "Kinder bis 11"
+    },
+    "status": {
+      "waiting": "Ticket vorzeigen",
+      "accepted": "PROBE: GÜLTIG",
+      "tooEarly": "ZU FRÜH",
+      "duplicate": "BEREITS EINGELÖST",
+      "invalid": "UNGÜLTIG",
+      "stopped": "EINLASSSTOPP",
+      "offline": "KEINE VERBINDUNG"
+    },
+    "hint": {
+      "waiting": "Nur fiktive Probe-QR-Codes",
+      "accepted": "Simuliert · kein Einlasssignal",
+      "tooEarly": "Ticket bleibt unverbraucht",
+      "duplicate": "Zum Team · kein erneuter Einlass",
+      "invalid": "Zum Team · nicht freigegeben",
+      "stopped": "Keine Tickets entwertet",
+      "offline": "Zum Team · keine Freigabe"
+    }
+  },
   "Kasse": {
     "directMode": "Direktverkauf",
     "queueMode": "Verkauf mit Wartenummer",

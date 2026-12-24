@@ -1,4 +1,63 @@
 {
+  "SelfCheckIn": {
+    "title": "Self-check-in",
+    "intro": "Two scanning lanes and a large display. Rehearse every admission case with fictional tickets.",
+    "badge": "DEMO",
+    "warning": "DEMO · No real tickets are valid here. Do not use for admission.",
+    "back": "Admission",
+    "lane": "Lane {number}",
+    "clock": "Simulated time",
+    "stop": "Simulate admission stop",
+    "resume": "Open admission (demo)",
+    "disconnect": "Simulate connection loss",
+    "reconnect": "Reconnect (demo)",
+    "reset": "Reset demo",
+    "monitor": "Open large display",
+    "monitorHelp": "Open in the same browser on the Mac and move the window to the second screen. No green signal if disconnected.",
+    "monitorTitle": "Self-check-in · display",
+    "scan": "Scan a demo ticket",
+    "camera": "Turn on camera (demo QR only)",
+    "cameraPending": "Opening camera …",
+    "cameraStop": "Turn off camera",
+    "cameraError": "Camera unavailable. Use the demo ticket buttons below.",
+    "selectLane": "Select lane",
+    "acceptedCount": "{count} successful in demo",
+    "try": "Choose a demo ticket directly or scan one of the fictional QR codes with the camera:",
+    "canceled": "Cancelled demo ticket",
+    "unknown": "Unknown ticket",
+    "showTickets": "Show demo QR codes",
+    "hideTickets": "Hide demo QR codes",
+    "validFrom": "Valid from {time}",
+    "previousLane": "Already recorded in lane {number}",
+    "tier": {
+      "early": "Early Access",
+      "regular": "Regular",
+      "late": "Late Access"
+    },
+    "age": {
+      "adult": "Adults 18+",
+      "youth": "Ages 12–17",
+      "child": "Children 11 and under"
+    },
+    "status": {
+      "waiting": "Present ticket",
+      "accepted": "DEMO: VALID",
+      "tooEarly": "TOO EARLY",
+      "duplicate": "ALREADY REDEEMED",
+      "invalid": "INVALID",
+      "stopped": "ADMISSION STOPPED",
+      "offline": "NO CONNECTION"
+    },
+    "hint": {
+      "waiting": "Fictional demo QR codes only",
+      "accepted": "Simulated · not an admission signal",
+      "tooEarly": "Ticket remains unused",
+      "duplicate": "Ask staff · do not admit again",
+      "invalid": "Ask staff · not approved",
+      "stopped": "No tickets redeemed",
+      "offline": "Ask staff · no admission"
+    }
+  },
   "Kasse": {
     "directMode": "Direct sale",
     "queueMode": "Sale with a queue number",
