@@ -1,9 +1,8 @@
 {
   "Kasse": {
     "directMode": "Direktverkauf",
-    "queueMode": "Verkauf mit Wartenummer",
     "queueEmergency": "Wartenummern · nur bei Andrang",
-    "queueOnly": "Ohne wartende Nummern läuft die Kasse automatisch im Direktverkauf. Bei Andrang hier neue Nummern ausgeben.",
+    "queueOnly": "Verkaufen geht immer auch ohne Wartenummer. Bei Andrang kannst du hier zusätzlich Nummern ausgeben und aufrufen.",
     "ticketToShow": "Ticket zum Vorzeigen · {persons, plural, one {# Person} other {# Personen}}",
     "copyTicket": "Code kopieren",
     "deskOptions": "Kasseneinstellungen",
@@ -95,6 +94,12 @@
     "receiptNo": "Buchungsnummer",
     "voidReason": "Grund für das Storno",
     "void": "Buchung stornieren",
+    "withoutNumber": "Ohne Nummer",
+    "saleFor": "Für wen ist der Verkauf?",
+    "resetPractice": "Probe neu starten",
+    "resetPracticeText": "Alles in dieser Probe wird auf 0 gesetzt: Verkäufe, Tickets, Wartenummern und Einlass, auf allen Geräten. Preise und echte Verkäufe bleiben.",
+    "resetPracticeYes": "Ja, alles auf 0",
+    "resetPracticeFailed": "Die Probe konnte nicht neu gestartet werden. Bitte noch einmal versuchen.",
     "errors": {
       "queue_waiting": "Es sind Wartenummern offen. Bitte zuerst die nächste Nummer aufrufen.",
       "ticket_invalid": "Ticketcode nicht gefunden. Prüfe den Code und die Veranstaltung.",

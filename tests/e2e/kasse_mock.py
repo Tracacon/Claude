@@ -22,7 +22,7 @@ class KasseHandler(EntryHandler):
     revision=0
 
     def rpc_inner(self,name,data):
-        if name not in ("pos_state","pos_desk_action","pos_sell","entry_command_v3","entry_status_v3","pos_entry_blocks","pos_entry_block_action","pos_direct_ticket"):
+        if name not in ("pos_state","pos_desk_action","pos_sell","entry_command_v3","entry_status_v3","pos_entry_blocks","pos_entry_block_action","pos_direct_ticket","pos_reset_rehearsal"):
             return super().rpc_inner(name,data)
         user=self.me()
         if not user or not is_team(user["id"]):
@@ -55,6 +55,12 @@ class KasseHandler(EntryHandler):
                     for g in candidates[:n]: g.update(block=x.block,called=True)
                 elif a=="admit": x.groups[n].update(admitted=True)
                 return self.send(200,{"ok":True,"number":n})
+            if name=="pos_reset_rehearsal":
+                x.issued=x.called=x.receipt=x.block=x.revision=0
+                x.current=x.stop_until=None
+                x.counter_open=x.door_open=x.hold=False
+                x.groups={}; x.tickets={}
+                return self.send(200,{"ok":True})
             if name=="pos_direct_ticket":
                 code=data["p_code"]
                 if code not in x.tickets: return self.send(200,{"error":"ticket_invalid"})
@@ -76,14 +82,14 @@ class KasseHandler(EntryHandler):
                     items=[dict(key="adult",label="Erwachsene",age="ab 18",cents=1490),dict(key="youth",label="Jugendliche",age="12–17",cents=490),dict(key="kid",label="Kinder",age="bis 11",cents=100)]))
             if name=="pos_sell":
                 n=data["p_number"]
-                assert x.counter_open and (x.current==n or (n==0 and x.current is None))
+                assert x.counter_open and (n==0 or x.current==n)
                 x.receipt+=1
                 persons=sum(i["qty"] for i in data["p_lines"])
                 total=sum(i["qty"]*i["cents"] for i in data["p_lines"])
                 if n==0:
                     code=f"TK-130126-1542-{persons:02d}-{x.receipt:012X}"
                     x.tickets[code]=dict(ticketCode=code,persons=persons,admitted=False)
-                    return self.send(200,{"sale":dict(number=0,receipt=x.receipt,persons=persons,totalCents=total,ticketCode=code),"next":None})
+                    return self.send(200,{"sale":dict(number=0,receipt=x.receipt,persons=persons,totalCents=total,ticketCode=code),"next":x.current})
                 x.groups[n]=dict(persons=persons,called=False,admitted=False)
                 x.current=n+1 if n<x.issued else None
                 if x.current is not None: x.called=x.current

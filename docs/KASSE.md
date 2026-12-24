@@ -14,6 +14,8 @@ Die Echtaufzeichnung bleibt gesperrt, bis ein Admin die Preise bestätigt und si
 
 ## Reihenfolge vor dem Einsatz
 
+Fehlen in der Datenbank Kassen-Dateien, holt [tageskasse-komplett.sql](../supabase/nachholen/tageskasse-komplett.sql) alle auf einmal nach. Vorhandene Daten bleiben.
+
 1. Prüfen, ob die Einlass-Reparatur aus #197 bereits vorliegt. Eine ältere Reparatur nach der Kopplung nicht erneut ausführen.
 2. Zuerst [Kasse und Kopplung](../supabase/migrations/20261218090000_kasse.sql), danach [Aufrufe und Rückkehr](../supabase/migrations/20261218100000_kasse_aufrufe.sql) im Testsystem anwenden. Beide Dateien sind für eine erneute Ausführung in dieser Reihenfolge ausgelegt.
 3. [Prüfabfrage](../supabase/pruefen/fehlende-teile.sql) ausführen. Sie prüft vorhandene Tabellen, Spalten und Funktionsnamen. Die Abläufe zusätzlich mit Testdaten prüfen.
@@ -34,5 +36,6 @@ Für die reine Probe keine echten Buchungen oder Tickets verwenden. Die Migratio
 
 - Tageskasse öffnen. Artikel antippen, Zahlart wählen und erst nach extern bestätigter Zahlung buchen. Keine Wartenummer nötig. Den Ticketcode zum Vorzeigen weitergeben, etwa abschreiben oder abfotografieren lassen. Er ist **kein Kassenbeleg**. Die jüngsten Codes bleiben im Team unter „Letzte Buchungen“ abrufbar.
 - Am Einlass „Direktticket prüfen“ öffnen, den vollständigen Code eingeben und bei offener Tür die Gruppe bestätigen. Ein zweiter Einlass mit demselben Code wird abgelehnt. EVENTIM unverändert separat prüfen.
-- Bei Andrang „Wartenummern · nur bei Andrang“ öffnen und erst dann Nummern ausgeben. Solange unbediente Nummern warten, blockiert die Kasse Direktbuchungen; niemand wird dadurch überholt. Nach der letzten abgearbeiteten Nummer steht der Direktverkauf wieder zur Verfügung.
+- Wartenummern sind freiwillig. Bei Andrang „Wartenummern · nur bei Andrang“ öffnen, Nummern ausgeben und aufrufen. Der Verkauf ohne Nummer geht trotzdem immer weiter (seit `20261224150000_kasse_direkt_und_probe_neustart.sql`). Ist eine Nummer aufgerufen, wählt das Team oben „Ohne Nummer“ oder „Kunde N“. Ein Verkauf ohne Nummer verändert die Warteschlange nicht.
+- **Probe neu starten** (nur in der Probe, im Kopf der Seite) setzt Verkäufe, Tickets, Wartenummern und Einlass dieser Probe auf 0, auf allen Geräten. Preise bleiben. Echte Verkäufe kann die Funktion nicht löschen.
 - Dafür nach der Block-Migration auch `20261218120000_kasse_direktverkauf.sql` in der Probe anwenden. Mit gemischter Gruppe, geschlossenem Einlass, Wiederöffnung und wiederholtem Ticketcode proben. Eine echte Geräteprobe bleibt nötig.

@@ -1,9 +1,8 @@
 {
   "Kasse": {
     "directMode": "Direct sale",
-    "queueMode": "Sale with a queue number",
     "queueEmergency": "Queue numbers · for busy periods only",
-    "queueOnly": "Direct sales are automatic when no queue numbers are waiting. Issue numbers here if a queue builds up.",
+    "queueOnly": "You can always sell without a queue number. In busy periods you can also issue and call numbers here.",
     "ticketToShow": "Ticket to show at the door · {persons, plural, one {# person} other {# people}}",
     "copyTicket": "Copy code",
     "deskOptions": "Cash desk settings",
@@ -95,6 +94,12 @@
     "receiptNo": "Booking number",
     "voidReason": "Reason for voiding",
     "void": "Void booking",
+    "withoutNumber": "No number",
+    "saleFor": "Who is this sale for?",
+    "resetPractice": "Restart practice",
+    "resetPracticeText": "Everything in this practice run goes back to 0: sales, tickets, queue numbers and entry, on all devices. Prices and real sales stay.",
+    "resetPracticeYes": "Yes, reset to 0",
+    "resetPracticeFailed": "The practice run could not be restarted. Please try again.",
     "errors": {
       "queue_waiting": "Queue numbers are waiting. Call the next number first.",
       "ticket_invalid": "Ticket code not found. Check the code and event.",

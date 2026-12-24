@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import QRCode from "qrcode";
 import { Link } from "@/i18n/navigation";
+import { RehearsalReset } from "@/components/kasse/rehearsal-reset";
 import { KasseDesk } from "@/components/kasse/kasse-desk";
 import { kasseState } from "@/lib/actions/kasse";
 import { EntryConsole } from "@/components/entry/entry-console";
@@ -41,6 +42,7 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
         : <><h1 className="mt-1 text-2xl font-extrabold">{t("title")}</h1>
         <p className="text-sm font-bold">{event.name}</p>
         <p className="mt-0.5 text-sm text-cream/75">{t(rehearsal ? "practiceHelp" : "liveHelp")}</p></>}
+      {rehearsal && <RehearsalReset event={id} />}
     </header>
     <nav className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-night-2 p-1" aria-label={t("queueChoice")}>
       <Link aria-current={!desk ? "page" : undefined} className={!desk ? "btn-primary min-h-11 text-center" : "btn-ghost min-h-11 text-center"} href={`/team/einlass/${id}${rehearsal ? "?probe=1" : ""}`}>{t("admissionLane")}</Link>
