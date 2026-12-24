@@ -121,7 +121,7 @@ export function PhotoUploader({
               </span>
             )}
             {p.state === "uploading" && (
-              <span className="absolute inset-0 flex items-center justify-center text-xs">{t("uploading")}</span>
+              <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-xs"><span aria-hidden className="progress-track"><span className="progress-fill" /></span>{t("uploading")}</span>
             )}
             {p.state === "error" && (
               <span className="absolute inset-0 flex items-center justify-center p-1 text-center text-xs text-danger">!</span>

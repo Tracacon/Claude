@@ -31,7 +31,7 @@ export function PrivacyForm({ visibility, approval }: { visibility: "public" | "
         </label>
       </fieldset>
       <label className="flex items-start gap-3">
-        <input type="checkbox" name="approval" defaultChecked={approval} className="mt-1 size-5 accent-brand" />
+        <input type="checkbox" name="approval" defaultChecked={approval} className="switch mt-0.5" />
         <span>
           <span className="block font-semibold">{t("approval")}</span>
           <span className="text-sm text-cream/70">{t("approvalText")}</span>

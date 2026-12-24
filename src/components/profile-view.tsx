@@ -46,6 +46,7 @@ export function parseProfileTab(v: unknown, dealer = false): ProfileTab {
 }
 import { BADGE_ICONS, type PublicProfile } from "@/lib/social";
 import { MessageButton } from "@/components/message-button";
+import { TabPill } from "@/components/motion/tab-pill";
 import { TabSwipe } from "@/components/swipe/tab-swipe";
 import { ProfileHighlights } from "@/components/profile-highlights";
 import type { Highlight } from "@/lib/highlights";
@@ -293,7 +294,8 @@ export async function ProfileView({
       </header>
 
       <TabSwipe hrefs={tabs.map(tabHref)} current={tabs.indexOf(tab)} className="min-h-[calc(100svh-8rem)] space-y-5">
-      <nav id="profil-inhalt" className="flex scroll-mt-24 gap-0.5 rounded-2xl border border-line bg-night-2 p-1 sm:gap-1" aria-label={t("sections")}>
+      <nav id="profil-inhalt" className="relative flex scroll-mt-24 gap-0.5 rounded-2xl border border-line bg-night-2 p-1 sm:gap-1" aria-label={t("sections")}>
+        <TabPill active={tab} />
         {tabs.map((x) => {
           const label = x === "haendler" ? tDealer!("tab") : x === "beitraege" ? t("posts") : x === "sammlung" ? t("collection") : x === "inserate" ? t("listings") : t("badges");
           return (

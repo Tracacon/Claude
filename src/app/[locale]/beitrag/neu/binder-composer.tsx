@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 import { BinderCover } from "@/components/binder/binder-cover";
+import { ProgressButton } from "@/components/motion/progress-button";
 import { FormError } from "@/components/form-error";
 import { createBinderPost, type PostState } from "@/lib/actions/posts";
 import type { BinderPostPreview } from "@/lib/feed-shared";
@@ -57,7 +58,7 @@ export function BinderPostComposer({ binder, userId, privateProfile }: {
         </fieldset>
       )}
       <FormError code={state.error} />
-      <button type="submit" className="btn-primary w-full" disabled={pending}>{pending ? t("sharing") : t("share_post")}</button>
+      <ProgressButton busy={pending} label={t("share_post")} busyLabel={t("sharing")} />
     </form>
   );
 }

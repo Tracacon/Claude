@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { HeartIcon } from "@/components/icons";
+import { LiquidHeart } from "@/components/motion/liquid-heart";
 import { useRouter } from "@/i18n/navigation";
 import { toggleBinderLike, toggleCardLike } from "@/lib/actions/card-likes";
 import { tick } from "@/lib/haptic";
@@ -106,7 +107,7 @@ export function CardLikeButton({
       aria-label={compact ? `${actionLabel} · ${t("count", { count })}` : actionLabel}
       className={`${box} ${compact ? "hover:bg-night-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-70" : ""}`}
     >
-      <HeartIcon className={`${size} transition-transform duration-300 ${liked ? "text-danger" : ""} ${pop ? "scale-125" : ""}`} filled={liked} />
+      <LiquidHeart className={`${size} transition-transform duration-300 ${liked ? "text-danger" : ""} ${pop ? "scale-125" : ""}`} filled={liked} />
       {(compact || count > 0) && <span>{count}</span>}
       {!small && !compact && count === 0 && <span>{t("like")}</span>}
     </button>

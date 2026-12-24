@@ -153,9 +153,14 @@ export function ScanPriceCheck({
             <p className="text-sm text-cream/70">{onepiece ? t("linkOnlyOnePiece") : t("linkOnlyJapan")}</p>
           </div>
         ) : loading ? (
-          <p className="card text-cream/70" role="status">{t("loading")}</p>
+          <div className="card space-y-3" role="status">
+            <span aria-hidden className="shimmer block h-4 w-1/2 rounded-md" />
+            <span aria-hidden className="shimmer block h-8 w-2/5 rounded-md" />
+            <span aria-hidden className="shimmer block h-4 w-4/5 rounded-md" />
+            <p className="text-sm text-cream/70">{t("loading")}</p>
+          </div>
         ) : (
-          <div className="space-y-2" data-testid="price-result">
+          <div className="reveal space-y-2" data-testid="price-result">
             <CardPriceBox prices={prices[h.id] ?? null} name={h.name_en ?? h.name} variant={it.variant} language={it.language} condition={it.condition} />
             {!prices[h.id] && <p className="text-sm text-cream/70">{t("noPrice")}</p>}
             <p className="text-xs text-cream/60">{t("priceScope")}</p>

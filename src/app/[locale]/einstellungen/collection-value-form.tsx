@@ -26,7 +26,7 @@ export function CollectionValueForm({ showCollectionValue }: { showCollectionVal
           type="checkbox"
           name="show_collection_value"
           defaultChecked={showCollectionValue}
-          className="mt-1 size-5 accent-brand"
+          className="switch mt-0.5"
         />
         <span>
           <span className="block font-semibold">{t("showCollectionValue")}</span>

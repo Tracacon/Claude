@@ -16,14 +16,14 @@ export function PresenceForm({ showOnline, showSignup }: { showOnline: boolean; 
         <p className="text-sm text-cream/70">{t("presenceIntro")}</p>
       </div>
       <label className="flex items-start gap-3">
-        <input type="checkbox" name="show_online" defaultChecked={showOnline} className="mt-1 size-5 accent-brand" />
+        <input type="checkbox" name="show_online" defaultChecked={showOnline} className="switch mt-0.5" />
         <span>
           <span className="block font-semibold">{t("showOnline")}</span>
           <span className="text-sm text-cream/70">{t("showOnlineText")}</span>
         </span>
       </label>
       <label className="flex items-start gap-3">
-        <input type="checkbox" name="show_signup" defaultChecked={showSignup} className="mt-1 size-5 accent-brand" />
+        <input type="checkbox" name="show_signup" defaultChecked={showSignup} className="switch mt-0.5" />
         <span>
           <span className="block font-semibold">{t("showSignup")}</span>
           <span className="text-sm text-cream/70">{t("showSignupText")}</span>
