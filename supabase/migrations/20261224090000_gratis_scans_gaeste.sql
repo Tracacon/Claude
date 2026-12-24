@@ -3,8 +3,8 @@
 --
 -- * Jeder Browser bekommt 10 Scans. Gespeichert wird nur ein Prüfwert der zufälligen Browser-Kennung, kein Name.
 -- * Nicht erkannte Karten kosten nichts, höchstens 30 Versuche je Browser.
--- * Kostenschutz: höchstens 3000 Gast-Scans am Tag für alle zusammen und 1500 je Internetanschluss
---   (auf einer Messe teilen sich viele Handys einen Anschluss). Unabhängig von der Tagesgrenze der Mitglieder.
+-- * Kostenschutz: höchstens 3000 Gast-Scans am Tag für alle zusammen. Je Internetanschluss 50 am Tag,
+--   an Messetagen (veröffentlichter Termin läuft heute) 1500, weil sich dort viele Handys einen Anschluss teilen. Unabhängig von der Tagesgrenze der Mitglieder.
 -- * Mitglieder behalten ihr Scan-Guthaben unverändert (50 zum Start usw.).
 -- Nur der Server der App darf diese Tabellen und Funktionen benutzen.
 begin;
@@ -53,6 +53,7 @@ declare
   v_day date := (now() at time zone 'Europe/Berlin')::date;
   v_left integer;
   v_count integer;
+  v_network_max integer := 50;
 begin
   if p_guest is null or p_guest !~ '^[0-9a-f]{64}$' then
     raise exception 'invalid_guest' using errcode = '22023';
@@ -71,8 +72,13 @@ begin
   end if;
 
   if p_network ~ '^[0-9a-f]{64}$' then
+    if exists (select 1 from public.events e
+      where e.published
+        and v_day between (e.starts_at at time zone 'Europe/Berlin')::date and (e.ends_at at time zone 'Europe/Berlin')::date) then
+      v_network_max := 1500;
+    end if;
     insert into public.guest_scan_days as d (day, network, scans) values (v_day, p_network, 1)
-    on conflict (day, network) do update set scans = d.scans + 1 where d.scans < 1500
+    on conflict (day, network) do update set scans = d.scans + 1 where d.scans < v_network_max
     returning d.scans into v_count;
     if v_count is null then
       raise exception 'guest_scan_busy' using errcode = 'P0001';

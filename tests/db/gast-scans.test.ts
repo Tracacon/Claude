@@ -41,8 +41,21 @@ describe("Gratis-Scans ohne Konto", () => {
     expect(await refund(g(99))).toBe(10);
   });
 
-  it("Tagesgrenzen je Anschluss und für alle, ohne dem Gast einen Scan zu nehmen", async () => {
+  it("Tagesgrenzen je Anschluss (50, an Messetagen 1500) und für alle, ohne dem Gast einen Scan zu nehmen", async () => {
     await claim(g(4), g(500));
+    await t.db.query("update public.guest_scan_days set scans = 49 where network = $1", [g(500)]);
+    expect(await claim(g(4), g(500))).toBe(8);
+    await expect(claim(g(5), g(500))).rejects.toThrow(/guest_scan_busy/);
+    // Weder unveröffentlichte noch andere Tage heben die Grenze an
+    const event = (id: number, from: string, to: string, published: boolean) => t.db.query(
+      "insert into public.events (odoo_id, name, starts_at, ends_at, published) values ($1, 'Messe', now() + $2::interval, now() + $3::interval, $4)",
+      [id, from, to, published]);
+    await event(9701, "0", "0", false);
+    await event(9702, "3 days", "4 days", true);
+    await event(9703, "-4 days", "-3 days", true);
+    await expect(claim(g(5), g(500))).rejects.toThrow(/guest_scan_busy/);
+    await event(9704, "0", "0", true);
+    expect(await claim(g(4), g(500))).toBe(7);
     await t.db.query("update public.guest_scan_days set scans = 1500 where network = $1", [g(500)]);
     await expect(claim(g(5), g(500))).rejects.toThrow(/guest_scan_busy/);
     expect(await left(g(5))).toBe(10);

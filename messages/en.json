@@ -2000,7 +2000,7 @@
       "scan_busy": "There have been a lot of scans today. Please enter the card by hand or try again tomorrow.",
       "scan_credit_empty": "Your scan credit is used up. You get new scans at the start of each month, when you check in at a Tracacon event and for cards you save. Until then you can add cards by hand.",
       "guest_scan_empty": "You have used your free scans. Create a free account to continue.",
-      "guest_scan_busy": "All free scans for today have been used. Create a free account to continue.",
+      "guest_scan_busy": "There are no free scans left for today. Create a free account to continue.",
       "scan_unavailable": "The scanner is not available right now. Please enter the card by hand.",
       "scan_unreadable": "No card could be recognised in the photo.",
       "scan_failed": "That didn't work. Please try again."
@@ -2174,7 +2174,7 @@
     "search": "Search cards without an account",
     "wallTitle": "You have used your free scans",
     "wallText": "Create a free account and keep scanning right away.",
-    "busyTitle": "Lots of people are trying the scanner",
+    "busyTitle": "No free scans left for today",
     "busyText": "Scanning without an account is no longer possible today. With a free account you can keep going.",
     "benefitScans": "50 more scans right away, 30 every month from the following month",
     "benefitCollection": "Save cards to your collection",

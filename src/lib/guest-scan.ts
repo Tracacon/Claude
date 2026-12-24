@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
+import { networkKey } from "@/lib/network-key";
 import { hasServiceKey, serviceClient, serviceKey } from "@/lib/service";
 
 /**
@@ -25,7 +26,7 @@ async function readToken() {
 async function networkHash() {
   const ip = (await headers()).get("cf-connecting-ip");
   if (!ip) return null;
-  return createHmac("sha256", serviceKey()).update(`${new Date().toISOString().slice(0, 10)}:${ip}`).digest("hex");
+  return createHmac("sha256", serviceKey()).update(`${new Date().toISOString().slice(0, 10)}:${networkKey(ip)}`).digest("hex");
 }
 
 /** Noch freie Gratis-Scans; null = Testen ohne Konto ist nicht verfügbar (dann wie bisher: erst anmelden) */

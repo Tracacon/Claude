@@ -18,7 +18,8 @@ Stand: 11. Dezember 2026.
 führt Mitglieder direkt in den Preis-Check, alle anderen nach `/scannen/einstieg`. Dort gibt es 10 Gratis-Scans ohne Konto,
 danach das Angebot, ein Konto anzulegen (dann wie bisher 50 Scans zum Start). Code: `src/lib/guest-scan.ts`,
 Zählung in der Datenbank: `20261224090000_gratis_scans_gaeste.sql`. Nicht erkannte Karten kosten Gäste nichts (höchstens
-30 Versuche je Browser). Kostenschutz: 3000 Gast-Scans am Tag für alle, 1500 je Internetanschluss, getrennt von der
+30 Versuche je Browser). Kostenschutz: 3000 Gast-Scans am Tag für alle, je Internetanschluss 50 (an Tagen mit
+veröffentlichtem Termin 1500; bei IPv6 zählt der ganze /64-Bereich, `src/lib/network-key.ts`), getrennt von der
 Tagesgrenze der Mitglieder. Wer die Cookies löscht, bekommt wieder 10 Scans; das ist gewollt einfach gehalten.
 Ohne die Migration, ohne `SUPABASE_SECRET_KEY` oder mit `SCANNER_FUER_ALLE=0` gilt wie früher: erst anmelden.
 
