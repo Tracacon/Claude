@@ -1574,6 +1574,7 @@
         "p": [
           "When you use the card scanner, the app sends a photo of the card (only the part showing the card) to our server at Cloudflare. There we compare it with our card catalogue. If the result is not clear, an AI from Cloudflare (Workers AI) reads the card's name, set code and number. Without your consent we do not store the photo. We count how many scans you make (daily limit and scan credit).",
           "Legal basis: Art. 6(1)(b) GDPR.",
+          "Price check without an account: so we can count the 10 free scans, your browser stores a random identifier in a cookie with the first scan (180 days). We only keep a hash of it with your number of scans. To prevent abuse we also count scans per internet connection. For this we create a hash of the IP address that changes daily; we do not store the IP address itself for this. With the next free scan in the app we automatically delete identifiers not used for 180 days and connection hashes older than one day. Legal basis: Art. 6(1)(b) and (f) GDPR.",
           "Improving the scanner (optional): If you agree, we store photos of cards the scanner was not sure about at Supabase (Frankfurt), together with the card you then add to your collection. An automated job at GitHub (GitHub, Inc., Microsoft, USA, certified under the EU-US Data Privacy Framework) uses Cloudflare Workers AI at night to compute a fingerprint (a series of numbers) and a tiny greyscale image of the card (40 × 56 pixels) and adds both to our card catalogue at Cloudflare. We then delete the photo. Photos that are not needed for this are deleted after 3 days (card not saved) or after 14 days at the latest.",
           "Legal basis: your consent (Art. 6(1)(a) GDPR). You can withdraw it at any time under Settings → Privacy. We then delete your stored photos and everything the scanner learned from them by the following night at the latest."
         ]
@@ -1998,6 +1999,8 @@
       "scan_limit_reached": "You've used all 200 scans for today. More tomorrow – until then you can add cards by hand.",
       "scan_busy": "There have been a lot of scans today. Please enter the card by hand or try again tomorrow.",
       "scan_credit_empty": "Your scan credit is used up. You get new scans at the start of each month, when you check in at a Tracacon event and for cards you save. Until then you can add cards by hand.",
+      "guest_scan_empty": "You have used your free scans. Create a free account to continue.",
+      "guest_scan_busy": "There are no free scans left for today. Create a free account to continue.",
       "scan_unavailable": "The scanner is not available right now. Please enter the card by hand.",
       "scan_unreadable": "No card could be recognised in the photo.",
       "scan_failed": "That didn't work. Please try again."
@@ -2158,6 +2161,34 @@
     "info": "Server: loading card data",
     "aiShare": "{count} of {total} cards needed the AI reading."
   },
+  "GuestScan": {
+    "title": "What is your card worth?",
+    "intro": "Hold a Pokémon or One Piece card up to the camera. For Pokémon you usually see the Cardmarket price right away, for One Piece the matching Cardmarket link.",
+    "left": "{count, plural, =0 {That was your last free scan.} one {# free scan left, no account needed} other {# free scans left, no account needed}}",
+    "start": "Scan a card now",
+    "orAccount": "Or create a free account right away: you get 50 more scans and can save cards.",
+    "startHint": "Your phone will ask for the camera. Please allow it.",
+    "login": "I already have an account",
+    "counterHint": "With a free account you get 50 more.",
+    "create": "Create a free account",
+    "search": "Search cards without an account",
+    "wallTitle": "You have used your free scans",
+    "wallText": "Create a free account and keep scanning right away.",
+    "busyTitle": "No free scans left for today",
+    "busyText": "Scanning without an account is no longer possible today. With a free account you can keep going.",
+    "benefitScans": "50 more scans right away, 30 every month from the following month",
+    "benefitCollection": "Save cards to your collection",
+    "benefitTrade": "Trade and sell cards",
+    "posterTitle": "What is your card worth?",
+    "posterOffer": "Check 10 cards for free. No account needed.",
+    "posterQr": "QR code for the price check",
+    "posterStep1": "Scan the QR code with your phone camera",
+    "posterStep2": "Hold a card up to the camera",
+    "posterStep3": "See the price",
+    "posterIntro": "Poster for the show, your stand or shop. The QR code opens the price check without signing in. Please test it with your phone before printing.",
+    "posterPrint": "Print poster",
+    "posterBack": "Team"
+  },
   "PriceCheck": {
     "detailsTitle": "Card details",
     "languageHint": "The app detected the language. Change it here if it is wrong.",
@@ -2180,7 +2211,7 @@
     "tradeOpen": "See what people are bringing",
     "tradeHint": "Explore cards with listings for this show. With an account, you can message the seller and arrange a swap in the Trade Area.",
     "priceOpen": "Scan card prices",
-    "priceHint": "You’ll need a free account for the scanner. You can stay checked in without one.",
+    "priceHint": "You can check 10 cards without an account. A free account gives you more scans.",
     "entryTitle": "Event pass · On-site check-in",
     "entryHint": "Scan a QR code at an event station. No account needed. If entries are open, you’ll automatically enter the giveaway.",
     "entryOpen": "Event pass & giveaway",
@@ -3005,7 +3036,9 @@
     "passTestHint": "Rehearse the draw without real entries.",
     "scanTestHint": "Test card recognition separately from the price scanner.",
     "numberDraw": "Random draw",
-    "numberDrawHint": "Set ticket colours, numbers and prizes, draw on stage."
+    "numberDrawHint": "Set ticket colours, numbers and prizes, draw on stage.",
+    "priceQr": "QR code for the price check",
+    "priceQrHint": "Print a poster: check 10 cards for free, no account needed."
   },
   "CommunityActions": {
     "back": "Back to options",

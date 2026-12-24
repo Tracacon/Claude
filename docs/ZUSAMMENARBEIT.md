@@ -27,7 +27,7 @@ Zwei KIs ändern nie gleichzeitig dieselben Dateien. Ist ein Bereich belegt: Dan
 | Beiträge des Kontos „tracacon.de“ (`beitraege/`, `scripts/beitrag`) | Claude | – | eingerichtet |
 | QR-Etiketten für Händler, Verkauf scannen, Verkaufsliste (`src/components/labels`, `src/lib/labels*`, `/haendler/etiketten`, `/haendler/verkauf`, `/haendler/verkaeufe`, `/e/<code>`) | Claude | dieser PR | Schritt 1 zur Übernahme; Schritt 2 (Einkaufspreis, Export) folgt |
 | Startseiten: „Neu dabei“, freiwillige Anzeige auf tracacon.de (App-Feed, Privatsphäre, eigener Lesezugang) | Dot | #162 | zur Prüfung |
-| Profil-Reihenfolge, Löschen im Binder (`profile-view`, `binder/`, `nav-history`) | Claude | dieser PR | Auftrag von Daniel |
+| Preis-Check ohne Konto (`/preis`, `src/lib/guest-scan.ts`, `src/components/scan/guest-offer.tsx`, `/team/preis-qr`) | Claude | dieser PR | Auftrag von Daniel: 10 Gratis-Scans, danach Konto |
 
 Ältere Pull Requests (Stand 12. Dezember): #45 (Foto-Zuschnitt), #56 (Zurück wie Instagram, Gesten), #91 und #93 (japanische Karten)
 sowie #103 (vollständiger Kartenkatalog) übernommen.

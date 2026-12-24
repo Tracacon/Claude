@@ -22,7 +22,7 @@ with sync_playwright() as pw:
         expect(page.get_by_label("E-Mail-Adresse")).to_be_visible()
 
         # Der Flyer darf vor dem Anlegen des Profils schon zum Preischeck führen.
-        page.goto(f"{base}/de/weiter/preis")
+        page.goto(f"{base}/de/messepass/preis?konto=login")
         expect(page).to_have_url(re.compile(r"/de/anmelden\?weiter=preis$"))
         page.get_by_role("link", name=google).click()
         expect(page).to_have_url(re.compile(r"/de/willkommen$"))

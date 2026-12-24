@@ -16,7 +16,7 @@
 
 ## Weg in die App mit Rückweg
 
-- `/weiter/preis`: angemeldet direkt zum Preis-Check; sonst Anmeldung/Registrierung und danach automatisch zum Preis-Check (statt ins Profil).
+- `/weiter/preis`: angemeldet direkt zum Preis-Check; sonst 10 Gratis-Scans ohne Konto (`/scannen/einstieg`). Nach dem Anlegen eines Kontos geht es automatisch zurück zum Preis-Check.
 - `/weiter/messepass`: dasselbe zurück zum Messepass.
 - Gedacht für den Knopf „Preis checken“ im Messepass für Gäste (baut der Messepass selbst).
 - Ist der Messepass eingeschaltet (`EVENT_PASS_ENABLED`), steht „Messepass“ im Profilmenü.

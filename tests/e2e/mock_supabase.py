@@ -61,6 +61,7 @@ ig_refreshes: list[str] = []
 ig_enabled = {"on": False}  # nur im Instagram-Test eingeschaltet
 
 saved_searches: dict[str, dict] = {}  # Suchaufträge
+guest_scans: dict[str, int] = {}  # Preis-Check ohne Konto: Scans pro Browser
 card_scans: dict[str, int] = {}  # Kartenscanner: Scans pro Mitglied
 scanned_saves: list[dict] = []  # Scan-Modus: gemeinsam gespeicherte Karten
 SCAN_BINDER = {"id": "00000000-0000-4000-8000-00000000b001", "name": "Scan-Testbinder",
@@ -871,6 +872,20 @@ class Handler(BaseHTTPRequestHandler):
         return self.send(200, out)
 
     def rpc_inner(self, name, data):
+        if name in ("guest_scans_left", "claim_guest_scan", "refund_guest_scan"):
+            if self.headers.get("Authorization", "") != f"Bearer {SERVICE_KEY}":
+                return self.send(401, {"code": "42501", "message": "permission denied for function " + name})
+            guest = data.get("p_guest")
+            used = guest_scans.get(guest, 0)
+            if name == "claim_guest_scan":
+                if used >= 10:
+                    raise RpcError(400, "P0001", "guest_scan_empty")
+                used += 1
+                guest_scans[guest] = used
+            elif name == "refund_guest_scan":
+                used = max(0, used - 1)
+                guest_scans[guest] = used
+            return self.send(200, 10 - used)
         if name in ("sync_events", "sync_events_failed", "instagram_state", "import_instagram_post", "instagram_sync_done"):
             if self.headers.get("Authorization", "") != f"Bearer {SERVICE_KEY}":
                 return self.send(401, {"code": "42501", "message": "permission denied for function " + name})

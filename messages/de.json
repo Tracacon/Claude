@@ -1574,6 +1574,7 @@
         "p": [
           "Wenn du den Kartenscanner benutzt, schickt die App ein Foto der Karte (nur den Ausschnitt mit der Karte) an unseren Server bei Cloudflare. Dort vergleichen wir es mit unserem Kartenkatalog. Ist das Ergebnis nicht eindeutig, liest eine KI von Cloudflare (Workers AI) Name, Set-Kürzel und Nummer der Karte. Ohne deine Zustimmung speichern wir das Foto nicht. Wir zählen, wie viele Scans du machst (Tagesgrenze und Scan-Guthaben).",
           "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.",
+          "Preis-Check ohne Konto: Damit wir die 10 Gratis-Scans zählen können, speichert dein Browser beim ersten Scan eine zufällige Kennung in einem Cookie (180 Tage). Bei uns liegt nur ein Prüfwert davon mit der Anzahl deiner Scans. Zum Schutz vor Missbrauch zählen wir außerdem die Scans je Internetanschluss. Dafür bilden wir aus der IP-Adresse einen täglich wechselnden Prüfwert; die IP-Adresse selbst speichern wir dafür nicht. Beim nächsten Gratis-Scan in der App löschen wir automatisch Kennungen, die 180 Tage nicht benutzt wurden, und Prüfwerte von Anschlüssen, die älter als ein Tag sind. Rechtsgrundlage: Art. 6 Abs. 1 lit. b und f DSGVO.",
           "Scanner verbessern (freiwillig): Wenn du zustimmst, speichern wir Fotos von Karten, die der Scanner nicht sicher erkannt hat, bei Supabase (Frankfurt), zusammen mit der Karte, die du danach in deine Sammlung legst. Ein automatischer Ablauf bei GitHub (GitHub, Inc., Microsoft, USA, nach dem EU-US Data Privacy Framework zertifiziert) berechnet daraus nachts mit Cloudflare Workers AI einen Fingerabdruck (eine Zahlenreihe) und ein winziges Graustufenbild der Karte (40 × 56 Punkte) und nimmt beides in unseren Kartenkatalog bei Cloudflare auf. Danach löschen wir das Foto. Fotos, die dafür nicht gebraucht werden, löschen wir nach 3 Tagen (Karte nicht gespeichert) bzw. spätestens nach 14 Tagen.",
           "Rechtsgrundlage: deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie jederzeit unter Einstellungen → Privatsphäre widerrufen. Dann löschen wir spätestens in der folgenden Nacht deine gespeicherten Fotos und alles, was der Scanner daraus gelernt hat."
         ]
@@ -1998,6 +1999,8 @@
       "scan_limit_reached": "Für heute sind alle 200 Scans verbraucht. Morgen geht es weiter, bis dahin kannst du Karten von Hand eintragen.",
       "scan_busy": "Heute wurde schon sehr viel gescannt. Bitte trag die Karte von Hand ein oder versuch es morgen wieder.",
       "scan_credit_empty": "Dein Scan-Guthaben ist aufgebraucht. Neue Scans gibt es zum Monatsanfang, beim Check-in auf einem Tracacon-Event und für gespeicherte Karten. Bis dahin kannst du Karten von Hand eintragen.",
+      "guest_scan_empty": "Deine Gratis-Scans sind verbraucht. Mit einem kostenlosen Konto geht es weiter.",
+      "guest_scan_busy": "Für heute sind die Gratis-Scans aufgebraucht. Mit einem kostenlosen Konto geht es weiter.",
       "scan_unavailable": "Der Scanner ist gerade nicht verfügbar. Bitte trag die Karte von Hand ein.",
       "scan_unreadable": "Auf dem Foto war keine Karte zu erkennen.",
       "scan_failed": "Das hat nicht geklappt. Bitte versuch es noch einmal."
@@ -2158,6 +2161,34 @@
     "info": "Server: Kartendaten laden",
     "aiShare": "{count} von {total} Karten brauchten die KI-Lesung."
   },
+  "GuestScan": {
+    "title": "Was ist deine Karte wert?",
+    "intro": "Halte eine Pokémon- oder One-Piece-Karte vor die Kamera. Bei Pokémon siehst du meist direkt den Cardmarket-Preis, bei One Piece den passenden Cardmarket-Link.",
+    "left": "{count, plural, =0 {Das war dein letzter Gratis-Scan.} one {Noch # Gratis-Scan, ohne Konto} other {Noch # Gratis-Scans, ohne Konto}}",
+    "start": "Jetzt Karte scannen",
+    "orAccount": "Oder gleich ein kostenloses Konto anlegen: Du bekommst 50 weitere Scans und kannst Karten speichern.",
+    "startHint": "Dein Handy fragt gleich nach der Kamera. Bitte erlauben.",
+    "login": "Ich habe schon ein Konto",
+    "counterHint": "Mit einem kostenlosen Konto bekommst du 50 weitere.",
+    "create": "Kostenloses Konto anlegen",
+    "search": "Karten suchen ohne Konto",
+    "wallTitle": "Deine Gratis-Scans sind verbraucht",
+    "wallText": "Leg ein kostenloses Konto an und scanne direkt weiter.",
+    "busyTitle": "Für heute sind die Gratis-Scans aufgebraucht",
+    "busyText": "Ohne Konto geht es heute leider nicht mehr. Mit einem kostenlosen Konto kannst du weiterscannen.",
+    "benefitScans": "50 weitere Scans sofort, ab dem Folgemonat jeden Monat 30",
+    "benefitCollection": "Karten in deiner Sammlung speichern",
+    "benefitTrade": "Karten tauschen und verkaufen",
+    "posterTitle": "Was ist deine Karte wert?",
+    "posterOffer": "10 Karten gratis prüfen. Ohne Konto.",
+    "posterQr": "QR-Code zum Preis-Check",
+    "posterStep1": "QR-Code mit der Handykamera scannen",
+    "posterStep2": "Karte vor die Kamera halten",
+    "posterStep3": "Preis ansehen",
+    "posterIntro": "Aushang für Messe, Stand oder Laden. Der QR-Code führt ohne Anmeldung in den Preis-Check. Bitte vor dem Drucken einmal mit dem Handy testen.",
+    "posterPrint": "Aushang drucken",
+    "posterBack": "Team"
+  },
   "PriceCheck": {
     "detailsTitle": "Angaben zur Karte",
     "languageHint": "Die Sprache hat die App erkannt. Stimmt sie nicht, hier ändern.",
@@ -2180,7 +2211,7 @@
     "tradeOpen": "Karten auf dieser Messe entdecken",
     "tradeHint": "Schau, was andere mitbringen. Mit einem Konto kannst du zu einem Inserat schreiben und einen Tausch in der Trade Area verabreden.",
     "priceOpen": "Kartenpreise scannen",
-    "priceHint": "Dafür brauchst du ein kostenloses Konto. Dein Check-in bleibt auch ohne Konto bestehen.",
+    "priceHint": "Du kannst 10 Karten ohne Konto prüfen. Mit einem kostenlosen Konto bekommst du mehr Scans.",
     "entryTitle": "Messepass · Check-in vor Ort",
     "entryHint": "QR an einer Messestation scannen. Kein Konto nötig. Läuft die Gewinnspiel-Anmeldung, bekommst du automatisch ein Los.",
     "entryOpen": "Messepass & Gewinnspiel",
@@ -3005,7 +3036,9 @@
     "passTestHint": "Die Gewinnspiel-Ziehung ohne echte Lose proben.",
     "scanTestHint": "Kartenerkennung prüfen, getrennt vom Preisscanner.",
     "numberDraw": "Zufallsgenerator",
-    "numberDrawHint": "Losfarben, Nummern und Gewinne festlegen, auf der Bühne ziehen."
+    "numberDrawHint": "Losfarben, Nummern und Gewinne festlegen, auf der Bühne ziehen.",
+    "priceQr": "QR-Code für den Preis-Check",
+    "priceQrHint": "Aushang drucken: 10 Karten gratis prüfen, ohne Konto."
   },
   "CommunityActions": {
     "back": "Zurück zu den Optionen",
