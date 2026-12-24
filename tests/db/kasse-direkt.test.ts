@@ -24,6 +24,8 @@ beforeAll(async()=>{
   await t.db.query("insert into public.events(id,odoo_id,name,starts_at,ends_at,published) values ($1,1064,'Kassenprobe',now()-interval '1 hour',now()+interval '1 hour',true)",[event]);
   expect(await rpc(admin,"pos_set_prices($1,$2::jsonb)",[event,JSON.stringify([{key:"regular",label:"Regulär",from:"11:00",items:[{key:"adult",label:"Erwachsene",age:"18+",cents:1490}]}])])).toEqual({ok:true});
   await t.db.exec(readFileSync(new URL("../../supabase/migrations/20261218120000_kasse_direktverkauf.sql",import.meta.url),"utf8"));
+  // Danach die neue Datei erneut: sie muss mehrfach ausführbar sein
+  await t.db.exec(readFileSync(new URL("../../supabase/migrations/20261224150000_kasse_direkt_und_probe_neustart.sql",import.meta.url),"utf8"));
 });
 
 it("verkauft direkt ohne Wartenummer, bewahrt Replay, schützt Tür und quittiert exakt einmal",async()=>{
@@ -52,16 +54,52 @@ it("verkauft direkt ohne Wartenummer, bewahrt Replay, schützt Tür und quittier
   expect(await rpc(admin,"pos_report($1,true)",[event])).toMatchObject({admittedPersons:2,persons:2,sales:1,lastNumber:1,numbersMissing:0});
 });
 
-it("behält Notfall-Warteschlange separat und schaltet Direktverkauf nach ihr wieder frei",async()=>{
+it("verkauft ohne Nummer weiter, während Nummern warten oder aufgerufen sind",async()=>{
   expect(await desk("issue",crypto.randomUUID())).toMatchObject({number:1});
-  expect(await sale()).toMatchObject({error:"queue_waiting"});
+  expect(await sale()).toMatchObject({sale:{receipt:2},next:null});
   expect(await desk("next")).toMatchObject({number:1});
-  expect(await sale()).toMatchObject({error:"queue_waiting"});
-  expect(await sale(1)).toMatchObject({sale:{ticketCode:null,receipt:2}});
+  // Die aufgerufene Nummer bleibt dran, eine falsche Nummer wird weiter abgewiesen
+  expect(await sale()).toMatchObject({sale:{receipt:3},next:1});
+  expect(await sale(2)).toMatchObject({error:"stale",next:1});
+  expect(await sale(1)).toMatchObject({sale:{ticketCode:null,receipt:4},next:null});
   const direct=await sale();
-  expect(direct).toMatchObject({sale:{receipt:3}});
-  expect(await state()).toMatchObject({issued:1,paid:3,cashWaiting:0,paidWaiting:[{number:1}]});
-  expect(await rpc(admin,"pos_void($1,true,3,'Korrektur')",[event])).toEqual({ok:true});
+  expect(direct).toMatchObject({sale:{receipt:5}});
+  expect(await state()).toMatchObject({issued:1,paid:5,cashWaiting:0,paidWaiting:[{number:1}]});
+  expect(await rpc(admin,"pos_void($1,true,5,'Korrektur')",[event])).toEqual({ok:true});
   expect(await ticket(direct.sale!.ticketCode!,true)).toEqual({error:"ticket_void"});
   await expect(t.as(team,"delete from public.pos_direct_admissions")).rejects.toThrow(/permission denied/);
+});
+
+it("startet nur die Probe neu; echte Verkäufe, Preise und andere Events bleiben",async()=>{
+  const other=uid(1065);
+  await t.db.query("insert into public.events(id,odoo_id,name,starts_at,ends_at,published) values ($1,1065,'Andere Probe',now()-interval '1 hour',now()+interval '1 hour',true)",[other]);
+  await rpc(team,"pos_desk_action($1,true,'issue',null,$2)",[other,crypto.randomUUID()]);
+  // Echter Verkauf im selben Event
+  expect(await rpc(admin,"pos_confirm_prices($1)",[event])).toMatchObject({ok:true});
+  expect(await rpc(admin,"pos_set_control($1,true)",[event])).toMatchObject({ok:true});
+  await rpc(team,"pos_desk_action($1,false,'open',null,null)",[event]);
+  await t.db.query("update public.pos_tiers set from_time='00:00' where event_id=$1",[event]);
+  const live=await rpc(team,"pos_sell($1,false,$2,0,$3,'bar',null,'regular')",[event,crypto.randomUUID(),JSON.stringify([{key:"adult",qty:1,cents:1490}])]);
+  expect(live).toMatchObject({sale:{receipt:1}});
+
+  await expect(rpc(guest,"pos_reset_rehearsal($1)",[event])).rejects.toThrow(/forbidden/);
+  await expect(rpc(null,"pos_reset_rehearsal($1)",[event])).rejects.toThrow(/permission denied/);
+  await expect(t.db.query("delete from public.pos_sales where rehearsal")).rejects.toThrow(/pos_sales_immutable/);
+  expect(await state()).toMatchObject({issued:1});
+
+  expect(await rpc(team,"pos_reset_rehearsal($1)",[event])).toEqual({ok:true});
+  expect(await state()).toMatchObject({issued:0,called:0,paid:0,admittedPersons:0,cashWaiting:0,next:null,deskOpen:false,entryOpen:false,recent:[],items:[{cents:1490}]});
+  expect(await rpc(admin,"pos_report($1,true)",[event])).toMatchObject({sales:0,persons:0,totalCents:0,lastNumber:0,numbersMissing:0});
+  expect(await rpc(admin,"pos_report($1,false)",[event])).toMatchObject({sales:1,persons:1,totalCents:1490});
+  expect((await t.db.query("select 1 from public.entry_numbers where event_id=$1",[other])).rows).toHaveLength(1);
+
+  // Auch mit gesetztem Schalter bleiben echte Verkäufe unlöschbar
+  await expect(t.db.exec("begin; select set_config('tracacon.probe_neustart','an',true); delete from public.pos_sales where not rehearsal; commit;")).rejects.toThrow(/pos_sales_immutable/);
+  await t.db.exec("rollback");
+
+  // Danach geht es wieder bei 1 los; doppelt neu starten schadet nicht
+  expect(await rpc(team,"pos_reset_rehearsal($1)",[event])).toEqual({ok:true});
+  await desk("open");
+  expect(await sale()).toMatchObject({sale:{receipt:1}});
+  expect(await desk("issue",crypto.randomUUID())).toMatchObject({number:1});
 });

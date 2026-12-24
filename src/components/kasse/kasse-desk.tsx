@@ -25,17 +25,24 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
   const [issued, setIssued] = useState<number | null>(null);
   const [connected, setConnected] = useState(true);
   const [cart, setCart] = useState("");
+  // Verkauft wird immer erst einmal ohne Nummer. Erst wer hier eine Nummer aufruft oder auswählt, kassiert sie.
+  const [withNumber, setWithNumber] = useState(false);
+  const latest = useRef(0);
   const [pending, start] = useTransition();
   const request = useRef<string | null>(null);
   const tier = state.tier?.key ?? "";
   const waiting = state.cashWaiting ?? 0;
-  const saleNumber = state.next ?? (state.directReady && waiting===0 ? 0 : null);
+  const saleNumber = state.directReady && !(withNumber && state.next !== null) ? 0 : state.next;
   const quote = JSON.stringify([saleNumber, tier, state.items]);
   const saleReady = connected && state.open && saleNumber !== null;
   const refresh = useCallback(async (at = testTime) => {
     const next = await kasseState({ event: eventId, rehearsal, at: rehearsal && at ? at : null });
     setConnected(!("error" in next));
-    if (!("error" in next)) setState(previous => Date.parse(next.serverNow) < Date.parse(previous.serverNow) ? previous : next);
+    if (!("error" in next) && Date.parse(next.serverNow) >= latest.current) {
+      latest.current = Date.parse(next.serverNow);
+      setState(next);
+      if (next.next === null) setWithNumber(false);
+    }
     return next;
   }, [eventId, rehearsal, testTime]);
 
@@ -55,6 +62,8 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
     setCounts((c) => { const prev = cart === quote ? c : {}; return { ...prev, [key]: Math.max(0, Math.min(20, (prev[key] ?? 0) + delta)) }; });
   }
   function reset() { setCounts({}); setMethod(null); setConfirming(false); request.current = null; setError(""); }
+
+  function chooseMode(number: boolean) { reset(); setDone(null); setWithNumber(number); }
 
   function confirm() {
     if (!method || !ready || saleNumber === null) return;
@@ -92,6 +101,7 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
         else if (action === "issue") setIssued(result.number);
         if (token && (!("error" in result) || result.error !== "unavailable")) sessionStorage.removeItem(key);
         await refresh();
+        if (action === "next" && !("error" in result)) { reset(); setDone(null); setWithNumber(true); }
       } catch {
         setError("unavailable");
       }
@@ -116,7 +126,7 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
       <section className="card space-y-2" aria-label={t("prices")} data-testid="kasse-controls">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
-            <h2 className="text-lg font-bold">{state.next !== null ? `${t("customer")} ${state.next}` : waiting ? t("queueMode") : t("directMode")}</h2>
+            <h2 className="text-lg font-bold">{saleNumber ? `${t("customer")} ${saleNumber}` : t("directMode")}</h2>
             <p className="text-xs">{state.tier?.label ?? t("noPrices")} · {state.berlinTime} · {t(state.deskOpen ? "deskOpen" : "deskClosed")}</p>
           </div>
           <button type="button" className={state.deskOpen ? "btn-ghost min-h-11" : "btn-primary min-h-11"} disabled={!canOpen}
@@ -125,7 +135,11 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
         {state.next !== null && <span className="sr-only" data-testid="kasse-next">{state.next}</span>}
         {errorBox}
         {!state.open && state.deskOpen && <p className="text-xs">{t(rehearsal ? "deskWaiting" : state.pricesConfirmed ? "closedHours" : "pricesUnconfirmed")}</p>}
-        {waiting>0 && state.next===null && <p className="text-sm">{t("errors.queue_waiting")}</p>}
+        {state.next!==null && state.directReady && <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={t("saleFor")}>
+          {[false,true].map(number=><button type="button" key={String(number)} aria-pressed={withNumber===number} disabled={pending}
+            className={withNumber===number ? "btn-primary min-h-11" : "btn-ghost min-h-11"} onClick={()=>chooseMode(number)}>
+            {number ? `${t("customer")} ${state.next}` : t("withoutNumber")}</button>)}
+        </div>}
         <ul className="grid gap-1">
           {state.items.map(i=><li key={i.key} className="flex items-stretch gap-1">
             <button type="button" disabled={!saleReady || pending} onClick={()=>change(i.key,1)} className="btn-ghost min-h-11 flex-1 justify-between px-2 text-left">
@@ -172,7 +186,7 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
           <button type="button" className="btn-ghost min-h-11" disabled={pending || !connected || !state.deskOpen || state.next!==null || (state.directReady && !waiting)} onClick={()=>changeDesk("next")}>{t("callNext")}</button>
           {state.next!==null && <button type="button" className="btn-ghost min-h-11" disabled={pending || !connected} onClick={()=>changeDesk("miss",state.next)}>{t("skip")}</button>}
         </div>
-        {issued!==null && <p className="text-xl font-black" role="status">{t("issued",{number:issued})}</p>}
+        {issued!==null && issued<=state.issued && <p className="text-xl font-black" role="status">{t("issued",{number:issued})}</p>}
       </details>
 
       <details className="card space-y-2">

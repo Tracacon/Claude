@@ -125,3 +125,11 @@ export async function kasseDirectTicket(input:z.input<typeof directTicketSchema>
   const {data,error}=await (await createClient()).rpc("pos_direct_ticket",{p_event:event,p_rehearsal:rehearsal,p_code:code,p_admit:admit});
   return error||!data ? {error:"unavailable"} : data;
 }
+
+/** Probe neu starten: löscht nur Probedaten (die Funktion in der Datenbank kennt keinen Echtbetrieb) */
+export async function kasseResetRehearsal(input: { event: string }): Promise<{ ok: true } | Fail> {
+  const p = z.object({ event: z.uuid() }).safeParse(input);
+  if (!p.success || !(await role())) return { error: "forbidden" };
+  const { data, error } = await (await createClient()).rpc("pos_reset_rehearsal", { p_event: p.data.event });
+  return error || !data ? { error: "unavailable" } : data;
+}
