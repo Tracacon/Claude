@@ -126,6 +126,7 @@ window.Staende = (() => {
     danny:"danny-fotograf.webp",
     "cartel-blue":"cartel-de-cards-blau.webp",
     "cartel-red":"cartel-de-cards-rot.webp",
+    sandro:"sandro-sir.webp",
     chan:"chan-doca-cards.webp",
     pokemago:"pokemago-stand.webp",
     devid:"devid-stand.webp",
@@ -182,6 +183,11 @@ window.Staende = (() => {
     ids:["stand-4","trade","food","chill","stand-28","stand-4"],
     speed:.00135,pause:0,phase:8800,
   };
+  // Eigener durchgehender Creator-Rundweg; keine Händler- oder Challenge-Zuordnung.
+  patrols.sandro={
+    ids:["entrance","stand-28","chill","stand-4","food","trade","entrance"],
+    speed:.0015,pause:0,phase:13700,
+  };
   const whiteSourceArt=new Set(["patrick","cat","danny","chan","pokemago","devid","theodor","atelier-a","atelier-b"]);
   const illustrationSrc=actor=>dasKShow&&Object.hasOwn(teamIllustrations,actor)?"/rundgang-das-k/assets/"+teamIllustrations[actor]:null;
   function illustration(actor){
@@ -221,7 +227,7 @@ window.Staende = (() => {
     const time=((Math.max(0,Number(clock)||0)+patrols[pathKey].phase-lag)%finish+finish)%finish;
     const {start,end,duration,finish:edge,moving,heading}=legs.find(l=>time<l.finish)??legs[0];
     const t=(time-edge+duration)/duration;
-    const role=pathKey===cartelKey?"Cartel de Cards":actor==="cat"?"Cat · Catering":(sprache==="en"?(moving?"Denny · Photographer":"Denny · Taking a photo"):(moving?"Denny · Fotograf":"Denny · Fotografiert"));
+    const role=pathKey===cartelKey?"Cartel de Cards":actor==="sandro"?"Sandro S.I.R.":actor==="cat"?"Cat · Catering":(sprache==="en"?(moving?"Denny · Photographer":"Denny · Taking a photo"):(moving?"Denny · Fotograf":"Denny · Fotografiert"));
     // Denny drückt bei jedem Halt kurz nach dem Anhalten ab: Blitz mit Abklingen.
     const waited=moving?0:time-(edge-duration);
     const flash=actor==="danny"&&!moving?Math.max(0,1-Math.abs(waited-750)/260):0;
@@ -266,7 +272,7 @@ window.Staende = (() => {
       {actor:"julian",x:2.10,z:15.2,heading:Math.PI,name:sprache==="en"?"Julian · Box office":"Julian · Tageskasse"},
     );
     if(dasKShow){
-      for(const actor of ["cat","danny"]){
+      for(const actor of ["cat","danny","sandro"]){
         const person=patrolActor(actor,clock);
         if(person)dealers.push(person);
       }

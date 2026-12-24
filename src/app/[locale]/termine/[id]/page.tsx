@@ -214,17 +214,30 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
       </section>
 
       {e.published && !e.is_past && e.id === DAS_K_EVENT_ID && (
-        <section id="creator" className="card flex flex-col gap-4 sm:flex-row sm:items-center" aria-labelledby="creator-name">
-          <div className="flex shrink-0 justify-center gap-1 rounded-xl bg-brand/10 p-2" aria-hidden="true">
-            <img src="/rundgang-das-k/assets/cartel-de-cards-blau.webp" alt="" width={335} height={512} loading="lazy" decoding="async" className="h-28 w-auto" />
-            <img src="/rundgang-das-k/assets/cartel-de-cards-rot.webp" alt="" width={335} height={512} loading="lazy" decoding="async" className="h-28 w-auto" />
+        <section id="creator" className="card space-y-4" aria-labelledby="creator-name">
+          <h2 id="creator-name" className="text-xl font-bold">{t("creatorLabel")}</h2>
+          <div className="grid gap-3 md:grid-cols-2">
+            <article className="flex flex-col items-center gap-3 rounded-xl border border-brand/20 p-3 text-center">
+              <div className="flex shrink-0 justify-center gap-1 rounded-xl bg-brand/10 p-2" aria-hidden="true">
+                <img src="/rundgang-das-k/assets/cartel-de-cards-blau.webp" alt="" width={335} height={512} loading="lazy" decoding="async" className="h-28 w-auto" />
+                <img src="/rundgang-das-k/assets/cartel-de-cards-rot.webp" alt="" width={335} height={512} loading="lazy" decoding="async" className="h-28 w-auto" />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <h3 className="text-lg font-bold">Cartel de Cards</h3>
+                <p className="text-sm text-cream/85">{t("creatorCartelDescription")}</p>
+              </div>
+            </article>
+            <article className="flex flex-col items-center gap-3 rounded-xl border border-brand/20 p-3 text-center">
+              <div className="flex shrink-0 justify-center rounded-xl bg-brand/10 p-2" aria-hidden="true">
+                <img src="/rundgang-das-k/assets/sandro-sir.webp" alt="" width={468} height={720} loading="lazy" decoding="async" className="h-28 w-auto" />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <h3 className="text-lg font-bold">Sandro S.I.R.</h3>
+                <p className="text-sm text-cream/85">{t("creatorSandroDescription")}</p>
+              </div>
+            </article>
           </div>
-          <div className="min-w-0 space-y-2">
-            <p className="text-sm font-bold text-cream/75">{t("creatorLabel")}</p>
-            <h2 id="creator-name" className="text-xl font-bold">Cartel de Cards</h2>
-            <p className="text-sm text-cream/85">{t("creatorCartelDescription")}</p>
-            {tourLabel && <EventWalkthroughLink label={tourLabel} eventId={id} className="btn-ghost min-h-11" />}
-          </div>
+          {tourLabel && <EventWalkthroughLink label={tourLabel} eventId={id} className="btn-ghost min-h-11" />}
         </section>
       )}
 

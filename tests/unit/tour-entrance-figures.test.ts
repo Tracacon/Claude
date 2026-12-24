@@ -64,6 +64,33 @@ describe("Figuren für die New Year Cardshow", () => {
     expect(otherEvent.actors(10000).some(actor => actor.actor?.startsWith("cartel-"))).toBe(false);
   });
 
+  it("lässt Sandro S.I.R. als unabhängigen Creator auf Besucherwegen laufen", async () => {
+    const stands = await load(event, false, "Schwaben TCG", true);
+    const map = hall();
+    const seen = new Set<string>();
+    let prior: Actor | undefined;
+    let independent = false;
+    for (let time = 0; time < 190_000; time += 137) {
+      const actors = stands.actors(time);
+      const sandro = actors.filter(a => a.actor === "sandro");
+      expect(sandro).toHaveLength(1);
+      const a = sandro[0];
+      expect(a.name).toBe("Sandro S.I.R.");
+      expect(a.stand).toBeUndefined();
+      expect(a.moving && map.canStand(a.x, a.z)).toBe(true);
+      if (prior) expect(map.distance(a, prior) * map.metresPerUnit).toBeLessThan(.25);
+      seen.add(map.regionAt(a.x, a.z)?.id);
+      if (map.distance(a, actors.find(other => other.actor === "cartel-blue")) > 2) independent = true;
+      prior = a;
+    }
+    expect(independent).toBe(true);
+    for (const id of ["entrance", "foyer", "hall", "chill", "food", "trade"]) expect(seen).toContain(id);
+    expect(stands.illustration(prior!)?.src).toBe("/rundgang-das-k/assets/sandro-sir.webp");
+    expect(readFileSync("public/rundgang-das-k/assets/sandro-sir.webp").length).toBeLessThan(150_000);
+    expect(stands.challenge().flatMap(c => c.portraits).some(p => p.src.includes("sandro"))).toBe(false);
+    expect((await load("11111111-1111-4111-8111-111111111111")).actors().some(a => a.actor === "sandro")).toBe(false);
+  });
+
   it("verwendet René nur am eigenen Stand und lässt den Online-Spieler unverändert", async () => {
     const stands = await load();
     const dealer = stands.actors().find(a => a.stand === 9)!;
