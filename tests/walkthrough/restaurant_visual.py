@@ -31,8 +31,8 @@ def run():
         ("food-bar", 20.25, 19.28, 18.45, 18.75, -.10),
         ("food-seating", 19.85, 20.05, 18.8, 21.55, -.15),
         ("food-room", 22.4, 19.6, 15.5, 20.8, -.08),
-        ("food-door", 16.6, 18.7, 20.9, 20.5, -.05),
-        ("chill", 27.86, 17.63, 28.27, 19.98, -.13),
+        ("food-door", 16.5, 18.7, 20.9, 20.5, -.05),
+        ("chill", 27.86, 17.63, 28.9, 19.5, -.13),
         ("hall", 28.7, 7.87, 29, 1, -.02),
     ]
     try:
@@ -61,6 +61,7 @@ def run():
                 expect(page.locator("#play-screen")).to_be_visible(timeout=30000)
                 expect(page.locator("#map-button")).to_be_visible()
                 expect(page.locator("#camera-mode")).to_be_visible()
+                assert page.locator("#trade-controls").count()==0
                 # Reload without entering another room and use the exact same
                 # renderer as the floorplan editor at stable walkable positions.
                 page.goto(base+"/rundgang-das-k/index.html", wait_until="load")
@@ -72,9 +73,10 @@ def run():
                   return {available:!!visualRenderer,bytes:meshBytes.reduce((a,b)=>a+b,0)};
                 }''')
                 assert meta["available"], meta
-                # Bound static geometry (baseline ~5.8 MB, high-detail revised ~7 MB).
+                # Bound static geometry (baseline ~7 MB; more than 140 separate chairs in the new plan).
                 # Texture atlas is 1024x512 and separate; no per-frame mesh allocation.
-                assert 0 < meta["bytes"] <= 8_000_000, meta
+                print(f"{width}px static bytes: {meta['bytes']}", flush=True)
+                assert 0 < meta["bytes"] <= 10_000_000, meta
                 for name,x,z,tx,tz,pitch in views:
                     yaw=math.atan2(tx-x,-(tz-z))
                     info=page.evaluate('''([x,z,yaw,pitch,quality]) => {
@@ -95,7 +97,22 @@ def run():
                   return stops.every(s=>DasK.canStand(s.x,s.z))
                     && DasK.route(stops[0],stops[1]).length>0 && DasK.route(stops[1],stops[2]).length>0;
                 }''')
-                print(f"{width}px: 8 local views, entry, camera, routes and WebGL OK; {meta['bytes']} static bytes")
+                paper = page.evaluate('''() => {
+                  const canvas=document.createElement("canvas");
+                  canvas.style="position:fixed;inset:0;width:100vw;height:100vh";
+                  document.body.append(canvas);
+                  const stage=PaperStage.make(canvas);
+                  const state={position:{x:16.12,z:13.42},targets:[],visitors:[],path:[],moving:false,facing:1,figures:false,overview:false};
+                  stage.render(state,1000,.016);stage.render({...state,overview:true},1033,.033);
+                  const map=document.createElement("canvas");map.style="position:fixed;inset:0;width:100vw;height:100vh";
+                  document.body.append(map);
+                  const result=PaperStage.drawMap(map,{x:16.12,z:13.42},[],{zoom:1,x:DasK.extent.x/2,z:DasK.extent.z/2},[]);
+                  return {map:!!result&&Number.isFinite(result.scale),width:canvas.width};
+                }''')
+                assert paper["map"] and paper["width"]>0,paper
+                if dirs:
+                    page.screenshot(path=f"{dirs}/{width}-overview.png")
+                print(f"{width}px: 8 local views, 2D and overview, entry, camera, routes and WebGL OK; {meta['bytes']} static bytes")
                 context.close()
             browser.close()
     finally:
