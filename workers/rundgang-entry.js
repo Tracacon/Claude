@@ -26,34 +26,6 @@ export async function routeTour(request, env, app) {
     } catch { return null; }
   };
   const path = url.pathname;
-  // A share is a deliberate action made by the authenticated owner. No caller-supplied
-  // nickname, title, URL or private binder data reaches the multiplayer room.
-  if(path==="/api/rundgang/tauschtisch/binder"&&request.method==="POST"){
-    if(env.RUNDGANG_TEST!=="1"||!env.RUNDGANG_RAUM)return stop(404);
-    if(request.headers.get("Origin")!==url.origin)return stop(403);
-    const cookie=request.headers.get("Cookie"),event=url.searchParams.get("termin");
-    if(!cookie||!event||!uuid.test(event))return stop(401);
-    if(!request.body||request.headers.get("Content-Type")!=="application/json")return stop(400);
-    const reader=request.body.getReader(),bytes=new Uint8Array(256);let length=0;
-    try{
-      for(;;){const {value,done}=await reader.read();if(done)break;
-        if(length+value.length>bytes.length){await reader.cancel();return stop(400);}
-        bytes.set(value,length);length+=value.length;}
-    }catch{return stop(400);}finally{reader.releaseLock();}
-    let data;try{data=JSON.parse(new TextDecoder().decode(bytes.subarray(0,length)));}catch{return stop(400);}
-    if(!data||typeof data.id!=="string"||!uuid.test(data.id)||typeof data.peer!=="string"||!uuid.test(data.peer)||typeof data.seat!=="string"||!/^trade-[1-8]$/.test(data.seat))return stop(400);
-    const who=await player();if(!who)return stop(401);
-    const list=await app(new Request(url,{headers:{Cookie:cookie}}));
-    if(!list.ok)return stop(list.status);
-    const result=await list.json();
-    if(result.user!==who.id||result.nickname!==who.nickname||!Array.isArray(result.binders))return stop(403);
-    const binder=result.binders.find(b=>b.id===data.id&&typeof b.name==="string");
-    if(!binder)return stop(404);
-    return env.RUNDGANG_RAUM.getByName("das-k:besucher-das-k").fetch(new Request("https://room.internal/seat-binder",{
-      method:"POST",headers:{"X-Tour-User":who.id,"Content-Type":"application/json"},
-      body:JSON.stringify({id:binder.id,name:binder.name,nickname:who.nickname,peer:data.peer,seat:data.seat})
-    }));
-  }
   const asset = figurBild.exec(path)?.[1];
   if (path === "/api/rundgang/figur-konto" || path === "/api/rundgang/standfiguren" || asset) {
     if (env.RUNDGANG_TEST !== "1" || !env.RUNDGANG_RAUM) return stop(404);
@@ -81,22 +53,6 @@ export async function routeTour(request, env, app) {
         "X-Tour-Stand":String(who.stand??""),"Content-Type":request.headers.get("Content-Type")??""},
       ...(request.body ? {body:request.body} : {}),
     }));
-  }
-  // Only an explicitly opened Binder view may be framed by our own game.
-  // Leave the app-wide DENY policy intact elsewhere and preserve every other CSP directive.
-  const embeddedBinder=/^\/(?:de|en)\/u\/[^/]+\/binder\/([0-9a-f-]{36})$/i.exec(path);
-  if(request.method==="GET"&&env.RUNDGANG_TEST==="1"&&embeddedBinder&&uuid.test(embeddedBinder[1])&&url.searchParams.get("imRundgang")==="1"){
-    const response=await app(request);
-    if(response.redirected||!response.headers.get("Content-Type")?.includes("text/html"))return response;
-    const out=new Response(response.body,response);
-    out.headers.set("X-Frame-Options","SAMEORIGIN");
-    const csp=out.headers.get("Content-Security-Policy");
-    out.headers.set("Content-Security-Policy",csp
-      ? /(?:^|;)\s*frame-ancestors\s/i.test(csp)
-        ? csp.replace(/frame-ancestors\s+[^;]+/i,"frame-ancestors 'self'")
-        : csp+"; frame-ancestors 'self'"
-      : "frame-ancestors 'self'");
-    return out;
   }
   const target = room.exec(url.pathname);
   if (!target) return app(request);
