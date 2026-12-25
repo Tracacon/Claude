@@ -22,7 +22,7 @@ export async function routeTour(request, env, app) {
       probe.searchParams.set("termin", event);
       const response = await app(new Request(probe, {headers:{Cookie:cookie}}));
       const data = response.ok ? await response.json() : null;
-      return data && uuid.test(data.id ?? "") && typeof data.nickname === "string" ? data : null;
+      return data && uuid.test(data.id ?? "") && typeof data.nickname === "string" && data.chatAllowed === true ? data : null;
     } catch { return null; }
   };
   const path = url.pathname;
@@ -64,7 +64,7 @@ export async function routeTour(request, env, app) {
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return stop(426);
   }
   const publicRoom = target[1] === "besucher-das-k";
-  let id, safeName, account;
+  let id, safeName, account, chatAllowed = false;
   if (publicRoom && !reports) {
     id = await tourGuest(request,env);
     if (!id) return stop(401);
@@ -72,6 +72,7 @@ export async function routeTour(request, env, app) {
     if (env.RL_RUNDGANG_CONNECT && !(await env.RL_RUNDGANG_CONNECT.limit({key:id})).success) return stop(429);
     safeName = "Gast " + id.slice(0,6).toUpperCase();
     account = await player();
+    chatAllowed = Boolean(account);
     if (account && Number.isInteger(account.stand) && typeof account.name === "string" && account.name.trim()) {
       safeName = account.name.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "").trim().slice(0,40) || safeName;
     }
@@ -80,15 +81,18 @@ export async function routeTour(request, env, app) {
     if (!cookie) return stop(401);
     const auth = await app(new Request(new URL("/api/rundgang/zugang", url), { headers: { Cookie: cookie } }));
     if (!auth.ok) return stop(auth.status === 401 || auth.status === 403 ? auth.status : 503);
-    const { id:profileId, nickname, role } = await auth.json();
+    const { id:profileId, nickname, role, chatAllowed: verifiedChat } = await auth.json();
     if (typeof profileId !== "string" || !/^[0-9a-f-]{36}$/i.test(profileId) ||
         typeof nickname !== "string" || !nickname.trim() ||
         (reports ? role !== "admin" : role !== "team" && role !== "admin")) return stop(403);
     id = profileId;
     safeName = nickname.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "").trim().slice(0, 40);
     if (!safeName) return stop(403);
+    chatAllowed = verifiedChat === true;
   }
   const headers = { "X-Tour-User": id, "X-Tour-Name": encodeURIComponent(safeName) };
+  // Ausschließlich serverseitig bestimmtes Recht; keine Client-Header durchreichen.
+  if (chatAllowed) headers["X-Tour-Chat"] = "1";
   if (!reports) headers.Upgrade = "websocket";
   if (publicRoom) headers["X-Tour-Public"] = "1";
   if (account) {

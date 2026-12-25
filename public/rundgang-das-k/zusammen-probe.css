@@ -112,3 +112,6 @@
   #avatar-dialog button{font-size:.87rem;}
   .avatar-creator-head p,.avatar-photo p{font-size:.8rem;}
 }
+
+/* Ohne Konto bleibt nur die Verbindungsanzeige sichtbar, kein freier Chattext. */
+#probe-chat.guest-mode #probe-compact,#probe-chat.guest-mode #probe-toggle,#probe-chat.guest-mode #probe-log,#probe-chat.guest-mode #probe-tools{display:none!important}

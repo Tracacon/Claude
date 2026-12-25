@@ -22,7 +22,7 @@ beforeEach(() => {
   vi.stubEnv("RUNDGANG_TEST", "1");
   vi.stubEnv("RUNDGANG_FOTO_TEST", "1");
   f.envExtra = {};
-  f.profile.mockResolvedValue({ id: "mitglied", nickname: "Sammler", role: "member" });
+  f.profile.mockResolvedValue({ id: "mitglied", nickname: "Sammler", role: "member", age_confirmed_at: "2026-12-01T10:00:00Z", terms_accepted_at: "2026-12-01T10:00:00Z" });
   f.ai.mockResolvedValue({ response: JSON.stringify(model) });
   f.perUser.mockResolvedValue({ success: true });
   f.total.mockResolvedValue({ success: true });
@@ -38,7 +38,7 @@ describe("Foto-Avatar", () => {
     expect(readPhotoAvatar("{}")).toBeNull();
   });
   it.each(["member", "team", "admin"])("funktioniert für vollständige Profile: %s", async role => {
-    f.profile.mockResolvedValue({ id: role, nickname: "Sammler", role });
+    f.profile.mockResolvedValue({ id: role, nickname: "Sammler", role, age_confirmed_at: "2026-12-01T10:00:00Z", terms_accepted_at: "2026-12-01T10:00:00Z" });
     expect((await GET()).status).toBe(200);
     const res = await POST(upload());
     expect(res.status).toBe(200);
@@ -148,6 +148,19 @@ describe("Foto-Avatar", () => {
     expect((await POST(upload())).status).toBe(403);
     expect((await POST(upload("https://fremd.example"))).status).toBe(403);
     expect(f.ai).not.toHaveBeenCalled();
+  });
+  it("sperrt KI-Foto, bevor Kontoalter und Regeln bestätigt sind", async () => {
+    for (const profile of [
+      { id: "neu", nickname: "Name", age_confirmed_at: null, terms_accepted_at: "now" },
+      { id: "neu", nickname: "Name", age_confirmed_at: "now", terms_accepted_at: null },
+    ]) {
+      f.profile.mockResolvedValue(profile);
+      expect((await GET()).status).toBe(403);
+      expect((await POST(upload())).status).toBe(403);
+    }
+    expect(f.ai).not.toHaveBeenCalled();
+    expect(f.daily).not.toHaveBeenCalled();
+    expect(f.perUser).not.toHaveBeenCalled();
   });
   it("blockiert große Bilder und limitierte Anfragen vor der KI", async () => {
     expect((await POST(upload(app, 350_001))).status).toBe(413);

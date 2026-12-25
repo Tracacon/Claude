@@ -10,7 +10,7 @@ const send = (ws,message) => {
     try { ws.send(JSON.stringify(message)); } catch { /* Gegenstelle ist nicht mehr erreichbar */ }
   }
 };
-const publicPose = ({id,name,avatar,picture,stand,pose}) => ({type:"peer",id,name,avatar,picture,stand,...pose});
+const publicPose = ({id,name,avatar,picture,stand,pose,chatAllowed}) => ({type:"peer",id,name,avatar,picture,stand,chatAllowed:chatAllowed===true,...pose});
 const walkable = stand => stand ? hall.dealerNavigation : hall;
 const json = data => Response.json(data,{headers:{"Cache-Control":"private, no-store"}});
 const picturePath = token => token ? "/api/rundgang/figurbild/"+token : null;
@@ -140,10 +140,10 @@ export class RundgangRaum extends DurableObject {
 
     const pair = new WebSocketPair();
     const [client,server]=Object.values(pair);
-    const p={id:crypto.randomUUID(),user,visitor,stand,name:decodeURIComponent(name),pose,avatar:savedFigure?.avatar??normalize(null),picture:picturePath(savedFigure?.token),fixed:Boolean(savedFigure||stand),joined:Date.now(),poseAt:Date.now(),chatAt:0,reportAt:0,blockAt:0,blocks,last:[]};
+    const p={id:crypto.randomUUID(),user,visitor,stand,chatAllowed:request.headers.get("X-Tour-Chat")==="1",name:decodeURIComponent(name),pose,avatar:savedFigure?.avatar??normalize(null),picture:picturePath(savedFigure?.token),fixed:Boolean(savedFigure||stand),joined:Date.now(),poseAt:Date.now(),chatAt:0,reportAt:0,blockAt:0,blocks,last:[]};
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment(p);
-    send(server,{type:"hello",id:p.id,name:p.name,stand,picture:p.picture,saved:Boolean(savedFigure),avatar:p.avatar,...pose});
+    send(server,{type:"hello",id:p.id,name:p.name,stand,picture:p.picture,saved:Boolean(savedFigure),avatar:p.avatar,chatAllowed:p.chatAllowed,...pose});
     // Presence is independent of blocking: a blocked dealer must not reappear as an offline duplicate.
     const oldStand=previous?.[1].stand;
     if(oldStand&&oldStand!==stand&&!peers.some(([,a])=>a.stand===oldStand))
@@ -188,13 +188,13 @@ export class RundgangRaum extends DurableObject {
       if(!p.fixed && data.avatar && typeof data.avatar==="object")p.avatar=normalize(data.avatar);
       ws.serializeAttachment(p);
       for(const [sock,other] of this.peers())if(p.id!==other.id&&!blocked(p,other))send(sock,publicPose(p));
-    }else if(data.type==="chat" && now-p.chatAt>=(p.visitor?1800:1150) && typeof data.text==="string"){
+    }else if(data.type==="chat" && p.chatAllowed===true && now-p.chatAt>=(p.visitor?1800:1150) && typeof data.text==="string"){
       const text=data.text.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g," ").trim().slice(0,180);
       if(!text)return;
       p.chatAt=now;
       const packet={type:"chat",mid:crypto.randomUUID(),id:p.id,name:p.name,text};
       for(const [sock,other] of this.peers()){
-        if(blocked(p,other)||this.env.ROOM_CHAT!=="1"&&!near(p,other))continue;
+        if(other.chatAllowed!==true||blocked(p,other)||this.env.ROOM_CHAT!=="1"&&!near(p,other))continue;
         if(sock===ws){send(sock,packet);continue;}
         other.last=[...other.last.filter(m=>m.time>now-10*60_000),{...packet,user:p.user,time:now}].slice(-12);
         sock.serializeAttachment(other);send(sock,packet);
@@ -208,7 +208,7 @@ export class RundgangRaum extends DurableObject {
       await this.ctx.storage.put("block:"+p.user,{ users:p.blocks, expires:now+7*86_400_000 });
       if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(now+86_400_000);
       send(other,{type:"gone",id:p.id});this.count();send(ws,{type:"blocked",id:who.id});
-    }else if(data.type==="report" && typeof data.mid==="string" && now-p.reportAt>=10000){
+    }else if(data.type==="report" && p.chatAllowed===true && typeof data.mid==="string" && now-p.reportAt>=10000){
       const msg=p.last.find(m=>m.mid===data.mid&&now-m.time<10*60_000);
       if(!msg)return;
       p.reportAt=now;p.last=p.last.filter(m=>m.mid!==data.mid);ws.serializeAttachment(p);
