@@ -634,6 +634,24 @@ globalThis.DasK = (() => {
       const rx=Math.abs(c)*halfW+Math.abs(s)*halfD,rz=Math.abs(s)*halfW+Math.abs(c)*halfD;
       return {x,z,c,s,hw,hd,r,r2:r*r,halfW,halfD,left:x-rx,right:x+rx,top:z-rz,bottom:z+rz};
     });
+    // The full-scale furniture plan adds many independent chair footprints.
+    // Index their expanded bounds in static cells: exact collision geometry
+    // stays the same, but movement and the route grid no longer scan every chair.
+    const bucketSize=1.5, buckets=new Map(), empty=[];
+    const key=(x,z)=>x+":"+z;
+    const cell=n=>Math.floor(n/bucketSize);
+    const bucket=(x,z)=>buckets.get(key(x,z))??empty;
+    for(const rect of blockers)for(let z=cell(rect.top);z<=cell(rect.bottom);z++)
+      for(let x=cell(rect.left);x<=cell(rect.right);x++){
+        const k=key(x,z),list=buckets.get(k);
+        if(list)list.push(rect);else buckets.set(k,[rect]);
+      }
+    function anyInBounds(left,top,right,bottom,test){
+      const x0=cell(left),x1=cell(right),z0=cell(top),z1=cell(bottom);
+      if((x1-x0+1)*(z1-z0+1)>64)return blockers.some(test);
+      for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)if(bucket(x,z).some(test))return true;
+      return false;
+    }
     function regionAt(x, z) {
       const rect=regions.find(r=>x>=r.x&&x<=r.x+r.w&&z>=r.z&&z<=r.z+r.d);
       if(rect)return rect;
@@ -644,7 +662,7 @@ globalThis.DasK = (() => {
       return regionAt(x-radius,z)&&regionAt(x+radius,z)&&regionAt(x,z-radius)&&regionAt(x,z+radius);
     }
     function canStand(x, z) {
-      return !!hasFloor(x,z)&&terrain.permits(x,z)&&!blockers.some(p=>{
+      return !!hasFloor(x,z)&&terrain.permits(x,z)&&!bucket(cell(x),cell(z)).some(p=>{
         if(x<=p.left||x>=p.right||z<=p.top||z>=p.bottom)return false;
         const dx=x-p.x,dz=z-p.z;
         // Echte Kreis-gegen-Rechteck-Kollision: abgerundete Tisch- und Tür-Ecken statt scharfkantiger Boxen.
@@ -747,7 +765,7 @@ globalThis.DasK = (() => {
       const dx=b.x-a.x,dz=b.z-a.z;
       const left=Math.min(a.x,b.x),right=Math.max(a.x,b.x);
       const top=Math.min(a.z,b.z),bottom=Math.max(a.z,b.z);
-      const hitsBlocker=blockers.some(rect=>{
+      const hitsBlocker=anyInBounds(left,top,right,bottom,rect=>{
         if(right<=rect.left||left>=rect.right||bottom<=rect.top||top>=rect.bottom)return false;
         const {x,z,c,s,halfW,halfD}=rect;
         const localX=(a.x-x)*c+(a.z-z)*s,localZ=(a.z-z)*c-(a.x-x)*s;
