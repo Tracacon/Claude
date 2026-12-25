@@ -3520,6 +3520,7 @@
     "estimate": "Estimate · scanner number from {time}",
     "estimateNone": "Estimate without scanner number",
     "releaseHint": "This number is an estimate, not exact to the person. Before re-opening entry: add up all scanners, enter the fresh total, then the entry lead decides.",
-    "fixWait": "Correcting the number needs a fresh scanner number (under 10 min). Otherwise the correction would count twice at the next scanner number. The maximum can always be changed."
+    "fixWait": "Correcting the number needs a fresh scanner number (under 10 min). Otherwise the correction would count twice at the next scanner number. The maximum can always be changed.",
+    "offline": "Occupancy uncertain: no connection for {seconds} s. The number is not current. Check the internet; the entry lead decides."
   }
 }

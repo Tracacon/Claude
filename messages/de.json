@@ -3520,6 +3520,7 @@
     "estimate": "Schätzung · Scannerstand von {time} Uhr",
     "estimateNone": "Schätzung ohne Scannerstand",
     "releaseHint": "Die Zahl ist eine Schätzung, nicht auf die Person genau. Vor jeder Freigabe des Einlasses: Stand aller Scanner zusammenzählen, frisch nachtragen, dann entscheidet die Einlassleitung.",
-    "fixWait": "Zahl korrigieren geht erst mit frischem Scannerstand (jünger als 10 Min.). Sonst würde die Korrektur beim nächsten Scannerstand doppelt zählen. Die Höchstzahl lässt sich immer ändern."
+    "fixWait": "Zahl korrigieren geht erst mit frischem Scannerstand (jünger als 10 Min.). Sonst würde die Korrektur beim nächsten Scannerstand doppelt zählen. Die Höchstzahl lässt sich immer ändern.",
+    "offline": "Belegung unsicher: Keine Verbindung seit {seconds} Sek. Die Zahl ist nicht aktuell. Internet prüfen; die Entscheidung trifft die Einlassleitung."
   }
 }

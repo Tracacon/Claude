@@ -20,4 +20,10 @@ describe("hallStatus", () => {
     expect(hallScanAge({ scannedAt: "2027-01-03T10:29:59Z", serverNow: now })).toBe(0);
     expect(hallScanAge({ scannedAt: null, serverNow: now })).toBeNull();
   });
+  it("lässt den Stand ohne Verbindung weiter altern und zeigt nie sicher", () => {
+    const fresh = hall({ scanned: 80, scannedAt: "2027-01-03T10:29:00Z" });
+    expect(hallStatus(fresh, { sinceMs: 5000 })).toMatchObject({ sure: true, offline: false, age: 1 });
+    expect(hallStatus(fresh, { sinceMs: 15000 })).toMatchObject({ sure: false, offline: true });
+    expect(hallStatus(fresh, { sinceMs: 9 * 60000 })).toMatchObject({ sure: false, age: 10 });
+  });
 });

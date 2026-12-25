@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { hallJoin, hallScan, hallSet, hallState, hallTick } from "@/lib/actions/kasse";
 import type { HallStation, KasseHall } from "@/lib/kasse";
-import { hallStatus } from "@/lib/hall";
+import { hallStatus, type HallClock } from "@/lib/hall";
 
 type Place = HallStation | "scan";
 type Fail = { error: string };
@@ -18,10 +18,17 @@ function useHall(event: string, rehearsal: boolean, station: HallStation | null)
   const [hall, setHall] = useState<KasseHall | null>(null);
   const [error, setError] = useState("");
   const open = useRef(0);
+  // Zeitpunkt der letzten erfolgreichen Antwort (Gerätezeit) und ein Takt, damit die Anzeige auch ohne Antwort weiter altert
+  const [gotAt, setGotAt] = useState(0);
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    const beat = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(beat);
+  }, []);
   // Fehler einer Aktion (z. B. Korrektur abgelehnt) bleibt stehen, bis die nächste Aktion kommt; das Nachladen löscht ihn nicht.
   const sticky = useRef(false);
   const take = useCallback((res: KasseHall | Fail, action = false) => {
-    if ("error" in res) { setError(res.error); sticky.current = action; } else { setHall(res); if (action || !sticky.current) setError(""); }
+    if ("error" in res) { setError(res.error); sticky.current = action; } else { setHall(res); setGotAt(Date.now()); if (action || !sticky.current) setError(""); }
   }, []);
   const load = useCallback(async () => {
     if (open.current) return;
@@ -42,22 +49,23 @@ function useHall(event: string, rehearsal: boolean, station: HallStation | null)
     if ("error" in res) await load();
     return res;
   }, [load, take]);
-  return { hall, error, setError, run };
+  const clock = { sinceMs: gotAt && now > gotAt ? now - gotAt : 0 };
+  return { hall, error, setError, run, clock };
 }
 
 const minutesAgo = (at: string | null | undefined, now: string | undefined) =>
   at ? Math.max(0, Math.round(((now ? Date.parse(now) : Date.now()) - Date.parse(at)) / 60000)) : null;
 
 /** Zentrale Übersicht: Belegung, woraus sie sich zusammensetzt, wer gerade zählt. Admins korrigieren hier. */
-function Overview({ event, rehearsal, hall, admin, big, run, setError }: {
-  event: string; rehearsal: boolean; hall: KasseHall; admin: boolean; big: boolean; run: Run; setError: (e: string) => void;
+function Overview({ event, rehearsal, hall, clock, admin, big, run, setError }: {
+  event: string; rehearsal: boolean; hall: KasseHall; clock: HallClock; admin: boolean; big: boolean; run: Run; setError: (e: string) => void;
 }) {
   const t = useTranslations("Hall");
   const [edit, setEdit] = useState<{ inside: string; capacity: string } | null>(null);
   const [pending, start] = useTransition();
   const locale = useLocale();
-  const { level, share, age, sure } = hallStatus(hall);
-  const clock = hall.scannedAt && new Date(hall.scannedAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
+  const { level, share, age, sure, offline } = hallStatus(hall, clock);
+  const scanTime = hall.scannedAt && new Date(hall.scannedAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
   const people = hall.people ?? [];
   const live = people.filter((p) => p.active).length;
 
@@ -78,7 +86,7 @@ function Overview({ event, rehearsal, hall, admin, big, run, setError }: {
         {hall.inside}{hall.capacity ? <span className="text-cream/60"> / {hall.capacity}</span> : null}</p>
     </div>
     {hall.people && <p className={`-mt-2 text-sm font-bold ${sure ? "text-cream/75" : "text-danger"}`} data-testid="hall-estimate">
-      {clock ? t("estimate", { time: clock }) : t("estimateNone")}</p>}
+      {scanTime ? t("estimate", { time: scanTime }) : t("estimateNone")}</p>}
     {hall.capacity ? <div className="h-3 overflow-hidden rounded-full bg-night-2" aria-hidden>
       <i className={`block h-full ${level === "full" ? "bg-danger" : level === "warn" ? "bg-sun" : sure || !hall.people ? "bg-ok" : "bg-cream/40"}`} style={{ width: `${Math.min(100, share * 100)}%` }} /></div> : null}
     {level === "warn" && <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 px-3 py-2 font-bold">{t("warn", { left: hall.capacity! - hall.inside })}</p>}
@@ -94,7 +102,7 @@ function Overview({ event, rehearsal, hall, admin, big, run, setError }: {
         <dt className="border-t border-line pt-1 font-bold">{t("sumTotal")}</dt><dd className="border-t border-line pt-1 text-right font-black">{hall.inside}</dd>
       </dl>
       {!sure && <p role="status" className="rounded-xl border-2 border-danger bg-danger/10 px-3 py-2 text-sm font-bold" data-testid="hall-scan-old">
-        {hall.scanned == null ? t("scanMissing") : t("scanOld", { minutes: age ?? 0 })}</p>}
+        {offline ? t("offline", { seconds: Math.floor(clock.sinceMs / 1000) }) : hall.scanned == null ? t("scanMissing") : t("scanOld", { minutes: age ?? 0 })}</p>}
       <p className="text-sm text-cream/75" data-testid="hall-release">{t("releaseHint")}</p>
       {!!hall.sold && <p className="text-sm text-cream/75">{t("sold", { count: hall.sold })}</p>}
       <div>
@@ -155,7 +163,7 @@ export function HallCounter({ event, rehearsal, admin, station = false }: { even
   const t = useTranslations("Hall");
   const [place, setPlace] = useState<Place | null>(null);
   const counting = place === "band" || place === "out" ? place : null;
-  const { hall, error, setError, run } = useHall(event, rehearsal, counting);
+  const { hall, error, setError, run, clock } = useHall(event, rehearsal, counting);
   const [, start] = useTransition();
 
   // Gewählte Zählstelle merken, damit ein Neuladen nicht aus der Zählung wirft
@@ -185,7 +193,7 @@ export function HallCounter({ event, rehearsal, admin, station = false }: { even
 
   if (!station) return <section className="card space-y-3" aria-label={t("title")} data-testid="hall-counter">
     <h2 className="text-xl font-bold">{t("title")}</h2>
-    {hall ? <Overview event={event} rehearsal={rehearsal} hall={hall} admin={admin} big={false} run={run} setError={setError} /> : !error && <p className="text-sm">…</p>}
+    {hall ? <Overview event={event} rehearsal={rehearsal} hall={hall} clock={clock} admin={admin} big={false} run={run} setError={setError} /> : !error && <p className="text-sm">…</p>}
     {hall?.people && <details className="rounded-xl border border-line px-3 py-2">
       <summary className="cursor-pointer font-bold">{t("scanTitle")}</summary>
       <div className="mt-2"><ScanForm event={event} rehearsal={rehearsal} hall={hall} run={run} /></div>
@@ -237,7 +245,7 @@ export function HallCounter({ event, rehearsal, admin, station = false }: { even
 
     {hall && <details className="card" open={!place}>
       <summary className="cursor-pointer text-lg font-bold">{t("overviewTitle")}</summary>
-      <div className="mt-3"><Overview event={event} rehearsal={rehearsal} hall={hall} admin={admin} big run={run} setError={setError} /></div>
+      <div className="mt-3"><Overview event={event} rehearsal={rehearsal} hall={hall} clock={clock} admin={admin} big run={run} setError={setError} /></div>
     </details>}
   </div>;
 }

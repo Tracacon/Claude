@@ -143,4 +143,15 @@ with sync_playwright() as pw:
         expect(summe).to_contain_text("Korrektur−3")
         tap_in.click()
         expect(card.get_by_test_id("hall-inside")).to_have_text("16 / 20", timeout=8000)
-print("Hallenzähler: Zählstelle wählen, mehrere zählen live, vertippt, Neuladen, Scannerstand, Übersicht und Korrektur geprüft.")
+
+        # Keine Verbindung: Stand gilt nach 15 Sekunden als unsicher, nach dem Wiederverbinden wieder sicher
+        expect(card.get_by_test_id("hall-inside")).to_have_attribute("data-sure", "true")
+        admin.context.set_offline(True)
+        expect(card.get_by_test_id("hall-scan-old")).to_contain_text("Keine Verbindung seit", timeout=25000)
+        expect(card.get_by_test_id("hall-inside")).to_have_attribute("data-sure", "false")
+        if shots:
+            card.screenshot(path=f"{shots}/zaehler-offline.png")
+        admin.context.set_offline(False)
+        expect(card.get_by_test_id("hall-inside")).to_have_attribute("data-sure", "true", timeout=12000)
+        expect(card.get_by_test_id("hall-scan-old")).to_have_count(0)
+print("Hallenzähler: Zählstelle wählen, mehrere zählen live, vertippt, Neuladen, Scannerstand, Übersicht, Korrektur und Verbindungsabbruch geprüft.")
