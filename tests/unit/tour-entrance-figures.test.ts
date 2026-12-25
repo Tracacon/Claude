@@ -261,7 +261,7 @@ describe("Figuren für die New Year Cardshow", () => {
     expect(cats.every((a, i) => map.distance(a, danis[i]) < .02)).toBe(false);
   });
 
-  it("stellt die Händlergruppen in die Händlerfläche und lässt Danny separat fotografieren", async () => {
+  it("stellt die Händlergruppen in die Händlerfläche und lässt Denny separat fotografieren", async () => {
     const stands = await load(event, false, "Schwaben TCG", true);
     const map = hall();
     const groups = stands.actors().filter(a => [11, 23, 30, 40].includes(a.stand ?? 0));
@@ -277,7 +277,7 @@ describe("Figuren für die New Year Cardshow", () => {
     expect(stands.illustration(positions[0])?.src).toBe("/rundgang-das-k/assets/danny-fotograf.webp");
   });
 
-  it("lässt Dani und Danny den ganzen Tag an allen Ständen vorbeilaufen, Danny blitzt beim Fotografieren", async () => {
+  it("lässt Dani und Denny den ganzen Tag an allen Ständen vorbeilaufen, Denny blitzt beim Fotografieren", async () => {
     const stands = await load(event, false, "Schwaben TCG", true);
     const map = hall();
     const board = {} as { PaperStage: { charactersAt(options: object, time: number): Actor[] } };

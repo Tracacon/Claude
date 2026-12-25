@@ -10,7 +10,7 @@ export const PARK_FRIENDS: Friend[] = [
   paper("Atelier Love", "atelier-love-links"), paper("Atelier Love", "atelier-love-rechts"), paper("Mark · PokéPrime", "mark-pokeprime"),
   paper("Cartel de Cards", "cartel-de-cards-blau"), paper("Cartel de Cards", "cartel-de-cards-rot"), paper("Sandro S.I.R.", "sandro-sir"),
   paper("Dani", "dani-new-year"), paper("Micha", "micha-ticketkontrolle"), paper("Patrick", "patrick-ticketkontrolle"),
-  paper("Julian", "julian-tageskasse"), paper("Cat", "cat-catering"), paper("Danny", "danny-fotograf"),
+  paper("Julian", "julian-tageskasse"), paper("Cat", "cat-catering"), paper("Denny", "denny-fotograf"),
   { name: "", src: "/park/pikachu.webp", art: "pikachu" }, { name: "", src: "/park/gengar.webp", art: "gengar" },
   // Von Daniel gelieferte Originale und Partnerlogos als Papieraufkleber; `tall` ist die Höhe auf der Bühne
   { name: "", src: "/park/teile/axolotl-lacht.webp", art: "aufkleber", tall: 21 },
