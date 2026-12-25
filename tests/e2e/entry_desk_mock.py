@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from http.server import ThreadingHTTPServer
 
-from mock_supabase import Handler, is_team, now_iso
+from mock_supabase import Handler, is_team, now_iso, profiles
 
 
 class EntryHandler(Handler):
@@ -45,7 +45,7 @@ class EntryHandler(Handler):
     halls = {}
 
     def extra_rpc(self, name, data):
-        """Grund der Einlasspause und Hallenzähler"""
+        """Grund der Einlasspause und Hallenzähler mit Zählstellen (wie 20261225230000_hallenzaehler_stationen.sql)"""
         user = self.me()
         if not user or not is_team(user["id"]):
             return self.send(403, {"code": "42501", "message": "forbidden"})
@@ -53,13 +53,39 @@ class EntryHandler(Handler):
         if name == "entry_reason_set":
             self.reasons[key] = data["p_reason"]
             return self.send(200, {"reason": data["p_reason"]})
-        hall = self.halls.setdefault(key, dict(inside=0, capacity=None, at=None))
-        if name == "entry_hall_change":
-            hall["inside"] = max(0, hall["inside"] + data["p_delta"])
+        hall = self.halls.setdefault(key, dict(capacity=None, correction=0, ticks=[], scans=[], counters={}))
+        uid = user["id"]
+        now = datetime.now(timezone.utc)
+
+        def raw():
+            return (hall["scans"][-1]["scanned"] if hall["scans"] else 0) + sum(d if st == "band" else -d for _, st, d in hall["ticks"])
+        if name == "entry_hall_join":
+            if data["p_station"]: hall["counters"][uid] = dict(station=data["p_station"], seen=now)
+            else: hall["counters"].pop(uid, None)
+        elif name in ("entry_hall_tick", "entry_hall_change"):
+            st, d = (data["p_station"], data["p_delta"]) if name == "entry_hall_tick" else ("band" if data["p_delta"] > 0 else "out", abs(data["p_delta"]))
+            hall["ticks"].append((uid, st, d)); hall["counters"][uid] = dict(station=st, seen=now)
+        elif name == "entry_hall_scan":
+            hall["scans"].append(dict(scanned=data["p_scanned"], at=now_iso(), by=profiles[uid]["nickname"], user=uid))
         elif name == "entry_hall_set":
-            hall.update(inside=data["p_inside"], capacity=data["p_capacity"])
-        hall["at"] = now_iso()
-        return self.send(200, hall)
+            if profiles[uid]["role"] != "admin": return self.send(403, {"code": "42501", "message": "forbidden"})
+            same = data["p_inside"] == max(0, raw() + hall["correction"])
+            fresh = hall["scans"] and (now - datetime.fromisoformat(hall["scans"][-1]["at"].replace("Z", "+00:00"))).total_seconds() < 600
+            if not same and not fresh: return self.send(200, {"error": "scan_old"})
+            hall["capacity"] = data["p_capacity"]
+            if not same: hall["correction"] = data["p_inside"] - raw()
+        ids = list(dict.fromkeys([*hall["counters"], *(u for u, _, _ in hall["ticks"])]))
+        people = sorted([dict(id=u, name=profiles[u]["nickname"], station=hall["counters"].get(u, {}).get("station"),
+                              active=u in hall["counters"] and (now - hall["counters"][u]["seen"]).total_seconds() < 45,
+                              band=sum(d for x, st, d in hall["ticks"] if x == u and st == "band"),
+                              out=sum(d for x, st, d in hall["ticks"] if x == u and st == "out")) for u in ids], key=lambda p: p["name"])
+        last = hall["scans"][-1] if hall["scans"] else None
+        return self.send(200, dict(inside=max(0, raw() + hall["correction"]), capacity=hall["capacity"], at=now_iso(),
+                                   scanned=last and last["scanned"], scannedAt=last and last["at"], scannedBy=last and last["by"],
+                                   band=sum(d for _, st, d in hall["ticks"] if st == "band"), out=sum(d for _, st, d in hall["ticks"] if st == "out"),
+                                   correction=hall["correction"], sold=getattr(self, "sold_persons", lambda k: 0)(key), people=people,
+                                   scans=[dict(scanned=x["scanned"], at=x["at"], by=x["by"]) for x in reversed(hall["scans"][-5:])],
+                                   me=uid, mine=hall["counters"].get(uid, {}).get("station"), serverNow=now_iso()))
 
     def rpc_inner(self, name, data):
         if name.startswith("monitor_figure"):
@@ -72,7 +98,7 @@ class EntryHandler(Handler):
                 return self.send(403, {"code": "42501", "message": "forbidden"})
             self.times[data["p_event"]] = {k: data["p_" + k] for k in ("early", "regular", "late", "ends")}
             return self.send(200, {"times": self.times[data["p_event"]]})
-        if name in ("entry_reason_set", "entry_hall_get", "entry_hall_change", "entry_hall_set"):
+        if name in ("entry_reason_set", "entry_hall_get", "entry_hall_change", "entry_hall_set", "entry_hall_join", "entry_hall_tick", "entry_hall_scan"):
             return self.extra_rpc(name, data)
         # v4 = v3 mit dem Grund der Einlasspause
         reason = name == "entry_status_v4"

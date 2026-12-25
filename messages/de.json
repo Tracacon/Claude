@@ -3474,14 +3474,14 @@
       "control_on": "Tageskasse freigeschaltet",
       "control_off": "Tageskasse gesperrt",
       "times": "Einlasszeiten geändert",
-      "reset": "Probe neu gestartet"
+      "reset": "Probe neu gestartet",
+      "hall_scan": "Ticketscanner-Stand {number} nachgetragen",
+      "hall_fix": "Belegung auf {number} korrigiert"
     }
   },
   "Hall": {
-    "title": "Hallenzähler",
-    "in": "{count, plural, one {Eine Person rein} other {# Personen rein}}",
-    "out": "{count, plural, one {Eine Person raus} other {# Personen raus}}",
-    "help": "Am Eingang jede Person mit +1 zählen, auch mit Armband oder EVENTIM-Ticket. Am Ausgang −1. Alle Geräte sehen denselben Stand.",
+    "title": "Auslastung der Halle",
+    "now": "Jetzt in der Halle",
     "warn": "Fast voll: noch {left, plural, one {# Platz} other {# Plätze}}. Einlasspause vorbereiten.",
     "full": "Halle voll. Jetzt eine Einlasspause machen.",
     "inside": "Jetzt drinnen",
@@ -3490,13 +3490,64 @@
     "save": "Speichern",
     "cancel": "Abbrechen",
     "page": "Hallenzähler",
-    "pageHelp": "Für die Leute an Eingang und Ausgang. Das Handy einfach offen lassen.",
+    "pageHelp": "Zählstelle wählen und das Handy offen lassen. Alle Geräte sehen denselben Stand.",
+    "sumScanned": "Gescannte Tickets",
+    "scannedWhen": "{minutes, plural, =0 {gerade eben} other {vor # Min.}} von {name}",
+    "sumBand": "Rein mit Bändchen",
+    "sumOut": "Raus am Ausgang",
+    "sumCorrection": "Korrektur",
+    "sumTotal": "Belegung",
+    "scanMissing": "Belegung unsicher: Es fehlt noch der Stand vom Ticketscanner. Vorverkaufs-Tickets, die schon gescannt sind, fehlen in der Zahl.",
+    "scanOld": "Belegung unsicher: Der Scannerstand ist {minutes} Min. alt. Bei vollem Einlass können seitdem Hunderte Tickets gescannt worden sein. Bitte neuen Gesamtstand nachtragen.",
+    "sold": "An der Tageskasse verkauft: {count, plural, one {# Person} other {# Personen}}. Sie kommen mit Bändchen rein und zählen am Bändchen-Zähler.",
+    "liveTitle": "Zählt gerade: {count}",
+    "nobody": "Noch niemand an einer Zählstelle.",
+    "notCounting": "zählt gerade nicht",
+    "station": {
+      "band": "Eingang · Bändchen",
+      "out": "Ausgang"
+    },
+    "overviewTitle": "Übersicht: Auslastung und wer zählt",
+    "chooseTitle": "Was zählst du?",
+    "chooseHelp": "Wähle deine Zählstelle. Mehrere Leute können an derselben Stelle zählen, jeder mit seinem Handy.",
+    "place": {
+      "band": "Eingang · Bändchen",
+      "out": "Ausgang",
+      "scan": "Ticketscanner"
+    },
+    "placeHelp": {
+      "band": "Jede Person, die mit Bändchen reinkommt (Tageskasse, Wiedereinlass): +1. Gescannte Tickets nicht tippen, die kommen vom Scanner.",
+      "out": "Jede Person, die die Halle verlässt: +1.",
+      "scan": "Eine verantwortliche Person (plus Vertretung) zählt die Gesamtzahl aller Scanner zusammen und trägt sie regelmäßig nach, bei vollem Einlass alle 5 bis 10 Minuten."
+    },
+    "leave": "Zählstelle wechseln",
+    "tickIn": "Eine Person mit Bändchen rein",
+    "tickOut": "Eine Person raus",
+    "tickInMany": "{count} Personen mit Bändchen rein",
+    "tickOutMany": "{count} Personen raus",
+    "undo": "−1 · vertippt",
+    "mine": "Von dir gezählt: {count}",
+    "others": "Zählt hier auch: {names}",
+    "alone": "Du zählst hier gerade allein.",
+    "scanTitle": "Stand vom Ticketscanner nachtragen",
+    "scanLabel": "Gescannte Tickets laut Scanner (Gesamtzahl)",
+    "scanHelp": "Immer die Gesamtzahl eintragen, die der Scanner zeigt, nicht nur die neuen.",
+    "scanLower": "Achtung: kleiner als der letzte Stand ({before}). Nur speichern, wenn das stimmt.",
+    "scanSave": "Stand speichern",
+    "scanSaved": "Gespeichert. Die Belegung ist aktualisiert.",
+    "scanEntry": "{scanned} · {name} · {minutes, plural, =0 {gerade eben} other {vor # Min.}}",
     "errors": {
-      "missing": "Der Zähler fehlt noch in der Datenbank (SQL-Datei 20261225220000_einlass_ordnen.sql).",
+      "missing": "Die Zählstellen fehlen noch in der Datenbank (SQL-Datei 20261225230000_hallenzaehler_stationen.sql).",
       "invalid": "Bitte ganze Zahlen eingeben.",
       "forbidden": "Nur für das Team.",
       "inactive": "Das Event ist gerade nicht geöffnet.",
-      "unavailable": "Verbindung unterbrochen. Bitte gleich noch einmal tippen."
-    }
+      "unavailable": "Verbindung unterbrochen. Bitte gleich noch einmal tippen.",
+      "scan_old": "Erst einen frischen Scannerstand nachtragen, dann die Zahl korrigieren. Die Höchstzahl allein lässt sich ändern, wenn „Jetzt drinnen“ gleich bleibt."
+    },
+    "estimate": "Schätzung · Scannerstand von {time} Uhr",
+    "estimateNone": "Schätzung ohne Scannerstand",
+    "releaseHint": "Die Zahl ist eine Schätzung, nicht auf die Person genau. Vor jeder Freigabe des Einlasses: Stand aller Scanner zusammenzählen, frisch nachtragen, dann entscheidet die Einlassleitung.",
+    "fixWait": "Zahl korrigieren geht erst mit frischem Scannerstand (jünger als 10 Min.). Sonst würde die Korrektur beim nächsten Scannerstand doppelt zählen. Die Höchstzahl lässt sich immer ändern.",
+    "offline": "Belegung unsicher: Keine Verbindung seit {seconds} Sek. Die Zahl ist nicht aktuell. Internet prüfen; die Entscheidung trifft die Einlassleitung."
   }
 }

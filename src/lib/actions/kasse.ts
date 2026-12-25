@@ -96,27 +96,49 @@ export async function kasseTicketCheck(input: z.input<typeof ticketSchema>): Pro
   return error || !data ? { error: error?.code === "PGRST202" ? "missing" : "unavailable" } : data;
 }
 
-const hallSchema = z.object({ ...base, delta: z.number().int().min(-100).max(100).refine((n) => n !== 0) });
+const station = z.enum(["band", "out"]);
+const hallJoinSchema = z.object({ ...base, station: station.nullable() });
+const hallTickSchema = z.object({ ...base, station, delta: z.number().int().min(-10).max(10).refine((n) => n !== 0) });
+const hallScanSchema = z.object({ ...base, scanned: z.number().int().min(0).max(100000) });
 const hallSetSchema = z.object({ ...base, inside: z.number().int().min(0).max(100000), capacity: z.number().int().min(1).max(100000).nullable() });
+const hallResult = (data: unknown, error: { code?: string } | null): KasseHall | Fail =>
+  error || !data ? { error: error?.code === "PGRST202" ? "missing" : error?.code === "42501" ? "forbidden" : "unavailable" }
+    : typeof (data as Fail).error === "string" ? { error: (data as Fail).error } : data as KasseHall;
 
-/** Hallenzähler lesen. Team und Admins zählen, die Höchstzahl setzen nur Admins. */
+/** Hallenzähler lesen: Belegung, Zählstellen, Scannerstand. Team und Admins. */
 export async function hallState(input: { event: string; rehearsal: boolean }): Promise<KasseHall | Fail> {
   const x = z.object(base).safeParse(input);
   if (!x.success || !(await role())) return { error: "forbidden" };
   const { data, error } = await (await createClient()).rpc("entry_hall_get", { p_event: x.data.event, p_rehearsal: x.data.rehearsal });
-  return error || !data ? { error: error?.code === "PGRST202" ? "missing" : "unavailable" } : data;
+  return hallResult(data, error);
 }
-export async function hallChange(input: z.input<typeof hallSchema>): Promise<KasseHall | Fail> {
-  const x = hallSchema.safeParse(input);
+/** Zählstelle wählen oder verlassen (null). Das Gerät meldet sich damit auch regelmäßig als „zählt gerade“. */
+export async function hallJoin(input: z.input<typeof hallJoinSchema>): Promise<KasseHall | Fail> {
+  const x = hallJoinSchema.safeParse(input);
   if (!x.success || !(await role())) return { error: "forbidden" };
-  const { data, error } = await (await createClient()).rpc("entry_hall_change", { p_event: x.data.event, p_rehearsal: x.data.rehearsal, p_delta: x.data.delta });
-  return error || !data ? { error: "unavailable" } : data;
+  const { data, error } = await (await createClient()).rpc("entry_hall_join", { p_event: x.data.event, p_rehearsal: x.data.rehearsal, p_station: x.data.station });
+  return hallResult(data, error);
 }
+/** Ein Tipp an der eigenen Zählstelle */
+export async function hallTick(input: z.input<typeof hallTickSchema>): Promise<KasseHall | Fail> {
+  const x = hallTickSchema.safeParse(input);
+  if (!x.success || !(await role())) return { error: "forbidden" };
+  const { data, error } = await (await createClient()).rpc("entry_hall_tick", { p_event: x.data.event, p_rehearsal: x.data.rehearsal, p_station: x.data.station, p_delta: x.data.delta });
+  return hallResult(data, error);
+}
+/** Neuer Gesamtstand der gescannten Tickets */
+export async function hallScan(input: z.input<typeof hallScanSchema>): Promise<KasseHall | Fail> {
+  const x = hallScanSchema.safeParse(input);
+  if (!x.success || !(await role())) return { error: "forbidden" };
+  const { data, error } = await (await createClient()).rpc("entry_hall_scan", { p_event: x.data.event, p_rehearsal: x.data.rehearsal, p_scanned: x.data.scanned });
+  return hallResult(data, error);
+}
+/** Admins: Belegung korrigieren und Höchstzahl setzen */
 export async function hallSet(input: z.input<typeof hallSetSchema>): Promise<KasseHall | Fail> {
   const x = hallSetSchema.safeParse(input);
   if (!x.success || (await role()) !== "admin") return { error: "forbidden" };
   const { data, error } = await (await createClient()).rpc("entry_hall_set", { p_event: x.data.event, p_rehearsal: x.data.rehearsal, p_inside: x.data.inside, p_capacity: x.data.capacity });
-  return error || !data ? { error: "unavailable" } : data;
+  return hallResult(data, error);
 }
 
 const voidSchema = z.object({ ...base, number: z.number().int().min(1), reason: z.string().trim().min(3).max(200) });

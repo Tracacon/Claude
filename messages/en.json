@@ -3474,14 +3474,14 @@
       "control_on": "Desk enabled",
       "control_off": "Desk disabled",
       "times": "Admission times changed",
-      "reset": "Practice restarted"
+      "reset": "Practice restarted",
+      "hall_scan": "Ticket scanner number {number} entered",
+      "hall_fix": "Occupancy corrected to {number}"
     }
   },
   "Hall": {
-    "title": "Hall counter",
-    "in": "{count, plural, one {One person in} other {# people in}}",
-    "out": "{count, plural, one {One person out} other {# people out}}",
-    "help": "At the entrance count every person with +1, also with wristband or EVENTIM ticket. At the exit −1. All devices see the same number.",
+    "title": "Hall occupancy",
+    "now": "In the hall now",
     "warn": "Almost full: {left, plural, one {# place} other {# places}} left. Prepare an entry pause.",
     "full": "Hall full. Start an entry pause now.",
     "inside": "Inside now",
@@ -3490,13 +3490,64 @@
     "save": "Save",
     "cancel": "Cancel",
     "page": "Hall counter",
-    "pageHelp": "For the people at entrance and exit. Just keep the phone open.",
+    "pageHelp": "Pick your counting point and keep the phone open. All devices see the same number.",
+    "sumScanned": "Scanned tickets",
+    "scannedWhen": "{minutes, plural, =0 {just now} other {# min ago}} by {name}",
+    "sumBand": "In with wristband",
+    "sumOut": "Out at the exit",
+    "sumCorrection": "Correction",
+    "sumTotal": "Occupancy",
+    "scanMissing": "Occupancy uncertain: the ticket scanner number is missing. Advance tickets already scanned are not in this number.",
+    "scanOld": "Occupancy uncertain: the scanner number is {minutes} min old. During busy entry hundreds of tickets may have been scanned since. Please enter a new total.",
+    "sold": "Sold at the box office: {count, plural, one {# person} other {# people}}. They enter with a wristband and are counted at the wristband counter.",
+    "liveTitle": "Counting now: {count}",
+    "nobody": "Nobody at a counting point yet.",
+    "notCounting": "not counting right now",
+    "station": {
+      "band": "Entrance · wristband",
+      "out": "Exit"
+    },
+    "overviewTitle": "Overview: occupancy and who is counting",
+    "chooseTitle": "What are you counting?",
+    "chooseHelp": "Pick your counting point. Several people can count at the same point, each with their own phone.",
+    "place": {
+      "band": "Entrance · wristband",
+      "out": "Exit",
+      "scan": "Ticket scanner"
+    },
+    "placeHelp": {
+      "band": "Every person entering with a wristband (box office, re-entry): +1. Don't tap scanned tickets, they come from the scanner.",
+      "out": "Every person leaving the hall: +1.",
+      "scan": "One responsible person (plus a stand-in) adds up the total of all scanners and enters it regularly, every 5 to 10 minutes during busy entry."
+    },
+    "leave": "Change counting point",
+    "tickIn": "One person in with wristband",
+    "tickOut": "One person out",
+    "tickInMany": "{count} people in with wristband",
+    "tickOutMany": "{count} people out",
+    "undo": "−1 · mistyped",
+    "mine": "Counted by you: {count}",
+    "others": "Also counting here: {names}",
+    "alone": "You are counting here alone.",
+    "scanTitle": "Enter ticket scanner number",
+    "scanLabel": "Scanned tickets according to the scanner (total)",
+    "scanHelp": "Always enter the total shown by the scanner, not just the new ones.",
+    "scanLower": "Careful: lower than the last number ({before}). Only save if that is right.",
+    "scanSave": "Save number",
+    "scanSaved": "Saved. Occupancy is updated.",
+    "scanEntry": "{scanned} · {name} · {minutes, plural, =0 {just now} other {# min ago}}",
     "errors": {
-      "missing": "The counter is still missing in the database (SQL file 20261225220000_einlass_ordnen.sql).",
+      "missing": "The counting points are still missing in the database (SQL file 20261225230000_hallenzaehler_stationen.sql).",
       "invalid": "Please enter whole numbers.",
       "forbidden": "Team only.",
       "inactive": "The event is not open right now.",
-      "unavailable": "Connection lost. Please tap again."
-    }
+      "unavailable": "Connection lost. Please tap again.",
+      "scan_old": "Enter a fresh scanner number first, then correct. The maximum alone can be changed if “Inside now” stays the same."
+    },
+    "estimate": "Estimate · scanner number from {time}",
+    "estimateNone": "Estimate without scanner number",
+    "releaseHint": "This number is an estimate, not exact to the person. Before re-opening entry: add up all scanners, enter the fresh total, then the entry lead decides.",
+    "fixWait": "Correcting the number needs a fresh scanner number (under 10 min). Otherwise the correction would count twice at the next scanner number. The maximum can always be changed.",
+    "offline": "Occupancy uncertain: no connection for {seconds} s. The number is not current. Check the internet; the entry lead decides."
   }
 }

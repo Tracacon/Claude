@@ -28,6 +28,6 @@ export default async function HallCount({ params, searchParams }: PageProps<"/[l
       <h1 className="text-2xl font-extrabold">{t("page")} <span className="text-sm font-bold text-cream/75">· {event.name}</span></h1>
       <p className="text-sm text-cream/75">{t("pageHelp")}</p>
     </header>
-    <HallCounter key={String(rehearsal)} event={id} rehearsal={rehearsal} admin={role === "admin"} big />
+    <HallCounter key={String(rehearsal)} event={id} rehearsal={rehearsal} admin={role === "admin"} station />
   </div>;
 }

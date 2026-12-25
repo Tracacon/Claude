@@ -357,7 +357,13 @@ from (values
 ('20261225220000','t','entry_hall',''),
 ('20261225220000','r','entry_hall_change(uuid,boolean,integer)',''),
 ('20261225220000','r','entry_reason_set(uuid,boolean,text)',''),
-('20261225220000','r','entry_status_v4(uuid,boolean,boolean,boolean)','')
+('20261225220000','r','entry_status_v4(uuid,boolean,boolean,boolean)',''),
+('20261225230000','t','entry_hall_ticks',''),
+('20261225230000','t','entry_hall_scans',''),
+('20261225230000','c','entry_hall','correction'),
+('20261225230000','r','entry_hall_join(uuid,boolean,text)',''),
+('20261225230000','r','entry_hall_tick(uuid,boolean,text,integer)',''),
+('20261225230000','r','entry_hall_scan(uuid,boolean,integer)','')
 ) as x(m, k, o, c)
 where case k
   when 't' then to_regclass('public.' || o) is null
