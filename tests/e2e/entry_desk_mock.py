@@ -72,7 +72,8 @@ class EntryHandler(Handler):
                 state |= dict(issued=queue["issued"], firstBatch=0, admitted=len(queue["completed"]),
                               missed=len(queue["missing"]), replacementSlots=len(queue["missing"]) - queue["replacements"],
                               waitingAtDoor=sorted(set(range(1, queue["calledThrough"] + 1)) - queue["completed"] - queue["missing"]))
-            return self.send(200, {"state": state} if name == "entry_command_v3" else state)
+            number = {"number": queue["issued"]} if data.get("p_action") == "issue" else {}
+            return self.send(200, {"state": state} | number if name == "entry_command_v3" else state)
 
 
 if __name__ == "__main__":

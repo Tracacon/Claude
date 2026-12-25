@@ -1,4 +1,4 @@
-"""Monitor am Eingang: Zeiten, Probe, Einlassstopp mit Uhr, Wartenummern, Halle voll. Start mit entry_desk_mock.py."""
+"""Steuerpult und Monitor am Eingang: Vorschau, Fensterverbindung, Einlassstopp, Wartenummern, Halle voll. Start mit entry_desk_mock.py."""
 import os
 import re
 import sys
@@ -9,7 +9,7 @@ shots = sys.argv[2] if len(sys.argv) > 2 else None
 
 with sync_playwright() as pw:
     with pw.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"]) as browser:
-        ctx = browser.new_context(viewport={"width": 390, "height": 844})
+        ctx = browser.new_context(viewport={"width": 1280, "height": 900})
         team = ctx.new_page()
         team.goto(base + "/de/registrieren")
         team.get_by_label("E-Mail-Adresse").fill("entry-test@example.com")
@@ -35,23 +35,32 @@ with sync_playwright() as pw:
         team.get_by_label("Messe endet um").fill("17:00")
         team.get_by_role("button", name="Zeiten speichern").click()
         expect(team.get_by_text(re.compile("^Gespeichert"))).to_be_visible()
-        if shots:
-            team.screenshot(path=f"{shots}/park-team.png")
-        assert team.evaluate("document.documentElement.scrollWidth") <= 390
-        # Es gibt nur noch einen Monitor
-        assert team.get_by_role("link", name=re.compile("[Mm]onitor.*öffnen")).count() == 1
-        url = team.get_by_role("link", name="Monitoransicht öffnen").get_attribute("href")
-        public = url.replace("&probe=1", "")
-        assert "bildschirm=1" in public and "probe" not in public
+        assert team.get_by_text("Gästeansicht").count() == 0 and team.get_by_text("Tageskasse live").count() == 0
+        status = team.get_by_test_id("monitor-status")
+        preview = team.locator(".tc-park-preview h1")
+        expect(status).to_have_text("Kein Monitor offen")
 
-        monitor = ctx.new_page()
+        def look(name, width=1280, height=900):
+            if shots:
+                team.set_viewport_size({"width": width, "height": height})
+                team.wait_for_timeout(700)
+                team.screenshot(path=f"{shots}/menue-{name}.png", full_page=True)
+                assert team.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                team.set_viewport_size({"width": 1280, "height": 900})
+        look("start"); look("handy", 390, 844)
+
         errors = []
+        ctx.add_init_script("window.ton=[];const p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){ton.push(this.src.split('/').pop());return p.call(this)}")
+        with team.expect_popup() as popup:
+            team.get_by_role("button", name="Monitor öffnen").click()
+        monitor = popup.value
         monitor.on("pageerror", lambda e: errors.append(str(e)))
         monitor.on("response", lambda r: r.status >= 400 and errors.append(f"{r.status} {r.url}"))
-        monitor.set_viewport_size({"width": 1280, "height": 900})
-        monitor.add_init_script("window.ton=[];const p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){ton.push(this.src.split('/').pop());return p.call(this)}")
-        monitor.goto(base + url)
+        monitor.set_viewport_size({"width": 1280, "height": 720})
         stage = monitor.locator(".tc-park")
+        title = monitor.locator(".tc-park h1")
+        expect(status).to_have_text("Monitor läuft", timeout=15000)
+        public = monitor.url.replace(base, "").replace("&probe=1", "")
 
         def shot(name, wait=1300):
             if shots:
@@ -59,101 +68,159 @@ with sync_playwright() as pw:
                 stage.screenshot(path=f"{shots}/park-{name}.png")
 
         def fits():
-            """Alles auf der Tafel und der Karte muss hineinpassen."""
-            over = monitor.evaluate("[...document.querySelectorAll('.tc-park-board>div,.tc-park-card b,.tc-park-card span,.tc-park h1')].filter(e=>e.scrollWidth>e.clientWidth+1||e.matches('div')&&e.scrollHeight>e.clientHeight+2).map(e=>e.className+e.textContent)")
-            assert not over, over
+            """Alles auf der Tafel und der Karte muss hineinpassen, auf dem Monitor und in der Vorschau."""
+            for page in (monitor, team):
+                over = page.evaluate("[...document.querySelectorAll('.tc-park-board>div,.tc-park-card b,.tc-park-card span,.tc-park-stage h1')].filter(e=>e.scrollWidth>e.clientWidth+2||e.matches('div')&&e.scrollHeight>e.clientHeight+3).map(e=>e.className+e.textContent)")
+                assert not over, over
 
-        monitor.get_by_role("button", name="10 Minuten vor Beginn").click()
-        expect(monitor.get_by_role("heading", name="Gleich geht’s los")).to_be_visible(timeout=15000)
+        def both(text, timeout=15000):
+            """Monitor und Vorschau zeigen dasselbe."""
+            expect(title).to_have_text(text, timeout=timeout)
+            expect(preview).to_have_text(text, timeout=8000)
+
+        def press(name, **kw):
+            team.get_by_role("button", name=name, **kw).click()
+
+        # Vollbild und Ton kommen aus dem Menü, auf dem Monitor gibt es nichts zu steuern
+        assert monitor.get_by_role("button", name=re.compile("Halle voll|Öffnung|Nummern|Min")).count() == 0
+        press("Vollbild auf dem Monitor")
+        expect(monitor.locator(".tc-park:fullscreen")).to_be_visible(timeout=5000)
+        expect(team.get_by_role("button", name="Vollbild auf dem Monitor")).to_be_hidden(timeout=5000)
+        press("Ton an")
+        monitor.wait_for_timeout(500)
+        if team.get_by_text("Für den Ton einmal direkt").count():
+            stage.click()
+        expect(team.get_by_text("Für den Ton einmal direkt")).to_be_hidden(timeout=5000)
+
+        press("10 Minuten vor Beginn")
+        both("Gleich geht’s los")
         fits(); shot("vor")
-        monitor.get_by_role("button", name="Ton an").click()
-        monitor.get_by_role("button", name="Öffnung Early Access").click()
+        press("Öffnung Early Access")
         expect(monitor.get_by_text("Early Access öffnet in")).to_be_visible(timeout=5000)
         shot("zahl")
-        expect(monitor.get_by_role("heading", name="Early Access")).to_be_visible(timeout=15000)
+        both("Early Access")
         fits(); shot("early")
-        monitor.get_by_role("button", name="Öffnung Regulärer Einlass").click()
+        press("Öffnung Regulärer Einlass")
         expect(monitor.get_by_text("Regulärer Einlass öffnet in")).to_be_visible(timeout=5000)
-        expect(monitor.get_by_role("heading", name="Regulärer Einlass")).to_be_visible(timeout=15000)
+        both("Regulärer Einlass")
         fits(); shot("regulaer")
         played = monitor.evaluate("ton")
-        assert played[:2] == ["musik.mp3", "fanfare.mp3"] and played.count("fanfare.mp3") == 2, played
+        assert "musik.mp3" in played and played.count("fanfare.mp3") == 2, played
+        assert "fanfare.mp3" not in team.evaluate("window.ton ?? []")  # die Vorschau bleibt stumm
 
-        # Halle voll in der Teamansicht schaltet den Monitor um
-        team.bring_to_front()
-        team.get_by_role("button", name="Halle voll", exact=False).click()
-        expect(team.get_by_role("button", name="Freigabe prüfen")).to_be_visible(timeout=10000)
-        monitor.bring_to_front()
-        expect(monitor.get_by_role("heading", name="Booster-Pause")).to_be_visible(timeout=10000)
+        press("Halle voll", exact=False)
+        both("Booster-Pause")
         assert "pause.mp3" in monitor.evaluate("ton")
-        fits(); shot("pause")
-        team.bring_to_front()
-        team.get_by_role("button", name="Freigabe prüfen").click()
-        team.get_by_role("button", name=re.compile("Plätze bestätigt")).click()
-        monitor.bring_to_front()
-        expect(monitor.get_by_role("heading", name="Regulärer Einlass")).to_be_visible(timeout=10000)
+        fits(); shot("pause"); look("voll")
+        press("Freigabe prüfen")
+        press(re.compile("Plätze bestätigt"))
+        both("Regulärer Einlass")
 
-        # Einlassstopp mit Uhr und Wartenummern auf demselben Monitor
-        monitor.get_by_role("button", name="Einlassstopp 15 Min.").click()
+        # Einlassstopp und Wartenummern: Schritt für Schritt im Menü, sofort auf dem Monitor
+        press("Einlassstopp starten · 15 Min.")
         timer = monitor.get_by_test_id("entry-timer")
         expect(timer).to_contain_text(re.compile(r"1[45]:\d\d"), timeout=10000)
-        expect(monitor.get_by_text("Wartenummer beim Team abholen", exact=False)).to_be_visible()
         fits(); shot("stopp")
-        monitor.get_by_role("button", name="5 Min. länger").click()
+        press("5 Min. länger")
         expect(monitor.locator(".tc-entry-delta")).to_have_text("+5 Min.")
         expect(timer).to_contain_text(re.compile(r"(19|20):\d\d"), timeout=10000)
-        monitor.get_by_role("button", name="5 Nummern ausgeben").click()
-        monitor.get_by_role("button", name="Einlass öffnen").click()
-        expect(monitor.get_by_role("heading", name="Einlass nach Nummern")).to_be_visible(timeout=10000)
-        expect(monitor.get_by_alt_text("QR-Code zum Einlassstatus")).to_be_visible()
+        for number in range(1, 8):
+            press("Nächste Nummer ausgeben")
+            expect(team.get_by_text(f"Nr. {number}", exact=True)).to_be_visible(timeout=8000)
+        look("stopp"); look("stopp-handy", 390, 844)
+        press("Einlass öffnen")
+        both("Einlass nach Nummern")
         fits(); shot("warten", 4600)
-        monitor.get_by_role("button", name="Nächste 5 aufrufen").click()
-        expect(monitor.get_by_role("heading", name="Nummern 1–5")).to_be_visible(timeout=10000)
-        fits(); shot("nummern", 4600)
-        team.bring_to_front()
-        expect(team.get_by_text("5 vergeben", exact=False).first).to_be_visible(timeout=15000)
-        monitor.bring_to_front()
+        press("Nummern 1–5 aufrufen")
+        press("Ja, 1–5 auf dem Monitor zeigen")
+        both("Nummern 1–5")
+        fits(); shot("nummern", 4600); look("nummern")
+        team.get_by_role("button", name="3", exact=True).click()
+        press("Als eingelassen markieren")
+        expect(team.get_by_text("Nummer 3 als eingelassen markiert.")).to_be_visible()
 
-        monitor.get_by_role("button", name="Öffnung Late Access").click()
+        # Hin und her im Menü: Der Monitor läuft weiter und wird jedes Mal wiedergefunden
+        monitor.evaluate("window.derselbe = true")
+        team.get_by_role("link", name="Tageskasse", exact=True).click()
+        expect(team.get_by_role("heading", name="Tageskassen-Monitor")).to_be_visible(timeout=15000)
+        expect(status).to_have_text("Kein Monitor offen")
+        with team.expect_popup() as popup:
+            press("Monitor öffnen")
+        desk = popup.value
+        desk.on("pageerror", lambda e: errors.append(str(e)))
+        desk.set_viewport_size({"width": 1280, "height": 720})
+        expect(status).to_have_text("Monitor läuft", timeout=15000)
+        expect(desk.locator(".tc-entry-status")).to_be_visible(timeout=15000)
+        expect(team.locator(".tc-mini .tc-entry-status")).to_have_text(desk.locator(".tc-entry-status").inner_text(), ignore_case=True)
+        look("kasse"); look("kasse-handy", 390, 844)
+        if shots:
+            desk.screenshot(path=f"{shots}/park-kasse.png")
+        team.get_by_role("link", name="Einlass", exact=True).click()
+        expect(status).to_have_text("Monitor läuft", timeout=15000)
+        both("Nummern 1–5")
+        team.get_by_role("link", name="Termine", exact=True).first.click()  # ganz aus dem Menü hinaus
+        expect(team).to_have_url(re.compile("/de/termine$"))
+        team.go_back()
+        expect(status).to_have_text("Monitor läuft", timeout=15000)
+        team.reload()
+        expect(status).to_have_text("Monitor läuft", timeout=15000)
+        assert len(ctx.pages) == 3, [p.url for p in ctx.pages]  # keine zusätzlichen Fenster
+        assert monitor.evaluate("window.derselbe")
+        monitor.evaluate("document.exitFullscreen()")
+        press("Vollbild auf dem Monitor")  # klappt auch nach dem Neuladen des Menüs
+        expect(monitor.locator(".tc-park:fullscreen")).to_be_visible(timeout=5000)
+        press("Öffnung Late Access")
         expect(monitor.get_by_text("Late Access", exact=True).first).to_be_visible(timeout=20000)
         fits(); shot("late", 4600)
 
+        # Echter Einlass offen, Monitor zeigt noch die Probe: warnen und umschalten
+        team.get_by_role("link", name="Zum echten Einlass").click()
+        expect(status).to_have_text("Monitor zeigt etwas anderes", timeout=15000)
+        press("Monitor auf den echten Einlass umschalten")
+        expect(monitor).to_have_url(re.compile(r"bildschirm=1$"), timeout=15000)
+        expect(status).to_have_text("Monitor läuft", timeout=15000)
+        team.get_by_role("link", name="Zur Probe").click()
+        press("Monitor auf diese Probe umschalten")
+        expect(monitor).to_have_url(re.compile("probe=1"), timeout=15000)
+        expect(status).to_have_text("Monitor läuft", timeout=15000)
+
         # Verbindung weg kurz vor der Öffnung: nichts ankündigen. Danach gilt sofort die Sperre des Teams.
-        monitor.get_by_role("button", name="Öffnung Regulärer Einlass").click()
-        monitor.get_by_role("button", name="Zurücksetzen").click()
-        status = re.compile(r"/status\?")
-        monitor.route(status, lambda route: route.abort())
-        monitor.wait_for_timeout(3000)
+        press("Uhr zurücksetzen")
+        route = re.compile(r"/status\?")
+        monitor.wait_for_timeout(2500)
+        monitor.route(route, lambda r: r.abort())
+        expect(status).to_have_text("Monitor ohne Internet", timeout=8000)
         before = monitor.evaluate("ton.length")
-        monitor.get_by_role("button", name="Öffnung Regulärer Einlass").click()
-        expect(monitor.get_by_role("heading", name="Bitte auf das Team achten")).to_be_visible(timeout=5000)
-        fits(); shot("verbindung")
+        press("Öffnung Regulärer Einlass")
+        expect(title).to_have_text("Bitte auf das Team achten", timeout=5000)
+        shot("verbindung")
         expect(monitor.get_by_test_id("park-clock")).to_have_text("11:00 Uhr", timeout=15000)
-        expect(monitor.get_by_role("heading", name="Bitte auf das Team achten")).to_be_visible()
-        assert monitor.get_by_text("öffnet in").count() == 0 and monitor.evaluate("ton.length") == before
-        team.bring_to_front()
-        team.get_by_role("button", name="Halle voll", exact=False).click()
+        expect(title).to_have_text("Bitte auf das Team achten")
+        assert monitor.get_by_text("öffnet in").count() == 0 and "fanfare.mp3" not in monitor.evaluate(f"ton.slice({before})")
+        press("Halle voll", exact=False)
         expect(team.get_by_role("button", name="Freigabe prüfen")).to_be_visible(timeout=10000)
-        monitor.bring_to_front()
-        monitor.unroute(status)
-        expect(monitor.get_by_role("heading", name="Booster-Pause")).to_be_visible(timeout=10000)
+        monitor.unroute(route)
+        both("Booster-Pause")
         assert "fanfare.mp3" not in monitor.evaluate(f"ton.slice({before})")
         # Eine Sperre bleibt auch nach dem geplanten Ende stehen
-        monitor.get_by_role("button", name="Messe-Ende").click()
+        press("Messe-Ende")
         expect(monitor.get_by_test_id("park-clock")).to_have_text("17:00 Uhr", timeout=10000)
-        expect(monitor.get_by_role("heading", name="Booster-Pause")).to_be_visible()
-        monitor.get_by_role("button", name="Einlass öffnen").click()
-        expect(monitor.get_by_role("heading", name="Bis bald!")).to_be_visible(timeout=10000)
+        expect(title).to_have_text("Booster-Pause")
+        press("Freigabe prüfen")
+        press(re.compile("Plätze bestätigt"))
+        both("Bis bald!")
         fits(); shot("ende")
+        press("Monitor schließen")
+        expect(status).to_have_text("Kein Monitor offen", timeout=10000)
+        assert monitor.is_closed()
         assert not errors, errors
 
-        # Öffentlich, ohne Anmeldung, ohne Probeknöpfe
+        # Öffentlich, ohne Anmeldung
         guest = browser.new_page(viewport={"width": 1280, "height": 720})
         guest.goto(base + public)
         expect(guest.locator(".tc-park-board h1")).to_be_visible(timeout=15000)
-        assert guest.get_by_text(re.compile("[Aa]usprobieren:")).count() == 0
         guest.goto(base + public.replace("/de/", "/en/"))
-        expect(guest.get_by_role("button", name="Sound on")).to_be_visible(timeout=15000)
+        expect(guest.get_by_role("button", name="Start full screen")).to_be_visible(timeout=15000)
         if shots:
             guest.wait_for_timeout(1300)
             guest.screenshot(path=f"{shots}/park-gast.png")

@@ -1,0 +1,79 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { saveOwnMusic } from "@/lib/park-sound";
+import { saveMonitorSettings, tellMonitors, type MonitorKind } from "@/lib/monitor-link";
+import { useMonitorRemote, useMonitorSettings } from "./use-monitor";
+
+/** Vorschau und Bedienung des Besuchermonitors im Team-Menü. */
+export function MonitorPanel({ kind, eventId, rehearsal, url, preview, children }: {
+  kind: MonitorKind; eventId: string; rehearsal: boolean; url: string; preview: ReactNode; children?: ReactNode;
+}) {
+  const t = useTranslations("Monitor");
+  const park = useTranslations("Park");
+  const { info, refused, open, fullscreen } = useMonitorRemote(kind);
+  const settings = useMonitorSettings();
+  const [hint, setHint] = useState<"blocked" | "click" | "drag" | null>(null);
+  const [seen, setSeen] = useState(0);
+  const [screens, setScreens] = useState(0);
+  const other = info !== null && (info.event !== eventId || info.probe !== rehearsal);
+  const status = !info ? "none" : other ? "other" : info.offline ? "offline" : "on";
+  const needsClick = info && !info.full && (hint === "click" || refused > seen);
+
+  async function start(chosen?: number) {
+    setHint(null);
+    const result = await open(url, chosen ?? settings.screens[kind]);
+    setScreens(result.screens);
+    setHint(!result.ok ? "blocked" : result.screens ? null : "drag");
+  }
+  async function music(file: File | null) {
+    await saveOwnMusic(file);
+    saveMonitorSettings({ music: Date.now(), musicName: file?.name ?? null });
+  }
+
+  return <section className="card space-y-3" aria-label={t("title")}>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className="text-xl font-bold">{t(kind === "kasse" ? "titleDesk" : "title")}</h2>
+      <p role="status" data-testid="monitor-status" data-status={status} className={`inline-flex items-center gap-2 rounded-full border-2 px-3 py-1 text-sm font-bold ${status === "on" ? "border-ok bg-ok/15" : status === "none" ? "border-line" : "border-danger bg-danger/15"}`}>
+        <span aria-hidden className={`size-2.5 rounded-full ${status === "on" ? "bg-ok" : status === "none" ? "bg-cream/40" : "bg-danger"}`} />
+        {t(`status.${status}`)}
+      </p>
+    </div>
+    <div className="overflow-hidden rounded-xl border-2 border-ink" role="img" aria-label={t("preview")}><div inert>{preview}</div></div>
+    <div className="flex flex-wrap gap-2">
+      {!info && <button type="button" className="btn-primary min-h-11 flex-1" onClick={() => void start()}>{t("open")}</button>}
+      {other && <button type="button" className="btn-primary min-h-11 flex-1" onClick={() => tellMonitors({ type: "show", kind, url })}>{t(rehearsal ? "switchPractice" : "switchLive")}</button>}
+      {info && !other && !info.full && <button type="button" className="btn-primary min-h-11 flex-1" onClick={() => { setSeen(refused); setHint(fullscreen() ? null : "click"); }}>{t("full")}</button>}
+      {kind === "einlass" && <button type="button" className="btn-ghost min-h-11" aria-pressed={settings.sound} onClick={() => saveMonitorSettings({ sound: !settings.sound })}>{park(settings.sound ? "soundOff" : "soundOn")}</button>}
+      {info && <button type="button" className="btn-ghost min-h-11" onClick={() => tellMonitors({ type: "close", kind })}>{t("close")}</button>}
+    </div>
+    {needsClick ? <p role="alert" className="text-sm font-bold text-danger">{t("clickFull")}</p>
+      : info?.sound === "click" ? <p role="alert" className="text-sm font-bold text-danger">{t("clickSound")}</p>
+      : hint === "blocked" ? <p role="alert" className="text-sm font-bold text-danger">{t("blocked")}</p>
+      : hint === "drag" && info && !info.full ? <p className="text-sm">{t("drag")}</p>
+      : status === "offline" ? <p role="alert" className="text-sm">{t("offlineHint")}</p>
+      : !info ? <p className="text-sm text-cream/75">{t("openHint")}</p> : null}
+    {children}
+    {(kind === "einlass" || screens > 1) && <details>
+      <summary className="min-h-11 cursor-pointer py-2 font-bold">{t(kind === "einlass" ? "more" : "screen")}</summary>
+      <div className="flex flex-wrap items-center gap-3">
+        {kind === "einlass" && <>
+          <label className="flex min-h-11 items-center gap-2 font-semibold">{park("volume")}
+            <input type="range" min={0} max={100} value={settings.volume} onChange={(e) => saveMonitorSettings({ volume: Number(e.target.value) })} /></label>
+          <label className="btn-ghost min-h-11 cursor-pointer focus-within:outline-2">{park(settings.musicName ? "musicChange" : "musicChoose")}
+            <input className="sr-only" type="file" accept="audio/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) void music(f); e.target.value = ""; }} /></label>
+          {settings.musicName && <><span className="text-sm break-all">{settings.musicName}</span>
+            <button type="button" className="btn-ghost min-h-11" onClick={() => void music(null)}>{park("musicReset")}</button></>}
+          <p className="text-sm text-cream/75">{park("deviceHint")}</p>
+        </>}
+        {screens > 1 && <label className="w-full"><span className="label">{t("screen")}</span>
+          <select className="input" value={settings.screens[kind] ?? (kind === "kasse" ? 1 : 0)} onChange={(e) => {
+            const chosen = Number(e.target.value);
+            saveMonitorSettings({ screens: { ...settings.screens, [kind]: chosen } });
+            void start(chosen);
+          }}>{Array.from({ length: screens }, (_, i) => <option key={i} value={i}>{t("screenNumber", { number: i + 2 })}</option>)}</select></label>}
+      </div>
+    </details>}
+  </section>;
+}

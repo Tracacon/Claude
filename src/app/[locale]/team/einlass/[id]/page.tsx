@@ -7,12 +7,18 @@ import { RehearsalReset } from "@/components/kasse/rehearsal-reset";
 import { KasseDesk } from "@/components/kasse/kasse-desk";
 import { kasseState } from "@/lib/actions/kasse";
 import { ParkTimesForm } from "@/components/entry/park-times-form";
+import { DeskMonitor } from "@/components/entry/desk-monitor";
 import { EntryConsole } from "@/components/entry/entry-console";
 import { requireRole } from "@/lib/auth";
 import { getEvent } from "@/lib/events";
 import { readEntry, readParkTimes } from "@/lib/entry-data";
 import { HOMEPAGE_PRICES } from "@/lib/kasse";
+import { entryApiUrl } from "@/lib/entry-state";
+import { entryControllable, monitorDays } from "@/lib/monitor-days";
 import { parkClock } from "@/lib/park-monitor";
+import "@/app/stage-projection.css";
+import "@/app/entry-projection.css";
+import "@/app/park-monitor.css";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 export default async function EntryControl({ params, searchParams }: PageProps<"/[locale]/team/einlass/[id]">) {
@@ -22,8 +28,6 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   const settings = await searchParams;
   const rehearsal = settings.probe === "1";
   const desk = settings.tageskasse === "1";
-  const deskSuffix = desk ? "&tageskasse=1" : "";
-  const guestSuffix = rehearsal ? `?probe=1${deskSuffix}` : desk ? "?tageskasse=1" : "";
   const event = await getEvent(id);
   if (!event?.published) notFound();
   const t = await getTranslations("Entry");
@@ -37,40 +41,50 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   const suggestion = { early: from("early"), regular: from("regular"), late: from("late"),
     ends: `${String(Math.floor(endSeconds / 3600)).padStart(2, "0")}:${String(Math.floor(endSeconds / 60) % 60).padStart(2, "0")}` };
   const base = `/${locale}/einlass/${id}`;
-  const qr = rehearsal ? null : await QRCode.toDataURL(`https://tracacon-app.sm-f98.workers.dev${base}${guestSuffix}`, { margin: 3, width: 300 });
+  const query = [rehearsal ? "probe=1" : "", desk ? "tageskasse=1" : ""].filter(Boolean).join("&");
+  const screenUrl = `${base}?bildschirm=1${query ? `&${query}` : ""}`;
+  // Derselbe QR-Code wie auf dem Monitor, damit die Vorschau stimmt
+  const guestQr = desk && rehearsal ? null : await QRCode.toDataURL(`https://tracacon-app.sm-f98.workers.dev${base}${query ? `?${query}` : ""}`, { margin: 2, width: 480 });
+  const here = `/team/einlass/${id}`;
+  const tab = (key: "admissionLane" | "desk", active: boolean, params: string[]) => <Link aria-current={active ? "page" : undefined}
+    className={`${active ? "btn-primary" : "btn-ghost"} min-h-11 text-center`} href={`${here}${params.length ? `?${params.join("&")}` : ""}`}>{t(key)}</Link>;
+  const probe = rehearsal ? ["probe=1"] : [];
+  const kasseDesk = !("error" in kasse) && <KasseDesk key={desk ? "kasse-desk" : "kasse-entry"} eventId={id} rehearsal={rehearsal} initial={kasse} desk={desk}/>;
+
+  const switchLink = <Link className="link inline-flex min-h-11 items-center text-sm" href={`${here}${rehearsal ? desk ? "?tageskasse=1" : "" : `?probe=1${desk ? "&tageskasse=1" : ""}`}`}>{t(rehearsal ? "toLive" : "toPractice")}</Link>;
 
   return <div className={desk ? "space-y-2" : "space-y-4"}>
-    <Link href="/team/einlass" className="link inline-flex min-h-11 items-center gap-2 text-sm"><span aria-hidden>←</span>{t("backEvents")}</Link>
+    <div className="flex flex-wrap items-center justify-between gap-x-3">
+      <Link href="/team/einlass" className="link inline-flex min-h-11 items-center gap-2 text-sm"><span aria-hidden>←</span>{t("backEvents")}</Link>
+      {switchLink}
+    </div>
     <header className={`rounded-xl border border-line bg-night-2 ${desk ? "px-3 py-2" : "px-4 py-3"}`}>
       <p className={`inline-flex rounded-full border border-line px-2 py-0.5 text-xs font-extrabold ${rehearsal ? "bg-sun/25 text-cream" : "bg-brand/15 text-cream"}`}>
         {t(rehearsal ? "practiceBadge" : "live")}
       </p>
       {desk
-        ? <h1 className="mt-1 text-xl font-extrabold">{t("desk")} <span className="text-sm font-bold text-cream/75">· {event.name}</span></h1>
-        : <><h1 className="mt-1 text-2xl font-extrabold">{t("title")}</h1>
+        ? <h1 className="text-xl font-extrabold">{t("desk")} <span className="text-sm font-bold text-cream/75">· {event.name}</span></h1>
+        : <><h1 className="text-2xl font-extrabold">{t("title")}</h1>
         <p className="text-sm font-bold">{event.name}</p>
         <p className="mt-0.5 text-sm text-cream/75">{t(rehearsal ? "practiceHelp" : "liveHelp")}</p></>}
       {rehearsal && <RehearsalReset event={id} />}
     </header>
+    {!rehearsal && !entryControllable(event, await requestTime()) && <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 px-4 py-3 text-sm font-semibold">{t("tooEarly")}</p>}
     <nav className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-night-2 p-1" aria-label={t("queueChoice")}>
-      <Link aria-current={!desk ? "page" : undefined} className={!desk ? "btn-primary min-h-11 text-center" : "btn-ghost min-h-11 text-center"} href={`/team/einlass/${id}${rehearsal ? "?probe=1" : ""}`}>{t("admissionLane")}</Link>
-      <Link aria-current={desk ? "page" : undefined} className={desk ? "btn-primary min-h-11 text-center" : "btn-ghost min-h-11 text-center"} href={`/team/einlass/${id}?${rehearsal ? "probe=1&" : ""}tageskasse=1`}>{t("desk")}</Link>
+      {tab("admissionLane", !desk, probe)}
+      {tab("desk", desk, [...probe, "tageskasse=1"])}
     </nav>
-    {!desk && <EntryConsole key="entry-console" desk={desk} eventId={id} rehearsal={rehearsal} initial={state} statusUrl={`${base}/status?team=1${rehearsal ? "&probe=1" : ""}${deskSuffix}`}
-      screenUrl={`${base}?bildschirm=1${rehearsal ? "&probe=1" : ""}${deskSuffix}`}
-      guestUrl={`${base}${guestSuffix}`} qr={qr}>
-      <ParkTimesForm eventId={id} saved={park?.times ?? null} ready={park !== null} suggestion={suggestion} tryUrl={rehearsal ? null : `${base}?bildschirm=1&probe=1`} />
+    {!desk && <EntryConsole key={`entry-${rehearsal}`} initial={state} statusUrl={`${base}/status?team=1${rehearsal ? "&probe=1" : ""}`} screenUrl={screenUrl}
+      setup={{ ...monitorDays(event, locale), eventId: id, eventName: event.name, times: park?.times ?? null, rehearsal, guestQr }}>
+      {kasseDesk}
+      <ParkTimesForm eventId={id} saved={park?.times ?? null} ready={park !== null} suggestion={suggestion} />
     </EntryConsole>}
-    {!("error" in kasse) && <KasseDesk key={desk ? "kasse-desk" : "kasse-entry"} eventId={id} rehearsal={rehearsal} initial={kasse} desk={desk}/>}
-    {desk && !("error" in kasse) && <section className="card space-y-2">
-      <div className="flex flex-wrap gap-2">
-        <a className="btn-ghost min-h-11" href={`${base}?bildschirm=1${rehearsal?"&probe=1":""}${deskSuffix}`} target="_blank" rel="noopener noreferrer">{t("screenOpen")}</a>
-        <a className="btn-ghost min-h-11" href={`${base}${guestSuffix}`}>{t("deskGuest")}</a>
-      </div>
-      {/* eslint-disable-next-line @next/next/no-img-element -- servergenerierter QR */}
-      {qr && <img className="size-44 rounded-lg" width={176} height={176} src={qr} alt={t("guestQr")} />}
-    </section>}
-    {desk && "error" in kasse && <p className="card border-danger" role="alert">{(await getTranslations("Kasse"))("errors.unavailable")}</p>}
-
+    {desk && <div className="grid items-start gap-2 lg:grid-cols-2 lg:gap-4">
+      <div className="min-w-0">{kasseDesk || <p className="card border-danger" role="alert">{(await getTranslations("Kasse"))("errors.unavailable")}</p>}</div>
+      <DeskMonitor key={`desk-${rehearsal}`} url={screenUrl} display={{ initial: state, statusUrl: rehearsal ? `${base}/status?probe=1&tageskasse=1` : entryApiUrl(id, true), screen: true, desk: true,
+        eventId: id, eventName: event.name, eventHref: `/termine/${id}`, rehearsal, guestQr }} />
+    </div>}
   </div>;
 }
+
+async function requestTime() { return Date.now(); }

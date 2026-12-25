@@ -107,16 +107,14 @@
 @keyframes tc-park-rattle{0%{transform:rotate(-1deg)}50%{transform:rotate(1deg) translateY(-2%)}}
 @keyframes tc-park-in{from{transform:scale(.5) rotate(-4deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes tc-park-tick{from{transform:scale(1.35) rotate(-3deg)}to{transform:none}}
-/* Bedienung, nur außerhalb des Vollbilds */
-.tc-park-controls{display:grid;gap:.6rem;justify-items:center;max-height:48dvh;overflow:auto;padding:.8rem 1rem;background:#fbf8f3;border-top:4px solid #5ce5e9}
-.tc-park-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.6rem}
-.tc-park-button{display:inline-flex;align-items:center;min-height:2.85rem;padding:.45rem 1rem;border:3px solid #120d17;border-radius:.6rem;background:#fff;font-weight:850;cursor:pointer}
-.tc-park-button[aria-pressed=true]{background:#120d17;color:#fff}
-.tc-park-button:disabled{opacity:.45;cursor:default}
-.tc-park-button:focus-visible,.tc-park-file:focus-within{outline:3px solid #f6c430;outline-offset:2px}
-.tc-park-file input{position:absolute;width:1px;height:1px;opacity:0}
-.tc-park-field{display:inline-flex;align-items:center;gap:.6rem;min-height:2.85rem;font-weight:800}
-.tc-park-field input{width:9rem;accent-color:#2cc9ce}
-.tc-park-note{max-width:62ch;font-size:.95rem;text-align:center;overflow-wrap:anywhere}
-.tc-park-controls .tc-stage-controls{position:static;padding:0}
+/* Leiste am Monitorfenster: nur beim Öffnen und bei Mausbewegung, im Vollbild nie */
+.tc-monitor-bar{position:fixed;inset:auto 0 0;z-index:110;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.6rem 1rem;padding:.7rem 1rem;background:#fbf8f3;color:#120d17;border-top:4px solid #5ce5e9;font-weight:700;transition:transform .25s,opacity .25s,visibility .25s}
+.tc-monitor-bar[data-show=false]:not(:focus-within){transform:translateY(100%);opacity:0;visibility:hidden}
+.tc-monitor-button{min-height:2.85rem;padding:.45rem 1rem;border:3px solid #120d17;border-radius:.6rem;background:#fff;font-weight:850;cursor:pointer}
+.tc-monitor-button:first-child{background:#5ce5e9}
+.tc-monitor-button:focus-visible{outline:3px solid #f6c430;outline-offset:2px}
+/* Vorschau im Team-Menü */
+.tc-park-preview{aspect-ratio:16/9;container-type:size;display:grid;place-items:center;overflow:hidden;background:#120d17;color:#120d17}
+.tc-mini{position:relative;aspect-ratio:16/9;overflow:hidden;isolation:isolate;background:#171021}
+.tc-mini>div{position:absolute;top:0;left:0;width:1280px;height:720px;transform-origin:0 0;--vmin:7.2px;--vw:12.8px;--vh:7.2px}
 @media(prefers-reduced-motion:reduce){.tc-park-stage *,.tc-park-stage *::before{animation:none!important;transition:none!important}}

@@ -1,22 +1,24 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- Maskottchen und QR sind lokale Assets */
-import { useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { StageDisplay } from "@/components/event-pass/stage-display";
 import type { EntryState } from "@/lib/entry-state";
 import { EntryClock, EntryTrack, useStopTimer } from "./entry-timer";
+import { MonitorBar } from "./monitor-bar";
 import { useEntryState } from "./use-entry-state";
+import { useMonitorHost } from "./use-monitor";
 import { activateEntrySound, rememberEntryNumber, useEntryWatch } from "./entry-alert";
 
-export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, eventName, eventHref, guestQr, desk }: {
+export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, eventName, eventHref, guestQr, desk, preview = false }: {
   initial: EntryState | null; statusUrl: string; screen: boolean; rehearsal: boolean;
   desk: boolean; eventId: string; eventName: string; eventHref: string; guestQr?: string | null;
+  /** Vorschau im Team-Menü: gleiches Bild, aber nicht der Monitor selbst */
+  preview?: boolean;
 }) {
   const t = useTranslations("Entry");
-  const controls = useTranslations("EventPass");
-  const { state, offline, time } = useEntryState(initial, statusUrl, screen ? 2300 : 6500);
+  const { state, offline, time } = useEntryState(initial, statusUrl, screen ? 2300 : 6500, screen && !preview);
   const stage = useRef<HTMLElement>(null);
   const watch = useEntryWatch();
   const [number, setNumber] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, e
     ? time.stopped ? t("waitPaused") : own <= state.calledThrough ? t(desk ? "deskYourTurn" : "yourTurn") : t("yourWait")
     : null;
 
-  return <section ref={stage} className={screen ? "tc-stage tc-entry tc-entry-screen" : "tc-entry tc-entry-mobile card"} data-mode={mode}>
+  const section = <section ref={stage} onClick={screen && !preview ? () => { if (!document.fullscreenElement) void stage.current?.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); } : undefined} className={screen ? "tc-stage tc-entry tc-entry-screen" : "tc-entry tc-entry-mobile card"} data-mode={mode}>
     <p className="tc-entry-brand">TRACACON{rehearsal && ` · ${t("practiceBadge")}`}</p>
     <p className="tc-entry-event">{eventName}{desk && ` · ${t("desk")}`}</p>
     <h1 className="tc-entry-status" key={mode} aria-live="polite">{t(desk && (mode === "open" || mode === "byNumber" || mode === "stop") ? `deskMode.${mode}` : mode)}</h1>
@@ -77,10 +79,11 @@ export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, e
       <p className="text-sm">{t(desk ? "deskGuestHelp" : "guestHelp")}</p>
     </div>}
     {!screen && <Link className="btn-ghost inline-flex" href={eventHref}>{t("eventLink")}</Link>}
-    {screen && <StageDisplay getStage={() => stage.current} copy={{
-      find: controls("stageFindScreen"), current: controls("stageCurrentScreen"), hint: controls("stageScreenHint"),
-      unsupported: controls("stageScreenUnsupported"), unavailable: controls("stageFullscreenUnavailable"),
-      screen: controls("stageScreen"), main: controls("stageMainScreen"), exitHint: controls("stageExitHint"),
-    }} />}
   </section>;
+  return screen && !preview ? <>{section}<DeskHost event={eventId} probe={rehearsal} offline={offline} stage={stage} /></> : section;
+}
+
+function DeskHost({ event, probe, offline, stage }: { event: string; probe: boolean; offline: boolean; stage: RefObject<HTMLElement | null> }) {
+  const { fullscreen } = useMonitorHost("kasse", () => stage.current, { event, probe, offline, sound: "off" });
+  return <MonitorBar fullscreen={fullscreen} />;
 }
