@@ -114,7 +114,7 @@ export function InstallBanner() {
   }
 
   // Auf der Anleitungsseite selbst nicht doppelt zeigen
-  if (!mode || pathname === "/app") return null;
+  if (!mode || pathname === "/app" || pathname.startsWith("/scannen") || pathname === "/registrieren" || pathname === "/anmelden" || pathname === "/willkommen" || pathname.endsWith("/rundgang")) return null;
   return (
     <div
       role="dialog"

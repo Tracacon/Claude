@@ -14,6 +14,7 @@ export function GuestWall({ busy = false }: { busy?: boolean }) {
     <section className="card mx-auto max-w-lg space-y-4" aria-labelledby="guest-wall-title" data-testid="guest-wall">
       <h1 id="guest-wall-title" className="text-2xl font-bold">{t(busy ? "busyTitle" : "wallTitle")}</h1>
       <p>{t(busy ? "busyText" : "wallText")}</p>
+      <p className="text-sm text-cream/75">{t("accountAge")}</p>
       <ul className="list-disc space-y-1 pl-5 text-sm text-cream/85">
         <li>{t("benefitScans")}</li>
         <li>{t("benefitCollection")}</li>
@@ -22,7 +23,7 @@ export function GuestWall({ busy = false }: { busy?: boolean }) {
       <div className="grid gap-2">
         <a href={guestAccountHref(locale, "neu")} className="btn btn-primary min-h-11 w-full justify-center text-center">{t("create")}</a>
         <a href={guestAccountHref(locale, "login")} className="btn btn-ghost min-h-11 w-full justify-center text-center">{t("login")}</a>
-        <Link href="/suche" className="link inline-flex min-h-11 items-center justify-center text-sm">{t("search")}</Link>
+        <Link href="/marktplatz" className="link inline-flex min-h-11 items-center justify-center text-sm">{t("search")}</Link>
       </div>
     </section>
   );

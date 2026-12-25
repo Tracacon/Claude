@@ -34,7 +34,7 @@ export default async function ScanEntry({ params }: PageProps<"/[locale]/scannen
         occupied={{}}
         left={left}
         learning={false}
-        handHref="/suche"
+        handHref="/marktplatz"
       />
     );
   }
@@ -51,7 +51,7 @@ export default async function ScanEntry({ params }: PageProps<"/[locale]/scannen
             {t(profile ? "scanEntryWelcome" : "scanEntryLogin")}
           </a>
         )}
-        <Link href="/suche" className={`${profile?.nickname ? "btn-primary" : "btn-ghost"} min-h-11 w-full justify-center text-center`}>
+        <Link href="/marktplatz" className={`${profile?.nickname ? "btn-primary" : "btn-ghost"} min-h-11 w-full justify-center text-center`}>
           {t(profile ? "scanEntrySearchAccount" : "scanEntrySearch")}
         </Link>
       </div>

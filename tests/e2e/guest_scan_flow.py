@@ -50,7 +50,7 @@ with sync_playwright() as p:
         expect(counter).to_contain_text(want, timeout=15000)
         if left == 9:
             expect(main.get_by_text("Marco", exact=True)).to_be_visible()
-            main.get_by_role("group", name="Variante").get_by_role("button", name="Alternate Art").click()
+            main.get_by_role("group", name="Welche Ausgabe ist es?").get_by_role("button", name="Alternate Art").click()
             main.get_by_label("Zustand").select_option("near_mint")
             main.get_by_role("button", name="Cardmarket-Link anzeigen").click()
             expect(page.get_by_test_id("price-result").get_by_role("link", name="Bei Cardmarket ansehen")).to_be_visible()

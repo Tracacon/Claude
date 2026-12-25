@@ -8,7 +8,7 @@ Stand: Entwurf vom 17.12.2026, geschrieben aus dem Code ([Funktionsliste](invent
 ## 1. Das Wichtigste in 30 Sekunden
 
 - Die App ist für **Kartensammler**: Karten ansehen, tauschen, kaufen, verkaufen, Preise prüfen und Messen besuchen.
-- **Ohne Konto** kannst du schon vieles ansehen. **Mit Konto** kannst du auch schreiben, folgen, scannen und sammeln.
+- **Ohne Konto:** Messe erkunden, Angebote ansehen und 10 Preis-Scans ausprobieren (pro Browser, sofern verfügbar). **Mit eigenem kostenlosen Konto ab 16:** Binder anlegen, Karten speichern, Inserate erstellen und private Nachrichten schreiben.
 - Unten am Handy ist eine **Leiste mit 5 Knöpfen**: Start · Termine · Scannen · Marktplatz · Profil.
 - Oben rechts findest du Lupe (Suche), „+“ (Neues erstellen), Herz (Neuigkeiten) und Briefsymbol (Nachrichten).
 
@@ -58,10 +58,11 @@ Ohne Konto darfst du:
 - Termine, Hallenplan und Händler ansehen
 - Den Messepass holen (nur wenn aktiv)
 - Den 3D-Rundgang ansehen (nur wenn aktiv)
+- Bis zu 10 Gratis-Preis-Scans pro Browser (sofern verfügbar)
 
-Ohne Konto geht **nicht**: Nachrichten schreiben, Herzen geben, folgen, scannen, Sammlung und Binder, Einstellungen, Neuigkeiten (Herz-Symbol) und Nachrichten.
+Für private Nachrichten, Herzen, Folgen, eigene Sammlung/Binder, eigene Inserate und Beiträge brauchst du ein eigenes Konto ab 16. Der gemeinsame 3D-Rundgang hat einen öffentlichen Raumchat; teile dort keine persönlichen Daten.
 
-Tipp ohne Konto: Auf der Scan-Seite gibt es „Karten suchen ohne Konto“.
+Tipp ohne Konto: Im Marktplatz kannst du Angebote ansehen.
 
 ---
 
@@ -157,13 +158,13 @@ Du fotografierst eine Karte. Die App erkennt sie und zeigt den **Cardmarket-Prei
 4. Tippe „Preis anzeigen“.
 5. Du siehst Trend und Durchschnittspreise und einen Link zu Cardmarket.
 
-Ohne Konto kannst du 10 Karten gratis prüfen. Mit einem kostenlosen Konto bekommst du 50 weitere Scans.
+Ohne Konto kannst du bis zu 10 Karten pro Browser gratis prüfen, sofern der Gastscanner verfügbar ist. Mit einem neuen kostenlosen Konto ab 16 startest du mit 50 Scans. Es wird kein Geld abgebucht.
 
 **Mehrere Karten einscannen:** „+“ → „Karten einscannen“. Optional einen Binder wählen. Karten nacheinander zeigen, am Ende „Fertig“, prüfen und speichern. Die Karten landen in deiner **Sammlung**.
 
 **Eine ganze Binderseite (9 Karten) auf einmal:** „+“ → „Binderseite scannen“. Foto machen, die vier Ecken anpassen, „9 Fächer erkennen“.
 
-**Scan-Guthaben:** Jeder Scan kostet 1 Scan.
+**Scan-Guthaben:** Jede automatische Kartenerkennung verbraucht ein Guthaben. Fotos und manuelles Eintragen ohne automatische Erkennung sind kostenlos. Nicht erkannte Gast-Scans werden innerhalb der Versuchslimits zurückgebucht; Fehlversuche im Konto können Guthaben verbrauchen.
 - Zum Start: 50 Scans
 - Jeden Monat: 30 neue Scans (ab dem Folgemonat)
 - Pro Messe-Check-in: 25 Scans
@@ -172,7 +173,7 @@ Ohne Konto kannst du 10 Karten gratis prüfen. Mit einem kostenlosen Konto bekom
 - Nur für freigegebene Händler: 50 Scans für jede Messe ab der New Year Cardshow (3.1.2027), für die sie freigegeben sind
 - Am Tag sind höchstens 200 Scans möglich.
 
-Ist das Guthaben leer, kannst du Karten **von Hand eintragen**.
+Ist das Guthaben leer, kannst du Karten **von Hand eintragen**. Guthaben kaufen ist derzeit nicht möglich. Kein Kauf und kein Abo wird automatisch ausgelöst.
 
 **Scanner verbessern:** Beim ersten Mal fragt die App, ob wir unsichere Kartenfotos (nur den Ausschnitt der Karte, höchstens 14 Tage) zum Lernen speichern dürfen. Du kannst Ja oder Nein sagen. Ändern geht später unter Einstellungen → Privatsphäre.
 

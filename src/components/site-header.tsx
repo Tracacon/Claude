@@ -33,7 +33,7 @@ export async function SiteHeader() {
   };
   // Der Scanner bleibt am selben Platz; wenn nötig erklärt der Einstieg den Login.
   const scanner = onboarded && canUseScanner(profile);
-  const scanHref = scanner ? "/scannen?modus=preis" : "/scannen/einstieg";
+  const scanHref = scanner ? "/scannen?modus=preis&einstieg=1" : "/scannen/einstieg";
   const scanLabels = scanner
     ? { scan: t("createScan"), scanHint: t("createScanHint"), page: t("createScanPage"), pageHint: t("createScanPageHint") }
     : null;
