@@ -117,7 +117,8 @@ globalThis.DasK = (() => {
     {id:"entrance-foyer",label:"Eingang · linke Glasdoppeltür",area:"entrance",axis:"z",at:10.12,from:0,to:1.15,center:.575,width:2.14,height:ceiling.foyer,finish:"glass",span:true,leaves:2,opens:1},
     {id:"entrance-foyer-right",label:"Eingang · rechte Glasdoppeltür",area:"entrance",axis:"z",at:10.12,from:1.15,to:2.5,center:1.825,width:2.30,height:ceiling.foyer,finish:"glass",span:true,leaves:2,opens:1},
     {id:"trade-foyer",label:"Foyer · bündige Tür zur Trade Area",area:"trade-in",axis:"z",at:10,from:15.55,to:17.05,center:16.05,width:1.24,height:ceiling.foyer,head:2.25,finish:"wood",flush:true,leaves:1,opens:1},
-    {id:"trade-food",leafColor:"#eeeae4",wallColor:"#e6e3df",label:"Trade Area · Drinks & Food",area:"trade-out",axis:"z",at:18,from:15.8,to:17.5,center:16.78,width:1.48,height:ceiling.side,finish:"wood",leaves:1,opens:-1},
+    // Detail plan: the door is on the left of the bar return, clear of the counter.
+    {id:"trade-food",leafColor:"#eeeae4",wallColor:"#e6e3df",label:"Trade Area · Drinks & Food",area:"trade-out",axis:"z",at:18,from:15.8,to:17.5,center:16.25,width:1.48,height:ceiling.side,finish:"wood",leaves:1,opens:-1},
     {id:"chill-festsaal",label:"Festsaal · Doppelflügeltür zur Chill Area",area:"chill",axis:"z",at:15.75,from:26.3,to:29.55,center:27.17,width:1.90,height:ceiling.festsaal,head:2.39,finish:"wood",flush:true,leaves:2,opens:1,sign:true},
     {id:"food-passage",label:"Drinks & Food · Tür zum Verbindungsgang",area:"food-chill",axis:"x",at:23.5,from:18,to:20.25,center:19.12,width:1.72,height:ceiling.side,finish:"wood",leaves:2,opens:1},
     {id:"chill-food",label:"Verbindungsgang · Tür zur Chill Area",area:"food-chill",axis:"x",at:26.3,from:18,to:20.25,center:19.12,width:1.72,height:ceiling.side,finish:"wood",leaves:2,opens:-1},
