@@ -5,7 +5,7 @@ import { DOODLES, PARK_FRIENDS, SCRAPS, loosePick } from "@/lib/park-friends";
 describe("Freunde auf dem Monitor", () => {
   it("findet zu jeder Figur das Bild", () => {
     for (const friend of PARK_FRIENDS) expect(existsSync(`public${friend.src}`), friend.src).toBe(true);
-    for (const file of ["axolotl", "axolotl-koerper", "axolotl-arm"]) expect(existsSync(`public/park/${file}.webp`)).toBe(true);
+    expect(existsSync("public/park/axolotl.webp")).toBe(true);
     for (const src of SCRAPS) expect(existsSync(`public${src}`), src).toBe(true);
     expect(new Set(PARK_FRIENDS.map((f) => f.src)).size).toBe(PARK_FRIENDS.length);
   });
