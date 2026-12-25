@@ -38,7 +38,7 @@ export function isForm(path: string) {
 export function mainSection(href: string, ownNickname?: string): "home" | "events" | "scan" | "market" | "profile" | null {
   const path = strip(href);
   const p = path.split("/").filter(Boolean);
-  if (path === "/") return "home";
+  if (path === "/" || path === "/messewelt") return "home";
   if (["termine", "messepass", "stationen", "einlass"].includes(p[0])) return "events";
   if (p[0] === "scannen") return "scan";
   if (p[0] === "marktplatz") {
@@ -58,6 +58,7 @@ export function fixedParent(href: string): string | null {
   const p = path.split("/").filter(Boolean);
   if (["/einstellungen", "/highlights", "/meine-inserate", "/suchauftraege", "/admin", "/rolle", "/team"].includes(path)) return "/profil";
   if (p[0] === "einstellungen" && p.length === 2) return "/einstellungen";
+  if (path === "/messewelt") return "/";
   if (path === "/binder/neu") return "/profil?tab=sammlung";
   if (path === "/anfragen") return "/aktivitaet";
   if (path === "/passwort-vergessen") return "/anmelden";
@@ -67,6 +68,8 @@ export function fixedParent(href: string): string | null {
     if (p.length > 2) return `/team/${p[1]}`;
   }
   if (p[0] === "termine" && p.length === 3) {
+    const query = new URLSearchParams(href.split("?")[1]?.split("#")[0] ?? "");
+    if (p[2] === "rundgang" && query.get("von") === "messewelt" && query.getAll("von").length === 1 && !query.has("stand")) return "/messewelt";
     const section = ({ rundgang: "hallenplan", mitbringen: "mitbringen", "haendler-challenge": "haendler-challenge" } as Record<string, string>)[p[2]];
     return `/termine/${p[1]}${section ? "#" + section : ""}`;
   }

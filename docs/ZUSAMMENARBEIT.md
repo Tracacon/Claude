@@ -28,6 +28,7 @@ Zwei KIs ändern nie gleichzeitig dieselben Dateien. Ist ein Bereich belegt: Dan
 | Gemeinsame Anmeldung, Google und Begrüßung | ChatGPT | #171 (übernommen) | E-Mail unverändert; App und Homepage nutzen denselben Einstieg |
 | Foto-Avatar im Rundgang | ChatGPT | #173 | Eigene Spielerfigur; keine Änderung an Händlerständen oder Shop |
 | Mitbringen und Messe prüfen | ChatGPT | Besucherweg ab Homepage | Eventauswahl, Anmeldung und schreibgeschützte Teamseite |
+| TRACACON WORLD (Startseiten-Karte, /messewelt, Map-Katalog, kurzer Rücklink) | Dot | dieser PR | Daniel hat Konzept am 25.12. bestätigt. Keine Änderungen an Spiel-Assets, Einlass, SQL oder privatem Filderhalle-Entwurf; [Map-Standard](TRACACON-WORLD.md). |
 | App-Hauptnavigation | ChatGPT | dieser PR | Feste App-Tabs und eindeutiger Scanner-Einstieg; keine Änderung an Installation oder Scannerlogik |
 | Einzelkarten teilen und Profil-Highlights (`src/components/scan/scan-prices.tsx`, Beitragseditor, `src/lib/highlights.ts`, `/highlights`) | Dot | dieser PR | Danis Auftrag; #301 vorher übernommen; reine Beitrags-/Angebotsauswahl, keine Scanner-Erkennung geändert |
 | Beiträge des Kontos „tracacon.de“ (`beitraege/`, `scripts/beitrag`) | Claude | – | eingerichtet |

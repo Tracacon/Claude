@@ -1,4 +1,27 @@
 {
+  "World": {
+    "enterWorld": "Messewelt betreten",
+    "homeSubtitle": "Entdecke unsere virtuellen Messen.",
+    "worldLabel": "Deine Messewelt",
+    "intro": "Erkunde unsere realen Locations in 3D und entdecke die nächste Cardshow schon vor dem Event.",
+    "available": "Entdecken",
+    "planned": "Geplant",
+    "archive": "Rückblick",
+    "section_available": "Jetzt erkunden",
+    "section_planned": "Weitere Welten geplant",
+    "section_archive": "Vergangene Messen",
+    "plannedHint": "Diese Map ist noch nicht freigegeben.",
+    "archiveHint": "Dieses Event ist vorbei. Schau dir die Messeinfos als Rückblick an.",
+    "play": "3D-Rundgang starten",
+    "eventInfo": "Messeinfos",
+    "review": "Zum Event-Rückblick",
+    "backHome": "Zur Startseite",
+    "backWorld": "Zurück zur Messewelt",
+    "previewAlt": "Einblick in den bestehenden 3D-Rundgang im DAS K",
+    "emptyTitle": "Hier entstehen neue Messewelten",
+    "emptyHint": "Aktuell ist keine bestätigte Welt verfügbar. Die kommenden Messetermine findest du weiterhin wie gewohnt.",
+    "events": "Zu den Terminen"
+  },
   "Kasse": {
     "directMode": "Direktverkauf",
     "queueEmergency": "Wartenummern · nur bei Andrang",

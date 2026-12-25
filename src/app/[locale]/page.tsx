@@ -14,6 +14,8 @@ import { ensureEventsFresh, getEvents } from "@/lib/events";
 import { FEED_PAGE, getFeed } from "@/lib/feed";
 import { ensureInstagramFresh } from "@/lib/instagram";
 import { getNewMembers, getOnlineContacts } from "@/lib/notifications";
+import { WorldPreview } from "@/components/world/world-preview";
+import { getWorldMaps } from "@/lib/world-maps-data";
 import { isPushConfigured } from "@/lib/push";
 
 /** Startseite = Feed wie bei Instagram */
@@ -25,8 +27,8 @@ export default async function FeedPage({ params }: PageProps<"/[locale]">) {
   const tHome = await getTranslations("Home");
   const configured = isSupabaseConfigured();
   await Promise.all([ensureEventsFresh(), ensureInstagramFresh()]);
-  const [profile, events, items, newMembers, visitEventId] = await Promise.all([
-    getMyProfile(), getEvents(false, 12), getFeed(), getNewMembers(8), linkedVisitEvent().catch(() => null),
+  const [profile, events, items, newMembers, visitEventId, worldMaps] = await Promise.all([
+    getMyProfile(), getEvents(false, 12), getFeed(), getNewMembers(8), linkedVisitEvent().catch(() => null), getWorldMaps(),
   ]);
   const visitEvent = events.find(event => event.id === visitEventId);
   const loggedIn = Boolean(profile?.nickname);
@@ -59,11 +61,15 @@ export default async function FeedPage({ params }: PageProps<"/[locale]">) {
         <Link href="/willkommen" className="card block text-sm text-brand-ink">{tHome("ctaProfile")} →</Link>
       )}
 
+      {worldMaps.length > 0 && events.length > 0 && <EventStrip events={events} locale={locale} allLabel={t("allEvents")} />}
+
+      <WorldPreview maps={worldMaps} locale={locale} />
+
       <NewMembersBar people={newMembers} loggedIn={loggedIn} />
 
       {loggedIn && <PushSettings available={isPushConfigured()} compact />}
 
-      {events.length > 0 && <EventStrip events={events} locale={locale} allLabel={t("allEvents")} />}
+      {worldMaps.length === 0 && events.length > 0 && <EventStrip events={events} locale={locale} allLabel={t("allEvents")} />}
 
       <OnlineStrip people={online} />
 
