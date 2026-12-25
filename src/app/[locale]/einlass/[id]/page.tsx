@@ -32,15 +32,20 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/[l
   const e = await getEvent(id);
   if (!e?.published) notFound();
   const base = `/${locale}/einlass/${id}`;
-  // Freizeitpark-Monitor: läuft nach den Einlasszeiten, ohne Wartenummern
-  if (options.park === "1") {
-    const [state, times] = await Promise.all([readEntry(id, rehearsal, false, false).catch(() => null), readParkTimes(id).catch(() => null)]);
+  const query = [rehearsal ? "probe=1" : "", desk ? "tageskasse=1" : ""].filter(Boolean).join("&");
+  const guestUrl = `https://tracacon-app.sm-f98.workers.dev${base}${query ? `?${query}` : ""}`;
+  // Ein Monitor am Eingang: Einlasszeiten, Einlassstopp und Wartenummern. ?park=1 bleibt für offene Fenster gültig.
+  if (!desk && (screen || options.park === "1")) {
+    // In der Probe kommt der Teamstand mit, damit die Knöpfe am Monitor die ausgegebenen Nummern kennen.
+    const [state, times, guestQr] = await Promise.all([
+      readEntry(id, rehearsal, rehearsal, false).catch(() => null), readParkTimes(id).catch(() => null), QRCode.toDataURL(guestUrl, { margin: 2, width: 480 }),
+    ]);
     const timeZone = e.timezone || "Europe/Berlin";
-    return <ParkMonitor eventId={id} eventName={e.name} timeZone={timeZone} rehearsal={rehearsal} initial={state} initialTimes={times}
+    return <ParkMonitor eventId={id} eventName={e.name} timeZone={timeZone} rehearsal={rehearsal} initial={state} initialTimes={times} guestQr={guestQr}
       firstDay={parkClock(Date.parse(e.starts_at), timeZone).date} lastDay={parkClock(Date.parse(e.ends_at), timeZone).date} dayLabel={eventDay(e, locale)}
-      statusUrl={rehearsal ? `${base}/status?probe=1` : entryApiUrl(id, false)} />;
+      statusUrl={rehearsal ? `${base}/status?team=1&probe=1` : entryApiUrl(id, false)} />;
   }
-  const guestQr = screen && !rehearsal ? await QRCode.toDataURL(`https://tracacon-app.sm-f98.workers.dev${base}${desk ? `?${deskQuery}` : ""}`, { margin: 3, width: 240 }) : null;
+  const guestQr = screen && !rehearsal ? await QRCode.toDataURL(guestUrl, { margin: 3, width: 240 }) : null;
   const initial = await readEntry(id, rehearsal, false, desk).catch(() => null);
   return <EntryDisplay initial={initial} statusUrl={rehearsal ? `${base}/status?probe=1${desk ? `&${deskQuery}` : ""}` : entryApiUrl(id, desk)} screen={screen}
     desk={desk} eventId={id} eventName={e.name} eventHref={`/termine/${id}`} rehearsal={rehearsal} guestQr={guestQr} />;

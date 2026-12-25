@@ -7,9 +7,9 @@ import { entryCommand } from "@/lib/actions/entry";
 import { ENTRY_MAX_CALL, printTime, type EntryAction, type EntryState } from "@/lib/entry-state";
 import { useEntryState } from "./use-entry-state";
 
-export function EntryConsole({ eventId, rehearsal, desk, initial, statusUrl, screenUrl, guestUrl, qr }: {
+export function EntryConsole({ eventId, rehearsal, desk, initial, statusUrl, screenUrl, guestUrl, qr, children }: {
   eventId: string; rehearsal: boolean; desk: boolean; initial: EntryState | null; statusUrl: string;
-  screenUrl: string; guestUrl: string; qr: string | null;
+  screenUrl: string; guestUrl: string; qr: string | null; children?: React.ReactNode;
 }) {
   const t = useTranslations("Entry");
   const { state, offline, time, accept } = useEntryState(initial, statusUrl);
@@ -93,6 +93,7 @@ export function EntryConsole({ eventId, rehearsal, desk, initial, statusUrl, scr
       </strong>
       <a className="btn-ghost ml-auto" href={screenUrl} target="_blank" rel="noopener noreferrer">{t("screenOpen")}</a>
     </div>
+    {children}
 
     <section className="card space-y-3">
       <h2 className="text-xl font-bold">{t(desk ? "deskControl" : "control")}</h2>

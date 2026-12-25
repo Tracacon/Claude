@@ -1,4 +1,4 @@
-"""Freizeitpark-Monitor: Zeiten eintragen, Probe durchspielen, Halle voll. Start mit entry_desk_mock.py."""
+"""Monitor am Eingang: Zeiten, Probe, Einlassstopp mit Uhr, Wartenummern, Halle voll. Start mit entry_desk_mock.py."""
 import os
 import re
 import sys
@@ -28,8 +28,7 @@ with sync_playwright() as pw:
         expect(team.get_by_text("Messe Kornwestheim").first).to_be_visible(timeout=15000)
         team.goto(base + "/de/team/einlass", wait_until="domcontentloaded")
         team.get_by_role("heading", name="Messe Kornwestheim").locator("..").get_by_role("link", name="Probe starten").click()
-        team.get_by_text("Einlasszeiten und Freizeitpark-Monitor").click(timeout=15000)
-        expect(team.get_by_text("Speichere zuerst die Zeiten")).to_be_visible()
+        team.get_by_text("Einlasszeiten für den Monitor").click(timeout=15000)
         team.get_by_label("Messe endet um").fill("13:00")
         team.get_by_role("button", name="Zeiten speichern").click()
         expect(team.get_by_text("Die Zeiten müssen nacheinander kommen.")).to_be_visible()
@@ -39,8 +38,11 @@ with sync_playwright() as pw:
         if shots:
             team.screenshot(path=f"{shots}/park-team.png")
         assert team.evaluate("document.documentElement.scrollWidth") <= 390
-        url = team.get_by_role("link", name="Ausprobieren (Probe)").get_attribute("href")
-        public = team.get_by_role("link", name="Freizeitpark-Monitor öffnen").get_attribute("href")
+        # Es gibt nur noch einen Monitor
+        assert team.get_by_role("link", name=re.compile("[Mm]onitor.*öffnen")).count() == 1
+        url = team.get_by_role("link", name="Monitoransicht öffnen").get_attribute("href")
+        public = url.replace("&probe=1", "")
+        assert "bildschirm=1" in public and "probe" not in public
 
         monitor = ctx.new_page()
         errors = []
@@ -51,14 +53,14 @@ with sync_playwright() as pw:
         monitor.goto(base + url)
         stage = monitor.locator(".tc-park")
 
-        def shot(name):
+        def shot(name, wait=1300):
             if shots:
-                monitor.wait_for_timeout(1300)
+                monitor.wait_for_timeout(wait)
                 stage.screenshot(path=f"{shots}/park-{name}.png")
 
         def fits():
             """Alles auf der Tafel und der Karte muss hineinpassen."""
-            over = monitor.evaluate("[...document.querySelectorAll('.tc-park-board>div,.tc-park-ticket b,.tc-park-ticket span')].filter(e=>e.scrollWidth>e.clientWidth+1||e.matches('div')&&e.scrollHeight>e.clientHeight+2).map(e=>e.className+e.textContent)")
+            over = monitor.evaluate("[...document.querySelectorAll('.tc-park-board>div,.tc-park-card b,.tc-park-card span,.tc-park h1')].filter(e=>e.scrollWidth>e.clientWidth+1||e.matches('div')&&e.scrollHeight>e.clientHeight+2).map(e=>e.className+e.textContent)")
             assert not over, over
 
         monitor.get_by_role("button", name="10 Minuten vor Beginn").click()
@@ -82,7 +84,7 @@ with sync_playwright() as pw:
         team.get_by_role("button", name="Halle voll", exact=False).click()
         expect(team.get_by_role("button", name="Freigabe prüfen")).to_be_visible(timeout=10000)
         monitor.bring_to_front()
-        expect(monitor.get_by_role("heading", name="Kurze Pause")).to_be_visible(timeout=10000)
+        expect(monitor.get_by_role("heading", name="Booster-Pause")).to_be_visible(timeout=10000)
         assert "pause.mp3" in monitor.evaluate("ton")
         fits(); shot("pause")
         team.bring_to_front()
@@ -90,9 +92,31 @@ with sync_playwright() as pw:
         team.get_by_role("button", name=re.compile("Plätze bestätigt")).click()
         monitor.bring_to_front()
         expect(monitor.get_by_role("heading", name="Regulärer Einlass")).to_be_visible(timeout=10000)
+
+        # Einlassstopp mit Uhr und Wartenummern auf demselben Monitor
+        monitor.get_by_role("button", name="Einlassstopp 15 Min.").click()
+        timer = monitor.get_by_test_id("entry-timer")
+        expect(timer).to_contain_text(re.compile(r"1[45]:\d\d"), timeout=10000)
+        expect(monitor.get_by_text("Wartenummer beim Team abholen", exact=False)).to_be_visible()
+        fits(); shot("stopp")
+        monitor.get_by_role("button", name="5 Min. länger").click()
+        expect(monitor.locator(".tc-entry-delta")).to_have_text("+5 Min.")
+        expect(timer).to_contain_text(re.compile(r"(19|20):\d\d"), timeout=10000)
+        monitor.get_by_role("button", name="5 Nummern ausgeben").click()
+        monitor.get_by_role("button", name="Einlass öffnen").click()
+        expect(monitor.get_by_role("heading", name="Einlass nach Nummern")).to_be_visible(timeout=10000)
+        expect(monitor.get_by_alt_text("QR-Code zum Einlassstatus")).to_be_visible()
+        fits(); shot("warten", 4600)
+        monitor.get_by_role("button", name="Nächste 5 aufrufen").click()
+        expect(monitor.get_by_role("heading", name="Nummern 1–5")).to_be_visible(timeout=10000)
+        fits(); shot("nummern", 4600)
+        team.bring_to_front()
+        expect(team.get_by_text("5 vergeben", exact=False).first).to_be_visible(timeout=15000)
+        monitor.bring_to_front()
+
         monitor.get_by_role("button", name="Öffnung Late Access").click()
-        expect(monitor.get_by_role("heading", name="Late Access")).to_be_visible(timeout=20000)
-        fits(); shot("late")
+        expect(monitor.get_by_text("Late Access", exact=True).first).to_be_visible(timeout=20000)
+        fits(); shot("late", 4600)
         monitor.get_by_role("button", name="Messe-Ende").click()
         expect(monitor.get_by_role("heading", name="Bis bald!")).to_be_visible(timeout=10000)
         fits(); shot("ende")
@@ -102,7 +126,7 @@ with sync_playwright() as pw:
         guest = browser.new_page(viewport={"width": 1280, "height": 720})
         guest.goto(base + public)
         expect(guest.locator(".tc-park-board h1")).to_be_visible(timeout=15000)
-        assert guest.get_by_text("Ausprobieren:").count() == 0
+        assert guest.get_by_text(re.compile("[Aa]usprobieren:")).count() == 0
         guest.goto(base + public.replace("/de/", "/en/"))
         expect(guest.get_by_role("button", name="Sound on")).to_be_visible(timeout=15000)
         if shots:

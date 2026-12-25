@@ -5,13 +5,12 @@ import { useTranslations } from "next-intl";
 import { entryTimesSave } from "@/lib/actions/entry";
 import type { ParkTimes } from "@/lib/park-monitor";
 
-/** Einlasszeiten festlegen und den Freizeitpark-Monitor öffnen. */
-export function ParkTimesForm({ eventId, saved, suggestion, ready, screenUrl, tryUrl }: {
+/** Einlasszeiten festlegen, nach denen der Monitor am Eingang läuft. */
+export function ParkTimesForm({ eventId, saved, suggestion, ready, tryUrl }: {
   eventId: string; saved: ParkTimes | null; suggestion: { early: string; regular: string; late: string; ends: string };
-  ready: boolean; screenUrl: string; tryUrl: string;
+  ready: boolean; tryUrl: string | null;
 }) {
   const t = useTranslations("Park");
-  const [stored, setStored] = useState(saved);
   const [value, setValue] = useState({ ...suggestion, ...saved, early: saved?.early ?? suggestion.early, late: saved?.late ?? suggestion.late });
   const [early, setEarly] = useState(saved ? saved.early !== null : true);
   const [late, setLate] = useState(saved ? saved.late !== null : true);
@@ -27,7 +26,6 @@ export function ParkTimesForm({ eventId, saved, suggestion, ready, screenUrl, tr
           setMessage({ ok: false, text: t.has(`errors.${result.error}`) ? t(`errors.${result.error}`) : t("errors.unavailable") });
           return;
         }
-        setStored(result.times);
         setMessage({ ok: true, text: t("saved") });
       } catch {
         setMessage({ ok: false, text: t("errors.unavailable") });
@@ -52,11 +50,8 @@ export function ParkTimesForm({ eventId, saved, suggestion, ready, screenUrl, tr
         </div>
         <button type="button" className="btn-primary min-h-11" disabled={pending} onClick={save}>{t("save")}</button>
         {message && <p role={message.ok ? "status" : "alert"} className={`font-semibold ${message.ok ? "text-ok" : "text-danger"}`}>{message.text}</p>}
-        {stored ? <div className="flex flex-wrap gap-2">
-          <a className="btn-ghost min-h-11" href={screenUrl} target="_blank" rel="noopener noreferrer">{t("openScreen")}</a>
-          <a className="btn-ghost min-h-11" href={tryUrl} target="_blank" rel="noopener noreferrer">{t("openTry")}</a>
-        </div> : <p className="text-sm text-cream/75">{t("saveFirst")}</p>}
       </>}
+      {tryUrl && <a className="btn-ghost inline-flex min-h-11" href={tryUrl} target="_blank" rel="noopener noreferrer">{t("openTry")}</a>}
     </div>
   </details>;
 }

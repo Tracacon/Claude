@@ -1,9 +1,12 @@
 /** Freizeitpark-Monitor am Einlass: Was zeigt der Bildschirm wann? Reine Rechnung ohne Anzeige. */
 
+import type { EntryState } from "./entry-state";
+
 export type ParkTimes = { early: string | null; regular: string; late: string | null; ends: string };
 export type ParkPhase = "early" | "regular" | "late";
 export type ParkStep = { key: ParkPhase; at: number };
-export type ParkGate = { hold: boolean; closed: boolean };
+/** live = das Einlass-Team steuert gerade; ohne Einlasszeiten gilt dann allein sein Stand. */
+export type ParkGate = { hold: boolean; closed: boolean; live?: boolean; numbers?: "wait" | "call" | null };
 export type ParkKind = "unset" | "soon" | "before" | "countdown" | "open" | "pause" | "closed" | "over";
 export type ParkScene = {
   kind: ParkKind; phase: ParkPhase | null; next: ParkStep | null;
@@ -45,15 +48,15 @@ export function parkClock(now: number, timeZone: string) {
 
 /**
  * @param dayOffset -1 = Event beginnt erst an einem späteren Tag, 0 = heute, 1 = vorbei
- * Sperren vom Einlass-Team gehen immer vor. Vor der ersten Öffnung bleibt der Vorhang ohnehin zu.
+ * Sperren vom Einlass-Team gehen immer vor, auch vor der ersten Öffnung. Nur nach dem Ende gilt die Verabschiedung.
  */
 export function parkScene(times: ParkTimes | null, now: number, gate: ParkGate, dayOffset: -1 | 0 | 1 = 0): ParkScene {
   const empty = { phase: null, next: null, left: 0, since: 0, day: 0 };
   if (dayOffset > 0) return { ...empty, kind: "over", day: 1 };
-  if (!times) return { ...empty, kind: "unset" };
+  const block: ParkKind | null = gate.closed ? "closed" : gate.hold ? "pause" : null;
+  if (!times || dayOffset < 0) return { ...empty, kind: block ?? (gate.numbers ? "open" : dayOffset < 0 ? "soon" : gate.live ? "open" : "unset") };
   const steps = parkSteps(times);
   const end = parkSeconds(times.ends);
-  if (dayOffset < 0) return { ...empty, kind: "soon", next: steps[0] };
   const index = steps.findLastIndex((s) => s.at <= now);
   const current = steps[index];
   const next = steps[index + 1] ?? null;
@@ -63,8 +66,9 @@ export function parkScene(times: ParkTimes | null, now: number, gate: ParkGate, 
     day: Math.min(1, Math.max(0, (now - steps[0].at) / (end - steps[0].at))),
   };
   if (now >= end) return { ...scene, kind: "over", next: null, left: 0 };
-  if (gate.closed && current) return { ...scene, kind: "closed" };
-  if (gate.hold && (current || left <= PARK_COUNTDOWN)) return { ...scene, kind: "pause" };
+  if (block) return { ...scene, kind: block };
+  // Ruft das Team schon vor der ersten Öffnung Nummern auf, zeigt der Monitor sie.
+  if (!current && gate.numbers === "call") return { ...scene, kind: "open" };
   if (next && left <= PARK_COUNTDOWN) return { ...scene, kind: "countdown" };
   return { ...scene, kind: current ? "open" : "before" };
 }
@@ -72,10 +76,19 @@ export function parkScene(times: ParkTimes | null, now: number, gate: ParkGate, 
 /** Welcher Ton gehört zum Wechsel zwischen zwei Bildern? Nur beim Wechsel, nicht beim Einschalten. */
 export function parkSounds(before: ParkScene | null, now: ParkScene): string[] {
   if (!before || before.kind === "unset" || (before.kind === now.kind && before.phase === now.phase)) return [];
-  if (now.kind === "open" && now.phase) return now.phase !== before.phase && now.since < 5 ? ["fanfare", now.phase] : before.kind === "pause" || before.kind === "closed" ? ["fanfare"] : [];
-  if (now.kind === "pause") return ["pause"];
+  if (now.kind === "open") {
+    if (now.phase && now.phase !== before.phase && now.since < 5) return ["fanfare", now.phase];
+    return before.kind === "pause" || before.kind === "closed" ? ["fanfare"] : [];
+  }
+  // Die Ansage spricht von der vollen Halle, das stimmt erst nach der ersten Öffnung.
+  if (now.kind === "pause") return now.phase ? ["pause"] : [];
   if (now.kind === "over" && before.kind !== "soon" && before.kind !== "closed") return ["fanfare", "ende"];
   return [];
+}
+
+/** Was sagt die Tafel zu den Wartenummern? null = Einlass ohne Nummern */
+export function parkNumbers(state: EntryState | null): "wait" | "call" | null {
+  return !state?.hasQueue || state.closed ? null : state.calledThrough > 0 ? "call" : "wait";
 }
 
 export function parkCountdown(seconds: number) {

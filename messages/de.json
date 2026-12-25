@@ -139,7 +139,7 @@
     "tryBefore": "10 Minuten vor Beginn",
     "tryOpen": "Öffnung {phase}",
     "tryEnd": "Messe-Ende",
-    "tryNow": "Echte Uhrzeit",
+    "tryNow": "Zurücksetzen",
     "practice": "PROBE",
     "clock": "Uhr",
     "end": "Ende",
@@ -147,8 +147,6 @@
     "cardNext": "{phase} in",
     "cardAt": "um {time} Uhr",
     "cardEnds": "Geöffnet bis",
-    "cardPause": "Weiter in etwa",
-    "cardGuess": "geschätzt",
     "askTeam": "Bitte achte auf das Team an der Tür.",
     "phase": {
       "early": "Early Access",
@@ -157,53 +155,57 @@
     },
     "head": {
       "early": "Hereinspaziert!",
-      "regular": "Manege frei für alle!",
+      "regular": "Binder auf, los geht’s!",
       "late": "Auf zur letzten Runde!",
       "before": "Willkommen!",
       "soon": "Bald ist es so weit",
       "pause": "Die Halle ist gerade voll",
       "closed": "Für heute geschlossen",
       "over": "Das war’s für heute",
-      "unset": "Willkommen!"
+      "unset": "Willkommen!",
+      "open": "Hereinspaziert!",
+      "stop": "Einlassstopp"
     },
     "title": {
       "before": "Gleich geht’s los",
       "soon": "Bis bald!",
-      "pause": "Kurze Pause",
+      "pause": "Booster-Pause",
       "closed": "Kein Einlass mehr",
       "over": "Bis bald!",
-      "unset": "Schön, dass du da bist"
+      "unset": "Schön, dass du da bist",
+      "open": "Einlass geöffnet"
     },
     "sub": {
       "early": "Das Tor ist offen für alle mit Early‑Access‑Ticket.",
-      "regular": "Tickets raus und rein ins Vergnügen!",
+      "regular": "Tickets raus und rein ins Kartenglück!",
       "late": "Ab jetzt gilt auch dein Late‑Access‑Ticket.",
       "before": "Halte dein Ticket schon bereit.",
       "soon": "Wir sehen uns: {day}",
-      "pause": "Dein Ticket bleibt gültig. Gleich geht’s weiter!",
+      "pause": "Dein Ticket und deine Nummer bleiben gültig. Gleich geht’s weiter!",
       "closed": "Danke für euren Besuch. Bis zum nächsten Mal!",
       "over": "Schön, dass du da warst!",
-      "unset": "Die Einlasszeiten folgen gleich."
+      "unset": "Die Einlasszeiten folgen gleich.",
+      "open": "Halte dein Ticket bereit."
     },
     "bubble": {
       "before": [
-        "Ich mach gleich das Tor auf!",
+        "Ich reiß gleich das Booster auf!",
         "Ticket schon in der Hand?",
         "Kleine Karten, große Abenteuer!",
-        "Wer ist schon aufgeregt?"
+        "Was steht auf deiner Suchliste?"
       ],
       "open": [
         "Schön, dass du da bist!",
-        "Ticket zeigen und los!",
-        "Wer findet heute seine Traumkarte?",
+        "Wer zieht heute die Traumkarte?",
         "Tauschen macht Freunde!",
-        "Bitte alle einsteigen!",
+        "Hast du deinen Binder dabei?",
+        "Sleeves nicht vergessen!",
         "Heute wird gesammelt!"
       ],
       "pause": [
         "Einmal tief durchatmen!",
-        "Gleich seid ihr dran!",
-        "Ich zähl mal kurz durch."
+        "Zeit zum Binder sortieren!",
+        "Ich misch kurz die Karten."
       ],
       "over": [
         "Kommt gut nach Hause!",
@@ -211,8 +213,8 @@
         "Bis zum nächsten Mal!"
       ]
     },
-    "setup": "Einlasszeiten und Freizeitpark-Monitor",
-    "setupHelp": "Der Monitor läuft nach diesen Zeiten von allein. „Halle voll“ und der Einlassstopp zeigen dort automatisch „Kurze Pause“. Der bisherige Monitor mit Wartenummern bleibt unverändert.",
+    "setup": "Einlasszeiten für den Monitor",
+    "setupHelp": "Der Monitor läuft nach diesen Zeiten von allein. Einlassstopp, „Halle voll“ und aufgerufene Nummern steuerst du hier auf der Seite, sie erscheinen auf demselben Monitor und gehen immer vor.",
     "withEarly": "Mit Early Access",
     "withLate": "Mit Late Access",
     "fromEarly": "Early Access ab",
@@ -221,8 +223,6 @@
     "until": "Messe endet um",
     "save": "Zeiten speichern",
     "saved": "Gespeichert. Offene Monitore übernehmen die Zeiten in etwa einer halben Minute.",
-    "saveFirst": "Speichere zuerst die Zeiten, dann kannst du den Monitor öffnen.",
-    "openScreen": "Freizeitpark-Monitor öffnen",
     "openTry": "Ausprobieren (Probe)",
     "errors": {
       "order": "Die Zeiten müssen nacheinander kommen.",
@@ -230,7 +230,19 @@
       "inactive": "Dieser Termin ist nicht veröffentlicht.",
       "unavailable": "Das hat nicht geklappt. Bitte gleich noch einmal versuchen.",
       "missing": "Die Zeiten sind gerade nicht erreichbar. Falls das so bleibt, fehlt noch die SQL-Datei „20261224160000_einlasszeiten.sql“."
-    }
+    },
+    "tryEntry": "Einlass ausprobieren:",
+    "tryStop": "Einlassstopp 15 Min.",
+    "tryShorter": "5 Min. kürzer",
+    "tryLonger": "5 Min. länger",
+    "tryFull": "Halle voll",
+    "tryIssue": "5 Nummern ausgeben",
+    "tryResume": "Einlass öffnen",
+    "tryCall": "Nächste 5 aufrufen",
+    "numbersTitle": "Einlass nach Nummern",
+    "numberOne": "Nummer {number}",
+    "numberRange": "Nummern {from}–{to}",
+    "numbersGo": "Bitte zum Eingang kommen!"
   },
   "Entry": {
     "deskSingleCall": "Kunde {number}: Bitte zur Tageskasse",

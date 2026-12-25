@@ -92,14 +92,21 @@ export class ParkSound {
     voice.play().catch(() => { if (this.voice === voice) this.voice = null; });
   }
 
-  beep(left: number) {
+  beep(left: number) { this.tone(left < 4 ? 880 : 587, left < 4 ? 0.3 : 0.16); }
+
+  /** Zweiklang für neu aufgerufene Nummern */
+  gong() {
+    this.tone(784, 0.7);
+    this.tone(587, 1.1, 0.35);
+  }
+
+  private tone(frequency: number, length: number, delay = 0) {
     if (!this.on || !this.context) return;
-    const length = left < 4 ? 0.3 : 0.16;
-    const at = this.context.currentTime;
+    const at = this.context.currentTime + delay;
     const tone = this.context.createOscillator();
     const gain = this.context.createGain();
     tone.type = "triangle";
-    tone.frequency.value = left < 4 ? 880 : 587;
+    tone.frequency.value = frequency;
     gain.gain.setValueAtTime(0.35, at);
     gain.gain.exponentialRampToValueAtTime(0.001, at + length);
     tone.connect(gain).connect(this.context.destination);
