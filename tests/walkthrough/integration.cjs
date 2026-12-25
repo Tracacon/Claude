@@ -87,6 +87,7 @@ async function start(p, withAvatar=false){
   if(withAvatar){
     await game.getByRole("button",{name:/Meine Figur|Figur ändern/}).click();
     const dialog=game.getByRole("dialog",{name:"Meine Legetrick-Figur"});
+    if(!(await dialog.locator("#avatar-manual").evaluate(el=>el.open)))await dialog.getByText("Weitere Möglichkeiten",{exact:true}).click();
     await dialog.getByLabel("Oberteil").selectOption("koralle");
     await dialog.getByLabel("Haarfarbe").selectOption("schwarz");
     await dialog.getByLabel("Frisur").selectOption("kappe");
@@ -180,12 +181,13 @@ await b.getByRole("button",{name:nickname+" im Raumchat ansprechen"}).click();
 assert.equal(await b.locator("#probe-message").inputValue(),"@"+nickname+" ");
 await b.locator("#probe-message").fill("@"+nickname+" Hallo im DAS K");
 await b.locator("#probe-form button").click();
-for(const game of [a,c])await game.getByText("Hallo im DAS K",{exact:false}).waitFor();
+await a.getByText("Hallo im DAS K",{exact:false}).waitFor();
+assert.ok(!(await c.locator("#probe-compact").isVisible()),"Gast hat keinen Chat");
+assert.ok(!incoming[2].some(p=>p.type==="chat"),"Gast erhält keinen Chattext");
 assert.match(await a.locator("#probe-log b").first().evaluate(el=>el.style.color),/^hsl|^rgb/);
-await openChat(c);
-await c.getByRole("button",{name:"Melden",exact:true}).click();
-await c.getByText("Nachricht ans Team gemeldet.").waitFor();
 await openChat(a);
+await a.getByRole("button",{name:"Melden",exact:true}).click();
+await a.getByText("Nachricht ans Team gemeldet.").waitFor();
 await a.locator("#probe-reports").click();
 await a.locator("#probe-report-list").getByText("Hallo im DAS K",{exact:false}).waitFor();
 const own=await aCtx.newPage();

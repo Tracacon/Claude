@@ -21,9 +21,9 @@
   <script defer src="lokalmusik.v19.js"></script>
   <script defer src="avatar-foto.js?v=1"></script>
   <script defer src="monitor-figur.js?v=1"></script>
-  <script defer src="zusammen-probe.js?v=221"></script>
+  <script defer src="zusammen-probe.js?v=gast16-1"></script>
 <script defer src="spiel.v20.js?v=stand-design1"></script>
-<link rel="stylesheet" href="zusammen-probe.css?v=12">
+<link rel="stylesheet" href="zusammen-probe.css?v=gast16-1">
 </head>
 <body>
   <header class="topbar">
@@ -47,7 +47,7 @@
         <p class="date"><span></span> 3. Januar 2027 · Kornwestheim</p>
         <h1 id="title">Rundgang<br><em>im DAS K.</em></h1>
         <p class="intro">Schau dir die New Year Cardshow in Kornwestheim schon vor der Messe an. Erkunde die Händlergänge und die Trade Area in deinem Tempo. Vielleicht flitzt Dani an dir vorbei.</p>
-        <p>Du bist als Gast mit einem zufälligen Namen sichtbar. Der Chat ist für alle im Raum. Teile keine persönlichen Daten.</p>
+        <p>Spiele ohne Konto und gestalte deine eigene Figur. Raumchat und KI-Fotos sind nur mit einem kostenlosen App-Konto ab 16 verfügbar.</p>
         <p id="stand-target-hint" class="stand-target-hint" hidden></p>
         <div class="launch-actions">
           <button id="explore" type="button" class="button primary">Gemeinsam starten</button>
@@ -187,14 +187,14 @@
     <div id="panel-body"></div>
   </dialog>
   <noscript>Aktiviere JavaScript in deinem Browser, um Mission im DAS K zu spielen.</noscript>
-<aside id="probe-chat" aria-label="Raumchat" hidden>
+<aside id="probe-chat" class="guest-mode" aria-label="Rundgang-Verbindung" hidden>
 <div class="probe-head"><p id="probe-status" role="status"></p><button id="probe-compact" type="button" aria-expanded="false" aria-controls="probe-tools">Schreiben</button><button id="probe-toggle" type="button" aria-pressed="true" aria-label="Chat ein- oder ausblenden">Chat</button></div>
 <div id="probe-retry"></div>
 <ol id="probe-log" aria-live="polite"></ol>
 <div id="probe-tools" hidden>
 <p id="probe-own-name"></p><p id="probe-feedback" aria-live="polite"></p>
 <form id="probe-form"><label>Nachricht an den Raum<input id="probe-message" maxlength="180" enterkeyhint="send" autocomplete="off" required></label> <button>Senden</button></form>
-<p class="probe-tip">Tippe auf einen Gast, um ihn hier im Raumchat anzusprechen.</p>
+<p class="probe-tip">Tippe auf eine Person mit Chat-Zugang. Teile keine persönlichen Daten.</p>
 <div id="probe-peer-list"></div>
 <div class="probe-row"><button id="probe-leave" type="button">Zum Start</button> <button id="probe-reports" type="button" hidden>Team-Meldungen anzeigen</button></div>
 <ol id="probe-report-list" hidden></ol>

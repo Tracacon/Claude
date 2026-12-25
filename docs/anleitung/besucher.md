@@ -331,10 +331,10 @@ Du kannst die Messe im DAS K schon vorher am Handy oder Computer erkunden.
 3. **Laufen:** Am Computer W, A, S, D oder Pfeiltasten (mit Shift schneller). Am Handy mit dem Steuerkreuz und Ziehen.
 4. **Umsehen:** Ziehen oder Maus-Blick.
 5. **Übersicht/Karte:** Tippe auf Orte, um dorthin zu springen.
-6. **Chat:** Schreibe an alle im Raum. Das ist **kein privater Chat**.
+6. **Chat:** Mit einem kostenlosen Konto ab 16 kannst du im Raumchat lesen und schreiben. Das ist **kein privater Chat**. Gäste ohne Konto sehen keine Nachrichten.
 7. **Stände:** Geh an einen Stand, dann siehst du Infos und Bilder.
-8. **Meine Figur:** Gestalte dir eine Figur. Mit Konto und Einwilligung kannst du ein Foto hochladen und die KI zeichnet daraus eine Figur (wenn freigeschaltet und verfügbar). „Figur übernehmen“ kann die Figur an dein Konto binden. Das Foto selbst wird nicht gespeichert.
-9. **Schutz:** Du kannst andere stumm schalten, blockieren oder melden.
+8. **Meine Figur:** Gestalte dir eine Figur. Mit einem vollständigen Konto ab 16 und Einwilligung kannst du ein Foto hochladen und die KI zeichnet daraus eine Figur (wenn freigeschaltet und verfügbar). „Figur übernehmen“ kann die Figur an dein Konto binden. Das Foto selbst wird nicht gespeichert.
+9. **Schutz:** Im Raumchat können berechtigte Konten andere stumm schalten, blockieren oder melden.
 
 Es passen höchstens 64 Gäste gleichzeitig hinein.
 

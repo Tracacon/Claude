@@ -22,13 +22,18 @@ const handler = {
         if(!who)return new Response(null,{status:401});
         if(who==="member")return new Response(null,{status:403});
         const ch=who;
-        return Response.json({id:ch.repeat(8)+"-01cc-49d2-b8cc-3601186a9019",nickname:who==="a"?"Dani Probe":who==="b"?"Mika Probe":"Toni Probe",role:who==="a"?"admin":"team",photoEnabled:true});
+        return Response.json({id:ch.repeat(8)+"-01cc-49d2-b8cc-3601186a9019",nickname:who==="a"?"Dani Probe":who==="b"?"Mika Probe":"Toni Probe",role:who==="a"?"admin":"team",chatAllowed:true,photoEnabled:true});
       }
       if(path==="/api/rundgang/spieler"){
-        const who=/(?:^|; ?)tour-fixture=(dealer2?)(?:;|$)/.exec(inner.headers.get("Cookie")??"")?.[1];
+        const who=/(?:^|; ?)tour-fixture=(dealer2?|a|b|c|member|pending)(?:;|$)/.exec(inner.headers.get("Cookie")??"")?.[1];
         if(!who)return new Response(null,{status:401});
-        if(who==="dealer2")return Response.json({id:"33333333-3333-4333-8333-333333333333",nickname:"Zweitkonto",name:null,stand:null});
-        return Response.json({id:"22222222-2222-4222-8222-222222222222",nickname:"Schwaben",name:"Schwaben TCG",stand:9});
+        if(who==="pending")return new Response(null,{status:403});
+        if(who==="dealer2")return Response.json({id:"33333333-3333-4333-8333-333333333333",nickname:"Zweitkonto",name:null,stand:null,chatAllowed:true});
+        if(who!=="dealer"){
+          const ch=who==="member"?"d":who;
+          return Response.json({id:ch.repeat(8)+"-01cc-49d2-b8cc-3601186a9019",nickname:"Probe "+who,name:null,stand:null,chatAllowed:true});
+        }
+        return Response.json({id:"22222222-2222-4222-8222-222222222222",nickname:"Schwaben",name:"Schwaben TCG",stand:9,chatAllowed:true});
       }
       if (path === "/event") return new Response('<a href="/event/rundgang">Messe in 3D erkunden</a>',{headers:{"Content-Type":"text/html"}});
       if (path === "/event/rundgang") return new Response('<meta name="viewport" content="width=device-width, initial-scale=1"><iframe title="Gemeinsamer 3D-Rundgang" src="/rundgang-das-k/index.html?termin=11111111-1111-4111-8111-111111111111&sprache=de" style="width:100%;height:90vh;border:0"></iframe>',{headers:{"Content-Type":"text/html"}});
@@ -48,7 +53,12 @@ const handler = {
         return new Response(Uint8Array.from(atob(picture.payload),c=>c.charCodeAt(0)),{headers:{"Content-Type":picture.mime}});
       }
       if(path.startsWith("/de/u/"))return new Response('<h1>Shop in der App</h1><a href="/event/rundgang">Zurück in den 3D-Rundgang</a>',{headers:{"Content-Type":"text/html"}});
-      if(path==="/api/rundgang/figur")return Response.json({shirt:"koralle",hair:"schwarz",style:"kappe",glasses:true});
+      if(path==="/api/rundgang/figur"){
+        const who=/(?:^|; ?)tour-fixture=(dealer2?|a|b|c|member|pending)(?:;|$)/.exec(inner.headers.get("Cookie")??"")?.[1];
+        if(!who)return new Response(null,{status:401});
+        if(who==="pending")return new Response(null,{status:403});
+        return Response.json({artEnabled:true,shirt:"koralle",hair:"schwarz",style:"kappe",glasses:true});
+      }
       const asset=TOUR_FIXTURE_ASSETS[path];
       if(!asset)return new Response(null,{status:404});
       return new Response(Uint8Array.from(atob(asset.payload),c=>c.charCodeAt(0)),{headers:{"Content-Type":asset.mime}});

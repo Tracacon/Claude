@@ -1,4 +1,5 @@
 import { getMyProfile } from "@/lib/auth";
+import { hasTourAccountAccess } from "@/lib/tour-account-access";
 import { hasDasKHallPlan } from "@/lib/event-hall-plan";
 import { getEvent } from "@/lib/events";
 import { getStandShops } from "@/lib/tour-stands-data";
@@ -13,12 +14,13 @@ export async function GET(request: Request) {
   const eventId = new URL(request.url).searchParams.get("termin") ?? "";
   if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(eventId)) return stop(400);
   const profile = await getMyProfile();
-  if (!profile?.nickname) return stop(401);
+  if (!profile) return stop(401);
+  if (!hasTourAccountAccess(profile)) return stop(403);
   const event = await getEvent(eventId);
   if (!event || !hasDasKHallPlan(event)) return stop(404);
   const shops = profile.profile_visibility === "public" ? await getStandShops(eventId) : [];
   const own = tourStands([], null, shops).filter(stand => stand.shop?.nickname === profile.nickname);
   const stand = own.length === 1 ? own[0] : null;
-  return Response.json({ id: profile.id, nickname: profile.nickname, stand: stand?.nr ?? null,
+  return Response.json({ id: profile.id, nickname: profile.nickname, chatAllowed: true, stand: stand?.nr ?? null,
     name: stand ? stand.shop?.name || stand.name : null }, { headers });
 }
