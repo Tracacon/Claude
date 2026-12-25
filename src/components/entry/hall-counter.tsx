@@ -2,78 +2,241 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { hallChange, hallSet, hallState } from "@/lib/actions/kasse";
-import type { KasseHall } from "@/lib/kasse";
+import { hallJoin, hallScan, hallSet, hallState, hallTick } from "@/lib/actions/kasse";
+import type { HallStation, KasseHall } from "@/lib/kasse";
 
 /** Ab diesem Anteil der Höchstzahl warnt der Zähler */
 export const HALL_WARN = 0.9;
+/** So alt darf der Stand des Ticketscanners werden, dann erinnert die Übersicht ans Nachtragen */
+export const HALL_SCAN_OLD_MINUTES = 20;
 
-/** Hallenzähler: Personen drinnen. Am Eingang +1, am Ausgang −1. Alle Geräte sehen denselben Stand. */
-export function HallCounter({ event, rehearsal, admin, big = false }: { event: string; rehearsal: boolean; admin: boolean; big?: boolean }) {
-  const t = useTranslations("Hall");
+type Place = HallStation | "scan";
+type Fail = { error: string };
+type Run = (job: () => Promise<KasseHall | Fail>, guess?: (h: KasseHall) => KasseHall) => Promise<KasseHall | Fail>;
+
+/**
+ * Stand des Hallenzählers, alle 3 Sekunden neu. Mit Zählstelle meldet sich das Gerät dabei als „zählt gerade“.
+ * Eigene Tipps erscheinen sofort; Antworten, die während offener Tipps kommen, überschreiben sie nicht.
+ */
+function useHall(event: string, rehearsal: boolean, station: HallStation | null) {
   const [hall, setHall] = useState<KasseHall | null>(null);
   const [error, setError] = useState("");
-  const [edit, setEdit] = useState<{ inside: string; capacity: string } | null>(null);
-  const [pending, start] = useTransition();
-  const busy = useRef(false);
-  const load = useCallback(async () => {
-    if (busy.current) return;
-    const res = await hallState({ event, rehearsal }).catch(() => ({ error: "unavailable" }));
-    if (busy.current) return;
+  const open = useRef(0);
+  const take = useCallback((res: KasseHall | Fail) => {
     if ("error" in res) setError(res.error); else { setHall(res); setError(""); }
-  }, [event, rehearsal]);
+  }, []);
+  const load = useCallback(async () => {
+    if (open.current) return;
+    const res = await (station ? hallJoin({ event, rehearsal, station }) : hallState({ event, rehearsal })).catch(() => ({ error: "unavailable" }));
+    if (!open.current) take(res);
+  }, [event, rehearsal, station, take]);
   useEffect(() => {
     const first = setTimeout(() => void load(), 0);
-    const poll = setInterval(() => { if (!document.hidden) void load(); }, 4000);
+    const poll = setInterval(() => { if (!document.hidden) void load(); }, 3000);
     return () => { clearTimeout(first); clearInterval(poll); };
   }, [load]);
+  const run: Run = useCallback(async (job, guess) => {
+    if (guess) setHall((h) => h && guess(h));
+    open.current++;
+    const res = await job().catch(() => ({ error: "unavailable" }));
+    open.current--;
+    if (!open.current || "error" in res) take(res);
+    if ("error" in res) await load();
+    return res;
+  }, [load, take]);
+  return { hall, error, setError, run };
+}
 
-  function change(delta: number) {
-    // Sofort anzeigen, der Server bestätigt gleich danach
-    setHall((h) => h && { ...h, inside: Math.max(0, h.inside + delta) });
-    busy.current = true;
-    start(async () => {
-      const res = await hallChange({ event, rehearsal, delta }).catch(() => ({ error: "unavailable" }));
-      busy.current = false;
-      if ("error" in res) { setError(res.error); await load(); } else { setHall(res); setError(""); }
-    });
-  }
+const minutesAgo = (at: string | null | undefined, now: string | undefined) =>
+  at ? Math.max(0, Math.round(((now ? Date.parse(now) : Date.now()) - Date.parse(at)) / 60000)) : null;
+
+/** Zentrale Übersicht: Belegung, woraus sie sich zusammensetzt, wer gerade zählt. Admins korrigieren hier. */
+function Overview({ event, rehearsal, hall, admin, big, run, setError }: {
+  event: string; rehearsal: boolean; hall: KasseHall; admin: boolean; big: boolean; run: Run; setError: (e: string) => void;
+}) {
+  const t = useTranslations("Hall");
+  const [edit, setEdit] = useState<{ inside: string; capacity: string } | null>(null);
+  const [pending, start] = useTransition();
+  const share = hall.capacity ? hall.inside / hall.capacity : 0;
+  const level = !hall.capacity ? "none" : share >= 1 ? "full" : share >= HALL_WARN ? "warn" : "ok";
+  const age = minutesAgo(hall.scannedAt, hall.serverNow);
+  const people = hall.people ?? [];
+  const live = people.filter((p) => p.active).length;
+
   function save() {
     if (!edit) return;
     const inside = Number(edit.inside), capacity = edit.capacity.trim() ? Number(edit.capacity) : null;
     if (!Number.isInteger(inside) || inside < 0 || (capacity !== null && (!Number.isInteger(capacity) || capacity < 1))) { setError("invalid"); return; }
     start(async () => {
-      const res = await hallSet({ event, rehearsal, inside, capacity }).catch(() => ({ error: "unavailable" }));
-      if ("error" in res) setError(res.error); else { setHall(res); setEdit(null); setError(""); }
+      const res = await run(() => hallSet({ event, rehearsal, inside, capacity }));
+      if (!("error" in res)) setEdit(null);
     });
   }
 
-  const share = hall?.capacity ? hall.inside / hall.capacity : 0;
-  const level = !hall?.capacity ? "none" : share >= 1 ? "full" : share >= HALL_WARN ? "warn" : "ok";
-  const step = (delta: number) => <button key={delta} type="button" disabled={!hall}
-    className={`${delta > 0 ? "btn-primary" : "btn-ghost"} ${big ? "min-h-24 text-4xl" : "min-h-12 text-xl"} font-black tabular-nums`}
-    aria-label={t(delta > 0 ? "in" : "out", { count: Math.abs(delta) })} onClick={() => change(delta)}>{delta > 0 ? `+${delta}` : `−${-delta}`}</button>;
-
-  return <section className="card space-y-3" aria-label={t("title")} data-testid="hall-counter">
+  return <div className="space-y-3" data-testid="hall-overview">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <h2 className="text-xl font-bold">{t("title")}</h2>
-      {hall && <p className={`${big ? "text-5xl" : "text-3xl"} font-black tabular-nums`} data-testid="hall-inside" data-level={level}>
-        {hall.inside}{hall.capacity ? <span className="text-cream/60"> / {hall.capacity}</span> : null}</p>}
+      <p className="label">{t("now")}</p>
+      <p className={`${big ? "text-6xl" : "text-4xl"} font-black tabular-nums`} data-testid="hall-inside" data-level={level}>
+        {hall.inside}{hall.capacity ? <span className="text-cream/60"> / {hall.capacity}</span> : null}</p>
     </div>
-    {hall?.capacity ? <div className="h-3 overflow-hidden rounded-full bg-night-2" aria-hidden>
+    {hall.capacity ? <div className="h-3 overflow-hidden rounded-full bg-night-2" aria-hidden>
       <i className={`block h-full ${level === "ok" ? "bg-ok" : level === "warn" ? "bg-sun" : "bg-danger"}`} style={{ width: `${Math.min(100, share * 100)}%` }} /></div> : null}
-    {level === "warn" && <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 px-3 py-2 font-bold">{t("warn", { left: hall!.capacity! - hall!.inside })}</p>}
+    {level === "warn" && <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 px-3 py-2 font-bold">{t("warn", { left: hall.capacity! - hall.inside })}</p>}
     {level === "full" && <p role="alert" className="rounded-xl border-2 border-danger bg-danger/15 px-3 py-2 font-bold">{t("full")}</p>}
-    <div className="grid grid-cols-2 gap-2">{step(1)}{step(-1)}</div>
-    <div className="grid grid-cols-4 gap-2">{[5, 10, -5, -10].map((d) => <button key={d} type="button" disabled={!hall} className="btn-ghost min-h-11 tabular-nums"
-      aria-label={t(d > 0 ? "in" : "out", { count: Math.abs(d) })} onClick={() => change(d)}>{d > 0 ? `+${d}` : `−${-d}`}</button>)}</div>
-    <p className="text-sm text-cream/75">{t("help")}</p>
-    {error && <p role="alert" className="error">{t.has(`errors.${error}`) ? t(`errors.${error}`) : t("errors.unavailable")}</p>}
-    {admin && hall && (edit ? <div className="flex flex-wrap items-end gap-2">
+
+    {hall.people ? <>
+      <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-xl border border-line px-3 py-2 tabular-nums" data-testid="hall-sum">
+        <dt>{t("sumScanned")}{hall.scannedAt && <small className="block text-cream/70">{t("scannedWhen", { minutes: age ?? 0, name: hall.scannedBy ?? "?" })}</small>}</dt>
+        <dd className="text-right font-extrabold">{hall.scanned ?? "–"}</dd>
+        <dt>{t("sumBand")}</dt><dd className="text-right font-extrabold">+{hall.band ?? 0}</dd>
+        <dt>{t("sumOut")}</dt><dd className="text-right font-extrabold">−{hall.out ?? 0}</dd>
+        {!!hall.correction && <><dt>{t("sumCorrection")}</dt><dd className="text-right font-extrabold">{hall.correction > 0 ? `+${hall.correction}` : `−${-hall.correction}`}</dd></>}
+        <dt className="border-t border-line pt-1 font-bold">{t("sumTotal")}</dt><dd className="border-t border-line pt-1 text-right font-black">{hall.inside}</dd>
+      </dl>
+      {(hall.scanned == null || (age ?? 0) >= HALL_SCAN_OLD_MINUTES) && <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 px-3 py-2 text-sm font-bold" data-testid="hall-scan-old">
+        {hall.scanned == null ? t("scanMissing") : t("scanOld", { minutes: age ?? 0 })}</p>}
+      {!!hall.sold && <p className="text-sm text-cream/75">{t("sold", { count: hall.sold })}</p>}
+      <div>
+        <p className="label">{t("liveTitle", { count: live })}</p>
+        {people.length ? <ul className="space-y-1 text-sm" data-testid="hall-people">{people.map((p) => <li key={p.id} className="flex items-center gap-2">
+          <i className={`inline-block size-2.5 shrink-0 rounded-full ${p.active ? "bg-ok" : "bg-line"}`} aria-hidden />
+          <span className="font-bold">{p.name}</span>
+          <span className="text-cream/75">{p.active && p.station ? t(`station.${p.station}`) : t("notCounting")}</span>
+          <span className="ml-auto tabular-nums">{[p.band ? `+${p.band}` : "", p.out ? `−${p.out}` : ""].filter(Boolean).join(" · ")}</span>
+        </li>)}</ul> : <p className="text-sm text-cream/75">{t("nobody")}</p>}
+      </div>
+    </> : <p className="text-sm font-bold text-danger">{t("errors.missing")}</p>}
+
+    {admin && (edit ? <div className="flex flex-wrap items-end gap-2">
       <label className="w-28"><span className="label">{t("inside")}</span><input className="input" type="number" min={0} value={edit.inside} onChange={(e) => setEdit({ ...edit, inside: e.target.value })} /></label>
       <label className="w-28"><span className="label">{t("capacity")}</span><input className="input" type="number" min={1} value={edit.capacity} onChange={(e) => setEdit({ ...edit, capacity: e.target.value })} /></label>
       <button type="button" className="btn-primary min-h-11" disabled={pending} onClick={save}>{t("save")}</button>
       <button type="button" className="btn-ghost min-h-11" onClick={() => setEdit(null)}>{t("cancel")}</button>
     </div> : <button type="button" className="btn-ghost min-h-11" onClick={() => setEdit({ inside: String(hall.inside), capacity: hall.capacity ? String(hall.capacity) : "" })}>{t("edit")}</button>)}
-  </section>;
+  </div>;
 }
+
+/** Stand des Ticketscanners nachtragen: immer die Gesamtzahl, nicht den Zuwachs */
+function ScanForm({ event, rehearsal, hall, run }: { event: string; rehearsal: boolean; hall: KasseHall; run: Run }) {
+  const t = useTranslations("Hall");
+  const [value, setValue] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [pending, start] = useTransition();
+  const n = Number(value);
+  const valid = value.trim() !== "" && Number.isInteger(n) && n >= 0 && n <= 100000;
+  const lower = valid && hall.scanned != null && n < hall.scanned;
+  return <form className="space-y-2" data-testid="hall-scan" onSubmit={(e) => {
+    e.preventDefault();
+    if (!valid) return;
+    setSaved(false);
+    start(async () => { const res = await run(() => hallScan({ event, rehearsal, scanned: n })); if (!("error" in res)) { setValue(""); setSaved(true); } });
+  }}>
+    <label className="block"><span className="label">{t("scanLabel")}</span>
+      <input className="input text-2xl font-black tabular-nums" type="number" inputMode="numeric" min={0} max={100000} value={value}
+        placeholder={hall.scanned != null ? String(hall.scanned) : "0"} onChange={(e) => { setValue(e.target.value); setSaved(false); }} /></label>
+    <p className="text-sm text-cream/75">{t("scanHelp")}</p>
+    {lower && <p className="text-sm font-bold text-danger">{t("scanLower", { before: hall.scanned! })}</p>}
+    <button type="submit" className="btn-primary min-h-12 w-full" disabled={pending || !valid}>{t("scanSave")}</button>
+    {saved && <p role="status" className="font-bold text-ok">{t("scanSaved")}</p>}
+    {!!hall.scans?.length && <ul className="text-sm text-cream/75">{hall.scans.map((s, i) => <li key={i} className="tabular-nums">
+      {t("scanEntry", { scanned: s.scanned, name: s.by, minutes: minutesAgo(s.at, hall.serverNow) ?? 0 })}</li>)}</ul>}
+  </form>;
+}
+
+const storeKey = (event: string, rehearsal: boolean) => `tc-hall-place:${event}:${rehearsal ? "probe" : "live"}`;
+
+/**
+ * Hallenzähler. Ohne station: nur die zentrale Übersicht (Einlasssteuerung) mit Scanner-Feld.
+ * Mit station (Handyseite): erst die Zählstelle wählen, dann live zählen. Mehrere Geräte pro Zählstelle gehen.
+ */
+export function HallCounter({ event, rehearsal, admin, station = false }: { event: string; rehearsal: boolean; admin: boolean; station?: boolean }) {
+  const t = useTranslations("Hall");
+  const [place, setPlace] = useState<Place | null>(null);
+  const counting = place === "band" || place === "out" ? place : null;
+  const { hall, error, setError, run } = useHall(event, rehearsal, counting);
+  const [, start] = useTransition();
+
+  // Gewählte Zählstelle merken, damit ein Neuladen nicht aus der Zählung wirft
+  useEffect(() => {
+    if (!station) return;
+    const saved = localStorage.getItem(storeKey(event, rehearsal));
+    if (saved === "band" || saved === "out" || saved === "scan") { const id = setTimeout(() => setPlace(saved), 0); return () => clearTimeout(id); }
+  }, [event, rehearsal, station]);
+  function choose(next: Place | null) {
+    if (next) localStorage.setItem(storeKey(event, rehearsal), next); else localStorage.removeItem(storeKey(event, rehearsal));
+    if (counting && next !== counting) start(async () => { await run(() => hallJoin({ event, rehearsal, station: null })); });
+    setPlace(next);
+  }
+  function tick(delta: number) {
+    if (!counting) return;
+    navigator.vibrate?.(15);
+    void run(() => hallTick({ event, rehearsal, station: counting, delta }), (h) => {
+      const band = (h.band ?? 0) + (counting === "band" ? delta : 0), out = (h.out ?? 0) + (counting === "out" ? delta : 0);
+      return { ...h, band, out, inside: Math.max(0, h.inside + (counting === "band" ? delta : -delta)),
+        people: h.people?.map((p) => p.id === h.me ? { ...p, band: counting === "band" ? p.band + delta : p.band, out: counting === "out" ? p.out + delta : p.out } : p) };
+    });
+  }
+
+  const mineCount = counting && hall?.people ? (hall.people.find((p) => p.id === hall.me)?.[counting] ?? 0) : 0;
+  const others = counting && hall?.people ? hall.people.filter((p) => p.active && p.station === counting && p.id !== hall.me) : [];
+  const errorText = error && (t.has(`errors.${error}`) ? t(`errors.${error}`) : t("errors.unavailable"));
+
+  if (!station) return <section className="card space-y-3" aria-label={t("title")} data-testid="hall-counter">
+    <h2 className="text-xl font-bold">{t("title")}</h2>
+    {hall ? <Overview event={event} rehearsal={rehearsal} hall={hall} admin={admin} big={false} run={run} setError={setError} /> : !error && <p className="text-sm">…</p>}
+    {hall?.people && <details className="rounded-xl border border-line px-3 py-2">
+      <summary className="cursor-pointer font-bold">{t("scanTitle")}</summary>
+      <div className="mt-2"><ScanForm event={event} rehearsal={rehearsal} hall={hall} run={run} /></div>
+    </details>}
+    {errorText && <p role="alert" className="error">{errorText}</p>}
+  </section>;
+
+  return <div className="space-y-3" data-testid="hall-counter">
+    {/* Kurz oben: so voll ist es gerade */}
+    {hall && <div className="card flex items-baseline justify-between gap-2 py-3" data-testid="hall-top">
+      <span className="font-bold">{t("now")}</span>
+      <b className="text-3xl font-black tabular-nums" data-testid="hall-inside">{hall.inside}{hall.capacity ? <span className="text-cream/60"> / {hall.capacity}</span> : null}</b>
+    </div>}
+
+    {!place && <section className="card space-y-2" aria-label={t("chooseTitle")}>
+      <h2 className="text-xl font-bold">{t("chooseTitle")}</h2>
+      <p className="text-sm text-cream/75">{t("chooseHelp")}</p>
+      {(["band", "out", "scan"] as const).map((p) => <button key={p} type="button" className="btn-ghost block min-h-16 w-full px-4 py-2 text-left" onClick={() => choose(p)}>
+        <span className="block text-lg font-extrabold">{t(`place.${p}`)}</span>
+        <span className="block text-sm font-normal normal-case">{t(`placeHelp.${p}`)}</span>
+      </button>)}
+    </section>}
+
+    {counting && <section className="card space-y-3" aria-label={t(`place.${counting}`)} data-testid="hall-station" data-station={counting}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-xl font-bold">{t(`place.${counting}`)}</h2>
+        <button type="button" className="btn-ghost min-h-11 text-sm" onClick={() => choose(null)}>{t("leave")}</button>
+      </div>
+      <p className="text-sm text-cream/75">{t(`placeHelp.${counting}`)}</p>
+      <button type="button" className={`${counting === "band" ? "btn-primary" : "btn-danger"} min-h-48 w-full text-7xl font-black tabular-nums`} disabled={!hall?.people}
+        aria-label={t(counting === "band" ? "tickIn" : "tickOut")} onClick={() => tick(1)}>+1</button>
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" className="btn-ghost min-h-14 text-xl font-black" disabled={!hall?.people} aria-label={t(counting === "band" ? "tickInMany" : "tickOutMany", { count: 5 })} onClick={() => tick(5)}>+5</button>
+        <button type="button" className="btn-ghost min-h-14 text-base font-bold" disabled={!hall?.people || mineCount < 1} onClick={() => tick(-1)}>{t("undo")}</button>
+      </div>
+      <p className="text-lg font-bold tabular-nums" data-testid="hall-mine">{t("mine", { count: mineCount })}</p>
+      <p className="text-sm text-cream/75">{others.length ? t("others", { names: others.map((p) => p.name).join(", ") }) : t("alone")}</p>
+    </section>}
+
+    {place === "scan" && hall && <section className="card space-y-3" aria-label={t("place.scan")}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-xl font-bold">{t("place.scan")}</h2>
+        <button type="button" className="btn-ghost min-h-11 text-sm" onClick={() => choose(null)}>{t("leave")}</button>
+      </div>
+      {hall.people ? <ScanForm event={event} rehearsal={rehearsal} hall={hall} run={run} /> : <p className="text-sm font-bold text-danger">{t("errors.missing")}</p>}
+    </section>}
+
+    {errorText && <p role="alert" className="error">{errorText}</p>}
+
+    {hall && <details className="card" open={!place}>
+      <summary className="cursor-pointer text-lg font-bold">{t("overviewTitle")}</summary>
+      <div className="mt-3"><Overview event={event} rehearsal={rehearsal} hall={hall} admin={admin} big run={run} setError={setError} /></div>
+    </details>}
+  </div>;
+}
+

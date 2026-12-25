@@ -21,6 +21,9 @@ class KasseHandler(EntryHandler):
     stop_until=None
     revision=0
     log=[]
+
+    def sold_persons(self,key):
+        return len(type(self).tickets)  # ein Ticket pro verkaufter Person
     entry_issued=0
     issued_for={}
 
