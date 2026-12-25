@@ -486,157 +486,25 @@ window.ZusammenProbe=(()=>{
   }
   function hideSender(id){for(const row of log.children)if(row.dataset.sender===id)row.hidden=true;}
   function renderLine(p){
-    if(muted.has(p.id)||p.table&&p.table!==ownSeat?.table)return;
+    if(muted.has(p.id))return;
     const li=document.createElement("li"),name=document.createElement("b");
-    name.textContent=(p.table?"Tisch "+p.table+" · ":"")+p.name+": ";name.style.color=nameColor(p.id);
+    name.textContent=p.name+": ";name.style.color=nameColor(p.id);
     li.append(name,document.createTextNode(p.text));
     setTimeout(()=>li.classList.add("probe-old"),45_000);
     if(p.id!==self){
-      const quiet=button("Stumm",()=>{muted.add(p.id);hideSender(p.id);for(const a of [...(shareList?.children??[])])if(a.dataset.sender===p.id)a.remove();});
+      const quiet=button("Stumm",()=>{muted.add(p.id);hideSender(p.id);});
       quiet.setAttribute("aria-label",p.name+" stummschalten");
       const block=button("Blockieren",()=>send("block",{id:p.id}));
       const report=button("Melden",()=>send("report",{mid:p.mid}));
       const actions=document.createElement("span");actions.className="probe-mod";
       actions.append(quiet," ",block," ",report);li.append(" ",actions);
     }
-    li.dataset.sender=p.id;li.dataset.message=p.mid;if(p.table)li.dataset.table=String(p.table);log.append(li);
+    li.dataset.sender=p.id;li.dataset.message=p.mid;log.append(li);
     while(log.children.length>24)log.firstElementChild.remove();
     log.scrollTop=log.scrollHeight;
   }
-  const seats=DasK.tradeSeats??[], seatById=id=>seats.find(s=>s.id===id);
-  const controls=byId("trade-controls"),sitButton=byId("trade-sit"),seatedBox=byId("trade-seated");
-  const tradeStatus=byId("trade-status"),tradeForm=byId("trade-binder-form"),binderPick=byId("trade-binder");
-  const shareList=byId("trade-shares"),shareButton=byId("trade-share");
-  const binderUrl="/api/rundgang/tauschtisch/binder"+eventQuery;
-  const tradeEnabled=Boolean(controls&&seats.length&&byId("trade-tables"));
-  let ownSeat=null, taken=new Set(), seatsReady=false, nextSeat=null, seatPending=false, seatTimer=0, shareVersion=0;
-  let tradePaint="", lastTradeTable=null, selectedTable=null, walkSeat=null;
-  const tableButtons=seats.map(s=>s.table).filter((t,i,all)=>all.indexOf(t)===i).map(t=>{
-    const b=button("Tisch "+t,()=>{cancelSeatWalk();selectedTable=t;tradePaint="";});b.setAttribute("aria-pressed","false");return [t,b];
-  });
-  byId("trade-tables")?.replaceChildren(...tableButtons.map(([,b])=>b));
-  function clearTradeShares(){
-    ++shareVersion;if(!tradeEnabled)return;tradeForm.hidden=true;shareList.replaceChildren();
-    byId("trade-share").disabled=false;
-    tradeForm.querySelector("button").disabled=false;
-  }
-  function changeSeat(id,pose){
-    const was=ownSeat;ownSeat=seatById(id)??null;walkSeat=null;
-    clearTimeout(seatTimer);seatPending=false;tradePaint="";
-    if(was?.id!==ownSeat?.id){clearTradeShares();tradeStatus.textContent="";for(const row of log.querySelectorAll("[data-table]"))row.remove();}
-    if(byId("probe-chat-label"))byId("probe-chat-label").textContent=ownSeat?"Nachricht an Tisch "+ownSeat.table:"Nachricht an den Raum";
-    window.dispatchEvent(new CustomEvent("rundgang-sitzplatz",{detail:{seat:ownSeat,pose}}));
-  }
-  function resetSeats(){
-    clearTimeout(seatTimer);seatPending=false;seatsReady=false;taken.clear();nextSeat=null;selectedTable=null;walkSeat=null;
-    if(ownSeat)changeSeat(null,null);else{clearTradeShares();}
-    tradePaint="";if(tradeEnabled){controls.hidden=true;tradeStatus.textContent="";}
-  }
-  function cancelSeatWalk(){
-    if(!walkSeat)return;
-    walkSeat=null;tradePaint="";
-    window.dispatchEvent(new Event("rundgang-sitzweg-abbrechen"));
-  }
-  function paintSeats(position){
-    if(!tradeEnabled)return;
-    if(!seatsReady||!self||socket?.readyState!==WebSocket.OPEN){controls.hidden=true;return;}
-    const nav=joinedStand?DasK.dealerNavigation:DasK;
-    const inTrade=DasK.regionAt(position.x,position.z)?.id==="trade";
-    if(!inTrade&&!ownSeat){cancelSeatWalk();selectedTable=null;controls.hidden=true;tradePaint="";return;}
-    const ordered=seats.slice().sort((a,b)=>DasK.distance(position,a.approach)-DasK.distance(position,b.approach));
-    const table=ownSeat?.table??selectedTable??ordered[0]?.table;
-    if(table!==lastTradeTable){lastTradeTable=table;tradeStatus.textContent="";}
-    const group=ordered.filter(s=>s.table===table);
-    nextSeat=group.find(s=>!taken.has(s.id))??null;
-    const used=group.filter(s=>taken.has(s.id)).length;
-    if(walkSeat){
-      if(taken.has(walkSeat.id)){cancelSeatWalk();tradeStatus.textContent="Dieser Platz wurde gerade belegt.";}
-      else if(DasK.distance(position,walkSeat.approach)*DasK.metresPerUnit<=1.45&&nav.clearLine(position,walkSeat.approach)){
-        const id=walkSeat.id;cancelSeatWalk();requestSeat("sit",{seat:id});
-      }
-    }
-    const token=[table,ownSeat?.id,[...taken].sort().join(","),nextSeat?.id,seatPending,walkSeat?.id].join("|");
-    if(token===tradePaint)return;tradePaint=token;
-    controls.hidden=false;
-    byId("trade-title").textContent=ownSeat?"Tauschtisch "+table:"Virtuelle Tauschtische";
-    byId("trade-count").textContent=used+"/"+group.length+" belegt";
-    byId("trade-tables").hidden=!!ownSeat;
-    for(const [t,b] of tableButtons){
-      const slots=seats.filter(s=>s.table===t),free=slots.filter(s=>!taken.has(s.id)).length;
-      b.textContent="Tisch "+t+" · "+free+"/"+slots.length+" frei";
-      b.setAttribute("aria-pressed",String(t===table));
-    }
-    sitButton.hidden=!!ownSeat;sitButton.disabled=!walkSeat&&(!nextSeat||seatPending);
-    sitButton.textContent=seatPending?"Verbinde …":walkSeat?"Weg abbrechen":nextSeat?(used?"Dazusetzen":"Hinsetzen"):"Tisch voll";
-    seatedBox.hidden=!ownSeat;byId("trade-stand").disabled=seatPending;
-  }
-  function requestSeat(type,fields={}){
-    if(seatPending)return;
-    seatPending=true;tradePaint="";send(type,fields);
-    clearTimeout(seatTimer);seatTimer=setTimeout(()=>{seatPending=false;tradePaint="";tradeStatus.textContent="Keine Antwort. Versuch es erneut.";},3000);
-  }
-  if(tradeEnabled){
-  sitButton.onclick=()=>{
-    if(walkSeat){cancelSeatWalk();return;}
-    if(!nextSeat||!positionState)return;
-    tradeStatus.textContent="";
-    const nav=joinedStand?DasK.dealerNavigation:DasK;
-    if(DasK.distance(positionState,nextSeat.approach)*DasK.metresPerUnit<=1.45&&nav.clearLine(positionState,nextSeat.approach))requestSeat("sit",{seat:nextSeat.id});
-    else{
-      selectedTable=nextSeat.table;walkSeat=nextSeat;tradePaint="";
-      window.dispatchEvent(new CustomEvent("rundgang-sitzweg",{detail:nextSeat.approach}));
-    }
-  };
-  byId("trade-stand").onclick=()=>requestSeat("stand-up");
-  byId("trade-chat").onclick=()=>{setShown(true);setOpen(true);input.focus();};
-  shareButton.onclick=async()=>{
-    if(!ownSeat)return;
-    if(!tradeForm.hidden){++shareVersion;tradeForm.hidden=true;return;}
-    const version=++shareVersion;shareButton.disabled=true;tradeStatus.textContent="Binder werden geladen …";
-    try{
-      const response=await fetch(binderUrl,{cache:"no-store"});
-      if(version!==shareVersion||!ownSeat)return;
-      if(response.status===401){tradeStatus.textContent="Melde dich in der App an, um eigene Binder zu zeigen.";return;}
-      if(!response.ok)throw Error();
-      const data=await response.json();if(version!==shareVersion||!ownSeat)return;
-      binderPick.replaceChildren(...(data.binders??[]).map(b=>{const opt=document.createElement("option");opt.value=b.id;opt.textContent=b.name;return opt;}));
-      if(!binderPick.options.length){tradeStatus.textContent="Du hast noch keinen öffentlichen Binder. Private Binder bleiben privat.";return;}
-      tradeForm.hidden=false;tradeStatus.textContent="";
-    }catch{if(version===shareVersion)tradeStatus.textContent="Binder gerade nicht erreichbar.";}
-    finally{if(version===shareVersion)shareButton.disabled=false;}
-  };
-  tradeForm.onsubmit=async event=>{
-    event.preventDefault();if(!ownSeat||!binderPick.value)return;
-    const version=shareVersion,submit=tradeForm.querySelector("button");
-    submit.disabled=true;
-    try{
-      const result=await fetch(binderUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:binderPick.value,peer:self,seat:ownSeat.id}),cache:"no-store"});
-      if(version!==shareVersion||!ownSeat)return;
-      if(!result.ok)throw Error();
-      tradeForm.hidden=true;tradeStatus.textContent="Binder am Tisch gezeigt.";
-    }catch{if(version===shareVersion)tradeStatus.textContent="Nicht geteilt. Prüfe, ob der Binder noch öffentlich ist, und versuche es erneut.";}
-    finally{if(version===shareVersion)submit.disabled=false;}
-  };
-  }
-  function showBinder(p){
-    if(!tradeEnabled||!ownSeat||p.table!==ownSeat.table||muted.has(p.id)||
-      typeof p.nickname!=="string"||!(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(p.binder)))return;
-    if(p.id===self)return;
-    const link=document.createElement("a");
-    const locale=new URLSearchParams(location.search).get("sprache")==="en"?"en":"de";
-    link.href="/"+locale+"/u/"+encodeURIComponent(p.nickname)+"/binder/"+encodeURIComponent(p.binder);
-    link.dataset.sender=p.id;
-    link.textContent=p.name+" · "+p.title+" ansehen";
-    link.onclick=event=>{
-      event.preventDefault();
-      if(ownSeat?.table!==p.table)return;
-      window.dispatchEvent(new CustomEvent("rundgang-binder-ansehen",{detail:{href:link.getAttribute("href"),title:p.title}}));
-    };
-    shareList.prepend(link);while(shareList.children.length>5)shareList.lastElementChild.remove();
-    tradeStatus.textContent="Ein Binder wurde geteilt.";
-  }
   function stop(keepStand=false){
-    ++attempt;resetSeats();
+    ++attempt;
     roster="";const old=socket;socket=null;self=null;peers.clear();onlineStands.clear();if(!keepStand)joinedStand=null;mapVersion++;muted.clear();
     chat.hidden=true;online(null);connections.replaceChildren();retryBox.replaceChildren();log.replaceChildren();
     review.hidden=true;review.replaceChildren();old?.close();
@@ -659,7 +527,7 @@ window.ZusammenProbe=(()=>{
     reportBtn.hidden=!isAdmin;
   }).catch(()=>{});
   function offline(message){
-    resetSeats();peers.clear();onlineStands.clear();mapVersion++;connections.replaceChildren();input.disabled=true;online(null);
+    peers.clear();onlineStands.clear();mapVersion++;connections.replaceChildren();input.disabled=true;online(null);
     status.textContent=message;
     retryBox.replaceChildren(button("Erneut verbinden",()=>join(true)));
   }
@@ -695,10 +563,6 @@ window.ZusammenProbe=(()=>{
           firstPoseAt=Date.now()+80; input.disabled=false;
           ownName.textContent="Du bist "+p.name;
         }
-        if(p.type==="seat-state"){seatsReady=true;taken=new Set((p.taken??[]).filter(id=>seatById(id)));tradePaint="";}
-        if(p.type==="seat-self")changeSeat(p.seat,p);
-        if(p.type==="seat-error"&&tradeEnabled){clearTimeout(seatTimer);seatPending=false;tradePaint="";tradeStatus.textContent=p.reason==="occupied"?"Dieser Platz ist gerade belegt.":"Geh näher an den Stuhl.";}
-        if(p.type==="seat-binder")showBinder(p);
         if(p.type==="stand-online"){
           if(p.online)onlineStands.add(p.stand);else onlineStands.delete(p.stand);
           mapVersion++;
@@ -706,7 +570,6 @@ window.ZusammenProbe=(()=>{
         if(p.type==="profile-saved")confirmProfile?.();
         if(p.type==="count"){status.textContent="";online(p.count);}
         if(p.type==="peer"){
-          if(ownSeat&&seatById(p.seat)?.table!==ownSeat.table)for(const a of [...(shareList?.children??[])])if(a.dataset.sender===p.id)a.remove();
           mapVersion++;
           if((p.stand?DasK.dealerNavigation:DasK).canStand(p.x,p.z)){
             const old=peers.get(p.id);
@@ -717,7 +580,7 @@ window.ZusammenProbe=(()=>{
           window.dispatchEvent(new CustomEvent("rundgang-position-korrigieren",{detail:p}));
           lastPose="";
         }
-        if(p.type==="gone"||p.type==="blocked"){peers.delete(p.id);mapVersion++;for(const a of [...(shareList?.children??[])])if(a.dataset.sender===p.id)a.remove();}
+        if(p.type==="gone"||p.type==="blocked"){peers.delete(p.id);mapVersion++;}
         if(p.type==="blocked"){muted.add(p.id);hideSender(p.id);feedback.textContent="Gast blockiert.";}
         if(p.type==="chat")renderLine(p);
         if(p.type==="reported")feedback.textContent="Nachricht ans Team gemeldet.";
@@ -729,7 +592,7 @@ window.ZusammenProbe=(()=>{
     if(input.disabled||!input.value.trim())return;
     if(Date.now()-sendAt<1900){feedback.textContent="Warte kurz, bevor du die nächste Nachricht sendest.";return;}
     feedback.textContent="";
-    send(ownSeat?"table-chat":"chat",{text:input.value});sendAt=Date.now();input.value="";
+    send("chat",{text:input.value});sendAt=Date.now();input.value="";
   });
   setInterval(()=>{
     if(socket?.readyState!==WebSocket.OPEN||socket.bufferedAmount>=2048||!positionState||!self||Date.now()<firstPoseAt)return;
@@ -741,7 +604,7 @@ window.ZusammenProbe=(()=>{
   },110);
   let roster="";
   function tick(position,look,moving){
-    positionState={x:position.x,z:position.z,heading:look.yaw,moving};paintSeats(position);
+    positionState={x:position.x,z:position.z,heading:look.yaw,moving};
     const now=performance.now();
     const weight=1-Math.exp(-Math.min(now-(last||now),120)/86);last=now;
     if(!chat.hidden&&now-lastUi>600){
@@ -768,8 +631,7 @@ window.ZusammenProbe=(()=>{
     }
     return [...peers.values()].map(p=>{
       p.renderX+=(p.x-p.renderX)*weight;p.renderZ+=(p.z-p.renderZ)*weight;
-      const seat=seatById(p.seat);
-      return seat?{...p,x:seat.x,z:seat.z,heading:seat.heading,moving:false,seated:true}: {...p,x:p.renderX,z:p.renderZ};
+      return {...p,x:p.renderX,z:p.renderZ};
     });
   }
   function saveBeforeProfile(){
@@ -780,5 +642,5 @@ window.ZusammenProbe=(()=>{
       const timer=setTimeout(done,280);confirmProfile=done;send("profile",{});
     });
   }
-  return {tick,stop,join,seat:()=>ownSeat,seatPending:()=>seatPending,cancelSeatWalk, saveBeforeProfile, stand:()=>joinedStand, picture:()=>localPicture??picture, standOnline:n=>onlineStands.has(n), mapVersion:()=>mapVersion,visitors:()=>[...peers.values()],avatar:()=>avatar};
+  return {tick,stop,join, saveBeforeProfile, stand:()=>joinedStand, picture:()=>localPicture??picture, standOnline:n=>onlineStands.has(n), mapVersion:()=>mapVersion,visitors:()=>[...peers.values()],avatar:()=>avatar};
 })();

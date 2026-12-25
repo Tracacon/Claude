@@ -10,10 +10,7 @@ const send = (ws,message) => {
     try { ws.send(JSON.stringify(message)); } catch { /* Gegenstelle ist nicht mehr erreichbar */ }
   }
 };
-const publicPose = ({id,name,avatar,picture,stand,pose,seat}) => ({type:"peer",id,name,avatar,picture,stand,...pose,seat:seat??null});
-const seatById=id=>hall.tradeSeats.find(s=>s.id===id);
-const tableOf=p=>seatById(p.seat)?.table;
-const sameTable=(a,b)=>Boolean(tableOf(a)&&tableOf(a)===tableOf(b));
+const publicPose = ({id,name,avatar,picture,stand,pose}) => ({type:"peer",id,name,avatar,picture,stand,...pose});
 const walkable = stand => stand ? hall.dealerNavigation : hall;
 const json = data => Response.json(data,{headers:{"Cache-Control":"private, no-store"}});
 const picturePath = token => token ? "/api/rundgang/figurbild/"+token : null;
@@ -92,39 +89,10 @@ export class RundgangRaum extends DurableObject {
     return json({figuren:rows.filter(Boolean)});
   }
   peers() { return this.ctx.getWebSockets().map(ws=>[ws,ws.deserializeAttachment()]).filter(([,p])=>p&&!p.replaced); }
-  seatState() {
-    const peers=this.peers();
-    const taken=peers.map(([,p])=>p.seat).filter(Boolean);
-    for(const [ws] of peers)send(ws,{type:"seat-state",taken});
-  }
-  setSeat(ws,p,seat,now){
-    p.seat=seat?.id??null;p.poseAt=now;p.seatAt=now;
-    if(seat)p.pose={...seat.approach,heading:seat.heading,moving:false};
-    ws.serializeAttachment(p);
-    send(ws,{type:"seat-self",seat:p.seat,...p.pose});
-    for(const [sock,other] of this.peers())if(sock!==ws&&!blocked(p,other))send(sock,publicPose(p));
-    this.seatState();
-  }
-  async shareBinder(request,user){
-    if(!user)return quiet(403);
-    const data=await boundedJson(request);
-    if(!data||typeof data.id!=="string"||!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data.id)||
-      typeof data.name!=="string"||typeof data.nickname!=="string")return quiet(400);
-    const peers=this.peers(),current=peers.find(([,p])=>p.user===user);
-    if(!current)return quiet(409);
-    const [ws,p]=current,now=Date.now();
-    if(!p.seat||p.seat!==data.seat||p.id!==data.peer||!p.visitor||!p.account||p.account!==data.nickname||now-p.joined>30*60_000)return quiet(409);
-    if(now-(p.binderAt??0)<3000)return quiet(429);
-    p.binderAt=now;ws.serializeAttachment(p);
-    const packet={type:"seat-binder",id:p.id,name:p.name,binder:data.id,title:data.name.slice(0,100),nickname:p.account,table:tableOf(p)};
-    for(const [sock,other] of peers)if(sameTable(p,other)&&!blocked(p,other))send(sock,packet);
-    return json({ok:true});
-  }
   count() { const peers=this.peers(); for(const [ws,a] of peers)send(ws,{type:"count",count:peers.filter(([,b])=>a!==b&&!blocked(a,b)).length+1}); }
 
   async fetch(request) {
     const path = new URL(request.url).pathname;
-    if(path==="/seat-binder")return this.shareBinder(request,request.headers.get("X-Tour-User"));
     if(path==="/figur")return this.figure(request,request.headers.get("X-Tour-User"));
     if(path==="/standfiguren")return this.standFigures(request);
     if(path.startsWith("/bild/")){
@@ -172,7 +140,7 @@ export class RundgangRaum extends DurableObject {
 
     const pair = new WebSocketPair();
     const [client,server]=Object.values(pair);
-    const p={id:crypto.randomUUID(),user,visitor,stand,account:account?decodeURIComponent(request.headers.get("X-Tour-Account")):null,seat:null,name:decodeURIComponent(name),pose,avatar:savedFigure?.avatar??normalize(null),picture:picturePath(savedFigure?.token),fixed:Boolean(savedFigure||stand),joined:Date.now(),poseAt:Date.now(),chatAt:0,reportAt:0,blockAt:0,blocks,last:[]};
+    const p={id:crypto.randomUUID(),user,visitor,stand,name:decodeURIComponent(name),pose,avatar:savedFigure?.avatar??normalize(null),picture:picturePath(savedFigure?.token),fixed:Boolean(savedFigure||stand),joined:Date.now(),poseAt:Date.now(),chatAt:0,reportAt:0,blockAt:0,blocks,last:[]};
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment(p);
     send(server,{type:"hello",id:p.id,name:p.name,stand,picture:p.picture,saved:Boolean(savedFigure),avatar:p.avatar,...pose});
@@ -183,7 +151,7 @@ export class RundgangRaum extends DurableObject {
     if(stand)for(const [sock] of peers)send(sock,{type:"stand-online",stand,online:true});
     for(const occupied of new Set(peers.map(([,a])=>a.stand).filter(Boolean)))send(server,{type:"stand-online",stand:occupied,online:true});
     for(const [ws,other] of peers)if(!blocked(p,other)){send(ws,publicPose(p));send(server,publicPose(other));}
-    this.count();this.seatState();
+    this.count();
     return new Response(null,{status:101,webSocket:client});
   }
 
@@ -198,19 +166,6 @@ export class RundgangRaum extends DurableObject {
     try{data=JSON.parse(message);}catch{return;}
     if(!data||typeof data!=="object")return;
     if(data.type==="ping") return;
-    if(data.type==="sit"&&p.visitor&&!p.seat&&now-(p.seatAt??0)>=500){
-      const seat=seatById(data.seat),nav=walkable(p.stand);
-      if(!seat||hall.distance(p.pose,seat.approach)*hall.metresPerUnit>1.65||
-        !nav.clearLine(p.pose,seat.approach)||!nav.canStand(seat.approach.x,seat.approach.z)){
-        send(ws,{type:"seat-error",reason:"distance"});return;
-      }
-      if(this.peers().some(([,other])=>other.seat===seat.id)){
-        send(ws,{type:"seat-error",reason:"occupied"});this.seatState();return;
-      }
-      this.setSeat(ws,p,seat,now);return;
-    }
-    if(data.type==="stand-up"&&p.seat){this.setSeat(ws,p,null,now);return;}
-    if(data.type==="pose"&&p.seat)return;
     if(data.type==="profile"&&(!p.awayAt||now-p.awayAt>20_000)){
       p.awayAt=now;ws.serializeAttachment(p);
       const expires=now+resumeTtl;
@@ -233,13 +188,13 @@ export class RundgangRaum extends DurableObject {
       if(!p.fixed && data.avatar && typeof data.avatar==="object")p.avatar=normalize(data.avatar);
       ws.serializeAttachment(p);
       for(const [sock,other] of this.peers())if(p.id!==other.id&&!blocked(p,other))send(sock,publicPose(p));
-    }else if((data.type==="chat"||data.type==="table-chat"&&p.seat) && now-p.chatAt>=(p.visitor?1800:1150) && typeof data.text==="string"){
+    }else if(data.type==="chat" && now-p.chatAt>=(p.visitor?1800:1150) && typeof data.text==="string"){
       const text=data.text.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g," ").trim().slice(0,180);
       if(!text)return;
       p.chatAt=now;
-      const packet={type:"chat",mid:crypto.randomUUID(),id:p.id,name:p.name,text,...(data.type==="table-chat"?{table:tableOf(p)}:{})};
+      const packet={type:"chat",mid:crypto.randomUUID(),id:p.id,name:p.name,text};
       for(const [sock,other] of this.peers()){
-        if(blocked(p,other)||(data.type==="table-chat"?!sameTable(p,other):this.env.ROOM_CHAT!=="1"&&!near(p,other)))continue;
+        if(blocked(p,other)||this.env.ROOM_CHAT!=="1"&&!near(p,other))continue;
         if(sock===ws){send(sock,packet);continue;}
         other.last=[...other.last.filter(m=>m.time>now-10*60_000),{...packet,user:p.user,time:now}].slice(-12);
         sock.serializeAttachment(other);send(sock,packet);
@@ -280,7 +235,6 @@ export class RundgangRaum extends DurableObject {
   webSocketClose(ws) {
     const p=ws.deserializeAttachment();
     if(!p||p.replaced)return;
-    ws.serializeAttachment({...p,replaced:true});
     this.resume.delete(p.user);
     if(this.resume.size>=256)this.resume.delete(this.resume.keys().next().value);
     this.resume.set(p.user,{pose:p.pose,stand:p.stand,time:Date.now()});
@@ -290,7 +244,6 @@ export class RundgangRaum extends DurableObject {
       send(sock,{type:"gone",id:p.id});
       send(sock,{type:"count",count:this.peers().filter(([s,peer])=>s!==ws&&!blocked(other,peer)).length});
     }
-    this.seatState();
   }
   webSocketError(ws){try{ws.close(1011,"Verbindung getrennt");}catch{/* schon geschlossen */}}
 }

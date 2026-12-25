@@ -10,20 +10,20 @@
   <link rel="stylesheet" href="spiel.v19.css?v=6">
   <link rel="stylesheet" href="editor.css?v=8">
   <script defer src="standnummern.v1.js?v=2"></script>
-  <script defer src="grundriss.v18.js?v=trade-seats1"></script>
+  <script defer src="grundriss.v18.js?v=stand-design1"></script>
   <script defer src="staende.v1.js?v=stand-design1"></script>
   <script defer src="figuren.v20.js?v=2"></script>
-  <script defer src="buehne.v19.js?v=trade-seats1"></script>
+  <script defer src="buehne.v19.js?v=stand-design1"></script>
   <script defer src="avatar-shape.js?v=art5"></script>
   <script defer src="avatar-bild.js?v=6"></script>
-  <script defer src="rundgang.v20.js?v=trade-seats1"></script>
+  <script defer src="rundgang.v20.js?v=stand-design1"></script>
   <script defer src="editor.js?v=8"></script>
   <script defer src="lokalmusik.v19.js"></script>
   <script defer src="avatar-foto.js?v=1"></script>
   <script defer src="monitor-figur.js?v=1"></script>
-  <script defer src="zusammen-probe.js?v=trade-seats1"></script>
-  <script defer src="spiel.v20.js?v=trade-seats1"></script>
-  <link rel="stylesheet" href="zusammen-probe.css?v=trade-seats1">
+  <script defer src="zusammen-probe.js?v=221"></script>
+<script defer src="spiel.v20.js?v=stand-design1"></script>
+<link rel="stylesheet" href="zusammen-probe.css?v=12">
 </head>
 <body>
   <header class="topbar">
@@ -86,21 +86,6 @@
         </div>
         <div id="toast" class="toast" hidden></div>
         <div id="walk-hint" class="walk-hint" aria-hidden="true" hidden>Ziehen zum Umsehen</div>
-        <section id="trade-controls" aria-label="Virtuelle Tauschtische" hidden>
-          <div class="trade-head"><b id="trade-title">Tauschtisch</b><span id="trade-count"></span></div>
-          <div id="trade-tables" aria-label="Tisch auswählen"></div>
-          <button id="trade-sit" type="button" class="trade-primary">Hinsetzen</button>
-          <div id="trade-seated" hidden>
-            <div class="trade-actions"><button id="trade-chat" type="button">Tischchat</button><button id="trade-share" type="button">Binder zeigen</button></div>
-            <form id="trade-binder-form" hidden>
-              <label for="trade-binder">Öffentlicher Binder</label><select id="trade-binder"></select>
-              <button type="submit" class="trade-primary">Am Tisch zeigen</button>
-            </form>
-            <div id="trade-shares" aria-live="polite"></div>
-            <button id="trade-stand" type="button">Aufstehen</button>
-          </div>
-          <p id="trade-status" role="status"></p>
-        </section>
         <div class="board-bottom">
           <div id="movement-pad" aria-label="Richtungssteuerung">
             <button type="button" data-direction="up" aria-label="Nach oben"><span aria-hidden="true">↑</span></button>
@@ -208,7 +193,7 @@
 <ol id="probe-log" aria-live="polite"></ol>
 <div id="probe-tools" hidden>
 <p id="probe-own-name"></p><p id="probe-feedback" aria-live="polite"></p>
-<form id="probe-form"><label><span id="probe-chat-label">Nachricht an den Raum</span><input id="probe-message" maxlength="180" enterkeyhint="send" autocomplete="off" required></label> <button>Senden</button></form>
+<form id="probe-form"><label>Nachricht an den Raum<input id="probe-message" maxlength="180" enterkeyhint="send" autocomplete="off" required></label> <button>Senden</button></form>
 <p class="probe-tip">Tippe auf einen Gast, um ihn hier im Raumchat anzusprechen.</p>
 <div id="probe-peer-list"></div>
 <div class="probe-row"><button id="probe-leave" type="button">Zum Start</button> <button id="probe-reports" type="button" hidden>Team-Meldungen anzeigen</button></div>
