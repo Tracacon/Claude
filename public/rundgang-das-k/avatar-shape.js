@@ -335,12 +335,12 @@ globalThis.TourAvatar = (() => {
   function preview(canvas,input,angle,dani=false) {
     const g=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
     const bg=g.createLinearGradient(0,0,w,h);
-    bg.addColorStop(0,"#332442");bg.addColorStop(.58,"#625371");bg.addColorStop(1,"#274951");
+    bg.addColorStop(0,"#fbf8f3");bg.addColorStop(.58,"#ffffff");bg.addColorStop(1,"#a6f2f4");
     g.fillStyle=bg;g.fillRect(0,0,w,h);
     const halo=g.createRadialGradient(w*.50,h*.36,0,w*.5,h*.45,h*.68);
-    halo.addColorStop(0,"#f8cb9335");halo.addColorStop(1,"#00000000");g.fillStyle=halo;g.fillRect(0,0,w,h);
+    halo.addColorStop(0,"#5ce5e933");halo.addColorStop(1,"#00000000");g.fillStyle=halo;g.fillRect(0,0,w,h);
     const shade=g.createRadialGradient(w/2,h*.865,1,w/2,h*.865,w*.25);
-    shade.addColorStop(0,"#150f2acc");shade.addColorStop(1,"#150f2a00");
+    shade.addColorStop(0,"#120d1766");shade.addColorStop(1,"#120d1700");
     g.save();g.translate(w/2,h*.865);g.scale(1,.21);g.translate(-w/2,-h*.865);
     g.fillStyle=shade;g.fillRect(w*.2,h*.865-w*.3,w*.6,w*.6);g.restore();
     const data=mesh(input,0,dani);

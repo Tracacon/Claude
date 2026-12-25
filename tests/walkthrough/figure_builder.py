@@ -31,6 +31,15 @@ try:
                     manual.locator("summary").click()
                 expect(dialog.get_by_role("button",name="Überrasch mich")).to_be_visible()
                 expect(dialog.get_by_role("button",name="Hasi")).to_be_visible()
+                # The standalone iframe uses the same primary brand palette as the app.
+                assert dialog.evaluate("""e => {
+                    const css = getComputedStyle(e);
+                    return css.getPropertyValue('--studio-accent').trim()==='#5ce5e9'
+                        && css.getPropertyValue('--studio-ink').trim()==='#120d17'
+                        && css.getPropertyValue('--studio-paper').trim()==='#fbf8f3'
+                        && getComputedStyle(e.querySelector('.avatar-creator-head')).backgroundColor==='rgb(0, 0, 0)'
+                        && getComputedStyle(e.querySelector('#avatar-confirm')).backgroundColor==='rgb(92, 229, 233)';
+                }"""), "TRACACON brand palette"
                 initial=dialog.locator("#avatar-preview").evaluate("(e)=>e.toDataURL()")
                 dialog.get_by_role("button",name="Hasi").click()
                 expect(dialog.get_by_label("Kopfbedeckung",exact=True)).to_have_value("hasenohren")

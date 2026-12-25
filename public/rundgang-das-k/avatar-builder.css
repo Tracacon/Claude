@@ -1,27 +1,27 @@
 /* Tactile, playful controls but compact enough for the phone studio. */
 #avatar-fields{display:flex;flex-direction:column;gap:.7rem;}
-#avatar-fields .builder-quick{display:grid;gap:.4rem;padding:.65rem;background:#3d2c4c;border:1px solid #8a659d;border-radius:.9rem;}
-#avatar-fields .builder-quick>p{margin:0;color:#ffe9ac;font-weight:800;font-size:.81rem;}
+#avatar-fields .builder-quick{display:grid;gap:.4rem;padding:.65rem;background:var(--studio-paper);border:2px solid var(--studio-ink);border-radius:.9rem;}
+#avatar-fields .builder-quick>p{margin:0;color:var(--studio-ink);font-weight:800;font-size:.81rem;}
 #avatar-fields .builder-looks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;}
-#avatar-fields .builder-look{display:grid;justify-items:center;gap:.18rem;padding:.4rem .24rem;font-size:.77rem;background:#513968;border-color:#9673ad;min-height:55px;}
+#avatar-fields .builder-look{display:grid;justify-items:center;gap:.18rem;padding:.4rem .24rem;font-size:.77rem;background:var(--studio-light);border-color:var(--studio-ink);box-shadow:2px 2px 0 var(--studio-ink);min-height:55px;}
 #avatar-fields .builder-icon{display:inline-block;font-size:1.04rem;line-height:1;}
 #avatar-fields .builder-look .builder-icon{font-size:1.35rem}
 #avatar-fields .builder-actions{display:grid;grid-template-columns:1.3fr 1fr;gap:.35rem}
 #avatar-fields .builder-actions button{display:flex;align-items:center;justify-content:center;gap:.36rem;font-size:.79rem}
-#avatar-fields .builder-random{background:#ffcf62;border-color:#ffcf62;color:#24172f;}
-#avatar-fields .builder-reset{background:transparent;}
+#avatar-fields .builder-random{background:var(--studio-accent);border-color:var(--studio-ink);color:var(--studio-ink);box-shadow:2px 2px 0 var(--studio-ink);}
+#avatar-fields .builder-reset{background:var(--studio-surface);}
 #avatar-fields .builder-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem}
-#avatar-fields .builder-tab{display:grid;justify-items:center;align-content:center;gap:.22rem;padding:.35rem .15rem;font-size:.77rem;background:#30243c;color:#fff4dc;}
-#avatar-fields .builder-tab[aria-pressed=true]{background:#4dd7c8;color:#182a36;border-color:#92f1e7;box-shadow:0 2px 0 #1f887f;}
+#avatar-fields .builder-tab{display:grid;justify-items:center;align-content:center;gap:.22rem;padding:.35rem .15rem;font-size:.77rem;background:var(--studio-surface);color:var(--studio-ink);border-color:var(--studio-ink);}
+#avatar-fields .builder-tab[aria-pressed=true]{background:var(--studio-accent);color:var(--studio-ink);border-color:var(--studio-ink);box-shadow:2px 2px 0 var(--studio-ink);}
 #avatar-fields .builder-group:not([hidden]){display:grid;gap:.5rem;}
-#avatar-fields .builder-field{display:flex;flex-direction:column;gap:.22rem;color:#ffe8b5;font-size:.77rem;font-weight:750;}
+#avatar-fields .builder-field{display:flex;flex-direction:column;gap:.22rem;color:var(--studio-ink);font-size:.77rem;font-weight:750;}
 #avatar-fields .builder-stepper{display:flex;align-items:center;gap:.28rem;min-width:0;}
-#avatar-fields .builder-stepper select{flex:1;min-width:0;margin:0;font-size:.83rem;color:#fff5e0;text-transform:none;padding-inline:.35rem;}
-#avatar-fields .builder-stepper button{flex:0 0 42px;font-size:1.45rem;padding:0;line-height:1.15;background:#55416a;}
-#avatar-fields .builder-stepper .builder-swatch{flex:0 0 22px;width:22px;height:22px;border-radius:50%;border:2px solid #f3e7d2;background:var(--swatch,#444);box-shadow:0 0 0 1px #20182d}
+#avatar-fields .builder-stepper select{flex:1;min-width:0;margin:0;font-size:.83rem;color:var(--studio-ink);text-transform:none;padding-inline:.35rem;}
+#avatar-fields .builder-stepper button{flex:0 0 42px;font-size:1.45rem;padding:0;line-height:1.15;background:var(--studio-light);border-color:var(--studio-ink);}
+#avatar-fields .builder-stepper .builder-swatch{flex:0 0 22px;width:22px;height:22px;border-radius:50%;border:2px solid var(--studio-ink);background:var(--swatch,#444);box-shadow:0 0 0 1px var(--studio-paper)}
 #avatar-fields .builder-field:has(>input[type=checkbox]){min-height:44px;display:flex;flex-direction:row;align-items:center;gap:.55rem;}
 #avatar-fields .builder-field>input[type=checkbox]{width:1.3rem;height:1.3rem;}
-#avatar-fields .builder-tab:focus-visible,#avatar-fields .builder-look:focus-visible{outline:2px solid #fff4bc;outline-offset:2px;}
+#avatar-fields .builder-tab:focus-visible,#avatar-fields .builder-look:focus-visible{outline:2px solid var(--studio-deep);outline-offset:2px;}
 @media(max-width:620px){
   #avatar-dialog:has(#avatar-manual[open]) .avatar-creator-preview{order:-1;position:sticky;top:0;z-index:2;display:grid;grid-template-columns:1fr 128px;align-items:center;gap:.24rem .35rem;padding:.45rem .6rem;}
   #avatar-dialog:has(#avatar-manual[open]) .avatar-creator-preview h3{grid-column:1;font-size:.81rem;text-align:left;}
