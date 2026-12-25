@@ -23,7 +23,7 @@ with sync_playwright() as pw:
                 expect(dlg.get_by_role("checkbox",name="Ich erlaube die Auswertung",exact=False)).to_be_visible(timeout=10000)
                 expect(dlg.get_by_role("button",name="Foto auswählen")).to_be_disabled()
             else:
-                expect(dlg.get_by_text("Für ein KI-Selfie brauchst du",exact=False)).to_be_visible(timeout=10000)
+                expect(dlg.get_by_text("KI-Selfie: Konto ab 16",exact=False)).to_be_visible(timeout=10000)
                 expect(dlg.get_by_role("button",name="Foto auswählen")).to_be_hidden()
                 expect(dlg.locator("#avatar-fields")).to_be_visible()
             dlg.get_by_role("button",name="Figur übernehmen").click()
