@@ -1,5 +1,5 @@
 /** Freunde des Axolotls auf den Monitoren: Händler, Team und Creator als Legetrickfiguren, dazu die Zebi Art-Originale. */
-export type Friend = { name: string; src: string; art?: "pikachu" | "gengar" | "aufkleber"; tall?: number };
+export type Friend = { name: string; src: string; art?: "pikachu" | "gengar" | "aufkleber"; tall?: number; guest?: boolean };
 
 const paper = (name: string, file: string): Friend => ({ name, src: `/park/freunde/${file}.webp` });
 export const PARK_FRIENDS: Friend[] = [
@@ -24,17 +24,23 @@ export const SCRAPS = Array.from({ length: 15 }, (_, i) => `/park/teile/schnipse
 
 /**
  * Zieht völlig frei, ohne erkennbare Runde. Je länger etwas nicht zu sehen war, desto wahrscheinlicher wird es,
- * damit niemand den ganzen Tag fehlt. Gerade erst Gezeigtes pausiert kurz.
+ * damit niemand den ganzen Tag fehlt. Gerade erst Gezeigtes pausiert kurz. Die Liste darf sich laufend ändern;
+ * neu Hinzugekommenes ist schnell an der Reihe.
  */
-export function loosePick<T>(items: readonly T[], random: () => number = Math.random): () => T {
-  const rest = Math.min(3, items.length - 1);
-  const waited = items.map(() => rest + 1 + Math.floor(random() * items.length));
+export function loosePick<T>(list: readonly T[] | (() => readonly T[]), random: () => number = Math.random, key: (item: T) => unknown = (item) => item): () => T {
+  const waited = new Map<unknown, number>();
+  let first = true;
   return () => {
-    const weights = waited.map((n) => (n > rest ? (n - rest) ** 2 : 0));
+    const items = typeof list === "function" ? list() : list;
+    const rest = Math.min(3, items.length - 1), present = new Set(items.map(key));
+    for (const k of waited.keys()) if (!present.has(k)) waited.delete(k);
+    for (const k of present) if (!waited.has(k)) waited.set(k, rest + 1 + (first ? Math.floor(random() * items.length) : items.length * 2));
+    first = false;
+    const weights = items.map((item) => Math.max(0, waited.get(key(item))! - rest) ** 2);
     let left = random() * weights.reduce((a, b) => a + b, 0);
     let chosen = weights.findIndex((w) => (left -= w) < 0);
-    if (chosen < 0) chosen = weights.findLastIndex((w) => w > 0);
-    waited.forEach((n, i) => { waited[i] = i === chosen ? 1 : n + 1; });
+    if (chosen < 0) chosen = Math.max(0, weights.findLastIndex((w) => w > 0));
+    for (const [k, n] of waited) waited.set(k, k === key(items[chosen]) ? 1 : n + 1);
     return items[chosen];
   };
 }

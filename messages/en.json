@@ -1732,6 +1732,13 @@
         ]
       },
       {
+        "h": "Your figure on the event monitors",
+        "p": [
+          "If you tick “Meine Figur auf den Messe-Monitoren zeigen” in the 3D tour, we store the picture of your figure together with your nickname for this event. Our team reviews both. Once approved, the figure and nickname are visible to all guests on the event monitors and can be accessed over the internet. The legal basis is your consent (Art. 6(1)(a) GDPR).",
+          "This is voluntary. If you untick the box, we delete the entry and picture, and the figure disappears from the monitors shortly afterwards. All entries are deleted about one week after the event at the latest."
+        ]
+      },
+      {
         "h": "Your rights",
         "p": [
           "You have the right of access, rectification, erasure, restriction of processing and data portability, the right to object to processing and to withdraw consent. Write to us at the address in the imprint.",
@@ -3163,7 +3170,9 @@
     "numberDraw": "Random draw",
     "numberDrawHint": "Set ticket colours, numbers and prizes, draw on stage.",
     "priceQr": "QR code for the price check",
-    "priceQrHint": "Print a poster: check 10 cards for free, no account needed."
+    "priceQrHint": "Print a poster: check 10 cards for free, no account needed.",
+    "monitorFigures": "Figures on the monitor",
+    "monitorFiguresHint": "Review and approve guests’ own figures."
   },
   "CommunityActions": {
     "back": "Back to options",
@@ -3300,5 +3309,19 @@
       "openQueue": "Got a queue number? We’ll call you."
     },
     "stripPause": "Thanks for your patience"
+  },
+  "MonitorFigures": {
+    "title": "Figures on the monitor",
+    "back": "Back to team overview",
+    "intro": "Guests can choose to submit their own figure for the event monitors. The figure and nickname appear only after you approve them. Approve only figures that suit the event: no third-party logos or well-known characters, nothing offensive, no ordinary photos.",
+    "missing": "The figures are unavailable right now. If this continues, the SQL file “20261225180000_monitorfiguren.sql” has not been run yet.",
+    "empty": "No figures submitted yet. Guests tick the box in the 3D tour under “Meine Figur”.",
+    "figureOf": "Figure by {name}",
+    "status_pending": "Waiting for approval",
+    "status_approved": "Showing on the monitor",
+    "status_rejected": "Not approved",
+    "approve": "Approve",
+    "reject": "Decline",
+    "remove": "Take down"
   }
 }

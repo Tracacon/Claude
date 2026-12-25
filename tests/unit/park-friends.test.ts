@@ -32,3 +32,18 @@ describe("Freunde auf dem Monitor", () => {
     for (const [name, path] of Object.entries(DOODLES)) expect(path, name).toMatch(/^M[-\d. MLCZ]+$/);
   });
 });
+
+describe("Figuren der Gäste", () => {
+  it("nimmt neue bald auf und zeigt entfernte nie mehr", () => {
+    let seed = 11;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    let list = Array.from({ length: 12 }, (_, i) => ({ src: `f${i}` }));
+    // Jede Abfrage liefert neue Objekte; gezählt wird nach der Adresse
+    const next = loosePick(() => list.map((f) => ({ ...f })), random, (f) => f.src);
+    for (let i = 0; i < 40; i++) next();
+    list = [...list.filter((f) => f.src !== "f3"), { src: "neu" }];
+    const drawn = Array.from({ length: 200 }, () => next().src);
+    expect(drawn).not.toContain("f3");
+    expect(drawn.indexOf("neu")).toBeLessThan(15);
+  });
+});

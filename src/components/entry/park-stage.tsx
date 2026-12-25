@@ -42,7 +42,8 @@ export function useParkScene({ eventId, times: initialTimes, timeZone, firstDay,
   return { scene, times, shift, jump };
 }
 
-export function ParkStage({ scene, times, eventName, dayLabel, rehearsal, state, time, guestQr, party }: {
+export function ParkStage({ eventId, scene, times, eventName, dayLabel, rehearsal, state, time, guestQr, party }: {
+  eventId: string;
   scene: ParkScene & { seconds: number }; times: ParkTimes | null; eventName: string; dayLabel: string; rehearsal: boolean;
   state: EntryState | null; time: ReturnType<typeof useEntryState>["time"]; guestQr: string | null; party: number;
 }) {
@@ -103,7 +104,7 @@ export function ParkStage({ scene, times, eventName, dayLabel, rehearsal, state,
       {card && <div className="tc-park-card"><span>{card[0]}</span><b data-long={card[1].length > 7 ? "2" : card[1].length > 5 ? "1" : undefined}>{card[1]}</b><i>{card[2]}</i></div>}
       {qr && <div className="tc-park-qr"><img src={qr} alt={entry("guestQr")} /><span>{entry("guestScan")}</span></div>}
     </>}
-    <ParkFriends />
+    <ParkFriends eventId={eventId} />
     {times ? <ParkTrack times={times} scene={scene} /> : <p className="tc-park-strip">Trade · Card · Convention</p>}
     {kind === "open" && <Confetti key={party} party={party} />}
   </div>;

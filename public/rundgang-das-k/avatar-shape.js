@@ -214,5 +214,10 @@ globalThis.TourAvatar = (() => {
       g.fill();g.strokeStyle=g.fillStyle;g.lineWidth=.6;g.stroke();
     }
   }
-  return {normalize,mesh,preview,fallback,detailSlots,fitsVertexBuffer};
+  // Dieselbe Figur von vorn ohne Hintergrund, für den Messe-Monitor. null, wenn das Gerät sie nicht zeichnen kann.
+  function cutout(input) {
+    const canvas=document.createElement("canvas");canvas.width=360;canvas.height=400;
+    return paintSculpt(canvas.getContext("2d"),360,400,mesh(input,0,false),0)?canvas:null;
+  }
+  return {normalize,mesh,preview,cutout,fallback,detailSlots,fitsVertexBuffer};
 })();

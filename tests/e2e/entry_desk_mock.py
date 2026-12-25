@@ -1,6 +1,7 @@
 """Tiny entry fixture for browser wiring; state rules are tested against SQL separately."""
 import sys
 import threading
+import uuid
 from datetime import datetime, timedelta, timezone
 from http.server import ThreadingHTTPServer
 
@@ -11,8 +12,38 @@ class EntryHandler(Handler):
     queues = {}
     lock = threading.Lock()
     times = {}
+    figures = {}
+
+    def figure_rpc(self, name, data):
+        """Figuren auf dem Monitor; die echten Regeln prüft tests/db/monitorfiguren.test.ts."""
+        user = self.me()
+        team = bool(user and is_team(user["id"]))
+        if name == "monitor_figures_shown":
+            return self.send(200, [{"id": f["id"], "name": f["name"]} for f in self.figures.values() if f["status"] == "approved"])
+        if name == "monitor_figure_picture":
+            found = next((f for f in self.figures.values() if f["id"] == data["p_figure"]), None)
+            return self.send(200, found["picture"] if found and (team or found["status"] == "approved") else None)
+        if not user:
+            return self.send(401, {"code": "28000", "message": "not_authenticated"})
+        if name in ("monitor_figures_team", "monitor_figure_review") and not team:
+            return self.send(403, {"code": "42501", "message": "forbidden"})
+        if name == "monitor_figures_team":
+            return self.send(200, [{"id": f["id"], "name": f["name"], "status": f["status"], "event": "Messe Kornwestheim", "consent_at": now_iso()} for f in self.figures.values()])
+        if name == "monitor_figure_review":
+            for f in self.figures.values():
+                if f["id"] == data["p_figure"]:
+                    f["status"] = "approved" if data["p_approve"] else "rejected"
+            return self.send(200, True)
+        if name == "monitor_figure_submit":
+            self.figures[user["id"]] = {"id": str(uuid.uuid4()), "name": "ParkTeam", "picture": data["p_picture"], "status": "pending"}
+        elif name == "monitor_figure_withdraw":
+            self.figures.pop(user["id"], None)
+        mine = self.figures.get(user["id"])
+        return self.send(200, mine and mine["status"])
 
     def rpc_inner(self, name, data):
+        if name.startswith("monitor_figure"):
+            return self.figure_rpc(name, data)
         if name == "entry_times_get":
             return self.send(200, self.times.get(data["p_event"]))
         if name == "entry_times_save":
