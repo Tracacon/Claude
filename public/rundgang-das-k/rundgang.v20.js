@@ -115,9 +115,10 @@ window.DasKRundgang = (() => {
     else box(mesh,begin,at-depth/2,end-begin,depth,y,height,material);
   }
 
-  function wallPaint({material,color}){
+  function wallPaint({material,color,id}){
     const surface=material==="wood"?paint.timber:paint[material];
-    return [color??surface[0],surface[1]];
+    const hospitality=material==="plaster" && /^(food|trade):/.test(id??"");
+    return [color??surface[0],hospitality?-4:surface[1]];
   }
 
   function walls(mesh,panes,segments) {
@@ -275,6 +276,12 @@ window.DasKRundgang = (() => {
         }
       }
       box(mesh,x,z,w,d,y,.035,table&&p.tint!=="cyan"?[hall?"#d9d4c7":"#d6d4cb",12]:[t[1],4]);
+      if(p.kind==="trade"){
+        // Thin laminate edge and a few generic trading accessories, never dealer stock.
+        box(mesh,x+unit(.006),z+unit(.006),w-unit(.012),d-unit(.012),y+.034,.008,["#ece9e2",-4]);
+        tradeTableDetail(mesh,x,z,w,d,y+.043,wide,i);
+        continue;
+      }
       if(p.kind!=="booth"||p.number==null)continue;
       // Plausible TCG displays, not a claim about what an individual vendor will sell.
       const display=(Math.round(p.x*11+p.z*7)+i)%4;
@@ -385,6 +392,9 @@ window.DasKRundgang = (() => {
   }
 
   function outdoorView(mesh) {
+    // Background plane, outside the collision system and below all mapped
+    // floors. The horizon is continuous through the restaurant/chill glazing.
+    flat(mesh,-80,-80,160,160,-.18,["#b8c2a8",-4]);
     flat(mesh,35.04,-3,14,24,-.05,["#a0ae75",0]);
     flat(mesh,35.04,-3,1.55,24,-.035,["#cac6b6",1]);
     flat(mesh,32.51,8.52,3.0,12.9,-.05,["#aeb686",0]);
@@ -412,11 +422,14 @@ window.DasKRundgang = (() => {
 
   // Bistro furniture from the 17 December restaurant reference footage.
   // Keep the walkable footprint local to the same plan units as collisions.
+  // Bistro-specific surfaces use negative IDs; the existing hall, artwork,
+  // glass and avatar shaders keep their original material IDs.
   const bistro={
-    oak:["#b8804b",2], oakEdge:["#a06439",3], case:["#272b2c",0],
-    trim:["#414548",0], glass:["#dce8e7",5], metal:["#afb8b9",0],
-    red:["#963743",4], gray:["#807c77",4], booth:["#483d3b",4],
-    cream:["#efebe4",0], green:["#536c3e",4],
+    oak:["#b68b65",-1], oakEdge:["#98714f",-1], case:["#303536",-4],
+    trim:["#495050",-4], glass:["#dce8e7",5], metal:["#bec4c5",-2],
+    red:["#9c3d4d",-3], gray:["#8b8580",-3], booth:["#473b3c",-3],
+    cream:["#efebe4",-4], green:["#536c3e",-4], dark:["#1a2023",-4],
+    turquoise:["#5ce5e9",-4], paper:["#eae7df",-4],
   };
   function disc(mesh,x,z,r,y,mat,segments=16){
     for(let i=0;i<segments;i++){
@@ -424,163 +437,372 @@ window.DasKRundgang = (() => {
       quad(mesh,[[x,y,z],[x+Math.cos(a)*r,y,z+Math.sin(a)*r],[x+Math.cos(b)*r,y,z+Math.sin(b)*r],[x,y,z]],mat,1,1);
     }
   }
+  // Ring lofts create rounded profiles rather than stair-stepped block props.
+  function loft(mesh,x,z,rings,mat,segments=20,cap=true){
+    const point=(ring,i)=>[x+Math.cos(i/segments*2*Math.PI)*ring[0],ring[2],z+Math.sin(i/segments*2*Math.PI)*ring[1]];
+    for(let k=1;k<rings.length;k++)for(let i=0;i<segments;i++){
+      const a=point(rings[k-1],i),b=point(rings[k-1],i+1),c=point(rings[k],i+1),d=point(rings[k],i);
+      const light=.84+.15*Math.cos((i+.5)/segments*2*Math.PI-.55)+.05*k/rings.length;
+      quad(mesh,[a,b,c,d],mat,.12,Math.max(.03,rings[k][2]-rings[k-1][2]),light);
+    }
+    if(cap){const ring=rings.at(-1);for(let i=0;i<segments;i++)quad(mesh,
+      [[x,ring[2],z],point(ring,i),point(ring,i+1),[x,ring[2],z]],mat,.1,.1,1.05);}
+  }
   function roundShape(mesh,x,z,rx,rz,y,h,mat,segments=20){
-    const pts=Array.from({length:segments+1},(_,i)=>[x+Math.cos(i/segments*Math.PI*2)*rx,z+Math.sin(i/segments*Math.PI*2)*rz]);
-    for(let i=0;i<segments;i++){
-      const a=pts[i],b=pts[i+1];
-      quad(mesh,[[a[0],y,a[1]],[b[0],y,b[1]],[b[0],y+h,b[1]],[a[0],y+h,a[1]]],mat,.2,h,.86+.13*Math.cos(i/segments*Math.PI*2));
-      quad(mesh,[[x,y+h,z],[a[0],y+h,a[1]],[b[0],y+h,b[1]],[x,y+h,z]],mat,1,1,1.04);
+    loft(mesh,x,z,[[rx,rz,y],[rx,rz,y+h]],mat,segments);
+  }
+  function roundedBox(mesh,x,z,w,d,y,h,r,mat,bevel=.012){
+    const radius=Math.min(r,w/3,d/3), edge=Math.min(unit(bevel),w/5,d/5), lift=Math.min(bevel,h*.24);
+    const corners=(inset,level)=>{
+      const ax=x+inset,az=z+inset,bx=x+w-inset,bz=z+d-inset,rr=Math.max(radius-inset,.002);
+      const points=[];
+      for(const [cx,cz,a] of [[ax+rr,az+rr,Math.PI],[bx-rr,az+rr,1.5*Math.PI],[bx-rr,bz-rr,0],[ax+rr,bz-rr,.5*Math.PI]])
+        for(let i=0;i<=2;i++){const t=a+i*Math.PI/4;points.push([cx+Math.cos(t)*rr,level,cz+Math.sin(t)*rr]);}
+      return points;
+    };
+    const rings=[corners(0,y),corners(0,y+h-lift),corners(edge,y+h)];
+    for(let k=1;k<rings.length;k++)for(let i=0;i<rings[k].length;i++){
+      const j=(i+1)%rings[k].length;
+      quad(mesh,[rings[k-1][i],rings[k-1][j],rings[k][j],rings[k][i]],mat,
+        Math.hypot(rings[k][i][0]-rings[k][j][0],rings[k][i][2]-rings[k][j][2])*scale,
+        Math.max(.002,rings[k][i][1]-rings[k-1][i][1]),.79+.16*Math.cos(i/rings[k].length*Math.PI*2)+k*.063);
+    }
+    const top=rings.at(-1),center=[x+w/2,y+h,z+d/2];
+    for(let i=0;i<top.length;i++){const a=top[i],b=top[(i+1)%top.length];
+      const uv=[center,a,b,center].map(q=>[(q[0]-x)*scale,(q[2]-z)*scale]);
+      quad(mesh,[center,a,b,center],mat,1,1,1.07,uv);
     }
   }
-  function cafeCup(mesh,x,z,y,w=.055,h=.086){
-    roundShape(mesh,x,z,unit(w),unit(w),y,h,bistro.cream,12);
-    disc(mesh,x,z,unit(w*.8),y+h+.002,bistro.trim,12);
+  function cafeCup(mesh,x,z,y,w=.055,h=.086,mat=bistro.cream){
+    const r=unit(w);
+    loft(mesh,x,z,[[r*.69,r*.69,y],[r*.92,r*.92,y+h-.008],[r,r,y+h]],mat,10);
+    disc(mesh,x,z,r*.80,y+h+.001,["#49403b",-4],10);
+    // Compact loop handle and saucer; geometry stays inside its tabletop.
+    const handleX=x+r*.93;
+    for(let i=0;i<6;i++){
+      const a=i/6*2*Math.PI,b=(i+1)/6*2*Math.PI;
+      const pt=(t,off)=>[handleX+Math.cos(t)*unit(.026+off),y+h*.53+Math.sin(t)*.036,z];
+      quad(mesh,[pt(a,0),pt(b,0),pt(b,.009),pt(a,.009)],mat,.03,.03,.92);
+    }
   }
-  function cafeChair(mesh,x,z,angle,mat){
-    const start=mesh.length,size=unit(.41),leg=unit(.032);
-    for(const dx of [-.155,.155])for(const dz of [-.15,.15])
-      box(mesh,x+unit(dx)-leg/2,z+unit(dz)-leg/2,leg,leg,.015,.42,bistro.case);
-    // Upholstered bucket seat: rounded edges, low arm sides and a broad
-    // slightly curved back instead of the former cuboid bench.
-    roundShape(mesh,x,z,size*.5,size*.48,.42,.095,mat);
-    for(let k=0;k<8;k++){
-      const a=Math.PI*.10+k*Math.PI*.80/8,b=Math.PI*.10+(k+1)*Math.PI*.80/8;
-      const r=size*.52,rb=size*.41; const height=.72+.15*Math.sin((a+b)*.5);
+  function chairLeg(mesh,x,z,dx,dz,mat){
+    const a=unit(.016),b=unit(.011),cx=x+unit(dx),cz=z+unit(dz);
+    const footX=cx+unit(dx*.15),footZ=cz+unit(dz*.18);
+    for(let i=0;i<5;i++){
+      const t=i/5*2*Math.PI,u=(i+1)/5*2*Math.PI;
+      const pt=(angle,r,y,xx,zz)=>[xx+Math.cos(angle)*r,y,zz+Math.sin(angle)*r];
+      quad(mesh,[pt(t,b,.018,footX,footZ),pt(u,b,.018,footX,footZ),pt(u,a,.445,cx,cz),pt(t,a,.445,cx,cz)],mat,.02,.43,.77+.20*Math.cos(t));
+    }
+  }
+  function cafeChair(mesh,x,z,angle,mat,trade=false){
+    const start=mesh.length,rx=unit(trade?.195:.215),rz=unit(trade?.192:.215);
+    for(const dx of [-.155,.155])for(const dz of [-.15,.15])chairLeg(mesh,x,z,dx,dz,trade?bistro.metal:bistro.dark);
+    loft(mesh,x,z,[[rx*.91,rz*.9,.415],[rx,rz,.456],[rx*.91,rz*.90,.508]],mat,14);
+    const r=rx*1.03,rb=rx*.85;
+    for(let k=0;k<12;k++){
+      const a=Math.PI*.10+k*Math.PI*.80/12,b=Math.PI*.10+(k+1)*Math.PI*.80/12;
+      const height=t=>.78+.12*Math.sin(t);
       const pt=(t,radius,y)=>[x+Math.cos(t)*radius,y,z-Math.sin(t)*radius];
-      quad(mesh,[pt(a,r,.49),pt(b,r,.49),pt(b,r,height),pt(a,r,height)],mat,1,.4,.86);
-      quad(mesh,[pt(a,rb,.49),pt(b,rb,.49),pt(b,rb,height),pt(a,rb,height)],mat,1,.4,1.02);
-      quad(mesh,[pt(a,r,height),pt(b,r,height),pt(b,rb,height),pt(a,rb,height)],mat,1,.1,1.08);
+      quad(mesh,[pt(a,r,.49),pt(b,r,.49),pt(b,r,height(b)),pt(a,r,height(a))],mat,.04,.45,.83+.14*Math.sin((a+b)/2));
+      quad(mesh,[pt(a,rb,.49),pt(b,rb,.49),pt(b,rb,height(b)-.014),pt(a,rb,height(a)-.014)],mat,.04,.45,1.01);
+      quad(mesh,[pt(a,r,height(a)),pt(b,r,height(b)),pt(b,rb,height(b)-.014),pt(a,rb,height(a)-.014)],mat,.04,.04,1.09);
     }
     rotateMesh(mesh,start,{x,z,angle});
   }
+  function tableSetting(mesh,x,z,y,seed){
+    const plate=unit(.079);
+    roundShape(mesh,x,z,plate,plate,y,.012,bistro.cream,12);
+    disc(mesh,x,z,plate*.74,y+.013,["#d7d0c4",-4],12);
+    if(seed%2===0)cafeCup(mesh,x+unit(.14),z-unit(.055),y,.038,.071);
+    // Folded neutral napkin and slender cutlery, no claims about real menu.
+    box(mesh,x-unit(.135),z-unit(.04),unit(.048),unit(.087),y+.003,.007,["#ded6ca",-4]);
+    box(mesh,x-unit(.149),z-unit(.04),unit(.006),unit(.09),y+.009,.006,bistro.metal);
+  }
   function diningGroup(mesh,p){
-    const {x,z,w,d}=p;
-    const tableW=Math.min(w-unit(.16),unit(1.95)),tableD=unit(.78);
-    const top=.74, leg=unit(.055);
-    for(const dx of [-.33,.33])for(const dz of [-.32,.32])
-      box(mesh,x+dx*tableW-leg/2,z+dz*tableD-leg/2,leg,leg,0,top,bistro.case);
-    box(mesh,x-tableW/2,z-tableD/2,tableW,tableD,top,.048,bistro.oak);
-    // Four to six slim dining chairs fit within the collision bounds.
+    const {x,z,w}=p;
+    const tableW=Math.min(w-unit(.16),unit(1.95)),tableD=unit(.78),top=.74,leg=unit(.047);
+    for(const dx of [-.35,.35])for(const dz of [-.33,.33]){
+      const lx=x+dx*tableW-leg/2,lz=z+dz*tableD-leg/2;
+      roundedBox(mesh,lx,lz,leg,leg,.016,top-.036,unit(.01),bistro.dark,.005);
+    }
+    roundedBox(mesh,x-tableW/2,z-tableD/2,tableW,tableD,top-.034,.034,unit(.045),bistro.oakEdge);
+    roundedBox(mesh,x-tableW/2,z-tableD/2,tableW,tableD,top,.038,unit(.047),bistro.oak);
     const count=tableW*scale>1.5?3:2;
     for(let i=0;i<count;i++){
       const cx=x+(i-(count-1)/2)*tableW/count;
       cafeChair(mesh,cx,z-tableD/2-unit(.22),0,i%3===2?bistro.gray:bistro.red);
       cafeChair(mesh,cx,z+tableD/2+unit(.22),180,i%3===0?bistro.gray:bistro.red);
+      for(const side of [-1,1])if(i!==1||side===1)tableSetting(mesh,cx,z+side*tableD*.25,top+.039,i+(side===1?1:0));
     }
-    roundShape(mesh,x,z,unit(.053),unit(.053),.79,.075,["#725447",0],12);
+    roundShape(mesh,x,z,unit(.045),unit(.045),.779,.095,["#a7a096",-4],12);
+    for(let j=0;j<3;j++)roundShape(mesh,x+unit((j-1)*.025),z,unit(.012),unit(.012),.87,.056,["#6d8760",-4],8);
   }
   function boothGroup(mesh,p){
     const {x,z,w,d}=p;
-    // Horseshoe banquette along the wall-facing half, open towards aisle.
     const cx=x-unit(.16),rx=Math.min(w*.42,unit(.95)),rz=Math.min(d*.45,unit(1.05));
-    const thickness=unit(.18),r0=unit(.09);
-    for(let i=0;i<16;i++){
-      const a=Math.PI*.47+i/16*Math.PI*1.06,b=Math.PI*.47+(i+1)/16*Math.PI*1.06;
-      const point=(t,off,y)=>[cx+Math.cos(t)*(rx-off),y,z+Math.sin(t)*(rz-off)];
-      quad(mesh,[point(a,0,.03),point(b,0,.03),point(b,0,.52),point(a,0,.52)],bistro.booth,1,.5,.75);
-      quad(mesh,[point(a,0,.49),point(b,0,.49),point(b,thickness,.49),point(a,thickness,.49)],bistro.red,1,.3,1.04);
-      quad(mesh,[point(a,0,.50),point(b,0,.50),point(b,0,.96),point(a,0,.96)],bistro.booth,1,.6);
-      quad(mesh,[point(a,r0,.50),point(b,r0,.50),point(b,r0,.96),point(a,r0,.96)],bistro.red,1,.6,1.04);
-      quad(mesh,[point(a,0,.96),point(b,0,.96),point(b,r0,.96),point(a,r0,.96)],bistro.red,1,.1,1.05);
+    const point=(t,off,y)=>[cx+Math.cos(t)*(rx-off),y,z+Math.sin(t)*(rz-off)];
+    const arcStart=Math.PI*.47,arcLen=Math.PI*1.06,segments=20;
+    const seatDepth=unit(.42),backDepth=unit(.11);
+    for(let i=0;i<segments;i++){
+      const a=arcStart+i/segments*arcLen,b=arcStart+(i+1)/segments*arcLen;
+      const shell=bistro.booth,seat=bistro.red;
+      quad(mesh,[point(a,0,.055),point(b,0,.055),point(b,0,.48),point(a,0,.48)],shell,.1,.4,.82);
+      quad(mesh,[point(a,seatDepth,.055),point(b,seatDepth,.055),point(b,seatDepth,.43),point(a,seatDepth,.43)],shell,.1,.4,.90);
+      quad(mesh,[point(a,0,.49),point(b,0,.49),point(b,seatDepth,.49),point(a,seatDepth,.49)],seat,.14,.4,1.01);
+      quad(mesh,[point(a,seatDepth,.43),point(b,seatDepth,.43),point(b,seatDepth,.49),point(a,seatDepth,.49)],seat,.1,.06,.92);
+      quad(mesh,[point(a,0,.49),point(b,0,.49),point(b,0,.97),point(a,0,.97)],shell,.1,.48,.75);
+      quad(mesh,[point(a,backDepth,.49),point(b,backDepth,.49),point(b,backDepth,.97),point(a,backDepth,.97)],seat,.1,.48,.99);
+      quad(mesh,[point(a,0,.97),point(b,0,.97),point(b,backDepth,.97),point(a,backDepth,.97)],seat,.1,.08,1.10);
+      if(i%4===0){
+        const c=a+.012;
+        quad(mesh,[point(a,backDepth+.008,.54),point(c,backDepth+.008,.54),point(c,backDepth+.008,.93),point(a,backDepth+.008,.93)],["#79333e",-3],.02,.37,.85);
+      }
+    }
+    for(const t of [arcStart,arcStart+arcLen]){
+      quad(mesh,[point(t,0,.055),point(t,seatDepth,.055),point(t,seatDepth,.49),point(t,0,.49)],bistro.booth,.4,.43,.91);
+      quad(mesh,[point(t,0,.49),point(t,backDepth,.49),point(t,backDepth,.97),point(t,0,.97)],bistro.red,.1,.48,.95);
     }
     const tx=x+unit(.16);
-    roundShape(mesh,tx,z,unit(.24),unit(.24),0,.05,bistro.case);
-    roundShape(mesh,tx,z,unit(.06),unit(.06),.05,.68,bistro.case);
-    roundShape(mesh,tx,z,unit(.40),unit(.40),.73,.05,bistro.oak);
+    loft(mesh,tx,z,[[unit(.25),unit(.25),.008],[unit(.25),unit(.25),.04],[unit(.20),unit(.20),.055]],bistro.dark,24);
+    loft(mesh,tx,z,[[unit(.065),unit(.065),.055],[unit(.05),unit(.05),.72]],bistro.dark,16);
+    loft(mesh,tx,z,[[unit(.39),unit(.39),.72],[unit(.42),unit(.42),.74],[unit(.414),unit(.414),.78]],bistro.oak,28);
+    tableSetting(mesh,tx-unit(.12),z,.781,0);
+    tableSetting(mesh,tx+unit(.12),z,.781,1);
+  }
+  function tradeTableDetail(mesh,x,z,w,d,y,wide,index){
+    const along=wide?w:d,cross=wide?d:w;
+    const item=(u,v,a,b,h,lift,mat,r=.016)=>{
+      const px=x+(wide?(u-a/2)*along:(v-b/2)*cross);
+      const pz=z+(wide?(v-b/2)*cross:(u-a/2)*along);
+      // Tiny cards and thin mats need crisp edges, not hundreds of bevel triangles.
+      const mw=wide?a*along:b*cross,md=wide?b*cross:a*along;
+      if(h>.024&&Math.min(mw,md)*scale>.14)roundedBox(mesh,px,pz,mw,md,y+lift,h,unit(r),mat,.003);
+      else box(mesh,px,pz,mw,md,y+lift,h,mat);
+    };
+    for(const u of [.25,.75]){
+      // Empty dark mats with subtle turquoise border and open sample binder.
+      item(u,.49,.40,.73,.007,0,["#26323a",-5]);
+      item(u,.49,.377,.68,.007,.002,["#324750",-5]);
+      item(u,.81,.35,.026,.008,.003,bistro.turquoise,.003);
+      if((index+Math.round(u*4))%2===0){
+        item(u,.49,.27,.54,.026,.010,["#20292e",-4]);
+        for(const v of [.365,.615]){
+          item(u,v,.23,.22,.006,.035,bistro.paper);
+          for(const pos of [-.065,.065]){
+            item(u+pos,v,.082,.14,.004,.042,["#aab9ae",-4]);
+            item(u+pos,v,.056,.104,.003,.047,["#678f96",-4]);
+          }
+        }
+        item(u,.49,.24,.018,.006,.040,["#65686b",-4]);
+      }else{
+        for(let j=0;j<3;j++){
+          item(u+(j-1)*.085,.47,.063,.17,.008,.010,["#ded8c4",-4]);
+          item(u+(j-1)*.085,.47,.047,.13,.004,.019,[[ "#a8a1c9",-4],["#a0c9bd",-4],["#c9a771",-4]][j]);
+        }
+        item(u,.68,.12,.19,.021,.010,["#31353c",-4]);
+      }
+    }
   }
   function counter(mesh,panes,p){
     const {x,z,w,d}=p,left=x-w/2,front=z+d/2;
-    box(mesh,left,z-d/2,w,d,0,.895,bistro.case);
-    box(mesh,left-unit(.036),z-d/2-unit(.040),w+unit(.072),d+unit(.080),.895,.075,bistro.oak);
-    for(let at=left+unit(.11);at<left+w-unit(.10);at+=unit(.56)){
-      box(mesh,at,front-unit(.006),unit(.012),unit(.009),.105,.73,bistro.trim);
+    roundedBox(mesh,left,z-d/2,w,d,.035,.86,unit(.018),bistro.case);
+    roundedBox(mesh,left-unit(.036),z-d/2-unit(.040),w+unit(.072),d+unit(.080),.895,.075,unit(.035),bistro.oak);
+    for(let at=left+unit(.08);at<left+w-unit(.20);at+=unit(.48)){
+      const span=Math.min(unit(.41),left+w-at-unit(.07));
+      roundedBox(mesh,at,front-unit(.011),span,unit(.025),.15,.676,unit(.014),["#373d3e",-4],.005);
     }
-    box(mesh,left,front-unit(.05),w,unit(.05),.04,.11,bistro.trim);
-    // Long dark worktop behind the wood lip. Taps and stacked cups stay
-    // behind the public face; no real catering products or logos.
+    box(mesh,left+unit(.03),front-unit(.041),w-unit(.06),unit(.042),.047,.082,bistro.dark);
+    box(mesh,left+unit(.04),front+unit(.016),w-unit(.08),unit(.012),.865,.012,["#c7af86",6]);
     for(const cx of [x+unit(.80),x+unit(1.15)]){
-      roundShape(mesh,cx,z-unit(.045),unit(.046),unit(.046),.970,.27,bistro.metal,12);
-      box(mesh,cx-unit(.04),z-unit(.135),unit(.08),unit(.14),1.221,.07,bistro.metal);
+      roundShape(mesh,cx,z-unit(.045),unit(.055),unit(.055),.970,.025,bistro.dark,16);
+      loft(mesh,cx,z-unit(.045),[[unit(.034),unit(.034),.995],[unit(.032),unit(.032),1.25]],bistro.metal,12);
+      roundedBox(mesh,cx-unit(.04),z-unit(.14),unit(.08),unit(.14),1.221,.067,unit(.014),bistro.metal);
+      roundShape(mesh,cx,z-unit(.12),unit(.015),unit(.015),1.285,.085,bistro.dark,10);
     }
-    for(let j=0;j<4;j++)cafeCup(mesh,x-unit(.67)+unit(j*.145),z-unit(.08),.971);
-    box(mesh,x+unit(2.0),z-unit(.12),unit(.24),unit(.22),.97,.085,bistro.case);
+    for(let j=0;j<4;j++)cafeCup(mesh,x-unit(.67)+unit(j*.145),z-unit(.08),.971,.042,.085);
+    // Payment terminal is a generic piece of equipment, not a payment interaction.
+    const px=x+unit(1.62),pz=z-unit(.09);
+    roundedBox(mesh,px,pz,unit(.18),unit(.23),.97,.085,unit(.018),bistro.dark);
+    box(mesh,px+unit(.022),pz+unit(.025),unit(.136),unit(.084),1.057,.008,["#7b9693",-4]);
+    for(let i=0;i<3;i++)for(let j=0;j<3;j++)box(mesh,px+unit(.034+j*.04),pz+unit(.13+i*.027),unit(.025),unit(.015),1.058,.006,bistro.trim);
   }
   function glassCase(mesh,panes,p){
     const {x,z,w,d}=p,left=x-w/2,back=z-d/2;
-    box(mesh,left,back,w,d,0,.91,bistro.case);
-    box(mesh,left-unit(.014),back-unit(.014),w+unit(.028),d+unit(.028),.91,.067,bistro.oak);
+    roundedBox(mesh,left,back,w,d,0,.91,unit(.018),bistro.case);
+    roundedBox(mesh,left-unit(.014),back-unit(.014),w+unit(.028),d+unit(.028),.91,.067,unit(.019),bistro.oak);
     const y=.978,h=.42,metal=unit(.024),glass=bistro.glass;
-    for(const dx of [0,w-metal])for(const dz of [0,d-metal])
-      box(mesh,left+dx,back+dz,metal,metal,y,h,bistro.metal);
+    for(const dx of [0,w-metal])for(const dz of [0,d-metal])box(mesh,left+dx,back+dz,metal,metal,y,h,bistro.dark);
     for(const zEdge of [back,back+d])quad(panes,[[left,y,zEdge],[left+w,y,zEdge],[left+w,y+h,zEdge],[left,y+h,zEdge]],glass,w*scale,h);
     for(const xEdge of [left,left+w])quad(panes,[[xEdge,y,back],[xEdge,y,back+d],[xEdge,y+h,back+d],[xEdge,y+h,back]],glass,d*scale,h);
     flat(panes,left,back,w,d,y+h,glass);
-    for(let k=0;k<2;k++)box(mesh,left+unit(.08),back+unit(.10)+k*d*.35,w-unit(.16),d*.24,y+.006,.018,bistro.metal);
+    for(const shelf of [0,.205]){
+      box(mesh,left+metal,back+metal,w-metal*2,d-metal*2,y+shelf+.009,.018,["#aebbbb",-2]);
+      for(let j=0;j<4;j++){
+        const xx=left+w*(.16+.22*j),zz=back+d*.45;
+        // Generic porcelain displayware; decorative, no promised catering menu.
+        roundShape(mesh,xx,zz,unit(.056),unit(.056),y+shelf+.028,.012,bistro.cream,12);
+        loft(mesh,xx,zz,[[unit(.034),unit(.03),y+shelf+.041],[unit(.046),unit(.041),y+shelf+.064],[unit(.03),unit(.032),y+shelf+.085]],["#d0aa72",-4],12);
+      }
+    }
+    for(const dz of [0,d-metal])box(mesh,left,back+dz,w,metal,y+h-.018,.023,bistro.trim);
   }
   function backbar(mesh,panes,p){
     const {x,z,w,d}=p,left=x-w/2,back=z-d/2;
-    box(mesh,left,back,w,d,0,.91,bistro.case);
-    box(mesh,left,back,w,d,.91,.05,bistro.trim);
+    roundedBox(mesh,left,back,w,d,0,.91,unit(.018),bistro.case);
+    roundedBox(mesh,left,back,w,d,.91,.05,unit(.015),bistro.trim);
     const rear=back+unit(.04),face=back+d-unit(.05);
-    box(mesh,left,rear,w,unit(.024),.96,1.40,["#7b8686",0]);
+    box(mesh,left,rear,w,unit(.024),.96,1.40,["#787f7e",-4]);
+    const sections=Math.max(2,Math.round(w*scale/.92));
+    for(let n=0;n<=sections;n++){
+      const xx=left+n*w/sections-unit(.016);
+      box(mesh,xx,back,unit(.034),d,.96,1.4,bistro.case);
+    }
     for(const y of [1.32,1.76,2.13]){
-      box(mesh,left,face-unit(.13),w,unit(.16),y,.038,bistro.metal);
-      for(let dx=unit(.14);dx<w-unit(.06);dx+=unit(.19)){
-        if(y<1.6)cafeCup(mesh,left+dx,face-unit(.055),y+.04,.032,.10);
-        else {
-          roundShape(mesh,left+dx,face-unit(.068),unit(.025),unit(.025),y+.04,.06,bistro.metal,8);
-          roundShape(mesh,left+dx,face-unit(.068),unit(.038),unit(.038),y+.095,.105,["#a6bdc2",0],10);
+      box(mesh,left,face-unit(.13),w,unit(.16),y,.038,bistro.trim);
+      box(mesh,left+unit(.015),face-unit(.013),w-unit(.03),unit(.012),y-.015,.012,["#e6d9bb",6]);
+      for(let n=0;n<sections;n++){
+        const span=w/sections;
+        for(let j=0;j<2;j++){
+          const xx=left+(n+.30+.32*j)*span,zz=face-unit(.068);
+          if(y<1.6){
+            cafeCup(mesh,xx,zz,y+.04,.034,.055+(j%2)*.012);
+            if((n+j)%3===0)cafeCup(mesh,xx,zz,y+.103,.032,.049);
+          }else if((n+j)%3!==0){
+            const r=unit(.035),bottom=y+.043;
+            if(y>2){
+              roundShape(mesh,xx,zz,r*.84,r*.84,bottom,.008,bistro.metal,10);
+              roundShape(mesh,xx,zz,unit(.006),unit(.006),bottom+.008,.075,bistro.metal,8);
+              loft(panes,xx,zz,[[r*.35,r*.35,bottom+.080],[r,r,bottom+.115],[r*.76,r*.76,bottom+.165]],bistro.glass,8,false);
+            }else{
+              loft(panes,xx,zz,[[r*.67,r*.67,bottom],[r*.96,r*.96,bottom+.012],[r*.90,r*.90,bottom+.10]],bistro.glass,8,false);
+              disc(mesh,xx,zz,r*.69,bottom+.003,["#819092",-4],10);
+            }
+          }
         }
       }
     }
-    for(const offset of [unit(.025),w-unit(.04)])box(mesh,left+offset,back,unit(.04),d,.96,1.4,bistro.case);
     box(mesh,left,back,w,d,2.36,.06,bistro.case);
-    // Espresso machine & cup rack.
-    const mx=left+w-unit(.66),mz=face-unit(.17);
-    box(mesh,mx,mz,unit(.50),unit(.28),.96,.43,bistro.case);
-    box(mesh,mx+unit(.045),mz+unit(.26),unit(.41),unit(.022),1.20,.12,bistro.metal);
-    for(let i=0;i<3;i++)cafeCup(mesh,mx+unit(.10+.13*i),mz+unit(.10),1.39,.047,.07);
+    // Espresso machine, drip tray, group heads, knobs and cup rail.
+    const mx=left+w-unit(.83),mz=face-unit(.17);
+    roundedBox(mesh,mx,mz,unit(.58),unit(.29),.96,.43,unit(.025),bistro.case);
+    roundedBox(mesh,mx+unit(.025),mz+unit(.265),unit(.53),unit(.029),1.23,.12,unit(.008),bistro.metal);
+    box(mesh,mx+unit(.03),mz+unit(.225),unit(.51),unit(.13),.987,.028,bistro.metal);
+    for(let i=0;i<2;i++){
+      roundShape(mesh,mx+unit(.16+.25*i),mz+unit(.27),unit(.036),unit(.036),1.145,.065,bistro.metal,12);
+      box(mesh,mx+unit(.16+.25*i),mz+unit(.27),unit(.03),unit(.10),1.165,.026,bistro.dark);
+    }
+    for(let i=0;i<3;i++)cafeCup(mesh,mx+unit(.09+.16*i),mz+unit(.10),1.39,.039,.065);
   }
   function bistroPlanter(mesh,p){
     const {x,z,w,d}=p,left=x-w/2,back=z-d/2;
-    box(mesh,left,back,w,d,0,.74,bistro.case);
-    box(mesh,left+unit(.035),back+unit(.035),w-unit(.07),d-unit(.07),.74,.018,["#3e3225",0]);
-    for(let i=0;i<12;i++){
-      const px=left+w*(.12+.76*((i*7)%12)/11),pz=back+d*(.18+.64*((i*5)%11)/10),h=.36+.23*(i%4)/3;
-      const dx=unit((i%3-1)*.075),dz=unit((i%5-2)*.05);
-      quad(mesh,[[px-unit(.014),.755,pz],[px+unit(.014),.755,pz],[px+dx,.755+h,pz+dz],[px+dx,.755+h,pz+dz]],["#687e47",4],1,1,.88+i%3*.065);
-      quad(mesh,[[px,.755,pz-unit(.014)],[px,.755,pz+unit(.014)],[px-dx,.755+h*.91,pz-dz],[px-dx,.755+h*.91,pz-dz]],bistro.green,1,1);
+    roundedBox(mesh,left,back,w,d,.015,.70,unit(.035),bistro.case);
+    roundedBox(mesh,left-unit(.012),back-unit(.012),w+unit(.024),d+unit(.024),.715,.045,unit(.04),bistro.trim);
+    box(mesh,left+unit(.035),back+unit(.035),w-unit(.07),d-unit(.07),.759,.008,["#4d3e32",-4]);
+    for(let i=0;i<13;i++){
+      const px=left+w*(.13+.74*((i*7)%13)/12),pz=back+d*(.18+.64*((i*5)%11)/10);
+      const h=.29+.35*(i%5)/4,angle=i*2.399963,reach=unit(.12+.08*(i%3)),width=unit(.046+.032*(i%3));
+      const dx=Math.cos(angle)*reach,dz=Math.sin(angle)*reach,sideX=-Math.sin(angle)*width,sideZ=Math.cos(angle)*width;
+      const root=[px,.766,pz],middle=[px+dx*.44,.766+h*.60,pz+dz*.44],tip=[px+dx,.766+h,pz+dz];
+      const a=[middle[0]+sideX,middle[1]-.035,middle[2]+sideZ],b=[middle[0]-sideX,middle[1]-.035,middle[2]-sideZ];
+      const colours=[["#789356",-4],["#557746",-4],["#8ea66b",-4]];
+      quad(mesh,[root,a,tip,middle],colours[i%3],.08,h,.95);
+      quad(mesh,[root,middle,tip,b],colours[(i+1)%3],.08,h,1.04);
+      // A secondary leaf at the stem gives the planter volume from either view.
+      quad(mesh,[root,[px-dx*.4+sideX*.6,.86+h*.23,pz-dz*.4+sideZ*.6],[px-dx*.72,.80+h*.55,pz-dz*.72],[px-dx*.4-sideX*.6,.86+h*.23,pz-dz*.4-sideZ*.6]],colours[(i+2)%3],.08,h,.88);
     }
   }
   function bistroCeiling(mesh,room){
     const {x,z,w,d}=room,h=heightFor(room);
-    // Flat ivory ceiling, small downlights and linear recess; no hall rig.
+    // Visible trim and diffuser instead of floating dots on a white field.
     for(let px=x+unit(.72);px<x+w-unit(.40);px+=unit(2.1)){
-      for(const row of [.24,.76])disc(mesh,px,z+d*row,unit(.067),h-.015,paint.light);
+      for(const row of [.24,.76]){
+        const zz=z+d*row;
+        disc(mesh,px,zz,unit(.085),h-.022,["#9b9b93",-4],16);
+        disc(mesh,px,zz,unit(.061),h-.025,paint.light,16);
+      }
     }
-    box(mesh,x+unit(.18),z+d*.08,w-unit(.36),unit(.045),h-.037,.034,["#deded8",0]);
+    if(room.id==="trade"||room.id==="food"){
+      for(const side of [.10,.90]){
+        box(mesh,x+unit(.09),z+d*side,w-unit(.18),unit(.049),h-.045,.034,["#9c9b92",-4]);
+        box(mesh,x+unit(.13),z+d*side+unit(.010),w-unit(.26),unit(.029),h-.047,.009,paint.light);
+      }
+    }
     if(room.id==="food"){
       for(const prop of [{x:15.30,z:20.55},{x:17.25,z:21.55},{x:19.55,z:21.55},{x:21.85,z:21.55}]){
         const bottom=2.14;
+        roundShape(mesh,prop.x,prop.z,unit(.065),unit(.065),h-.047,.045,bistro.dark,16);
         roundShape(mesh,prop.x,prop.z,unit(.009),unit(.009),bottom+.21,h-bottom-.21,bistro.case,8);
-        roundShape(mesh,prop.x,prop.z,unit(.11),unit(.11),bottom,.19,bistro.case,14);
-        disc(mesh,prop.x,prop.z,unit(.092),bottom-.003,paint.light,14);
+        loft(mesh,prop.x,prop.z,[[unit(.16),unit(.16),bottom],[unit(.15),unit(.15),bottom+.055],[unit(.10),unit(.10),bottom+.21]],bistro.dark,20);
+        disc(mesh,prop.x,prop.z,unit(.145),bottom-.003,["#f2ce95",6],20);
       }
     }
+  }
+  // Event wayfinding mounted flush to already existing solid walls.
+  // Never create additional obstacles, change doors, or place signs on glass.
+  function zoneSigns(mesh,signs,space){
+    const specs=[
+      {id:"trade:right",pos:13.21,side:-1,title:0,width:2.55,height:1.03,y:1.51},
+      {id:"trade:right",pos:15.22,side:-1,title:1,width:1.85,height:.73,y:1.63},
+      {id:"food:left",pos:19.13,side:1,title:2,width:2.10,height:.82,y:1.60},
+      {id:"food:right",pos:21.42,side:-1,title:3,width:1.35,height:.52,y:1.65},
+      {id:"food:top",pos:19.5,side:1,title:2,width:1.70,height:.38,y:2.55},
+    ];
+    for(const spec of specs){
+      const wall=space.walls.find(w=>w.id===spec.id&&w.material!=="glass"&&!w.floor&&w.from<=spec.pos&&w.to>=spec.pos);
+      if(!wall||wall.height<spec.y+spec.height+.035)continue;
+      const span=Math.min(unit(spec.width),wall.to-wall.from-unit(.14));
+      if(span<unit(.48))continue;
+      const center=Math.max(wall.from+span/2+unit(.04),Math.min(wall.to-span/2-unit(.04),spec.pos));
+      mountSign(mesh,signs,wall,center,span,spec.y,spec.height,spec.title,spec.side,.035);
+    }
+    for(const [id,title,side] of [["trade-foyer",0,-1],["trade-food",2,-1],["trade-food",0,1]]){
+      const door=space.partitions.find(p=>p.id===id);
+      if(!door)continue;
+      const head=door.head??2.12,height=Math.min(.38,door.height-head-.12);
+      if(height<.20)continue;
+      const width=Math.min(door.right-door.left,unit(1.55));
+      mountSign(mesh,signs,door,(door.left+door.right)/2,width,head+.075,height,title,side,door.depth/2+unit(.016));
+    }
+  }
+  function mountSign(mesh,signs,wall,center,span,y,height,title,side,offset){
+    const l=center-span/2,r=center+span/2,at=wall.at+side*offset,face=at+side*.012;
+    alongWall(mesh,{axis:wall.axis,at},l,r,y,height,unit(.025),bistro.dark);
+    const reverse=wall.axis==="x"?side>0:side<0;
+    const point=(n,h)=>wall.axis==="x"?[face,h,n]:[n,h,face];
+    const a=reverse?r:l,b=reverse?l:r;
+    const u=(title%2)*.5,v=Math.floor(title/2)*.5,margin=.003;
+    quad(signs,[point(a,y),point(b,y),point(b,y+height),point(a,y+height)],
+      ["#ffffff",-10],1,1,1,[[u+margin,v+.5-margin],[u+.5-margin,v+.5-margin],[u+.5-margin,v+margin],[u+margin,v+margin]]);
+  }
+  function signAtlas(){
+    const c=document.createElement("canvas");c.width=1024;c.height=512;const ctx=c.getContext("2d");
+    const labels=[["TRADE AREA","TAUSCHEN · SAMMELN"],["LET'S TRADE","TRADING · CONNECTING"],["DRINKS & FOOD","RESTAURANT"],["PAUSE MACHEN","DRINKS & FOOD"]];
+    for(const [i,[title,subtitle]] of labels.entries()){
+      const x=(i%2)*512,y=Math.floor(i/2)*256;
+      ctx.fillStyle="#120d17";ctx.fillRect(x,y,512,256);
+      ctx.strokeStyle="#5ce5e9";ctx.lineWidth=7;ctx.strokeRect(x+12,y+12,488,232);
+      ctx.fillStyle="#5ce5e9";ctx.font="900 22px system-ui, sans-serif";ctx.fillText("TRACACON",x+35,y+55);
+      ctx.fillStyle="#fbf8f3";let size=52;ctx.font=`900 ${size}px system-ui, sans-serif`;
+      while(ctx.measureText(title).width>442&&size>24){size--;ctx.font=`900 ${size}px system-ui, sans-serif`;}
+      ctx.fillText(title,x+35,y+135);
+      ctx.fillStyle="#f6c430";ctx.fillRect(x+35,y+158,442,5);
+      ctx.fillStyle="#5ce5e9";ctx.font="800 22px system-ui, sans-serif";ctx.fillText(subtitle,x+35,y+209);
+    }
+    return c;
   }
 
   function buildWorld(space) {
     const {regions,props,stage,stageDeck,entryCurve,cloakroom,partitions,regionAt}=space;
-    const mesh=[],panes=[],shade=[];
+    const mesh=[],panes=[],shade=[],signs=[],hospitalityMesh=[],hospitalityPanes=[];
     const contact=(x,z,w,d,y=.022)=>quad(shade,[[x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2]],["#211e25",7]);
-    const rooms={plaza:paint.plaza,festsaal:paint.parquet,food:["#986d46",2],trade:["#a77b54",2]};
+    const rooms={plaza:paint.plaza,festsaal:paint.parquet,food:["#a78e73",-6],trade:["#a9917b",-6]};
     for(const [i,room] of regions.entries()){
       const {x,z,w,d,tone}=room;
       flat(mesh,x,z,w,d,i*.0007,rooms[tone]??paint.tile);
       if(tone==="plaza")continue;
       const high=tone==="festsaal";
       const restaurant=tone==="food"||tone==="trade";
-      flat(mesh,x,z,w,d,heightFor(room)+i*.0006,restaurant?["#eceae5",0]:high?paint.hallCeiling:paint.ceiling);
+      flat(mesh,x,z,w,d,heightFor(room)+i*.0006,restaurant?["#d8d6cd",-4]:high?paint.hallCeiling:paint.ceiling);
       if(high)hallLights(mesh,room);
       else if(restaurant)bistroCeiling(mesh,room);
       else foyerCanopies(mesh,room);
@@ -595,7 +817,15 @@ window.DasKRundgang = (() => {
     // Decorative beyond the existing collision boundary, not a walkable extension.
     flat(mesh,13,22.69,12.6,6.1,-.04,["#c5c6bf",1]);
     flat(mesh,13,28.82,12.6,2.5,-.05,["#a0ae75",0]);
+    // Stylised background greenery at the far non-walkable edge. Not a new
+    // building footprint or public area, and does not change the actual view route.
+    for(const [xx,zz,hh,col] of [[13.4,29.9,3.8,"#819a79"],[17.1,30.5,4.7,"#849d7c"],[21.2,29.9,4.2,"#718b6d"],[25.1,30.5,4.8,"#90a483"]]){
+      column(mesh,xx,zz,unit(.09),hh*.82,["#827769",-4]);
+      for(const [dx,dz,dy,size] of [[-.23,.02,-.24,.40],[.24,.05,-.38,.36],[.01,-.12,.34,.48]])
+        treeCrown(mesh,xx+dx,zz+dz,size,hh*.68+dy,1.35,[col,4]);
+    }
     walls(mesh,panes,space.walls);
+    zoneSigns(mesh,signs,space);
     roundedEntrance(mesh,panes,entryCurve);
     cloakroomRecess(mesh,cloakroom);
     interiorDoors(mesh,panes,partitions);
@@ -642,7 +872,10 @@ window.DasKRundgang = (() => {
     box(mesh,x+w/2-.025,z+.21,.05,.05,h+.82,.18,paint.frame);
     rotateMesh(mesh,stageStart,stage);
 
+    const mainMesh=mesh,mainPanes=panes;
     for(const p of props){
+      const hospitality=Boolean(p.restaurant)||["trade","trade-chair","cafe-return","cafe-backbar","cafe-booth"].includes(p.kind)||regionAt(p.x,p.z)?.tone==="chill";
+      const mesh=hospitality?hospitalityMesh:mainMesh,panes=hospitality?hospitalityPanes:mainPanes;
       const x=p.x-p.w/2,z=p.z-p.d/2;
       const start=mesh.length,glassStart=panes.length;
       switch(p.kind){
@@ -656,11 +889,8 @@ window.DasKRundgang = (() => {
           }
           break;
         case "trade-chair": {
-          const leg=unit(.027),width=unit(.41),depth=unit(.42);
-          for(const dx of [-.16,.16])for(const dz of [-.17,.17])
-            box(mesh,p.x+unit(dx)-leg/2,p.z+unit(dz)-leg/2,leg,leg,.015,.43,bistro.metal);
-          box(mesh,p.x-width/2,p.z-depth/2,width,depth,.43,.045,bistro.case);
-          box(mesh,p.x-width/2,p.z-depth/2,width,unit(.045),.475,.38,bistro.case);
+          cafeChair(mesh,p.x,p.z,0,["#31393d",-3],true);
+          contact(p.x,p.z,p.w+.13,p.d+.13);
           break;
         }
         case "cafe-return":
@@ -691,14 +921,34 @@ window.DasKRundgang = (() => {
             contact(p.x,p.z,p.w+.08,p.d+.08);
             break;
           }
-          box(mesh,x,z,p.w,p.d,0,.35,["#aa7366",4]);
-          if(p.w>p.d)box(mesh,x,z,p.w,.135,.32,.32,["#ba8775",4]);
-          else box(mesh,x,z,.135,p.d,.32,.32,["#ba8775",4]);
+          if(regionAt(p.x,p.z)?.tone==="chill"){
+            const mat=["#ab776b",-3],backmat=["#bd8d7f",-3],foot=unit(.055);
+            for(const xx of [x+unit(.08),x+p.w-unit(.135)])for(const zz of [z+unit(.08),z+p.d-unit(.135)])
+              box(mesh,xx,zz,foot,foot,.02,.10,bistro.dark);
+            roundedBox(mesh,x,z,p.w,p.d,.10,.26,unit(.065),mat,.02);
+            roundedBox(mesh,x+unit(.012),z+unit(.012),p.w-unit(.024),p.d-unit(.024),.36,.10,unit(.068),backmat,.023);
+            // The backs face their respective external glass wall; the seats
+            // open into the existing lounge aisle.
+            if(p.w>p.d){
+              roundedBox(mesh,x,z+p.d-.135,p.w,.135,.38,.35,unit(.05),mat,.025);
+              for(const i of [1,2,3])box(mesh,x+p.w*i/4,z+unit(.022),unit(.007),p.d-.16,.461,.003,["#99665b",-3]);
+            }else{
+              roundedBox(mesh,x+p.w-.135,z,.135,p.d,.38,.35,unit(.05),mat,.025);
+              for(const i of [1,2])box(mesh,x+unit(.022),z+p.d*i/3,p.w-.16,unit(.007),.461,.003,["#99665b",-3]);
+            }
+            contact(p.x,p.z,p.w+.09,p.d+.09);
+          }else{
+            box(mesh,x,z,p.w,p.d,0,.35,["#aa7366",4]);
+            if(p.w>p.d)box(mesh,x,z,p.w,.135,.32,.32,["#ba8775",4]);
+            else box(mesh,x,z,.135,p.d,.32,.32,["#ba8775",4]);
+          }
           break;
-        case "beanbag":
-          box(mesh,x+.09,z+.12,p.w-.18,p.d-.24,0,.28,["#a17ba6",4]);
-          box(mesh,x+.18,z+.19,p.w-.36,p.d-.38,.28,.09,["#ba91b9",4]);
+        case "beanbag": {
+          const rx=p.w*.45,rz=p.d*.43;
+          loft(mesh,p.x,p.z,[[rx*.68,rz*.72,.015],[rx,rz,.12],[rx*.95,rz*.92,.29],[rx*.72,rz*.71,.39],[rx*.30,rz*.35,.43]],["#a783a9",-3],24);
+          contact(p.x,p.z,p.w+.09,p.d+.09);
           break;
+        }
         case "plant":
           if(p.restaurant){bistroPlanter(mesh,p);break;}
           column(mesh,p.x,p.z,p.w*.43,.33,["#ad795c",0]);
@@ -720,7 +970,7 @@ window.DasKRundgang = (() => {
       rotateMesh(mesh,start,p);
       rotateMesh(panes,glassStart,p);
     }
-    return {mesh,panes,shade};
+    return {mesh,panes,shade,signs,hospitalityMesh,hospitalityPanes};
   }
 
   const vertex = `
@@ -738,6 +988,7 @@ window.DasKRundgang = (() => {
     varying mediump float vSurface;
     varying mediump float vDepth;
     varying mediump vec2 vPlan;
+    varying mediump float vY;
 
     void main() {
       vec3 delta = aPosition - uEye;
@@ -751,6 +1002,7 @@ window.DasKRundgang = (() => {
       vSurface = aSurface;
       vDepth = depth;
       vPlan = aPosition.xz / uScale;
+      vY = aPosition.y;
     }
   `;
   const fragment = `
@@ -860,7 +1112,94 @@ window.DasKRundgang = (() => {
     }
   `;
 
-  function program(gl) {
+  const materialFragment = `
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
+    uniform sampler2D uImage;
+    uniform mediump float uScale;
+    uniform mediump float uLite;
+    varying mediump vec3 vColor;
+    varying mediump vec2 vUv;
+    varying mediump float vSurface;
+    varying mediump float vDepth;
+    varying mediump vec2 vPlan;
+    varying mediump float vY;
+
+    float grain(vec2 seed) {
+      return fract(sin(dot(mod(seed, 260.0), vec2(12.9898, 41.233))) * 3137.51);
+    }
+    void main() {
+      // Dedicated hospitality path: existing hall, glass, sprites and shadows
+      // retain their old shader. The sign atlas is an unlit printed graphic.
+      if(vSurface < -.5){
+        if(vSurface < -9.5){gl_FragColor=texture2D(uImage,vUv);return;}
+        vec3 colour=vColor;
+        if(uLite>.5){
+          // Keep the new silhouettes, mats and printed signs; cheaper stable
+          // texture on devices explicitly using the existing Flüssig mode.
+          if(vSurface < -5.5){
+            float row=floor(vUv.y/.105);
+            vec2 coords=vec2((vUv.x+mod(row,2.0)*.43)/.86,vUv.y/.105);
+            vec2 seam=min(fract(coords),1.0-fract(coords));
+            colour*=.96+.06*mod(row,3.0)/2.0-.12*(1.0-smoothstep(.008,.047,min(seam.x*3.0,seam.y)));
+          }else if(vSurface> -1.5){
+            colour*=.99+.025*sin(vUv.y*91.0);
+          }
+          gl_FragColor=vec4(mix(colour,vec3(.52,.56,.58),smoothstep(18.0,98.0,vDepth)*.22),1.0);
+          return;
+        }
+        float detail=1.0-smoothstep(3.0,12.0,vDepth);
+        float inBistro=step(14.20,vPlan.x)*step(vPlan.x,23.55)*step(18.0,vPlan.y)*step(vPlan.y,22.70);
+        float inTrade=step(14.20,vPlan.x)*step(vPlan.x,17.55)*step(10.98,vPlan.y)*step(vPlan.y,17.99);
+        float zone=max(inBistro,inTrade);
+        float nearGlass=mix((22.65-vPlan.y)*uScale,(vPlan.x-14.25)*uScale,inTrade);
+        if(vSurface < -5.5){
+          float row=floor(vUv.y/.105);
+          float stagger=grain(vec2(row,21.0))*1.35;
+          vec2 coords=vec2((vUv.x+stagger)/.86,vUv.y/.105);
+          vec2 seam=min(fract(coords),1.0-fract(coords));
+          float fade=1.0-smoothstep(5.0,23.0,vDepth);
+          colour*=.95+grain(floor(coords))*(.10+fade*.045)
+            -(1.0-smoothstep(.008,.047,min(seam.x*3.0,seam.y)))*.12*fade;
+          float axis=mix(vPlan.x*uScale,vPlan.y*uScale,inTrade);
+          float frame=fract(axis/1.76+nearGlass*.27);
+          float sun=(1.0-smoothstep(.10,.24,frame))*(1.0-smoothstep(.0,5.6,nearGlass));
+          colour=mix(colour,colour*vec3(1.13,1.14,1.17)+vec3(.043,.046,.048),sun*.52);
+        }else if(vSurface < -4.5){
+          colour*=.99+detail*.018*sin(vUv.x*92.0)*sin(vUv.y*98.0);
+        }else if(vSurface < -3.5){
+          // Broad matte surfaces have almost no per-pixel decoration.
+          colour*=.992;
+        }else if(vSurface < -2.5){
+          colour*=.98+detail*.018*sin(vUv.x*63.0)*sin(vUv.y*72.0);
+        }else if(vSurface < -1.5){
+          colour*=.94+.08*smoothstep(.22,.74,sin(vUv.x*5.7+vUv.y*9.0));
+        }else{
+          float line=sin(vUv.y*91.0+sin(vUv.x*7.0)*1.3);
+          colour*=.99+detail*line*.043;
+        }
+        if(zone>.5){
+          float sideWall=mix(min(vPlan.x-14.25,23.5-vPlan.x),min(vPlan.x-14.25,17.5-vPlan.x),inTrade)*uScale;
+          float backWall=mix(min(vPlan.y-18.0,22.65-vPlan.y),min(vPlan.y-11.0,16.75-vPlan.y),inTrade)*uScale;
+          float edge=min(sideWall,backWall);
+          float corner=1.0-smoothstep(.03,.54,edge);
+          float wallAo=corner*(1.0-smoothstep(.02,.48,vY));
+          float daylight=1.0-smoothstep(.25,8.0,nearGlass);
+          float ceilingAo=smoothstep(2.70,3.10,vY)*corner;
+          colour*=vec3(1.025,1.008,.972)*(.95+.055*daylight-.115*wallAo-.08*ceilingAo);
+          colour=mix(colour,colour*vec3(1.015,1.035,1.075)+vec3(.008,.013,.018),daylight*.64);
+        }
+        gl_FragColor=vec4(mix(colour,vec3(.52,.56,.58),smoothstep(18.0,98.0,vDepth)*.22),1.0);
+        return;
+      }
+      gl_FragColor=vec4(vColor,1.0);
+    }
+  `;
+
+  function program(gl,fragmentSource=fragment) {
     const shader=(type,source)=>{
       const result=gl.createShader(type);
       gl.shaderSource(result,source);
@@ -869,7 +1208,7 @@ window.DasKRundgang = (() => {
       return result;
     };
     const result=gl.createProgram();
-    const vert=shader(gl.VERTEX_SHADER,vertex), frag=shader(gl.FRAGMENT_SHADER,fragment);
+    const vert=shader(gl.VERTEX_SHADER,vertex), frag=shader(gl.FRAGMENT_SHADER,fragmentSource);
     gl.attachShader(result,vert);
     gl.attachShader(result,frag);
     gl.linkProgram(result);
@@ -899,20 +1238,29 @@ window.DasKRundgang = (() => {
   }
 
   function make(canvas,overlay,{space=DasK,editor=false}={}) {
-    let gl,p;
+    let gl,p,materialProgram;
     try {
       gl=canvas.getContext("webgl",{alpha:false,antialias:true});
       if(!gl)return null;
       p=program(gl);
+      materialProgram=program(gl,materialFragment);
     } catch { return null; }
     const ink=overlay.getContext("2d");
     let available=true;
     canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();available=false;});
-    const layout = [["aPosition",3,0],["aColor",3,3],["aUv",2,6],["aSurface",1,8]]
-      .map(([name,size,offset])=>({location:gl.getAttribLocation(p,name),size,offset:offset*4}));
-    const uniforms = Object.fromEntries(["uEye","uTurn","uTilt","uLens","uImage","uScale"]
-      .map(name=>[name,gl.getUniformLocation(p,name)]));
-    const world=gl.createBuffer(), windows=gl.createBuffer(), shadows=gl.createBuffer(), trail=gl.createBuffer(), spriteBuffer=gl.createBuffer();
+    const pipeline=shader=>({
+      shader,
+      layout:[["aPosition",3,0],["aColor",3,3],["aUv",2,6],["aSurface",1,8]]
+        .map(([name,size,offset])=>({location:gl.getAttribLocation(shader,name),size,offset:offset*4})).filter(a=>a.location>=0),
+      uniforms:Object.fromEntries(["uEye","uTurn","uTilt","uLens","uImage","uScale","uLite"]
+        .map(name=>[name,gl.getUniformLocation(shader,name)])),
+    });
+    const mainPipeline=pipeline(p),detailPipeline=pipeline(materialProgram);
+    let activePipeline=mainPipeline;
+    const world=gl.createBuffer(), windows=gl.createBuffer(), shadows=gl.createBuffer(),
+      signBuffer=gl.createBuffer(), hospitalityBuffer=gl.createBuffer(), hospitalityWindows=gl.createBuffer(),
+      materialBuffer=gl.createBuffer(), hospitalityMaterial=gl.createBuffer(),
+      trail=gl.createBuffer(), spriteBuffer=gl.createBuffer();
     let trailKey, trailCount=0, camera=null, picks=[];
     const verticesPerFace=9;
     const upload=(buffer,mesh,usage)=>{
@@ -920,25 +1268,54 @@ window.DasKRundgang = (() => {
       gl.bufferData(gl.ARRAY_BUFFER,mesh instanceof Float32Array?mesh:new Float32Array(mesh),usage);
       return mesh.length/verticesPerFace;
     };
-    let worldCount,windowsCount,shadowCount,eyeLift=null,camDist=null,lastRender=0;
+    let worldCount,windowsCount,shadowCount,signCount,hospitalityCount,hospitalityWindowCount,materialCount,hospitalityMaterialCount,eyeLift=null,camDist=null,lastRender=0;
+    // Every triangle has a single material id. Separating the new opaque
+    // hospitality surfaces avoids adding expensive branching to the old hall
+    // and sprite shader. Total geometry remains the same, uploaded just once.
+    function splitMaterials(mesh){
+      const stride=verticesPerFace*3;
+      let detailLength=0;
+      for(let i=0;i<mesh.length;i+=stride)if(mesh[i+8]<-.5)detailLength+=stride;
+      const normal=new Float32Array(mesh.length-detailLength),detail=new Float32Array(detailLength);
+      let ni=0,di=0;
+      for(let i=0;i<mesh.length;i+=stride){
+        if(mesh[i+8]<-.5){for(let j=0;j<stride;j++)detail[di++]=mesh[i+j];}
+        else {for(let j=0;j<stride;j++)normal[ni++]=mesh[i+j];}
+      }
+      return {normal,detail};
+    }
     function setLayout(next){
       space=next;
-      const {mesh,panes,shade}=buildWorld(space);
+      const {mesh,panes,shade,signs,hospitalityMesh,hospitalityPanes}=buildWorld(space);
       eyeLift=null;
       camDist=null;
-      worldCount=upload(world,mesh,gl.STATIC_DRAW);
+      const whole=splitMaterials(mesh),local=splitMaterials(hospitalityMesh);
+      worldCount=upload(world,whole.normal,gl.STATIC_DRAW);
+      materialCount=upload(materialBuffer,whole.detail,gl.STATIC_DRAW);
       windowsCount=upload(windows,panes,gl.STATIC_DRAW);
       shadowCount=upload(shadows,shade,gl.STATIC_DRAW);
+      signCount=upload(signBuffer,signs,gl.STATIC_DRAW);
+      hospitalityCount=upload(hospitalityBuffer,local.normal,gl.STATIC_DRAW);
+      hospitalityMaterialCount=upload(hospitalityMaterial,local.detail,gl.STATIC_DRAW);
+      hospitalityWindowCount=upload(hospitalityWindows,hospitalityPanes,gl.STATIC_DRAW);
     }
     setLayout(space);
     const blank=gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D,blank);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    const signTexture=gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,signTexture);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,signAtlas());
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     function draw(buffer,count) {
       if(!count)return;
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-      for(const {location,size,offset} of layout){
+      for(const {location,size,offset} of activePipeline.layout){
         gl.enableVertexAttribArray(location);
         gl.vertexAttribPointer(location,size,gl.FLOAT,false,verticesPerFace*4,offset);
       }
@@ -1404,15 +1781,30 @@ window.DasKRundgang = (() => {
       gl.enable(gl.DEPTH_TEST);
       gl.depthFunc(gl.LEQUAL);
       gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-      gl.useProgram(p);
-      gl.uniform3f(uniforms.uEye,x*scale,camera.y,z*scale);
-      gl.uniform2f(uniforms.uTurn,camera.sin,camera.cos);
-      gl.uniform2f(uniforms.uTilt,camera.tilt,camera.level);
-      gl.uniform2f(uniforms.uLens,camera.lensX,camera.lensY);
-      gl.uniform1i(uniforms.uImage,0);
-      gl.uniform1f(uniforms.uScale,scale);
+      function activate(next){
+        activePipeline=next;gl.useProgram(next.shader);
+        const {uniforms}=next;
+        gl.uniform3f(uniforms.uEye,x*scale,camera.y,z*scale);
+        gl.uniform2f(uniforms.uTurn,camera.sin,camera.cos);
+        gl.uniform2f(uniforms.uTilt,camera.tilt,camera.level);
+        gl.uniform2f(uniforms.uLens,camera.lensX,camera.lensY);
+        gl.uniform1i(uniforms.uImage,0);
+        gl.uniform1f(uniforms.uScale,scale);
+        if(uniforms.uLite!==null)gl.uniform1f(uniforms.uLite,state.quality==="light"?1:0);
+      }
+      activate(mainPipeline);
       gl.bindTexture(gl.TEXTURE_2D,blank);
       draw(world,worldCount);
+      // Small props disappear only beyond generous adjacent-room sightlines.
+      const closeHospitality=editor || (x>=14.25-unit(18)&&x<=29.55+unit(18)&&z>=10-unit(18)&&z<=22.65+unit(18));
+      if(closeHospitality)draw(hospitalityBuffer,hospitalityCount);
+      activate(detailPipeline);
+      draw(materialBuffer,materialCount);
+      if(closeHospitality)draw(hospitalityMaterial,hospitalityMaterialCount);
+      gl.bindTexture(gl.TEXTURE_2D,signTexture);
+      draw(signBuffer,signCount);
+      activate(mainPipeline);
+      gl.bindTexture(gl.TEXTURE_2D,blank);
       gl.enable(gl.BLEND);
       gl.depthMask(false);
       draw(shadows,shadowCount);
@@ -1428,6 +1820,7 @@ window.DasKRundgang = (() => {
       gl.depthMask(false);
       gl.bindTexture(gl.TEXTURE_2D,blank);
       draw(windows,windowsCount);
+      if(closeHospitality)draw(hospitalityWindows,hospitalityWindowCount);
       gl.depthMask(true);
       gl.disable(gl.BLEND);
       if(!editor)markers(state);

@@ -251,8 +251,8 @@ window.PaperStage = (() => {
     {kind:"cloakroom",x:cloakroom.x+cloakroom.w/2,z:cloakroom.z+cloakroom.d/2,w:cloakroom.w,d:cloakroom.d},
     {kind:"banner",name:"GARDEROBE",x:cloakroom.x+cloakroom.w/2,z:2.45,tint:"#dab875"},
     {kind:"banner",name:"WC",x:15.65,z:2.47,tint:"#9ac9cb"},
-    {kind:"banner",name:"TRADE AREA",x:15.81,z:11.05,tint:"#75e1c4"},
-    {kind:"banner",name:"DRINKS & FOOD",x:19.8,z:20.81,tint:"#e2c47a"},
+    {kind:"banner",name:"TRADE AREA",x:15.81,z:11.05,tint:"#5ce5e9"},
+    {kind:"banner",name:"DRINKS & FOOD",x:19.8,z:20.81,tint:"#5ce5e9"},
     {kind:"banner",name:"CHILL AREA",x:28.2,z:20.38,tint:"#efb598"},
     {kind:"banner",name:"AUSGANG",x:12.4,z:16.87,tint:"#f0a68d"},
   ]);
@@ -286,7 +286,18 @@ window.PaperStage = (() => {
         }else prism(ctx,left+.06,north+.05,w-.12,d-.1,height-.10,tint);
         const deck=(kind==="booth"||kind==="trade")&&p.tint!=="cyan"?["#ece9e1","#aba99f","#928c81"]:tint;
         prism(ctx,left-.012,north-.018,w+.024,d+.036,.055,deck,height-.055,true);
-        if(kind==="trade"||p.number==null)break;
+        if(kind==="trade"){
+          const wide=w>=d,span=wide?w:d,count=Math.max(2,Math.round(span/.42));
+          for(let i=0;i<count;i++){
+            const cx=wide?left+w*(i+.5)/count:x,cz=wide?z:north+d*(i+.5)/count;
+            const mw=wide?w/count*.77:w*.72,md=wide?d*.72:d/count*.77;
+            prism(ctx,cx-mw/2,cz-md/2,mw,md,.012,["#30464e","#21323b","#17282d"],height+.003,true);
+            prism(ctx,cx-mw*.37,cz-md*.32,mw*.74,md*.04,.009,["#5ce5e9","#267e87","#114a52"],height+.018);
+            for(const xx of [-.18,.18])prism(ctx,cx+mw*(xx-.14),cz-md*.16,mw*.28,md*.32,.014,["#d7e1dc","#758a82","#425852"],height+.020);
+          }
+          break;
+        }
+        if(p.number==null)break;
         const length=Math.max(w,d);
         const num=Math.max(1,Math.floor(length/.44));
         for(let i=0;i<num;i++){
@@ -393,6 +404,8 @@ window.PaperStage = (() => {
             const cx=x+w*dx,cz=z+side*.29;
             prism(ctx,cx-.085,cz-.079,.17,.158,.15,["#a74b55","#7c343e","#572c33"],.41);
             prism(ctx,cx-.085,cz+side*.052-.025,.17,.05,.30,["#ad4e5a","#7c343e","#572c33"],.52);
+            ellipse(ctx,cx,z+side*.09,3.0,1.6,"#efebe4",.791);
+            prism(ctx,cx+.046,z+side*.115,.023,.023,.04,["#e8e4da","#b7b2aa","#99948c"],.791);
           }
           break;
         }
@@ -404,15 +417,16 @@ window.PaperStage = (() => {
             prism(ctx,px-.09,pz-.09,.18,.18,.44,["#963f4b","#6d323b","#45373a"],0);
             prism(ctx,px-.077,pz-.08,.154,.055,.44,["#9c4751","#73414a","#4d3437"],.48);
           }
-          ellipse(ctx,x+.08,z,13,6,"#b8824f",.77);
+          ellipse(ctx,x+.08,z,13,6,"#b68b65",.77);
+          ellipse(ctx,x+.05,z,3.0,1.6,"#efebe4",.79);
           break;
         }
         polygon(ctx,regionCorners(left+.04,north+.10,w+.11,d+.1,.012),"#342a314a");
         prism(ctx,left,north,w,d,.37,["#c47f70","#975e57","#784b4c"],0,true);
         if(w>d){
-          prism(ctx,left,north,w,.15,.32,["#d4987c","#ad695d","#915954"],.34,true);
+          prism(ctx,left,north+d-.15,w,.15,.32,["#d4987c","#ad695d","#915954"],.34,true);
           line(ctx,[project(x,z-d*.27,.373),project(x,z+d*.48,.373)],"#794c4a",1);
-        }else prism(ctx,x+w*.20,north,w*.3,d,.32,["#d4987c","#ad695d","#915954"],.34,true);
+        }else prism(ctx,left+w*.70,north,w*.3,d,.32,["#d4987c","#ad695d","#915954"],.34,true);
         break;
       case "beanbag":
         ellipse(ctx,x,z,19,10,"#6b4859a0");
