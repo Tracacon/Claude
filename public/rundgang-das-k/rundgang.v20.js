@@ -1721,7 +1721,7 @@ window.DasKRundgang = (() => {
           ink.fillStyle=g;ink.fillRect(glow.x-r,glow.y-r,r*2,r*2);
         }
       }
-      drawNameTag(a,a.name&&project(a.x,h+1.86,a.z));
+      drawNameTag(a,a.name&&project(a.x,h+(a.picture||a.legetrick?1.86:TourAvatar.tagHeight(a.avatar,a.actor==="dani")),a.z));
     }
     function drawCharacters(state,time) {
       const queued=[];
@@ -1883,7 +1883,7 @@ window.DasKRundgang = (() => {
       // Keep projected faces unobscured, even while the dealer moves.
       for(const actor of state.visitors??[]){
         if(distance(state.position,actor)*scale>10.2||!visibleFloor(state.position,actor))continue;
-        const face=project(actor.x,viewHeight(actor.x,actor.z)+1.48,actor.z);
+        const face=project(actor.x,viewHeight(actor.x,actor.z)+(actor.picture||actor.legetrick?1.48:1.48*TourAvatar.heightScale(actor.avatar)),actor.z);
         if(!face||face.depth<.4)continue;
         const r=Math.max(14,Math.min(42,95/face.depth));
         const foot=project(actor.x,viewHeight(actor.x,actor.z)+.08,actor.z);

@@ -55,9 +55,6 @@ window.ZusammenProbe=(()=>{
     catch { avatar=asModel(null); }
   }
   loadAvatar();
-  const selects={};
-  const choices={shirt:["Oberteil","violett","tuerkis","koralle","gelb","nacht","weiss"],hair:["Haarfarbe","braun","schwarz","blond","rot","grau"],
-    style:["Frisur","kurz","lang","lockig","kappe"],skin:["Farbe der Figur","sand","hell","warm","tief"]};
   const photoPreview=document.createElement("figure");
   photoPreview.id="avatar-image-preview";photoPreview.hidden=true;
   const previewCaption=document.createElement("figcaption");
@@ -122,21 +119,11 @@ window.ZusammenProbe=(()=>{
     }catch{if(generation===photoSession)notice.textContent="Bild nicht lesbar. Wähle eine PNG-, WebP- oder JPEG-Datei.";}
     finally{if(generation===photoSession){photoBusy=false;enablePhotos();}}
   };
-  for(const [k,[label,...values]] of Object.entries(choices)){
-    const row=document.createElement("label"), pick=document.createElement("select");
-    row.append(label+" ",pick);
-    for(const value of values){const item=document.createElement("option");item.value=value;item.textContent=value;pick.append(item);}
-    selects[k]=pick;pick.onchange=()=>{draft=asModel({...draft,[k]:pick.value});paintAvatar();};
-    byId("avatar-fields").append(row);
-  }
-  const glasses=document.createElement("input"), glLabel=document.createElement("label");
-  glasses.type="checkbox";glLabel.append(glasses," Brille");
-  glasses.onchange=()=>{draft=asModel({...draft,glasses:glasses.checked});paintAvatar();};
-  byId("avatar-fields").append(glLabel);
-  function paintFields(){
-    for(const [k,sel] of Object.entries(selects))sel.value=draft[k];
-    glasses.checked=draft.glasses;paintAvatar();
-  }
+  const builder=TourBuilder.mount(byId("avatar-fields"),{
+    getDraft:()=>draft,
+    onChange:next=>{draft=asModel(next);paintFields();},
+  });
+  function paintFields(){builder.sync();paintAvatar();}
   // An den Mehrspielerraum geht nur die bestätigte Figur, nie das Originalfoto.
   const photoBox=document.createElement("section"), photoSummary=document.createElement("h3");
   const photoHint=document.createElement("p"), photoStatus=document.createElement("p");
@@ -175,6 +162,7 @@ window.ZusammenProbe=(()=>{
   let firstPoseAt=0, confirmProfile=null;
   function enablePhotos(){
     const cameraOpen=cameraPending||!!cameraStream;
+    photoBox.hidden=!photoAvailable;
     consentLabel.hidden=!photoAvailable;photoChoices.hidden=!photoAvailable;
     photoConsent.disabled=!photoAvailable;
     fromFile.disabled=fromCamera.disabled=!photoAvailable||!photoConsent.checked||photoBusy||cameraOpen;
@@ -352,9 +340,9 @@ window.ZusammenProbe=(()=>{
       photoAvailable=response.ok&&info?.artEnabled!==false;enablePhotos();
       if(!photoAvailable)byId("avatar-manual").open=true;
       if(photoAvailable)photoNote("");
-      else if(response.ok)photoNote("Die Foto-KI ist gerade nicht aktiv. Unter „Weitere Möglichkeiten“ kannst du deine Figur von Hand gestalten.",false,"error");
-      else photoNote(response.status===401?"Für ein KI-Selfie brauchst du ein kostenloses Konto ab 16. Gestalte deine Figur unten von Hand.":
-        response.status===403?"KI-Selfies gibt es erst mit einem vollständigen Konto ab 16. Gestalte deine Figur von Hand.":"Die Foto-Funktion ist gerade nicht verfügbar.",false,"error");
+      else if(response.ok)photoNote("Die Foto-KI ist gerade nicht aktiv. Im Figuren-Baukasten kannst du sie von Hand gestalten.",false,"error");
+      else photoNote(response.status===401?"KI-Selfie: Konto ab 16. Baukasten gratis für alle.":
+        response.status===403?"KI-Selfie: Konto ab 16. Baukasten gratis für alle.":"Die Foto-Funktion ist gerade nicht verfügbar.",false,response.status===401||response.status===403?"":"error");
     }).catch(()=>{
       if(current===photoSupport&&dialog.open){byId("avatar-manual").open=true;photoNote("Die Foto-Funktion ist nicht erreichbar. Deine Figur kannst du von Hand gestalten.",false,"error");}
     });

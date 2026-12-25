@@ -87,10 +87,13 @@ async function start(p, withAvatar=false){
   if(withAvatar){
     await game.getByRole("button",{name:/Meine Figur|Figur ändern/}).click();
     const dialog=game.getByRole("dialog",{name:"Meine Legetrick-Figur"});
-    if(!(await dialog.locator("#avatar-manual").evaluate(el=>el.open)))await dialog.getByText("Weitere Möglichkeiten",{exact:true}).click();
-    await dialog.getByLabel("Oberteil").selectOption("koralle");
+    if(!(await dialog.locator("#avatar-manual").evaluate(el=>el.open)))await dialog.getByText("Figuren-Baukasten · Weitere Möglichkeiten",{exact:true}).click();
+    await dialog.getByRole("button",{name:"Outfit",exact:true}).click();
+    await dialog.getByLabel("Oberteil",{exact:true}).selectOption("koralle");
+    await dialog.getByRole("button",{name:"Kopf",exact:true}).click();
     await dialog.getByLabel("Haarfarbe").selectOption("schwarz");
     await dialog.getByLabel("Frisur").selectOption("kappe");
+    await dialog.getByRole("button",{name:"Extras",exact:true}).click();
     await dialog.getByRole("checkbox",{name:"Brille"}).check();
     await dialog.getByRole("button",{name:"Figur übernehmen"}).click();
   }else await game.getByRole("button",{name:"Gemeinsam starten"}).click();
@@ -113,7 +116,7 @@ for(const i of [0,2]){
     received=incoming[i].find(p=>p.type==="peer"&&p.name===avatarName&&p.avatar?.shirt==="koralle");
     if(!received) await pages[i].waitForTimeout(70);
   }
-  assert.deepEqual(received?.avatar,{shirt:"koralle",hair:"schwarz",style:"kappe",skin:"sand",glasses:true},
+  assert.deepEqual(Object.fromEntries(["shirt","hair","style","skin","glasses","hat"].map(key=>[key,received?.avatar?.[key]])),{shirt:"koralle",hair:"schwarz",style:"kappe",skin:"sand",glasses:true,hat:"cap"},
     "beide anderen Teilnehmer erhalten nur die bestätigten Figurenmerkmale");
 }
 const nickname=(await a.locator("#probe-own-name").textContent()).slice("Du bist ".length);
@@ -218,7 +221,7 @@ await dealer.goto(origin+"/event/rundgang");
 const d=dealer.frameLocator("iframe");
 await d.getByRole("button",{name:/Meine Figur|Figur ändern/}).click();
 const dialog=d.getByRole("dialog",{name:"Meine Legetrick-Figur"});
-await dialog.getByText("Weitere Möglichkeiten",{exact:true}).click();
+await dialog.getByText("Figuren-Baukasten · Weitere Möglichkeiten",{exact:true}).click();
 await dialog.getByRole("button",{name:"Fertige Legetrick-Figur hochladen"}).waitFor();
 const png=await dealer.frames()[1].evaluate(()=>{
   const canvas=document.createElement("canvas");canvas.width=95;canvas.height=120;
