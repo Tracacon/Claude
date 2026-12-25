@@ -39,7 +39,7 @@ with sync_playwright() as pw:
         expect(page).to_have_url(re.compile(r"/de/anmelden\?weiter=preis$"))
         main = page.get_by_role("main")
         expect(main.get_by_text("Danach geht es direkt zum Preis-Check.", exact=False)).to_be_visible()
-        expect(main.get_by_role("link", name="Karten suchen ohne Konto")).to_be_visible()
+        expect(main.get_by_role("link", name="Angebote ohne Konto ansehen")).to_be_visible()
         expect(main.get_by_text("Du bleibst auf diesem Gerät angemeldet", exact=False)).to_be_visible()
         expect(main.get_by_label("E-Mail-Adresse")).to_be_visible()
         link = main.get_by_role("link", name="Konto erstellen")

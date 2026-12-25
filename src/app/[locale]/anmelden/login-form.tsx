@@ -27,6 +27,7 @@ export function LoginForm({ google, hint, guestSearch = false, botKey }: { botKe
         <span className="text-cream/80">{t("noAccount")}</span>
         <Link href="/registrieren" className="link inline-flex min-h-11 items-center font-semibold">{t("register")}</Link>
       </div>
+      <Link href="/" className="link inline-flex min-h-11 items-center text-sm">{t("continueGuest")}</Link>
       {google && (
         <div className="space-y-3">
           {google}
@@ -71,7 +72,7 @@ export function LoginForm({ google, hint, guestSearch = false, botKey }: { botKe
         <p className="text-sm text-cream/75">{t("hint")}</p>
       </form>
 
-      {guestSearch && <Link href="/suche" className="link inline-flex min-h-11 items-center text-sm">{n("scanEntrySearch")}</Link>}
+      {guestSearch && <Link href="/marktplatz" className="link inline-flex min-h-11 items-center text-sm">{n("scanEntrySearch")}</Link>}
     </div>
   );
 }

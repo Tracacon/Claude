@@ -785,17 +785,19 @@ export function ScanMode(props: ScanModeProps) {
     <h1 className="text-2xl font-bold">{tFeed("cardPostShow")}</h1>
     <PostComposer userId={props.userId} privateProfile={props.privateProfile} sourceFile={share.file} initialCaption={share.caption}/>
   </div>}
-      <div hidden={Boolean(share)} className="space-y-4">{props.guest && left !== null && <div className="mx-auto max-w-lg"><GuestCounter left={left} /></div>}<ScanPriceCheck
+      <div hidden={Boolean(share)} className="space-y-4">{props.guest && left !== null && <div className="mx-auto max-w-lg"><GuestCounter left={left} /></div>}
+      {!props.guest && props.credit && left !== null && <p className="mx-auto max-w-lg rounded-xl border border-line bg-night-2 p-3 text-sm" data-testid="member-scan-left">{t("creditLeft", { count: left })} · {t("creditNoCharge")}</p>}<ScanPriceCheck
         key={stack.items.at(-1)?.key ?? "leer"}
         stack={stack}
         prices={prices}
+        guest={props.guest}
         onChange={setStack}
         onNext={() => {
           setError(null);
           sharePhoto.current=null;
           setStack((s) => ({ ...s, items: [] }));
           // Gratis-Scans verbraucht: jetzt das Konto anbieten
-          if (props.guest && left === 0) setPhase("intro");
+          if (left === 0) setPhase("intro");
           else void startLive();
         }}
         onCollect={() => {
@@ -842,14 +844,16 @@ export function ScanMode(props: ScanModeProps) {
       <section className="mx-auto max-w-lg space-y-4" aria-labelledby="guest-scan-title">
         <h1 id="guest-scan-title" className="text-3xl font-bold">{tGuest("title")}</h1>
         <div className="card space-y-3">
-          <p>{tGuest("intro")}</p>
-          <p className="font-bold" data-testid="guest-left">{tGuest("left", { count: left ?? 0 })}</p>
+          <p className="text-lg font-extrabold" data-testid="guest-left">{tGuest("left", { count: left ?? 0 })}</p>
+          <p className="text-sm">{tGuest("intro")}</p>
+          <p className="text-xs text-cream/75">{tGuest("noCharge")}</p>
           {errorText && <p role="alert" className="error">{errorText}</p>}
         </div>
         <button type="button" onClick={startLive} className="btn btn-primary min-h-11 w-full">{tGuest("start")}</button>
         <p className="text-center text-sm text-cream/70">{tGuest("startHint")}</p>
         <div className="space-y-2 border-t-2 border-line pt-4">
           <p className="text-sm">{tGuest("orAccount")}</p>
+          <p className="text-xs text-cream/75">{tGuest("accountAge")}</p>
           <a href={guestAccountHref(locale, "neu")} className="btn btn-ghost min-h-11 w-full justify-center text-center">{tGuest("create")}</a>
           <a href={guestAccountHref(locale, "login")} className="link flex min-h-11 items-center justify-center text-sm">{tGuest("login")}</a>
         </div>
@@ -895,7 +899,10 @@ export function ScanMode(props: ScanModeProps) {
             </div>
           )}
           {left !== null && <p className="text-sm text-cream/70">{props.credit ? t("creditLeft", { count: left }) : t("left", { count: left })}</p>}
-          {props.credit && <p className="text-sm text-cream/70">{t("creditHow")}</p>}
+          {props.credit && <>
+            <p className="font-bold text-sm">{t("creditNoCharge")}</p>
+            <details className="text-sm text-cream/80"><summary className="cursor-pointer font-semibold min-h-11 flex items-center">{t("creditDetails")}</summary><p>{t("creditHow")}</p><p className="mt-2">{t("creditManual")}</p></details>
+          </>}
           {errorText && <p role="alert" className="error">{errorText}</p>}
         </div>
         <div className="flex flex-col gap-2">
@@ -907,7 +914,7 @@ export function ScanMode(props: ScanModeProps) {
               {t("toReview", { count: stack.items.length })}
             </button>
           )}
-          {!priceMode && <Link href={props.handHref} className="link min-h-11 self-center text-sm">{t("byHand")}</Link>}
+          {(!priceMode || (props.credit && left === 0)) && <Link href={props.handHref} className="link min-h-11 self-center text-sm">{t("byHand")}</Link>}
         </div>
       </div>
     );
@@ -987,6 +994,7 @@ export function ScanMode(props: ScanModeProps) {
       </div>
 
       <div className="relative mt-auto space-y-3 rounded-t-3xl border-t-[3px] border-ink bg-night-2 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] text-cream">
+        {(props.guest || props.credit) && left !== null && <p className="text-center text-xs font-bold" data-testid="live-scan-left">{props.guest ? tGuest("left", { count: left }) : t("creditLeft", { count: left })}</p>}
         {pageMode ? (
           <>
             <p className="text-center font-semibold">{t("pageHint")}</p>

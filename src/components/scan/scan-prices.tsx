@@ -26,12 +26,14 @@ export const ONEPIECE_VARIANTS = ["normal", "alt_art"] as const;
 export function ScanPriceCheck({
   stack,
   prices,
+  guest = false,
   onChange,
   onNext,
   onCollect,
   onShare,
 }: {
   stack: ScanStack;
+  guest?: boolean;
   /** Preise je Karten-Kennung: fehlt die Kennung, wird noch geladen; null = keine Preise bekannt */
   prices: Record<string, CardPrices | null>;
   onChange: (s: ScanStack) => void;
@@ -111,7 +113,8 @@ export function ScanPriceCheck({
       {h && (
         <section className="card space-y-4" aria-label={t("detailsTitle")}>
           <div role="group" aria-labelledby="price-variant-label">
-            <p id="price-variant-label" className="label">{tScan("variant")}</p>
+            <p id="price-variant-label" className="label">{guest ? t("guestVariant") : tScan("variant")}</p>
+            {guest && <p className="text-xs text-cream/70">{onepiece ? t("guestVariantOnePiece") : t("guestVariantPokemon")}</p>}
             <div className="flex flex-wrap gap-1.5">
               {variants.map((v) => (
                 <button key={v} type="button" aria-pressed={it.variant === v} onClick={() => update({ variant: v })} className={chip(it.variant === v)}>
@@ -171,7 +174,7 @@ export function ScanPriceCheck({
 
       {/* Feste Leiste unten: nächste Karte oder in die Sammlung */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-ink bg-night-2 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3">
-        {h && !onepiece && (
+        {h && !onepiece && !guest && (
           <div className="mx-auto mb-2 flex max-w-lg items-center justify-between gap-2" role="group" aria-labelledby="price-quantity-label">
             <span id="price-quantity-label" className="text-sm font-bold">{tScan("quantity")}</span>
             <div className="flex items-center gap-1">
@@ -188,7 +191,7 @@ export function ScanPriceCheck({
         <div className="mx-auto flex max-w-lg gap-2">
           <button type="button" onClick={onNext} className="btn btn-primary flex-1">{t("next")}</button>
           {/* Die Sammlung kennt bisher nur Pokémon-Karten */}
-          {!onepiece && <button type="button" onClick={onCollect} disabled={!h} className="btn btn-ghost">{t("collect")}</button>}
+          {!onepiece && <button type="button" onClick={onCollect} disabled={!h} className="btn btn-ghost">{t(guest ? "guestCollect" : "collect")}</button>}
         </div>
       </div>
     </div>

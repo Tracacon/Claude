@@ -16,7 +16,7 @@ export function neighbor<T>(items: readonly T[], current: number, dir: "next" | 
 /** Dieselbe Reihenfolge wie die sichtbare untere Navigation.
  * Der Scanner öffnet beim Wischen seine Startseite, nicht automatisch die Kamera. */
 export function mainSwipeHrefs(scanHref: string, profileHref: string): string[] {
-  const scan = scanHref.startsWith("/scannen?") ? scanHref + "&einstieg=1" : scanHref;
+  const scan = scanHref.startsWith("/scannen?") && !new URLSearchParams(scanHref.split("?")[1]).has("einstieg") ? scanHref + "&einstieg=1" : scanHref;
   return ["/", "/termine", scan, "/marktplatz", profileHref];
 }
 

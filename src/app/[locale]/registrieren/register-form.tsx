@@ -53,6 +53,7 @@ export function RegisterForm({ google, botKey }: { google?: ReactNode; botKey?: 
         <h1 className="text-2xl font-bold">{t("title")}</h1>
         <p className="text-sm text-cream/80">{t("intro")}</p>
         <p className="text-sm text-cream/75">{t("roleNote")}</p>
+        <Link href="/" className="link inline-flex min-h-11 items-center text-sm">{t("continueGuest")}</Link>
       </header>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
         <span className="text-cream/80">{t("haveAccount")}</span>

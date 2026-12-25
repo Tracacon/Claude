@@ -28,6 +28,7 @@ describe("Nachbarn", () => {
   });
   it("folgt in beiden Richtungen der sichtbaren Leiste, ohne per Swipe die Kamera zu öffnen", () => {
     expect(tabs).toEqual(["/", "/termine", "/scannen?modus=preis&einstieg=1", "/marktplatz", "/profil"]);
+    expect(mainSwipeHrefs("/scannen?modus=preis&einstieg=1", "/profil")).toEqual(tabs);
     expect(mainSwipeHrefs("/scannen/einstieg", "/anmelden")).toEqual(["/", "/termine", "/scannen/einstieg", "/marktplatz", "/anmelden"]);
     for (let i=0;i<tabs.length-1;i++) {
       expect(neighbor(tabs,i,"next")).toBe(tabs[i+1]);
