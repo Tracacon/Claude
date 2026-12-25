@@ -1,9 +1,9 @@
-/* Monitore an Eingang und Kasse im Stil der Instagram-Beiträge: Kritzelwand, große kursive Schrift, ein Pinselstreifen, eine Figur.
-   Nichts bewegt sich dauerhaft. Die Bühne ist immer 16:9, alle Maße hängen an ihrer Breite (cqw). */
+/* Monitore an Eingang und Kasse im Stil der Instagram-Beiträge: Kritzelwand, große kursive Schrift, ein Pinselstreifen, das Axolotl von Zebi Art und seine Freunde.
+   Text und Tafeln stehen still, nur die Szene dahinter bewegt sich. Die Bühne ist immer 16:9, alle Maße hängen an ihrer Breite (cqw). */
 .tc-park-page{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:#000;color:#fff}
 .tc-park{flex:1;min-height:9rem;container-type:size;display:grid;place-items:center;background:#000;overflow:hidden}
 .tc-park:fullscreen{width:100vw;height:100vh;cursor:none}
-.tc-park-stage{--tc-cyan:#5ce5e9;container-type:inline-size;position:relative;width:min(100cqw,177.777cqh);aspect-ratio:16/9;overflow:hidden;background:linear-gradient(100deg,#060b0cd9,#1a2526cc 45%,#263435c4),url("/kritzel-muster.webp") center/78cqw;color:#fff;font-family:"Montserrat Variable",system-ui,sans-serif;font-style:italic;isolation:isolate}
+.tc-park-stage{--tc-cyan:#5ce5e9;container-type:inline-size;position:relative;width:min(100cqw,177.777cqh);aspect-ratio:16/9;overflow:hidden;background:linear-gradient(100deg,#060b0cee,#12201fe8 45%,#1f3335e0),url("/kritzel-muster.webp") center/78cqw;color:#fff;font-family:"Montserrat Variable",system-ui,sans-serif;font-style:italic;isolation:isolate}
 .tc-park-stage *{box-sizing:border-box}
 .tc-park-stage>*{position:absolute}
 .tc-park-stage p,.tc-park-stage h1{margin:0}
@@ -46,11 +46,13 @@ clip-path:polygon(2.2cqw 0,calc(100% - .9cqw) 0,calc(100% - 1.6cqw) 14%,calc(100
 .tc-park-qr{right:22cqw;bottom:12cqw;z-index:2;width:17cqw;padding:.6cqw .6cqw 1cqw;border-radius:1.2cqw;background:#fff;color:#000;text-align:center}
 .tc-park-qr img{display:block;width:15.4cqw;height:15.4cqw;margin:auto}
 .tc-park-qr span{display:block;white-space:nowrap;font-weight:900;font-size:1.25cqw;line-height:1.1}
-/* Figur steht auf der Linie */
-.tc-park-figure{right:3.6cqw;bottom:9.5cqw;width:26cqw;height:34.5cqw;filter:drop-shadow(.3cqw .4cqw .5cqw #000a)}
-.tc-park-figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;opacity:0;transition:opacity .4s}
+/* Szene hinter allem; das Axolotl steht auf der Linie vor einem hellen Schein, damit seine schwarzen Umrisse zu sehen sind */
+.tc-park-scene{inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+.tc-park-stage::before{content:"";position:absolute;z-index:-2;inset:0;background:radial-gradient(34cqw 30cqw at 81% 58%,#5ce5e9b8,#3fb4b970 45%,#3fb4b900)}
+.tc-park-figure{z-index:-1;right:3cqw;bottom:9.4cqw;width:31cqw;height:36cqw}
+.tc-park-figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;opacity:0}
 .tc-park-figure img[data-on=true]{opacity:1}
-[data-qr=true] .tc-park-figure{right:1.4cqw;width:20cqw;height:31cqw}
+[data-qr=true] .tc-park-figure{right:.8cqw;width:21cqw;height:31cqw}
 /* Letzte Sekunden */
 .tc-park-last{left:4.6cqw;top:9.6cqw;bottom:10.6cqw;display:grid;align-content:center;text-transform:uppercase}
 .tc-park-stage .tc-park-last p{color:var(--tc-cyan);font-weight:900;font-size:3.9cqw;line-height:1.1;text-shadow:.25cqw .25cqw 0 #000}

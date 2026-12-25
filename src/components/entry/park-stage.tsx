@@ -1,6 +1,6 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element -- Figuren und Kulisse sind lokale Dateien in fester Größe */
+/* eslint-disable @next/next/no-img-element -- Logo und QR sind lokale Bilder in fester Größe */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { EntryState } from "@/lib/entry-state";
@@ -8,12 +8,10 @@ import "@fontsource-variable/montserrat/wght-italic.css";
 import { activeShift, monitorChannel, saveMonitorSettings, type MonitorMessage } from "@/lib/monitor-link";
 import { parkClock, parkConfirmed, parkCountdown, PARK_GRACE, parkNumbers, parkScene, parkSeconds, parkSteps, type ParkScene, type ParkTimes } from "@/lib/park-monitor";
 import { EntryClock, EntryTrack, useStopTimer } from "./entry-timer";
+import { ParkFriends } from "./park-friends";
 import type { useEntryState } from "./use-entry-state";
 import { useMonitorSettings } from "./use-monitor";
 
-/** Die Figuren aus den Instagram-Beiträgen */
-const FIGURES = ["axo-winkt", "axo-handy", "comic-arme", "comic-ticket", "comic-zeigt", "comic-uhr", "comic-kaffee"] as const;
-export type FigureName = typeof FIGURES[number];
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export type ParkSetup = {
@@ -51,8 +49,6 @@ export function ParkStage({ scene, times, eventName, dayLabel, rehearsal, state,
   const t = useTranslations("Park");
   const entry = useTranslations("Entry");
   const { kind, phase, next } = scene;
-  const figure: FigureName = kind === "pause" || kind === "check" ? "comic-uhr" : kind !== "open" ? "axo-winkt"
-    : phase === "early" ? "comic-arme" : phase === "late" ? "comic-ticket" : "axo-handy";
   const counting = kind === "countdown";
   const clock = parkClockText(scene.seconds);
 
@@ -107,7 +103,7 @@ export function ParkStage({ scene, times, eventName, dayLabel, rehearsal, state,
       {card && <div className="tc-park-card"><span>{card[0]}</span><b data-long={card[1].length > 7 ? "2" : card[1].length > 5 ? "1" : undefined}>{card[1]}</b><i>{card[2]}</i></div>}
       {qr && <div className="tc-park-qr"><img src={qr} alt={entry("guestQr")} /><span>{entry("guestScan")}</span></div>}
     </>}
-    <Figure name={figure} />
+    <ParkFriends />
     {times ? <ParkTrack times={times} scene={scene} /> : <p className="tc-park-strip">Trade · Card · Convention</p>}
     {kind === "open" && <Confetti key={party} party={party} />}
   </div>;
@@ -135,11 +131,6 @@ function ParkTrack({ times, scene }: { times: ParkTimes; scene: ParkScene }) {
       <div className="tc-park-end"><b>{times.ends}</b>{t("end")}</div>
     </div>
   </div>;
-}
-
-/** Eine ruhig stehende Figur. Alle Bilder liegen bereit, damit der Wechsel nicht flackert. */
-export function Figure({ name }: { name: FigureName }) {
-  return <div className="tc-park-figure">{FIGURES.map((f) => <img key={f} src={`/park/${f}.webp`} alt="" data-on={f === name} />)}</div>;
 }
 
 function Confetti({ party }: { party: number }) {

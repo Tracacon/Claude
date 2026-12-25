@@ -1,12 +1,13 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- Figuren und QR sind lokale Bilder */
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import type { EntryState } from "@/lib/entry-state";
 import { EntryClock, EntryTrack, useStopTimer } from "./entry-timer";
 import { MonitorBar } from "./monitor-bar";
-import { Figure, useLost, useWakeLock, type FigureName } from "./park-stage";
+import { ParkFriends } from "./park-friends";
+import { useLost, useWakeLock } from "./park-stage";
 import { useEntryState } from "./use-entry-state";
 import { useMonitorHost } from "./use-monitor";
 
@@ -25,7 +26,7 @@ export function DeskScreen({ setup, initial, statusUrl }: { setup: DeskSetup; in
   </div>;
 }
 
-/** Das Bild selbst, gleich für Monitor und Vorschau: Aufbau wie am Eingang, Texte und Figuren der Kasse. */
+/** Das Bild selbst, gleich für Monitor und Vorschau: Aufbau wie am Eingang, Texte der Kasse. */
 export function DeskStage({ setup, live: { state, offline, time } }: { setup: DeskSetup; live: Live }) {
   const t = useTranslations("DeskScreen");
   const entry = useTranslations("Entry");
@@ -43,8 +44,6 @@ export function DeskStage({ setup, live: { state, offline, time } }: { setup: De
     : t(`title.${mode}`);
   const sub = mode === "closed" && state?.cashManaged ? t("sub.closedQueue") : mode === "open" && state?.hasQueue ? t("sub.openQueue") : t(`sub.${mode}`);
   const qr = setup.guestQr && (mode === "stop" || open && state?.hasQueue) ? setup.guestQr : null;
-  const figure: FigureName = mode === "customer" || mode === "call" ? "comic-zeigt" : mode === "open" ? "comic-ticket" : mode === "wait" ? "axo-handy"
-    : mode === "stop" ? "comic-kaffee" : mode === "check" ? "comic-uhr" : "axo-winkt";
   const clock = mode === "stop" && !time.manual;
 
   return <div className="tc-park-stage tc-desk" data-kind={kind} data-mode={mode} data-stop={clock} data-qr={!!qr}>
@@ -61,7 +60,7 @@ export function DeskStage({ setup, live: { state, offline, time } }: { setup: De
       </div>
     </div>
     {qr && <div className="tc-park-qr"><img src={qr} alt={entry("guestQr")} /><span>{entry("guestScan")}</span></div>}
-    <Figure name={figure} />
+    <ParkFriends />
     <p className="tc-park-strip">{t(open || mode === "before" ? "strip" : "stripPause")}</p>
   </div>;
 }
