@@ -840,7 +840,7 @@
     }
     if(figures&&!document.hidden){
       if(daniMoving)daniClock+=dt*1000;
-      // Cat und Danny laufen getrennt von Danis Schalter. Reduzierte Bewegung bleibt respektiert.
+      // Cat und Denny laufen getrennt von Danis Schalter. Reduzierte Bewegung bleibt respektiert.
       patrolClock+=dt*1000;
     }
     const renderer=isWalking()?walkStage:mapStage;
