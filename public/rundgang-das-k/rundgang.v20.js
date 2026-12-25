@@ -4,11 +4,11 @@ window.DasKRundgang = (() => {
   const unit = metres => metres/scale;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const paint = {
-    tile: ["#62686d",1], parquet: ["#bc946d",2], plaza: ["#b7b1a3",1],
-    timber: ["#ac7855",3], darkWood: ["#95694e",3],
+    tile: ["#737e84",1], parquet: ["#c49d72",2], plaza: ["#bdb9ac",1],
+    timber: ["#b68a65",3], darkWood: ["#a47c59",3],
     plaster: ["#ddd8ce",0], glass: ["#dcebf5",5], frame: ["#556064",0],
-    darkFrame: ["#2d3435",0], ceiling: ["#bdbeb9",0],
-    panels: ["#b6b9b8",0], hallCeiling: ["#d4d7d4",0], concrete: ["#b7b7b1",0],
+    darkFrame: ["#2d3435",0], ceiling: ["#dadbd6",0],
+    panels: ["#c7cdcc",0], hallCeiling: ["#e2e4df",0], concrete: ["#b7b7b1",0],
     light:["#fff7dd",6], stage: ["#bc946f",2],
   };
   const boothColours = {
@@ -33,7 +33,7 @@ window.DasKRundgang = (() => {
     quad(mesh,[[x,y,z],[x+w,y,z],[x+w,y,z+d],[x,y,z+d]],material,w*scale,d*scale,light);
   }
 
-  function box(mesh, x, z, w, d, y, h, material) {
+  function box(mesh, x, z, w, d, y, h, material, topMaterial=material) {
     const a=[x,y,z], b=[x+w,y,z], c=[x+w,y,z+d], e=[x,y,z+d];
     const top = ([px,py,pz]) => [px,py+h,pz];
     quad(mesh,[a,e,top(e),top(a)],material,d*scale,h,.78);
@@ -41,7 +41,8 @@ window.DasKRundgang = (() => {
     quad(mesh,[a,b,top(b),top(a)],material,w*scale,h,.9);
     quad(mesh,[e,c,top(c),top(e)],material,w*scale,h,.96);
     flat(mesh,x,z,w,d,y,material,.69);
-    flat(mesh,x,z,w,d,y+h,material,1.08);
+    if(topMaterial[1]===-7)quad(mesh,[[x,y+h,z],[x+w,y+h,z],[x+w,y+h,z+d],[x,y+h,z+d]],topMaterial,1,1,1.08);
+    else flat(mesh,x,z,w,d,y+h,topMaterial,1.08);
   }
 
   function column(mesh,x,z,radius,height,material) {
@@ -59,37 +60,53 @@ window.DasKRundgang = (() => {
       if(alongX)box(mesh,x+along,z-thickness/2,span,thickness,y,h,colour);
       else box(mesh,x-thickness/2,z+along,thickness,span,y,h,colour);
     };
-    post(-width/2,0,jamb,2.52);
-    post(width/2-jamb,0,jamb,2.52);
+    post(-width/2,0,jamb,2.35);
+    post(width/2-jamb,0,jamb,2.35);
     post(-width/2,2.35,width,.17);
   }
 
-  function glassFront(mesh,panes,axis,coord,begin,end,height,tall=false,frosted=false,material=paint.glass,bistro=false) {
-    const colour=bistro?["#25282b",0]:tall?paint.darkFrame:paint.frame;
-    const band=(start,len,y,h,thickness=.086)=> {
+  // The frame is a single, non-overlapping grid: rails stop at the edge
+  // of the bay and mullions fill only the gaps between rails. Glass occupies
+  // the actual openings, rather than a second plane underneath the frame.
+  function glassFront(mesh,panes,axis,coord,begin,end,height,tall=false,frosted=false,material=paint.glass,bistro=false,profile=.105) {
+    if(end-begin<.001||height<.07)return;
+    const colour=bistro?["#293138",-2]:tall?["#31393f",-2]:["#53616a",-2];
+    const face=(along,y)=>axis==="x"?[coord,y,along]:[along,y,coord];
+    const band=(start,len,y,h,thickness=profile)=>{
+      if(len<=.00001||h<=.00001)return;
       const depth=unit(thickness);
       if(axis==="x")box(mesh,coord-depth/2,start,depth,len,y,h,colour);
       else box(mesh,start,coord-depth/2,len,depth,y,h,colour);
     };
-    const face=(along,y)=>axis==="x"?[coord,y,along]:[along,y,coord];
-    quad(panes,[face(begin,.11),face(end,.11),face(end,height-.11),face(begin,height-.11)],
-      material,(end-begin)*scale,height);
-    if(bistro){
-      // A low opaque sill and white roller blinds above the upper transom,
-      // as in the actual restaurant glazing. Main sightlines remain clear.
-      const wall={axis,at:coord};
-      alongWall(mesh,wall,begin,end,height-.34,.23,unit(.045),["#d7dcda",0]);
+    const railHeight=Math.min(.09,height*.12);
+    const rails=[[0,railHeight],[height-railHeight,height]];
+    for(const y of tall?[.52,1.64,2.88,4.14]:bistro?[1.02,2.21]:[1.08,2.19]){
+      const h=tall?.075:.048;
+      if(y>railHeight+.02&&y+h<height-railHeight-.02)rails.push([y,y+h]);
     }
-    if(frosted)band(begin,end-begin,1.17,.047,.011);
+    rails.sort((a,b)=>a[0]-b[0]);
+    rails.forEach(([low,high])=>band(begin,end-begin,low,high-low));
     const count=Math.max(1,Math.ceil((end-begin)*scale/(tall?2.45:1.75)));
     const span=(end-begin)/count;
-    band(begin,end-begin,0,.12,.13);
-    band(begin,end-begin,height-.11,.11,.14);
-    for (const y of tall?[.52,1.64,2.88,4.14]:bistro?[1.02,2.21]:[1.08,2.19]){
-      if(y<height-.14)band(begin,end-begin,y,tall?.10:.047,tall?.13:.10);
+    const mw=Math.min(unit(tall?.105:.084),span*.24);
+    const posts=Array.from({length:count+1},(_,i)=>[
+      Math.max(begin,begin+i*span-mw/2),Math.min(end,begin+i*span+mw/2)]);
+    for(let i=1;i<rails.length;i++){
+      const low=rails[i-1][1],high=rails[i][0];
+      if(high<=low)continue;
+      for(const [a,b] of posts)band(a,b-a,low,high-low);
+      for(let j=1;j<posts.length;j++){
+        const a=posts[j-1][1],b=posts[j][0];if(b<=a)continue;
+        // World-space UVs remain continuous across each pane; stable at oblique angles.
+        const uv=[[a*scale,low],[b*scale,low],[b*scale,high],[a*scale,high]];
+        quad(panes,[face(a,low),face(b,low),face(b,high),face(a,high)],material,1,1,1,uv);
+        if(bistro&&high>height-.25){
+          const blindLow=Math.max(low,height-.34);
+          if(high>blindLow)alongWall(mesh,{axis,at:coord+unit(.016)},a,b,blindLow,high-blindLow,unit(.016),["#e1e3df",-4]);
+        }
+        if(frosted&&low<1.17&&high>1.22)band(a,b-a,1.17,.045,.02);
+      }
     }
-    const mullion=unit(tall?.13:.092);
-    for(let i=0;i<=count;i++)band(begin+i*span-mullion/2,mullion,0,height,tall?.16:.11);
   }
 
   function entranceFacade(mesh,panes) {
@@ -121,83 +138,88 @@ window.DasKRundgang = (() => {
     return [color??surface[0],hospitality?-4:surface[1]];
   }
 
-  function walls(mesh,panes,segments) {
-    const facade=[];
-    for(const wall of segments.filter(s=>s.bistroGlazing).sort((a,b)=>a.id.localeCompare(b.id)||a.from-b.from)){
-      const previous=facade.at(-1);
-      if(previous&&previous.id===wall.id&&previous.axis===wall.axis&&previous.at===wall.at&&previous.height===wall.height&&Math.abs(previous.to-wall.from)<1e-6)previous.to=wall.to;
-      else facade.push({...wall});
+  // Split plan edges are navigation metadata, not visible building seams.
+  // Join adjoining equal finishes into long continuous walls/glazing runs.
+  function joinedWalls(segments){
+    const key=w=>[w.axis,w.at,w.floor,w.height,w.material,w.color??"",w.tall??false,w.bistroGlazing??false].join("|");
+    const joined=[];
+    for(const w of [...segments].sort((a,b)=>key(a).localeCompare(key(b))||a.from-b.from)){
+      const previous=joined.at(-1);
+      if(previous&&key(previous)===key(w)&&w.from<=previous.to+1e-6)previous.to=Math.max(previous.to,w.to);
+      else joined.push({...w});
     }
-    for(const wall of [...segments.filter(s=>!s.bistroGlazing),...facade]){
+    return joined;
+  }
+  function walls(mesh,panes,segments) {
+    for(const wall of joinedWalls(segments)){
       const {axis,at,from,to,floor,height,tall,material}=wall;
       const surface=wallPaint(wall);
       if(material==="glass"&&!floor)glassFront(mesh,panes,axis,at,from,to,height,tall,false,surface,wall.bistroGlazing);
       else {
-        alongWall(material==="glass"?panes:mesh,wall,from,to,floor,height-floor,.052,surface);
+        alongWall(material==="glass"?panes:mesh,wall,from,to,floor,height-floor,unit(.14),surface);
         if(!floor&&material!=="glass"&&to-from>.11)
-          alongWall(mesh,wall,from+.012,to-.012,.009,.085,.064,["#716c63",0]);
+          alongWall(mesh,wall,from+.012,to-.012,.009,.085,unit(.18),["#655f57",-4]);
       }
     }
   }
 
+  // Architecturally fitted portals: handles, recesses, wall panels and the
+  // separate trim never occupy the same plane. The walkable opening remains
+  // exactly the one in DasK.partitions, including the original open leaves.
   function interiorDoors(mesh,panes,partitions) {
     for(const door of partitions){
       const {axis,at,left,right,height,depth,finish,closed}=door;
-      const glass=finish==="glass";
-      const head=door.head??(glass?2.36:2.12);
-      const jamb=unit(.055);
-      const trim=door.flush?paint.darkWood:glass?paint.frame:paint.darkFrame;
+      const glass=finish==="glass",head=door.head??(glass?2.36:2.12);
+      const jamb=Math.min(unit(.060),(left-door.from)*.65,(door.to-right)*.65);
+      const trim=glass?["#444f58",-2]:door.flush?["#735744",-1]:["#3d4143",-2];
       const surface=wallPaint(door);
-      const wall=door.wallColor?[door.wallColor,0]:door.material==="glass"?paint.concrete:surface;
-      for(const [from,to] of door.sides){
+      const wall=door.wallColor?[door.wallColor,-4]:door.material==="glass"?["#c6c6bd",-4]:surface;
+      const solid=(from,to,y,h,thick,mat)=>{if(to>from+.00001&&h>.00001)alongWall(mesh,door,from,to,y,h,thick,mat);};
+      const jh=jamb*scale;
+      for(const [from,to] of [[door.from,left-jamb],[right+jamb,door.to]]){
         if(door.material==="glass")glassFront(mesh,panes,axis,at,from,to,head,false,true,surface);
-        else alongWall(mesh,door,from,to,0,head,depth,wall);
+        else solid(from,to,0,head,depth,wall);
+        solid(from,to,head,height-head,depth,wall);
       }
-      alongWall(mesh,door,door.from,door.to,head,height-head,depth,wall);
-      for(const [from,to] of [[left-jamb,left],[right,right+jamb]]){
-        alongWall(mesh,door,from,to,0,head,depth+unit(door.flush?.012:.032),trim);
-      }
-      alongWall(mesh,door,left-jamb,right+jamb,head,jamb*scale,depth+unit(door.flush?.014:.034),trim);
+      solid(left-jamb,left,0,head,depth+unit(.024),trim);
+      solid(right,right+jamb,0,head,depth+unit(.024),trim);
+      solid(left-jamb,right+jamb,head,jh,depth+unit(.024),trim);
+      solid(left-jamb,right+jamb,head+jh,height-head-jh,depth,wall);
+      // A clearly readable threshold, distinctly below the open door leaves.
+      solid(left,right,.008,.015,depth+unit(.035),["#83898a",-2]);
       const middle=(left+right)/2;
       if(door.sign||(glass&&!door.id.startsWith("entrance-foyer"))){
         const sign=unit(.17);
-        alongWall(mesh,door,middle-sign,middle+sign,head+.13,.133,depth+unit(.044),["#39865c",0]);
-        alongWall(mesh,door,middle-unit(.078),middle+unit(.078),head+.19,.020,depth+unit(.050),paint.light);
+        solid(middle-sign,middle+sign,head+.13,.133,depth+unit(.065),["#257f56",0]);
+        solid(middle-unit(.078),middle+unit(.078),head+.19,.020,depth+unit(.078),paint.light);
       }
       for(const leaf of door.leaves){
-        const {x,z,w,d}=leaf;
+        const horizontal=leaf.w>leaf.d;
+        // Air gap between the leaf and its building wall. The offset is
+        // visual only (8 mm), rather than touching coincident wall faces.
+        const sep=unit(.008),x=leaf.x+(horizontal?0:door.opens*sep),z=leaf.z+(horizontal?door.opens*sep:0),{w,d}=leaf;
         if(glass){
-          const horizontal=w>d;
           glassFront(mesh,panes,horizontal?"z":"x",horizontal?z:x,
-            horizontal?x-w/2:z-d/2,horizontal?x+w/2:z+d/2,head-.035);
-        }else {
-          const material=door.leafColor?[door.leafColor,0]:paint.darkWood;
+            horizontal?x-w/2:z-d/2,horizontal?x+w/2:z+d/2,head-.035,false,true,paint.glass,false,.042);
+        }else{
+          const material=door.leafColor?[door.leafColor,-4]:["#9e795c",-1];
           box(mesh,x-w/2,z-d/2,w,d,.027,head-.07,material);
           if(door.leafColor){
-            const alongX=w>d;
-            // Small inset frames on the white wooden connecting door.
+            // Raised inset face on the outward side, with a real separation.
             for(const [dy,h] of [[.23,.64],[1.08,.82]]){
-              if(alongX)box(mesh,x-w*.37,z+d/2,w*.74,unit(.012),dy,h,["#d6d2cb",0]);
-              else box(mesh,x+w/2,z-d*.37,unit(.012),d*.74,dy,h,["#d6d2cb",0]);
+              if(horizontal)box(mesh,x-w*.37,z+door.opens*(d/2+unit(.003))-(door.opens<0?unit(.012):0),w*.74,unit(.012),dy,h,["#d6d2cb",-4]);
+              else box(mesh,x+door.opens*(w/2+unit(.003))-(door.opens<0?unit(.012):0),z-d*.37,unit(.012),d*.74,dy,h,["#d6d2cb",-4]);
             }
           }
         }
-        const horizontal=w>d;
-        const hX=horizontal?x+door.opens*w*.28:x;
-        const hZ=horizontal?z:z+door.opens*d*.28;
-        box(mesh,hX-(horizontal?unit(.10):w*.8),hZ-(horizontal?d*.8:unit(.10)),
-          horizontal?unit(.20):w*1.6,horizontal?d*1.6:unit(.20),.97,.047,paint.frame);
+        const hx=horizontal?x+door.opens*w*.28:x,hz=horizontal?z:z+door.opens*d*.28;
+        box(mesh,hx-(horizontal?unit(.10):w*.8),hz-(horizontal?d*.8:unit(.10)),
+          horizontal?unit(.20):w*1.6,horizontal?d*1.6:unit(.20),.97,.047,["#b0b8b8",-2]);
       }
-      if(glass){
-        if(closed){
-          glassFront(mesh,panes,axis,at,left,right,head,false,true);
-          const handle=unit(.19);
-          alongWall(mesh,door,middle-handle,middle-unit(.05),1.01,.04,unit(.19),trim);
-          alongWall(mesh,door,middle+unit(.05),middle+handle,1.01,.04,unit(.19),trim);
-        }
-        continue;
+      if(closed){
+        if(glass)glassFront(mesh,panes,axis,at,left,right,head,false,true);
+        else solid(left,right,.023,head-.055,unit(.045),door.leafColor?[door.leafColor,-4]:["#9e795c",-1]);
       }
-
     }
   }
 
@@ -207,8 +229,8 @@ window.DasKRundgang = (() => {
     for(let i=1;i<arc.length;i++){
       const a=arc[i-1],b=arc[i];
       const fan=[[x,z],a,b,b];
-      const uv=fan.map(([px,pz])=>[(px-x)*scale,(pz-z)*scale]);
-      for(const [level,material] of [[.0006,paint.tile],[ceiling.foyer+.0006,paint.ceiling]]){
+      const uv=fan.map(([px,pz])=>[px*scale,pz*scale]);
+      for(const [level,material] of [[0,paint.tile],[ceiling.foyer,paint.ceiling]]){
         quad(mesh,fan.map(([px,pz])=>[px,level,pz]),material,1,1,1,uv);
       }
       quad(entryCurve.material==="glass"?panes:mesh,[[a[0],0,a[1]],[b[0],0,b[1]],
@@ -252,6 +274,23 @@ window.DasKRundgang = (() => {
     }
   }
 
+  function ticketDesk(mesh,signs,p){
+    const x=p.x-p.w/2,z=p.z-p.d/2,w=p.w,d=p.d;
+    const shell=["#283d44",-4],accent=["#237e86",-4],edge=["#5ce5e9",-4];
+    roundedBox(mesh,x+unit(.015),z+unit(.018),w-unit(.030),d-unit(.036),.035,.85,unit(.045),shell);
+    roundedBox(mesh,x,z,w,d,.885,.061,unit(.045),["#e3dfd5",-4]);
+    roundedBox(mesh,x+unit(.006),z+unit(.035),unit(.024),d-unit(.07),.13,.69,unit(.006),accent,.003);
+    box(mesh,x-unit(.012),z+unit(.045),unit(.017),d-unit(.09),.785,.028,edge);
+    mountSign(mesh,signs,{axis:"x",at:x},p.z,Math.min(d-unit(.12),unit(1.70)),.27,.45,4,-1,unit(.040));
+    // Generic tablet and document tray; no payment/scan interaction or fake QR.
+    const tx=p.x+unit(.035),tz=p.z-unit(.28);
+    roundedBox(mesh,tx-unit(.095),tz-unit(.12),unit(.19),unit(.24),.946,.042,unit(.012),bistro.dark);
+    roundedBox(mesh,tx-unit(.035),tz-unit(.10),unit(.07),unit(.2),.988,.23,unit(.008),bistro.dark);
+    roundedBox(mesh,tx-unit(.067),tz-unit(.092),unit(.027),unit(.184),1.035,.155,unit(.006),["#344e5a",-2]);
+    roundedBox(mesh,p.x-unit(.12),p.z+unit(.08),unit(.23),unit(.30),.946,.021,unit(.014),["#38474c",-4]);
+    box(mesh,p.x-unit(.095),p.z+unit(.12),unit(.18),unit(.20),.97,.012,["#eee9d9",-4]);
+  }
+
   function cardTable(mesh,p,hall) {
     const t=boothColours[p.tint??(p.kind==="counter"?"gold":"mint")];
     const packs=["#e9c381","#b3d2c3","#d98b89","#b9a8d7"];
@@ -260,8 +299,8 @@ window.DasKRundgang = (() => {
     const segments=p.tables??Math.max(1,Math.round(length/.96));
     for(let i=0;i<segments;i++){
       const slotW=wide?p.w/segments:p.w,slotD=wide?p.d:p.d/segments;
-      const w=wide?Math.min(slotW-unit(.045),unit(1.95)):Math.min(slotW,unit(.76));
-      const d=wide?Math.min(slotD,unit(.76)):Math.min(slotD-unit(.045),unit(1.95));
+      const w=p.kind==="trade"?slotW-unit(.025):wide?Math.min(slotW-unit(.045),unit(1.95)):Math.min(slotW,unit(.76));
+      const d=p.kind==="trade"?slotD-unit(.025):wide?Math.min(slotD,unit(.76)):Math.min(slotD-unit(.045),unit(1.95));
       const x=p.x-p.w/2+(wide?i*slotW:0)+(slotW-w)/2;
       const z=p.z-p.d/2+(wide?0:i*slotD)+(slotD-d)/2;
       const y=p.kind==="counter"?.91:.73;
@@ -278,8 +317,8 @@ window.DasKRundgang = (() => {
       box(mesh,x,z,w,d,y,.035,table&&p.tint!=="cyan"?[hall?"#d9d4c7":"#d6d4cb",12]:[t[1],4]);
       if(p.kind==="trade"){
         // Thin laminate edge and a few generic trading accessories, never dealer stock.
-        box(mesh,x+unit(.006),z+unit(.006),w-unit(.012),d-unit(.012),y+.034,.008,["#ece9e2",-4]);
-        tradeTableDetail(mesh,x,z,w,d,y+.043,wide,i);
+        box(mesh,x+unit(.006),z+unit(.006),w-unit(.012),d-unit(.012),y+.035,.012,["#ece9e2",-4]);
+        tradeTableDetail(mesh,x,z,w,d,y+.048,wide,i);
         continue;
       }
       if(p.kind!=="booth"||p.number==null)continue;
@@ -299,7 +338,7 @@ window.DasKRundgang = (() => {
       const surface=(along,cross,alongSize,crossSize,height,lift,material)=>{
         const fx=wide?w:d, fz=wide?d:w;
         const u=(along-alongSize/2)*fx,v=(cross-crossSize/2)*fz;
-        box(mesh,x+(wide?u:v),z+(wide?v:u),wide?alongSize*fx:crossSize*fz,wide?crossSize*fz:alongSize*fx,top+lift,height,material);
+        box(mesh,x+(wide?u:v),z+(wide?v:u),wide?alongSize*fx:crossSize*fz,wide?crossSize*fz:alongSize*fx,top+lift,height,material,lift>.01&&height<.022? [material[0],-7]:material);
       };
       if(display===0){
         for(const u of [.31,.68]){
@@ -352,6 +391,11 @@ window.DasKRundgang = (() => {
       const Z=longX?z+(d-span)/2:z+along;
       const W=longX?length:span,D=longX?span:length;
       box(mesh,X,Z,W,D,bottom,.10,paint.panels);
+      // Diffused edge trim below the floating panels (two long sides).
+      for(const side of [.025,.975]){
+        if(longX)box(mesh,X+W*.025,Z+D*side-unit(.014),W*.95,unit(.028),bottom-.012,.016,["#d9deda",-4]);
+        else box(mesh,X+W*side-unit(.014),Z+D*.025,unit(.028),D*.95,bottom-.012,.016,["#d9deda",-4]);
+      }
       if(heightFor(room)>3.6){
         const rod=unit(.028);
         for(const [u,v] of [[.16,.19],[.82,.19],[.16,.76],[.82,.76]]){
@@ -369,10 +413,10 @@ window.DasKRundgang = (() => {
     const {x,z,w,d}=room;
     const grid=unit(1.5), frame=unit(.108);
     for(let rail=Math.ceil(x/grid)*grid;rail<x+w-frame;rail+=grid){
-      box(mesh,rail,z,frame,d,ceiling.festsaal-.18,.18,paint.darkFrame);
+      box(mesh,rail,z,frame,d,ceiling.festsaal-.105,.105,paint.darkFrame);
     }
     for(let rail=Math.ceil(z/grid)*grid;rail<z+d-frame;rail+=grid){
-      box(mesh,x,rail,w,frame,ceiling.festsaal-.24,.24,paint.darkFrame);
+      box(mesh,x,rail,w,frame,ceiling.festsaal-.205,.094,paint.darkFrame);
     }
     const rows=d*scale>5?2:1;
     for(let row=1;row<=rows;row++){
@@ -404,11 +448,16 @@ window.DasKRundgang = (() => {
   function outdoorView(mesh) {
     // Background plane, outside the collision system and below all mapped
     // floors. The horizon is continuous through the restaurant/chill glazing.
-    flat(mesh,-80,-80,160,160,-.18,["#b8c2a8",-4]);
+    flat(mesh,-80,-80,160,160,-.18,["#b6c4a4",-4]);
     flat(mesh,35.04,-3,14,24,-.05,["#a0ae75",0]);
     flat(mesh,35.04,-3,1.55,24,-.035,["#cac6b6",1]);
     flat(mesh,32.51,8.52,3.0,12.9,-.05,["#aeb686",0]);
     flat(mesh,-7,-3,7,23,-.048,["#bfb7a5",1]);
+    // Layered landscape silhouettes beyond the glazing, not walkable geometry.
+    for(const [xx,zz,hh,col] of [[37,21,5.4,"#839969"],[33.3,25.9,4.5,"#94a878"],[30.9,23.1,4.8,"#779362"],[30.8,28.2,6.1,"#8fa778"],[43.0,14.4,8.0,"#79905f"],[40.8,22.0,7.2,"#8fa36f"]]){
+      column(mesh,xx,zz,unit(.10),hh*.81,["#7c7564",-4]);
+      for(const [dx,dz,size] of [[-.27,.02,.57],[.28,.19,.53],[0,-.18,.66]])treeCrown(mesh,xx+dx,zz+dz,size,hh*.68,1.45,[col,4]);
+    }
     for(const [x,z,height,green] of [
       [37.4,.95,6.6,"#85a46b"],[37.0,3.65,7.05,"#779c67"],[38.5,6.08,7.3,"#a4b77b"],
       [35.8,9.42,6.5,"#82945d"],[36.5,12.55,7.5,"#87a26a"],[37.6,15.2,6.2,"#a3af74"],
@@ -504,13 +553,14 @@ window.DasKRundgang = (() => {
       quad(mesh,[pt(t,b,.018,footX,footZ),pt(u,b,.018,footX,footZ),pt(u,a,.445,cx,cz),pt(t,a,.445,cx,cz)],mat,.02,.43,.77+.20*Math.cos(t));
     }
   }
-  function cafeChair(mesh,x,z,angle,mat,trade=false){
+  function cafeChair(mesh,x,z,angle,mat,trade=false,compact=false){
     const start=mesh.length,rx=unit(trade?.195:.215),rz=unit(trade?.192:.215);
     for(const dx of [-.155,.155])for(const dz of [-.15,.15])chairLeg(mesh,x,z,dx,dz,trade?bistro.metal:bistro.dark);
-    loft(mesh,x,z,[[rx*.91,rz*.9,.415],[rx,rz,.456],[rx*.91,rz*.90,.508]],mat,14);
+    loft(mesh,x,z,[[rx*.91,rz*.9,.415],[rx,rz,.456],[rx*.91,rz*.90,.508]],mat,compact?10:14);
     const r=rx*1.03,rb=rx*.85;
-    for(let k=0;k<12;k++){
-      const a=Math.PI*.10+k*Math.PI*.80/12,b=Math.PI*.10+(k+1)*Math.PI*.80/12;
+    const panels=compact?8:12;
+    for(let k=0;k<panels;k++){
+      const a=Math.PI*.10+k*Math.PI*.80/panels,b=Math.PI*.10+(k+1)*Math.PI*.80/panels;
       const height=t=>.78+.12*Math.sin(t);
       const pt=(t,radius,y)=>[x+Math.cos(t)*radius,y,z-Math.sin(t)*radius];
       quad(mesh,[pt(a,r,.49),pt(b,r,.49),pt(b,r,height(b)),pt(a,r,height(a))],mat,.04,.45,.83+.14*Math.sin((a+b)/2));
@@ -527,6 +577,43 @@ window.DasKRundgang = (() => {
     // Folded neutral napkin and slender cutlery, no claims about real menu.
     box(mesh,x-unit(.135),z-unit(.04),unit(.048),unit(.087),y+.003,.007,["#ded6ca",-4]);
     box(mesh,x-unit(.149),z-unit(.04),unit(.006),unit(.09),y+.009,.006,bistro.metal);
+  }
+  function diningTable(mesh,p){
+    const {x,z,w,d}=p,top=.74,leg=unit(.043);
+    if(p.round){
+      const rx=w/2,rz=d/2;
+      loft(mesh,x,z,[[rx*.46,rz*.46,.015],[rx*.48,rz*.48,.045],[rx*.42,rz*.42,.065]],bistro.dark,16);
+      loft(mesh,x,z,[[unit(.055),unit(.055),.065],[unit(.048),unit(.048),top]],bistro.dark,12);
+      loft(mesh,x,z,[[rx*.98,rz*.98,top],[rx,rz,top+.035],[rx*.98,rz*.98,top+.064]],bistro.oak,24);
+    }else{
+      for(const dx of [-.36,.36])for(const dz of [-.36,.36])
+        box(mesh,x+dx*w-leg/2,z+dz*d-leg/2,leg,leg,.016,top-.026,bistro.dark);
+      roundedBox(mesh,x-w/2,z-d/2,w,d,top-.025,.025,unit(.025),bistro.oakEdge);
+      roundedBox(mesh,x-w/2,z-d/2,w,d,top,.038,unit(.027),bistro.oak);
+    }
+    // A compact, neutral table setting; no menu/stock claims.
+    const y=top+(p.round?.065:.04);
+    cafeCup(mesh,x,z,y,.038,.075);
+    box(mesh,x+unit(.075),z-unit(.059),unit(.077),unit(.087),y+.008,.005,bistro.cream);
+  }
+  function diningBench(mesh,p){
+    const {x,z,w,d}=p,left=x-w/2,north=z-d/2;
+    roundedBox(mesh,left,north,w,d,.06,.36,unit(.035),bistro.booth);
+    roundedBox(mesh,left,north,w,d,.39,.09,unit(.035),bistro.red);
+    const back=unit(.11),backZ=p.double?z-back/2:north;
+    roundedBox(mesh,left,backZ,w,back,.45,.51,unit(.035),bistro.red);
+    for(let i=1;i<Math.round(w*scale/.54);i++){
+      const n=Math.max(2,Math.round(w*scale/.54));
+      box(mesh,left+w*i/n-unit(.003),backZ+back-unit(.004),unit(.006),unit(.008),.49,.42,["#76323d",-5]);
+    }
+  }
+  function barReturn(mesh,p){
+    const {x,z,w,d}=p,left=x-w/2,north=z-d/2;
+    roundedBox(mesh,left,north,w,d,.035,.86,unit(.018),bistro.case);
+    roundedBox(mesh,left-unit(.014),north-unit(.014),w+unit(.028),d+unit(.028),.895,.075,unit(.024),bistro.oak);
+    // Cabinet seams follow the long return of the actual footprint.
+    for(let z0=north+unit(.14);z0<north+d-unit(.12);z0+=unit(.43))
+      box(mesh,left+w-unit(.009),z0,unit(.010),unit(.014),.11,.65,bistro.trim);
   }
   function diningGroup(mesh,p){
     const {x,z,w}=p;
@@ -587,7 +674,7 @@ window.DasKRundgang = (() => {
       // Tiny cards and thin mats need crisp edges, not hundreds of bevel triangles.
       const mw=wide?a*along:b*cross,md=wide?b*cross:a*along;
       if(h>.024&&Math.min(mw,md)*scale>.14)roundedBox(mesh,px,pz,mw,md,y+lift,h,unit(r),mat,.003);
-      else box(mesh,px,pz,mw,md,y+lift,h,mat);
+      else box(mesh,px,pz,mw,md,y+lift,h,mat,h<.010&&lift>=.019?[mat[0],-7]:mat);
     };
     for(const u of [.25,.75]){
       // Empty dark mats with subtle turquoise border and open sample binder.
@@ -756,6 +843,11 @@ window.DasKRundgang = (() => {
       {id:"food:left",pos:19.13,side:1,title:2,width:2.10,height:.82,y:1.60},
       {id:"food:right",pos:21.42,side:-1,title:3,width:1.35,height:.52,y:1.65},
       {id:"food:top",pos:19.5,side:1,title:2,width:1.70,height:.38,y:2.55},
+      {id:"entrance:right",pos:11.9,side:-1,title:4,width:1.9,height:.8,y:1.6},
+      {id:"foyer:top",pos:16.5,side:1,title:5,width:2.7,height:.92,y:2.54},
+      {id:"exit:right",pos:14.8,side:-1,title:8,width:1.75,height:.65,y:1.75},
+      {id:"hall-rear:bottom",pos:30.9,side:-1,title:6,width:2.2,height:.78,y:2.65},
+      {id:"chill:left",pos:16.55,side:1,title:6,width:1.4,height:.62,y:1.75},
     ];
     for(const spec of specs){
       const wall=space.walls.find(w=>w.id===spec.id&&w.material!=="glass"&&!w.floor&&w.from<=spec.pos&&w.to>=spec.pos);
@@ -763,9 +855,9 @@ window.DasKRundgang = (() => {
       const span=Math.min(unit(spec.width),wall.to-wall.from-unit(.14));
       if(span<unit(.48))continue;
       const center=Math.max(wall.from+span/2+unit(.04),Math.min(wall.to-span/2-unit(.04),spec.pos));
-      mountSign(mesh,signs,wall,center,span,spec.y,spec.height,spec.title,spec.side,.035);
+      mountSign(mesh,signs,wall,center,span,spec.y,spec.height,spec.title,spec.side,unit(.087));
     }
-    for(const [id,title,side] of [["trade-foyer",0,-1],["trade-food",2,-1],["trade-food",0,1]]){
+    for(const [id,title,side] of [["exit-outside",8,-1],["trade-foyer",0,-1],["trade-food",2,-1],["trade-food",0,1],["festsaal-foyer-2",5,-1],["festsaal-foyer-4",5,-1],["chill-festsaal",6,-1]]){
       const door=space.partitions.find(p=>p.id===id);
       if(!door)continue;
       const head=door.head??2.12,height=Math.min(.38,door.height-head-.12);
@@ -780,18 +872,27 @@ window.DasKRundgang = (() => {
     const reverse=wall.axis==="x"?side>0:side<0;
     const point=(n,h)=>wall.axis==="x"?[face,h,n]:[n,h,face];
     const a=reverse?r:l,b=reverse?l:r;
-    const u=(title%2)*.5,v=Math.floor(title/2)*.5,margin=.003;
+    const u=(title%4)*.25,v=Math.floor(title/4)*.25,margin=.002;
     quad(signs,[point(a,y),point(b,y),point(b,y+height),point(a,y+height)],
-      ["#ffffff",-10],1,1,1,[[u+margin,v+.5-margin],[u+.5-margin,v+.5-margin],[u+.5-margin,v+margin],[u+margin,v+margin]]);
+      ["#ffffff",-10],1,1,1,[[u+margin,v+.25-margin],[u+.25-margin,v+.25-margin],[u+.25-margin,v+margin],[u+margin,v+margin]]);
   }
-  function signAtlas(){
-    const c=document.createElement("canvas");c.width=1024;c.height=512;const ctx=c.getContext("2d");
-    const labels=[["TRADE AREA","TAUSCHEN · SAMMELN"],["LET'S TRADE","TRADING · CONNECTING"],["DRINKS & FOOD","RESTAURANT"],["PAUSE MACHEN","DRINKS & FOOD"]];
+  function signAtlas(logo=null){
+    const c=document.createElement("canvas");c.width=2048;c.height=1024;const ctx=c.getContext("2d");
+    const labels=[["TRADE AREA","TAUSCHEN · SAMMELN"],["LET'S TRADE","TRADING · CONNECTING"],["DRINKS & FOOD","RESTAURANT"],["PAUSE MACHEN","DRINKS & FOOD"],
+      ["TAGESKASSE","TICKETS · CHECK-IN"],["CARDSHOW","FESTSAAL · HÄNDLER"],["CHILL AREA","TAUSCHEN · CONNECTING"],["NEW YEAR","CARDSHOW · 03.01.2027"],["AUSGANG","BIS ZUM NÄCHSTEN MAL"],["GARDEROBE","TRACACON"]];
     for(const [i,[title,subtitle]] of labels.entries()){
-      const x=(i%2)*512,y=Math.floor(i/2)*256;
-      ctx.fillStyle="#120d17";ctx.fillRect(x,y,512,256);
+      const x=(i%4)*512,y=Math.floor(i/4)*256;
+      const bg=ctx.createLinearGradient(x,y,x+512,y+256);bg.addColorStop(0,"#111721");bg.addColorStop(1,"#231728");
+      ctx.fillStyle=bg;ctx.fillRect(x,y,512,256);
+      ctx.save();ctx.beginPath();ctx.rect(x+12,y+12,488,232);ctx.clip();
+      ctx.strokeStyle="#5ce5e91c";ctx.lineWidth=2;
+      for(let j=0;j<5;j++){ctx.save();ctx.translate(x+420+j*28,y+125);ctx.rotate(-.53);ctx.strokeRect(-42,-73,84,146);ctx.restore();}
+      ctx.restore();
       ctx.strokeStyle="#5ce5e9";ctx.lineWidth=7;ctx.strokeRect(x+12,y+12,488,232);
-      ctx.fillStyle="#5ce5e9";ctx.font="900 22px system-ui, sans-serif";ctx.fillText("TRACACON",x+35,y+55);
+      if(logo?.naturalWidth&&logo.naturalHeight){
+        const h=35,w=Math.min(170,h*logo.naturalWidth/logo.naturalHeight);
+        ctx.drawImage(logo,x+35,y+21,w,h);
+      }else{ctx.fillStyle="#5ce5e9";ctx.font="900 22px system-ui, sans-serif";ctx.fillText("TRACACON",x+35,y+55);}
       ctx.fillStyle="#fbf8f3";let size=52;ctx.font=`900 ${size}px system-ui, sans-serif`;
       while(ctx.measureText(title).width>442&&size>24){size--;ctx.font=`900 ${size}px system-ui, sans-serif`;}
       ctx.fillText(title,x+35,y+135);
@@ -801,27 +902,65 @@ window.DasKRundgang = (() => {
     return c;
   }
 
+  // Rectangular sweep: floor, dealer strips and ceiling each occupy precisely
+  // one surface per coordinate. Shared boundaries meet, never overlap. Merge
+  // neighboring cells to avoid expanding the mesh. UVs are in world metres.
+  function surfaceRectangles(regions,zones,ceilingOnly=false){
+    const strips=ceilingOnly?[]:zones.flatMap(zone=>[
+      {...zone,tone:"dealer"},{...zone,z:zone.z+zone.d-.028,d:.028,tone:"dealer-edge"}]);
+    const all=[...regions,...strips];
+    const xs=[...new Set(all.flatMap(r=>[r.x,r.x+r.w]))].sort((a,b)=>a-b);
+    const zs=[...new Set(all.flatMap(r=>[r.z,r.z+r.d]))].sort((a,b)=>a-b);
+    const contains=(r,x,z)=>x>r.x-1e-8&&x<r.x+r.w+1e-8&&z>r.z-1e-8&&z<r.z+r.d+1e-8;
+    const result=[],previous=new Map();
+    for(let iz=1;iz<zs.length;iz++){
+      const z=zs[iz-1],d=zs[iz]-z;if(d<1e-6)continue;
+      const row=[];
+      for(let ix=1;ix<xs.length;ix++){
+        const x=xs[ix-1],w=xs[ix]-x;if(w<1e-6)continue;
+        const cx=x+w/2,cz=z+d/2;
+        const room=regions.find(r=>r.tone!=="plaza"&&contains(r,cx,cz))??(!ceilingOnly&&regions.find(r=>r.tone==="plaza"&&contains(r,cx,cz)));
+        if(!room)continue;
+        const zone=strips.findLast(r=>contains(r,cx,cz));
+        const tone=zone?.tone??room.tone,y=ceilingOnly?heightFor(room):0;
+        const last=row.at(-1);
+        if(last&&last.tone===tone&&last.y===y&&Math.abs(last.x+last.w-x)<1e-6)last.w+=w;
+        else row.push({x,z,w,d,tone,y});
+      }
+      const next=new Map();
+      for(const r of row){
+        const key=[r.x.toFixed(7),r.w.toFixed(7),r.tone,r.y].join("/");
+        const old=previous.get(key);
+        if(old&&Math.abs(old.z+old.d-r.z)<1e-6){old.d+=r.d;next.set(key,old);}
+        else {result.push(r);next.set(key,r);}
+      }
+      previous.clear();for(const [k,v] of next)previous.set(k,v);
+    }
+    return result;
+  }
+  function worldFloor(mesh,cell,mat){
+    const {x,z,w,d,y}=cell;
+    const corners=[[x,y,z],[x+w,y,z],[x+w,y,z+d],[x,y,z+d]];
+    quad(mesh,corners,mat,1,1,1,corners.map(([a,,b])=>[a*scale,b*scale]));
+  }
   function buildWorld(space) {
     const {regions,props,stage,stageDeck,entryCurve,cloakroom,partitions,regionAt}=space;
     const mesh=[],panes=[],shade=[],signs=[],hospitalityMesh=[],hospitalityPanes=[];
     const contact=(x,z,w,d,y=.022)=>quad(shade,[[x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2]],["#211e25",7]);
-    const rooms={plaza:paint.plaza,festsaal:paint.parquet,food:["#a78e73",-6],trade:["#a9917b",-6]};
-    for(const [i,room] of regions.entries()){
-      const {x,z,w,d,tone}=room;
-      flat(mesh,x,z,w,d,i*.0007,rooms[tone]??paint.tile);
-      if(tone==="plaza")continue;
-      const high=tone==="festsaal";
-      const restaurant=tone==="food"||tone==="trade";
-      flat(mesh,x,z,w,d,heightFor(room)+i*.0006,restaurant?["#d8d6cd",-4]:high?paint.hallCeiling:paint.ceiling);
-      if(high)hallLights(mesh,room);
-      else if(restaurant)bistroCeiling(mesh,room);
+    const rooms={plaza:paint.plaza,festsaal:paint.parquet,food:["#a78e73",-6],trade:["#a9917b",-6],chill:["#8e8d84",1],dealer:["#535b5c",4],"dealer-edge":["#bcab80",-4]};
+    for(const cell of surfaceRectangles(regions,space.dealerZones))worldFloor(mesh,cell,rooms[cell.tone]??paint.tile);
+    for(const cell of surfaceRectangles(regions,[],true)){
+      const restaurant=cell.tone==="food"||cell.tone==="trade";
+      worldFloor(mesh,cell,restaurant?["#dedbd1",-4]:cell.tone==="festsaal"?paint.hallCeiling:paint.ceiling);
+    }
+    // Lighting fittings keep their actual room locations.
+    for(const room of regions){
+      if(room.tone==="plaza")continue;
+      if(room.tone==="festsaal")hallLights(mesh,room);
+      else if(room.tone==="food"||room.tone==="trade")bistroCeiling(mesh,room);
       else foyerCanopies(mesh,room);
     }
-    for(const zone of space.dealerZones){
-      const {x,z,w,d}=zone;
-      flat(mesh,x,z,w,d,.008,["#5a5e5b",4]);
-      flat(mesh,x,z+d-.028,w,.028,.010,["#d2ba7a",0]);
-    }
+
     outdoorView(mesh);
     // The restaurant windows look out towards the paved plaza.
     // Decorative beyond the existing collision boundary, not a walkable extension.
@@ -839,7 +978,7 @@ window.DasKRundgang = (() => {
     roundedEntrance(mesh,panes,entryCurve);
     cloakroomRecess(mesh,cloakroom);
     interiorDoors(mesh,panes,partitions);
-    flat(mesh,10.94,17,3.8,4.75,-.035,paint.plaza);
+    flat(mesh,10.94,18.25,3.8,3.5,-.035,paint.plaza);
     entranceFacade(mesh,panes);
     frame(mesh,1.245,17.74,2.43,true,paint.frame);
     const bank=partitions.filter(door=>door.id.startsWith("festsaal-foyer-"));
@@ -867,13 +1006,18 @@ window.DasKRundgang = (() => {
       box(mesh,doorX+unit(.34),2.575,unit(.11),unit(.06),1.01,.041,paint.frame);
     }
     const {x,z,w,d,h}=stageDeck;
-    const stageStart=mesh.length;
+    const stageStart=mesh.length,stageSignStart=signs.length;
     box(mesh,x,z,w,d,0,h,paint.stage);
     box(mesh,x,z+d-.024,w,.026,.008,h-.013,["#37333a",9]);
     box(mesh,x+.15,z+.016,w-.30,.05,h,2.65,["#24252b",9]);
+    // Branded stage backdrop as a printed set piece, not an interactive overlay.
+    const bannerWidth=Math.min(w*.53,unit(4.4));
+    mountSign(mesh,signs,{axis:"z",at:z+.066},x+w/2,bannerWidth,h+.85,1.60,7,1,unit(.035));
+    // Low-profile turquoise accent strips on the stage edge, kept above its solid face.
+    for(const side of [.12,.78])box(mesh,x+w*side,z+d+.006,w*.10,unit(.025),h-.18,.032,["#5ce5e9",6]);
     for(const step of DasK.stageSteps(stageDeck)){
       box(mesh,step.x,step.z,step.w,step.d,0,step.h,paint.darkWood);
-      flat(mesh,step.x+.013,step.z+.022,step.w-.026,step.d-.044,step.h+.0012,["#706866",0]);
+      flat(mesh,step.x+.013,step.z+.022,step.w-.026,step.d-.044,step.h+.012,["#706866",0]);
     }
     const shadeEdge=shade.length;
     contact(x+w/2,z+d+.05,w+.8,.55,.027);
@@ -881,15 +1025,18 @@ window.DasKRundgang = (() => {
     box(mesh,x+w/2-.14,z+.12,.28,.25,h,.83,paint.darkWood);
     box(mesh,x+w/2-.025,z+.21,.05,.05,h+.82,.18,paint.frame);
     rotateMesh(mesh,stageStart,stage);
+    rotateMesh(signs,stageSignStart,stage);
 
     const mainMesh=mesh,mainPanes=panes;
     for(const p of props){
       const hospitality=Boolean(p.restaurant)||["trade","trade-chair","cafe-return","cafe-backbar","cafe-booth"].includes(p.kind)||regionAt(p.x,p.z)?.tone==="chill";
       const mesh=hospitality?hospitalityMesh:mainMesh,panes=hospitality?hospitalityPanes:mainPanes;
       const x=p.x-p.w/2,z=p.z-p.d/2;
-      const start=mesh.length,glassStart=panes.length;
+      const start=mesh.length,glassStart=panes.length,propSignStart=signs.length;
       switch(p.kind){
-        case "booth": case "trade": case "ticket": case "counter":
+        case "ticket":
+          ticketDesk(mesh,signs,p);contact(p.x,p.z,p.w+.13,p.d+.13);break;
+        case "booth": case "trade": case "counter":
           if(p.kind==="counter"&&p.restaurant)counter(mesh,panes,p);
           else cardTable(mesh,p,regionAt(p.x,p.z)?.tone==="festsaal");
           {
@@ -899,10 +1046,23 @@ window.DasKRundgang = (() => {
           }
           break;
         case "trade-chair": {
-          cafeChair(mesh,p.x,p.z,0,["#31393d",-3],true);
+          cafeChair(mesh,p.x,p.z,0,["#31393d",-3],true,true);
           contact(p.x,p.z,p.w+.13,p.d+.13);
           break;
         }
+        case "cafe-chair":
+          cafeChair(mesh,p.x,p.z,0,Math.round(p.x*19+p.z*11)%4===0?bistro.gray:bistro.red,false,true);
+          contact(p.x,p.z,p.w+.08,p.d+.08);
+          break;
+        case "cafe-table":
+          diningTable(mesh,p);contact(p.x,p.z,p.w+.08,p.d+.08);
+          break;
+        case "cafe-bench":
+          diningBench(mesh,p);contact(p.x,p.z,p.w+.08,p.d+.08);
+          break;
+        case "cafe-counter-return":
+          barReturn(mesh,p);contact(p.x,p.z,p.w+.08,p.d+.08);
+          break;
         case "cafe-return":
           glassCase(mesh,panes,p);contact(p.x,p.z,p.w+.10,p.d+.10);
           break;
@@ -922,9 +1082,14 @@ window.DasKRundgang = (() => {
         case "column":
           column(mesh,p.x,p.z,p.w*.5,heightFor(regionAt(p.x,p.z)??{tone:"entry"}),paint.plaster);
           break;
-        case "glass":
-          glassFront(mesh,panes,"x",p.x,z,z+p.d,p.height??ceiling.canopy);
+        case "glass": {
+          const overlaps=space.walls.filter(w=>w.axis==="x"&&w.material==="glass"&&Math.abs(w.at-p.x)<.11&&!w.floor)
+            .map(w=>[Math.max(z,w.from),Math.min(z+p.d,w.to)]).filter(([a,b])=>b>a).sort((a,b)=>a[0]-b[0]);
+          let start=z;
+          for(const [a,b] of overlaps){if(a>start+.001)glassFront(mesh,panes,"x",p.x,start,a,p.height??ceiling.canopy);start=Math.max(start,b);}
+          if(start<z+p.d-.001)glassFront(mesh,panes,"x",p.x,start,z+p.d,p.height??ceiling.canopy,false,false,paint.glass,false,.065);
           break;
+        }
         case "seat":
           if(p.restaurant){
             if(p.restaurant==="booth")boothGroup(mesh,p);else diningGroup(mesh,p);
@@ -979,6 +1144,7 @@ window.DasKRundgang = (() => {
       }
       rotateMesh(mesh,start,p);
       rotateMesh(panes,glassStart,p);
+      rotateMesh(signs,propSignStart,p);
     }
     return {mesh,panes,shade,signs,hospitalityMesh,hospitalityPanes};
   }
@@ -993,12 +1159,13 @@ window.DasKRundgang = (() => {
     uniform vec2 uTilt;
     uniform vec2 uLens;
     uniform mediump float uScale;
+    uniform mediump float uLite;
     varying mediump vec3 vColor;
-    varying mediump vec2 vUv;
+    varying highp vec2 vUv;
     varying mediump float vSurface;
-    varying mediump float vDepth;
-    varying mediump vec2 vPlan;
-    varying mediump float vY;
+    varying highp float vDepth;
+    varying highp vec2 vPlan;
+    varying highp float vY;
 
     void main() {
       vec3 delta = aPosition - uEye;
@@ -1006,7 +1173,7 @@ window.DasKRundgang = (() => {
       float depth = along * uTilt.y + delta.y * uTilt.x;
       float up = delta.y * uTilt.y - along * uTilt.x;
       float side = delta.x * uTurn.y + delta.z * uTurn.x;
-      gl_Position = vec4(side * uLens.x, up * uLens.y, depth * 1.00164 - .21618, depth);
+      gl_Position = vec4(side * uLens.x, up * uLens.y, depth * 1.00231 - .30035, depth);
       vColor = aColor;
       vUv = aUv;
       vSurface = aSurface;
@@ -1015,6 +1182,88 @@ window.DasKRundgang = (() => {
       vY = aPosition.y;
     }
   `;
+  const stableSurfaces = `
+    // Pixel footprint filters procedural grain and joints, unlike the former
+    // sharp per-fragment noise. Fallback uses a conservative distance filter.
+    float footprint(vec2 uv) {
+      #ifdef TOUR_DERIVATIVES
+      vec2 s=fwidth(uv);return max(s.x,s.y);
+      #else
+      return max(.001,vDepth*.002);
+      #endif
+    }
+    float detailAt(vec2 uv,float frequency){
+      return 1.0-smoothstep(.22,.85,footprint(uv*frequency));
+    }
+    float filteredJoint(vec2 coord,float width){
+      vec2 d=min(fract(coord),1.0-fract(coord));
+      float px=footprint(coord);
+      return (1.0-smoothstep(width,width+max(.012,px*.65),min(d.x,d.y)))
+        *(1.0-smoothstep(.16,.62,px));
+    }
+    float smoothGrain(vec2 p){
+      vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);
+      return mix(mix(grain(i),grain(i+vec2(1.,0.)),f.x),
+        mix(grain(i+vec2(0.,1.)),grain(i+vec2(1.,1.)),f.x),f.y);
+    }
+    float oakPattern(vec2 uv){
+      // Broad irregular grain plus very subtle fine detail. No striped moire.
+      float broad=smoothGrain(vec2(uv.x*2.7,uv.y*.52));
+      float fine=uLite>.5?.5:smoothGrain(vec2(uv.x*36.0,uv.y*1.25));
+      return .96+.085*broad+.035*(fine-.5)*detailAt(vec2(uv.x,uv.y*.035),36.0);
+    }
+    float plankPattern(vec2 uv){
+      float row=floor(uv.y/.145);
+      float stagger=grain(vec2(row,21.0))*1.65;
+      vec2 cell=vec2((uv.x+stagger)/1.17,uv.y/.145);
+      float f=1.0-smoothstep(.18,.82,footprint(cell));
+      float tone=mix(.5,grain(floor(cell)),f);
+      return (.93+tone*.12-.095*filteredJoint(cell,.012))*oakPattern(uv.yx);
+    }
+    vec3 venueLight(vec3 colour){
+      // Coherent soft daylight and warm ceiling bounce across all rooms.
+      // Position-based: stable across camera movements and both quality modes.
+      float hall=step(22.,vPlan.x)*step(vPlan.x,35.05)*step(vPlan.y,15.77)*step(0.,vPlan.y);
+      float restaurant=step(14.20,vPlan.x)*step(vPlan.x,23.55)*step(18.,vPlan.y)*step(vPlan.y,22.70);
+      float trade=step(14.20,vPlan.x)*step(vPlan.x,17.55)*step(10.98,vPlan.y)*step(vPlan.y,18.0);
+      float chill=step(26.29,vPlan.x)*step(vPlan.x,29.56)*step(15.75,vPlan.y)*step(vPlan.y,20.26);
+      float glassX=mix(35.0,32.5,step(8.5,vPlan.y));
+      float glassD=mix((glassX-vPlan.x)*uScale,(22.65-vPlan.y)*uScale,restaurant);
+      glassD=mix(glassD,(vPlan.x-14.25)*uScale,trade);
+      glassD=mix(glassD,min(29.55-vPlan.x,20.25-vPlan.y)*uScale,chill);
+      float window=(1.0-smoothstep(.15,8.5,max(0.,glassD)))*max(max(hall,restaurant),max(trade,chill));
+      float ceilingHeight=mix(4.0,5.4,hall);ceilingHeight=mix(ceilingHeight,3.1,max(max(restaurant,trade),chill));
+      float bounce=.94+.10*smoothstep(.0,ceilingHeight,vY);
+      float foyer=step(0.,vPlan.x)*step(vPlan.x,22.)*step(2.5,vPlan.y)*step(vPlan.y,10.05);
+      float lamp=pow(max(0.,cos(vPlan.x*1.6)),4.0)*foyer+pow(max(0.,cos(vPlan.x*1.25)),3.0)*hall;
+      bounce+=.065*lamp*(1.0-smoothstep(.0,3.8,vY));
+      #ifdef TOUR_DERIVATIVES
+      vec3 pos=vec3(vPlan.x*uScale,vY,vPlan.y*uScale);
+      vec3 n=cross(dFdx(pos),dFdy(pos));
+      float nlen=length(n);if(nlen>.0000001){n/=nlen;bounce*=.94+.10*abs(n.y)+.045*abs(n.x);}
+      #endif
+      float base=1.0-smoothstep(.0,.45,max(vY,0.));
+      // Ambient contact with wall bases. Broad gradients retain the
+      // light paper-diorama look, while corners and edges have depth.
+      float foodEdge=min(min(vPlan.x-14.25,23.5-vPlan.x),min(vPlan.y-18.,22.65-vPlan.y));
+      float tradeEdge=min(min(vPlan.x-14.25,17.5-vPlan.x),min(vPlan.y-11.,16.75-vPlan.y));
+      float chillEdge=min(min(vPlan.x-26.3,29.55-vPlan.x),min(vPlan.y-15.75,20.25-vPlan.y));
+      float ao=restaurant*(1.0-smoothstep(.01,.48,foodEdge*uScale));
+      ao=max(ao,trade*(1.0-smoothstep(.01,.33,tradeEdge*uScale)));
+      ao=max(ao,chill*(1.0-smoothstep(.01,.36,chillEdge*uScale)));
+      colour*=vec3(1.035,1.015,.985)*(bounce-.035*base-.14*ao*base);
+      colour=mix(colour,colour*vec3(1.10,1.13,1.16)+vec3(.035,.045,.055),window*.68);
+      // Broad soft shadows from the glazed frame; filtered before they become sub-pixel.
+      float axis=mix(vPlan.y,vPlan.x,restaurant)*uScale;
+      float bay=fract((axis+glassD*.44)/2.45);
+      float sun=smoothstep(.04,.18,bay)*(1.0-smoothstep(.84,.97,bay));
+      float floorLight=window*(1.0-smoothstep(.0,.13,abs(vY)))*sun;
+      colour=mix(colour,colour*vec3(1.13,1.14,1.16)+vec3(.038,.044,.052),floorLight*.75);
+      // Soft filmic shoulder without darkening UI sprites or illuminated signs.
+      return clamp(colour/(1.0+max(colour-vec3(.80),vec3(0.0))*.42),0.0,1.0);
+    }
+  `;
+
   const fragment = `
     #ifdef GL_FRAGMENT_PRECISION_HIGH
     precision highp float;
@@ -1023,15 +1272,18 @@ window.DasKRundgang = (() => {
     #endif
     uniform sampler2D uImage;
     uniform mediump float uScale;
+    uniform mediump float uLite;
     varying mediump vec3 vColor;
-    varying mediump vec2 vUv;
+    varying highp vec2 vUv;
     varying mediump float vSurface;
-    varying mediump float vDepth;
-    varying mediump vec2 vPlan;
+    varying highp float vDepth;
+    varying highp vec2 vPlan;
+    varying highp float vY;
 
     float grain(vec2 seed) {
       return fract(sin(dot(mod(seed, 260.0), vec2(12.9898, 41.233))) * 3137.51);
     }
+    ${stableSurfaces}
     void main() {
       // Confirmed illustrations are the artwork, not a lit wall texture.
       if(vSurface > 13.5) {
@@ -1044,14 +1296,14 @@ window.DasKRundgang = (() => {
       }
       vec3 colour = vColor;
       float alpha = 1.0;
-      float noise = grain(floor(vUv * 117.0));
+      float noise = uLite>.5?.5:smoothGrain(vUv*6.0);
       if(vSurface > 12.5) {
         vec4 sprite = texture2D(uImage, vUv);
         if(sprite.a < .105) discard;
         alpha = sprite.a;
       } else if(vSurface > 11.5) {
-        float grainFade = 1.0-smoothstep(3.0,13.0,vDepth);
-        colour *= .965 + grainFade * (.043*noise + .014*sin(vUv.x*94.0 + vUv.y*112.0));
+        float grainFade = detailAt(vUv,30.0);
+        colour *= .98 + grainFade * (.025*noise);
       } else if(vSurface > 10.5) {
         colour = min(colour * vec3(1.035,1.015,1.025), vec3(.99));
       } else if(vSurface > 9.5) {
@@ -1059,7 +1311,7 @@ window.DasKRundgang = (() => {
         if(mask.a < .14) discard;
         alpha = mask.a;
       } else if(vSurface > 8.5) {
-        float folds = .88 + .18 * cos(vUv.x * 23.0) + .033 * cos(vUv.x * 48.0);
+        float folds = .88 + .13 * cos(vUv.x * 23.0)*detailAt(vUv,4.0);
         colour *= folds;
       } else if(vSurface > 7.5) {
         vec4 sprite = texture2D(uImage, vUv);
@@ -1072,51 +1324,25 @@ window.DasKRundgang = (() => {
       } else if(vSurface > 5.5) {
         colour = mix(colour, vec3(1.0, .98, .91), .70);
       } else if(vSurface > 4.5) {
-        float shine = smoothstep(.49,.53,fract(vUv.x*.56+vUv.y*.48));
-        colour *= .91 + shine*.09;
-        alpha = (vUv.y < .52 ? .36 : .13) + shine*.055;
+        float shine = .5+.5*cos(vUv.x*.64+vUv.y*.54);
+        colour *= .95 + shine*.05;
+        alpha = .12 + .085*shine;
       } else if(vSurface > 3.5) {
-        colour *= .95 + noise*.10;
+        colour *= .97 + noise*.055;
       } else if(vSurface > 2.5) {
-        float board = floor(vUv.x / .19);
-        float seam = fract(vUv.x / .19);
-        float grainLine = sin(vUv.x * 238.0 + sin(vUv.y * 5.7 + board) * 1.7)
-            * sin(vUv.y * 21.0 + board * .9);
-        float textureFade = 1.0 - smoothstep(5.0, 25.0, vDepth);
-        colour *= 0.94 + grain(vec2(board, 4.0)) * .14
-          + (grainLine * .044 - .10 * (1.0 - smoothstep(.015,.09,seam))) * textureFade;
+        vec2 board=vec2(vUv.x/.20,vUv.y/3.5);
+        colour*=oakPattern(vUv)*(.94+.095*smoothGrain(vec2(floor(board.x),.25))-.065*filteredJoint(board,.012));
       } else if(vSurface > 1.5) {
-        float row = floor(vUv.y / .105);
-        float stagger = grain(vec2(row,21.0)) * 1.35;
-        vec2 coord = vec2((vUv.x + stagger) / .86,vUv.y / .105);
-        vec2 seam = min(fract(coord),1.0 - fract(coord));
-        float textureFade = 1.0 - smoothstep(5.0, 23.0, vDepth);
-        colour *= .94 + grain(floor(coord)) * (.10 + textureFade * .065)
-          - (1.0-smoothstep(.008,.047,min(seam.x*3.0,seam.y))) * .14 * textureFade
-          + sin(vUv.y * 716.0 + sin(vUv.x * 15.0) * 2.0) * .026 * textureFade;
-        float glassEdge = mix(35.0, 32.5, step(8.5, vPlan.y));
-        float inBistro = step(14.24,vPlan.x)*step(vPlan.x,23.51)*step(18.0,vPlan.y)*step(vPlan.y,22.66);
-        float inTrade = step(14.24,vPlan.x)*step(vPlan.x,17.51)*step(10.98,vPlan.y)*step(vPlan.y,17.99);
-        float distanceFromGlass = mix((glassEdge-vPlan.x)*uScale,(22.65-vPlan.y)*uScale,inBistro);
-        distanceFromGlass = mix(distanceFromGlass,(vPlan.x-14.25)*uScale,inTrade);
-        float windowLight = 1.0-smoothstep(.2, 13.0, distanceFromGlass);
-        float bay = smoothstep(.08,.20,fract((vPlan.y*uScale+distanceFromGlass*.42)/2.45));
-        colour = mix(colour, colour*1.20+vec3(.065,.067,.053), windowLight*(.49+bay*.29));
+        colour *= plankPattern(vUv);
       } else if(vSurface > .5) {
-        vec2 tile = fract(vUv * 1.94);
-        float seam = smoothstep(.004,.035,min(tile.x,tile.y));
-        colour *= .80 + seam*.20 + grain(floor(vUv*1.94))*.074 + noise*.019;
+        vec2 tile=vUv/vec2(.72,.72);
+        float tone=mix(.5,grain(floor(tile)),detailAt(tile,1.0));
+        colour *= .95+.065*tone-.11*filteredJoint(tile,.013);
       } else {
-        colour *= .985 + noise*.034;
+        colour *= .99 + noise*.018;
       }
       float hall = step(22.0,vPlan.x)*step(vPlan.x,35.04)*step(vPlan.y,15.77)*step(0.0,vPlan.y);
-      if(vSurface < 4.5 || (vSurface > 8.5 && vSurface < 9.5)) {
-        float sky = clamp((vPlan.x - 25.0) / 10.0, 0.0, 1.0) * hall;
-        colour = mix(colour * vec3(1.065,1.018,.965),
-          colour * vec3(1.14,1.18,1.22) + vec3(.027,.032,.049), sky);
-        // Slight warm–cool separation instead of globally brightening the whole hall.
-        colour = mix(colour * vec3(.97,.982,1.018),colour,smoothstep(.15,.55,colour.g));
-      }
+      if(vSurface<4.5||(vSurface>8.5&&vSurface<9.5)||(vSurface>11.5&&vSurface<12.5))colour=venueLight(colour);
       float distanceFade = smoothstep(18.0, 98.0, vDepth) * mix(.27,.18,hall);
       gl_FragColor = vec4(mix(colour,mix(vec3(.52,.56,.58),vec3(.68,.70,.70),hall),distanceFade),alpha);
     }
@@ -1132,76 +1358,51 @@ window.DasKRundgang = (() => {
     uniform mediump float uScale;
     uniform mediump float uLite;
     varying mediump vec3 vColor;
-    varying mediump vec2 vUv;
+    varying highp vec2 vUv;
     varying mediump float vSurface;
-    varying mediump float vDepth;
-    varying mediump vec2 vPlan;
-    varying mediump float vY;
+    varying highp float vDepth;
+    varying highp vec2 vPlan;
+    varying highp float vY;
 
     float grain(vec2 seed) {
       return fract(sin(dot(mod(seed, 260.0), vec2(12.9898, 41.233))) * 3137.51);
     }
+    ${stableSurfaces}
     void main() {
       // Dedicated hospitality path: existing hall, glass, sprites and shadows
       // retain their old shader. The sign atlas is an unlit printed graphic.
       if(vSurface < -.5){
         if(vSurface < -9.5){gl_FragColor=texture2D(uImage,vUv);return;}
         vec3 colour=vColor;
-        if(uLite>.5){
-          // Keep the new silhouettes, mats and printed signs; cheaper stable
-          // texture on devices explicitly using the existing Flüssig mode.
-          if(vSurface < -5.5){
-            float row=floor(vUv.y/.105);
-            vec2 coords=vec2((vUv.x+mod(row,2.0)*.43)/.86,vUv.y/.105);
-            vec2 seam=min(fract(coords),1.0-fract(coords));
-            colour*=.96+.06*mod(row,3.0)/2.0-.12*(1.0-smoothstep(.008,.047,min(seam.x*3.0,seam.y)));
-          }else if(vSurface> -1.5){
-            colour*=.99+.025*sin(vUv.y*91.0);
-          }
-          gl_FragColor=vec4(mix(colour,vec3(.52,.56,.58),smoothstep(18.0,98.0,vDepth)*.22),1.0);
-          return;
-        }
-        float detail=1.0-smoothstep(3.0,12.0,vDepth);
-        float inBistro=step(14.20,vPlan.x)*step(vPlan.x,23.55)*step(18.0,vPlan.y)*step(vPlan.y,22.70);
-        float inTrade=step(14.20,vPlan.x)*step(vPlan.x,17.55)*step(10.98,vPlan.y)*step(vPlan.y,17.99);
-        float zone=max(inBistro,inTrade);
-        float nearGlass=mix((22.65-vPlan.y)*uScale,(vPlan.x-14.25)*uScale,inTrade);
-        if(vSurface < -5.5){
-          float row=floor(vUv.y/.105);
-          float stagger=grain(vec2(row,21.0))*1.35;
-          vec2 coords=vec2((vUv.x+stagger)/.86,vUv.y/.105);
-          vec2 seam=min(fract(coords),1.0-fract(coords));
-          float fade=1.0-smoothstep(5.0,23.0,vDepth);
-          colour*=.95+grain(floor(coords))*(.10+fade*.045)
-            -(1.0-smoothstep(.008,.047,min(seam.x*3.0,seam.y)))*.12*fade;
-          float axis=mix(vPlan.x*uScale,vPlan.y*uScale,inTrade);
-          float frame=fract(axis/1.76+nearGlass*.27);
-          float sun=(1.0-smoothstep(.10,.24,frame))*(1.0-smoothstep(.0,5.6,nearGlass));
-          colour=mix(colour,colour*vec3(1.13,1.14,1.17)+vec3(.043,.046,.048),sun*.52);
+        float detail=detailAt(vUv,16.0)*(1.0-uLite*.65);
+        if(vSurface < -6.5){
+          // Original, abstract card illustration; no real product artwork or inventory promise.
+          vec2 uv=clamp(vUv,0.,1.);
+          vec2 e=min(uv,1.0-uv);
+          float border=smoothstep(.055,.105,min(e.x,e.y));
+          float art=step(.16,uv.x)*step(uv.x,.84)*step(.27,uv.y)*step(uv.y,.73);
+          vec2 q=(uv-vec2(.5,.50))*vec2(1.0,1.5);
+          float shape=1.0-smoothstep(.17,.24,length(q));
+          float stripe=step(.17,uv.x)*step(uv.x,.77)*step(.13,uv.y)*step(uv.y,.17);
+          float text=step(.17,uv.x)*step(uv.x,.66)*step(.82,uv.y)*step(uv.y,.85);
+          colour=mix(vec3(.91,.88,.79),colour*.90+vec3(.09,.11,.14),border);
+          colour=mix(colour,colour*.48+vec3(.03,.055,.075),art*.75);
+          colour=mix(colour,vec3(.94,.88,.64),shape*art*.75);
+          colour=mix(colour,colour*.48,stripe+text);
+        }else if(vSurface < -5.5){
+          colour*=plankPattern(vUv);
         }else if(vSurface < -4.5){
-          colour*=.99+detail*.018*sin(vUv.x*92.0)*sin(vUv.y*98.0);
+          colour*=.99+.025*smoothGrain(vUv*8.0)*detail;
         }else if(vSurface < -3.5){
-          // Broad matte surfaces have almost no per-pixel decoration.
-          colour*=.992;
+          colour*=.995;
         }else if(vSurface < -2.5){
-          colour*=.98+detail*.018*sin(vUv.x*63.0)*sin(vUv.y*72.0);
+          colour*=.97+.026*smoothGrain(vUv*6.0)*detail;
         }else if(vSurface < -1.5){
-          colour*=.94+.08*smoothstep(.22,.74,sin(vUv.x*5.7+vUv.y*9.0));
+          colour*=.92+.10*smoothstep(.18,.82,sin(vUv.x*5.7+vUv.y*4.0));
         }else{
-          float line=sin(vUv.y*91.0+sin(vUv.x*7.0)*1.3);
-          colour*=.99+detail*line*.043;
+          colour*=oakPattern(vUv);
         }
-        if(zone>.5){
-          float sideWall=mix(min(vPlan.x-14.25,23.5-vPlan.x),min(vPlan.x-14.25,17.5-vPlan.x),inTrade)*uScale;
-          float backWall=mix(min(vPlan.y-18.0,22.65-vPlan.y),min(vPlan.y-11.0,16.75-vPlan.y),inTrade)*uScale;
-          float edge=min(sideWall,backWall);
-          float corner=1.0-smoothstep(.03,.54,edge);
-          float wallAo=corner*(1.0-smoothstep(.02,.48,vY));
-          float daylight=1.0-smoothstep(.25,8.0,nearGlass);
-          float ceilingAo=smoothstep(2.70,3.10,vY)*corner;
-          colour*=vec3(1.025,1.008,.972)*(.95+.055*daylight-.115*wallAo-.08*ceilingAo);
-          colour=mix(colour,colour*vec3(1.015,1.035,1.075)+vec3(.008,.013,.018),daylight*.64);
-        }
+        colour=venueLight(colour);
         gl_FragColor=vec4(mix(colour,vec3(.52,.56,.58),smoothstep(18.0,98.0,vDepth)*.22),1.0);
         return;
       }
@@ -1218,7 +1419,11 @@ window.DasKRundgang = (() => {
       return result;
     };
     const result=gl.createProgram();
-    const vert=shader(gl.VERTEX_SHADER,vertex), frag=shader(gl.FRAGMENT_SHADER,fragmentSource);
+    const derivatives=!!gl.getExtension("OES_standard_derivatives");
+    const high=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT)?.precision>0;
+    const precision=source=>high?source:source.replace(/varying highp/g,"varying mediump");
+    const prefix=derivatives?"#extension GL_OES_standard_derivatives : enable\n#define TOUR_DERIVATIVES\n":"";
+    const vert=shader(gl.VERTEX_SHADER,precision(vertex)), frag=shader(gl.FRAGMENT_SHADER,prefix+precision(fragmentSource));
     gl.attachShader(result,vert);
     gl.attachShader(result,frag);
     gl.linkProgram(result);
@@ -1322,6 +1527,15 @@ window.DasKRundgang = (() => {
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    // Use the existing official wordmark; plain printed text is a safe
+    // immediate fallback and requires no network dependency to play.
+    const brandLogo=new Image();
+    brandLogo.onload=()=>{
+      if(!available)return;
+      try{gl.bindTexture(gl.TEXTURE_2D,signTexture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,signAtlas(brandLogo));gl.generateMipmap(gl.TEXTURE_2D);}
+      catch{/* The original text atlas remains available on older devices. */}
+    };
+    brandLogo.src="/tracacon-wortmarke.webp";
     function draw(buffer,count) {
       if(!count)return;
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
@@ -1335,7 +1549,7 @@ window.DasKRundgang = (() => {
       const dx=(x-camera.x)*scale,dy=y-camera.y,dz=(z-camera.z)*scale;
       const along=dx*camera.sin-dz*camera.cos;
       const depth=along*camera.level+dy*camera.tilt;
-      if(depth<.09)return null;
+      if(depth<.15)return null;
       const pX=(dx*camera.cos+dz*camera.sin)*camera.lensX/depth;
       const pY=(dy*camera.level-along*camera.tilt)*camera.lensY/depth;
       return {x:(1+pX)*camera.w/2,y:(1-pY)*camera.h/2,depth};
@@ -1794,7 +2008,7 @@ window.DasKRundgang = (() => {
       gl.clearColor(.77,.85,.86,1);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);
-      gl.depthFunc(gl.LEQUAL);
+      gl.depthFunc(gl.LESS);
       gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
       function activate(next){
         activePipeline=next;gl.useProgram(next.shader);
@@ -1820,6 +2034,8 @@ window.DasKRundgang = (() => {
       draw(signBuffer,signCount);
       activate(mainPipeline);
       gl.bindTexture(gl.TEXTURE_2D,blank);
+      // Intentional soft decals and avatar edges need the original equality rule.
+      gl.depthFunc(gl.LEQUAL);
       gl.enable(gl.BLEND);
       gl.depthMask(false);
       draw(shadows,shadowCount);
@@ -1855,7 +2071,7 @@ window.DasKRundgang = (() => {
       const levels=[space.stage.h,...new Set(DasK.stageSteps(space.stageDeck).map(step=>step.h)),0];
       for(const height of levels){
         const depth=(height-camera.y)/down;
-        if(depth<.12||depth>32)continue;
+        if(depth<.15||depth>32)continue;
         const point={
           x:camera.x+unit((along*camera.sin+sideways*camera.cos)*depth),
           z:camera.z+unit((-along*camera.cos+sideways*camera.sin)*depth),

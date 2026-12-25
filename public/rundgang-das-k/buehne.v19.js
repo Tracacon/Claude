@@ -129,7 +129,7 @@ window.PaperStage = (() => {
       polygon(ctx,regionCorners(x+.15,z+.15,w-.3,d-.3,-.015),"#445256","#a0ada329");
     }
     for (const {x,z,w,d,tone} of regions) {
-      const floorTone=tone==="food"?"#986d46":tone==="trade"?"#a77b54":tones[tone];
+      const floorTone=tone==="food"?"#a5825d":tone==="trade"?"#ae8b68":tones[tone];
       prism(ctx,x-.025,z-.025,w+.05,d+.05,.13,
         [floorTone,"#8c7c69","#635c50"],-.16);
     }
@@ -141,7 +141,7 @@ window.PaperStage = (() => {
           const tileW = Math.min(gridSize,x+w-px);
           const tileD = Math.min(gridSize,z+d-pz);
           const points = regionCorners(px,pz,tileW,tileD);
-          polygon(ctx,points,tone==="food"?"#986d46":tone==="trade"?"#a77b54":tones[tone]);
+          polygon(ctx,points,tone==="food"?"#a5825d":tone==="trade"?"#ae8b68":tones[tone]);
           ctx.fillStyle=noise(px,pz)>.55?"#ead8aa0f":"#172b360a";
           ctx.fill();
           ctx.strokeStyle="#182b354a";
@@ -168,7 +168,7 @@ window.PaperStage = (() => {
     ctx.fill();
     ctx.restore();
     for(const {x,z,w,d} of DasK.dealerZones){
-      polygon(ctx,regionCorners(x,z,w,d,.012),"#494e4d","#c0c3b0");
+      polygon(ctx,regionCorners(x,z,w,d,.012),"#4c5759","#c0c3b0");
     }
     for (const [start,end] of [[1.7,3.8],[5.3,8.2],[11.3,14.05],[16.65,17.92],[22.75,24.5],[27.15,30.9]]) {
       polygon(ctx,regionCorners(start,2.59,end-start,1.52,.005),"#f9c8781c");
@@ -182,9 +182,6 @@ window.PaperStage = (() => {
       shape(ctx,[[...a,0],[...b,0],[...b,.76],[...a,.76]],i%2?"#b1b1a4":"#adafa4");
     }
     line(ctx,entryCurve.arc.map(point=>project(...point,.76)),"#d4d0bb",1.3);
-    for(const zone of DasK.dealerZones){
-      shape(ctx,regionCorners(zone.x,zone.z,zone.w,zone.d,.018),"#626763","#8a8872");
-    }
     const {x,z,w,d,h}=stageDeck;
     prism(ctx,x,z,w,d,h,["#bd8b69","#58463f","#67444a"],0,true);
     for(const step of DasK.stageSteps(stageDeck)){
@@ -197,41 +194,39 @@ window.PaperStage = (() => {
   paintFloor();
 
   const wood = ["#c49773","#95684f","#745441"];
+  // Cutaway shells now come exclusively from the same structural segments
+  // as the perspective renderer, not randomly guessed doors and windows.
   const walls = [];
-  for(const [x0,x1,z] of [[.08,cloakroom.x,2.53],[cloakroom.x+cloakroom.w,22,2.53],[22.06,34.94,.04],[2.5,11,17.62]]){
-    for(let x=x0;x<x1-.04;x+=1.35){
-      const signature=noise(x,z);
-      const kind=z>16||signature>.77?"window":signature>.52?"door":"timber";
-      const width=Math.min(1.35,x1-x);
-      walls.push({kind,x:x+width/2,z,w:width-.02,d:.17,height:z>16?2.7:2.55});
-    }
+  const wallKey=w=>[w.id,w.axis,w.at,w.floor,w.height,w.material,w.color??""].join("|");
+  const mergedWalls=[];
+  for(const w of [...DasK.walls].sort((a,b)=>wallKey(a).localeCompare(wallKey(b))||a.from-b.from)){
+    const last=mergedWalls.at(-1);
+    if(last&&wallKey(last)===wallKey(w)&&w.from<=last.to+1e-6)last.to=Math.max(last.to,w.to);
+    else mergedWalls.push({...w});
   }
-  for(const [x,z0,z1] of [[34.98,.12,1.04],[34.98,2.41,8.48],[32.46,8.55,10.91],[32.46,12.06,15.69]]){
-    for(let z=z0;z<z1-.05;z+=1.3){
-      walls.push({kind:"window",x,z:z+Math.min(1.3,z1-z)/2,w:.13,d:Math.min(1.3,z1-z)-.02,height:1.04});
-    }
+  function wallPiece(w,from,to,kind,height,depth=.065,extra={}){
+    if(to-from<.001)return;
+    const mid=(from+to)/2,[x,z]=partitionPoint(w,mid);
+    walls.push({kind,x,z,w:w.axis==="x"?depth:to-from,d:w.axis==="x"?to-from:depth,height,
+      bistro:/^(food|trade):/.test(w.id),wallColor:w.color,material:w.material,...extra});
   }
-  for(const divider of partitions){
-    const {axis,closed,from,to,sides,finish,depth}=divider;
-    for(const [start,end] of closed?[[from,to]]:sides){
-      const [x,z]=partitionPoint(divider,(start+end)/2);
-      walls.push({kind:finish==="glass"?"window":"timber",x,z,
-        w:axis==="x"?depth:end-start,d:axis==="x"?end-start:depth,height:1.04});
-    }
+  for(const w of mergedWalls){
+    // High cutaway back walls, low foreground edges; doors and openings
+    // remain in their exact plan locations and do not obscure the floor.
+    if(w.floor>0)continue;
+    const kind=w.material==="glass"?"window":"timber";
+    const height=kind==="window"?1.05:w.id.endsWith(":top")||w.id.endsWith(":left")?1.42:.82;
+    wallPiece(w,w.from,w.to,kind,height);
   }
   for(const p of partitions){
-    for(const leaf of p.leaves)walls.push({kind:"door",...leaf,height:1.12});
-  }
-  for(const p of DasK.walls.filter(w=>w.id.startsWith("chill:")&&w.material==="glass")){
-    const mid=(p.from+p.to)/2,depth=.07;
-    walls.push({kind:"window",x:p.axis==="x"?p.at:mid,z:p.axis==="x"?mid:p.at,
-      w:p.axis==="x"?depth:p.to-p.from,d:p.axis==="x"?p.to-p.from:depth,height:1.05});
-  }
-  // Cutaway uses the same room finish evidence as the walkable scene.
-  for(const p of DasK.walls.filter(w=>w.id.startsWith("food:")||w.id.startsWith("trade:"))){
-    const mid=(p.from+p.to)/2,depth=.055;
-    walls.push({kind:p.material==="glass"?"window":"timber",x:p.axis==="x"?p.at:mid,z:p.axis==="x"?mid:p.at,
-      w:p.axis==="x"?depth:p.to-p.from,d:p.axis==="x"?p.to-p.from:depth,height:.88,bistro:true,wallColor:p.color});
+    for(const [from,to] of p.sides)wallPiece(p,from,to,p.material==="glass"?"window":"timber",1.06,p.depth);
+    // Portal legs are the only trim that remains in cutaway; never close an
+    // open passage with a fake door slab.
+    const jamb=Math.min(.026,(p.left-p.from)*.65,(p.to-p.right)*.65);
+    wallPiece(p,p.left-jamb,p.left,"timber",1.24,p.depth+.012,{wallColor:"#554f4a",bistro:true});
+    wallPiece(p,p.right,p.right+jamb,"timber",1.24,p.depth+.012,{wallColor:"#554f4a",bistro:true});
+    if(p.closed)wallPiece(p,p.left,p.right,p.finish==="glass"?"window":"door",1.12,p.depth);
+    for(const leaf of p.leaves)walls.push({kind:p.finish==="glass"?"window":"door",...leaf,height:1.12,material:p.material,wallColor:p.leafColor});
   }
   function splitBooth(prop) {
     if(prop.kind!=="booth"||prop.tables===1)return [prop];
@@ -323,20 +318,45 @@ window.PaperStage = (() => {
         }
         break;
       }
-      case "trade-chair": {
-        const dark=["#33383b","#23292c","#1a2023"];
+      case "trade-chair":
+      case "cafe-chair": {
+        const dark=kind==="trade-chair"?["#33383b","#23292c","#1a2023"]:["#a74b55","#7c343e","#572c33"];
         for(const dx of [-.08,.08])for(const dz of [-.08,.08])
           prism(ctx,x+dx-.009,z+dz-.009,.018,.018,.43,["#bdc0c2","#8a969a","#677278"]);
         prism(ctx,x-.105,z-.105,.21,.21,.045,dark,.43,true);
-        const right=p.angle===90;
-        prism(ctx,x+(right?.08:-.105),z-.105,.025,.21,.38,dark,.475,true);
+        const angle=((p.angle??0)+360)%360;
+        if(angle>=45&&angle<135)prism(ctx,x+.08,z-.105,.025,.21,.38,dark,.475,true);
+        else if(angle>=225&&angle<315)prism(ctx,x-.105,z-.105,.025,.21,.38,dark,.475,true);
+        else prism(ctx,x-.105,z+(angle>=135&&angle<225?.08:-.105),.21,.025,.38,dark,.475,true);
         break;
       }
+      case "cafe-table": {
+        const oak=["#b8824f","#98683d","#805333"];
+        if(p.round){
+          prism(ctx,x-.035,z-.035,.07,.07,.74,["#515758","#353b3c","#282e30"]);
+          polygon(ctx,Array.from({length:24},(_,i)=>project(x+Math.cos(i*Math.PI/12)*w/2,z+Math.sin(i*Math.PI/12)*d/2,.78)),oak[0],oak[2]);
+        }else{
+          for(const dx of [-.35,.35])for(const dz of [-.35,.35])prism(ctx,x+w*dx-.012,z+d*dz-.012,.024,.024,.74,["#515758","#353b3c","#282e30"]);
+          prism(ctx,left,north,w,d,.048,oak,.74,true);
+        }
+        ellipse(ctx,x,z,3,1.6,"#efebe4",.79);
+        break;
+      }
+      case "cafe-bench": {
+        const red=["#a74b55","#7c343e","#572c33"];
+        prism(ctx,left,north,w,d,.43,red,0,true);
+        prism(ctx,left,p.double?z-.025:north,w,.05,.44,red,.43,true);
+        break;
+      }
+      case "cafe-counter-return":
+        prism(ctx,left,north,w,d,.895,["#3b3d3f","#27292a","#202222"],0,true);
+        prism(ctx,left-.018,north-.018,w+.036,d+.036,.075,["#bd8a56","#9a653d","#754e34"],.895,true);
+        break;
       case "door":
       case "timber":
       case "window": {
         const height=p.height;
-        const colors=p.bistro?(kind==="window"?["#c1d9df","#354c57","#273439"]:[p.wallColor??"#dedad3",p.wallColor??"#b9b3a8","#714c4c"]):kind==="window"?["#a6beb1","#3e6973","#365863"]:wood;
+        const colors=p.wallColor||p.bistro?(kind==="window"?["#c1d9df","#354c57","#273439"]:[p.wallColor??"#dedad3",p.wallColor??"#b9b3a8","#714c4c"]):kind==="window"?["#b5ced3","#567782","#394e56"]:p.material==="concrete"||p.material==="plaster"?["#d2d3cb","#a8aca5","#7d8886"]:wood;
         prism(ctx,left,north,w,d,height,colors,0,true);
         const isHorizontal=w>d;
         if(kind==="window") {
@@ -352,9 +372,9 @@ window.PaperStage = (() => {
             shape(ctx,[[left,z+d*.56,height*.66],[left+w,z+d*.56,height*.87],[left+w,z+d*.56,height*.76],[left,z+d*.56,height*.55]],"#defce520");
           } else line(ctx,[project(x+w*.53,north,h),project(x+w*.53,north+d,h)],"#b6b495",1.3);
         } else if(kind==="door") {
-          const end=left+w*.82, begin=left+w*.16, front=z+d*.54;
-          shape(ctx,[[begin,front,.015],[end,front,.015],[end,front,height*.79],[begin,front,height*.79]],"#5b443b","#ac7c61");
-          line(ctx,[project(end-w*.15,front,height*.34),project(end-w*.07,front,height*.34)],"#d5bc8a",1.65);
+          const point=(u,h)=>isHorizontal?[left+w*u,z+d*.54,h]:[x+w*.54,north+d*u,h];
+          shape(ctx,[point(.16,.015),point(.82,.015),point(.82,height*.79),point(.16,height*.79)],"#5b443b","#ac7c61");
+          line(ctx,[project(...point(.67,height*.34)),project(...point(.75,height*.34))],"#d5bc8a",1.65);
         } else {
           for(const i of [.14,.59]){
             const at=left+w*i;
@@ -681,7 +701,7 @@ window.PaperStage = (() => {
       camera.ox=ox;camera.oy=oy;
       ctx.setTransform(pixel,0,0,pixel,0,0);
       const gradient=ctx.createRadialGradient(width*.51,height*.48,0,width*.51,height*.48,Math.max(width,height)*.65);
-      gradient.addColorStop(0,"#416261");gradient.addColorStop(1,"#21383f");
+      gradient.addColorStop(0,"#314c50");gradient.addColorStop(1,"#18242e");
       ctx.fillStyle=gradient;ctx.fillRect(0,0,width,height);
       ctx.fillStyle=ctx.createPattern(background,"repeat");ctx.fillRect(0,0,width,height);
 
@@ -829,7 +849,7 @@ window.PaperStage = (() => {
     canvas.width=width;
     canvas.height=height;
     const ctx=canvas.getContext("2d");
-    ctx.fillStyle="#20363d";ctx.fillRect(0,0,width,height);
+    ctx.fillStyle="#1a2934";ctx.fillRect(0,0,width,height);
     ctx.fillStyle=ctx.createPattern(background,"repeat");ctx.fillRect(0,0,width,height);
     const scale=viewport.zoom*Math.min((width-95)/extent.x,(height-125)/extent.z);
     const limitCenter=(value,span,extent)=> {
@@ -876,9 +896,10 @@ window.PaperStage = (() => {
           "#d9cdb17a",Math.max(1,scale*.021));
       }
     }
-    for(const w of DasK.walls.filter(w=>w.id.startsWith("chill:")&&w.material==="glass")){
+    for(const w of mergedWalls.filter(w=>w.floor===0)){
+      const color=w.material==="glass"?"#a6dbe2":w.color??"#d3c7b5";
       line(ctx,[coordinate(...partitionPoint(w,w.from)),coordinate(...partitionPoint(w,w.to))],
-        "#a6dbe2",Math.max(2,scale*.057));
+        color,Math.max(1.7,scale*(w.material==="glass"?.057:.043)));
     }
     for(const {x,z,w,d} of DasK.dealerZones){
       const [left,top]=coordinate(x,z),bw=w*scale,bh=d*scale;
@@ -901,9 +922,11 @@ window.PaperStage = (() => {
     }
     for(const p of props){
       if(!p.solid) continue;
-      ctx.fillStyle=p.kind==="regie"?"#303536":p.tint?cloth[p.tint][0]:"#b0a994";
+      ctx.fillStyle=p.kind==="regie"?"#303536":p.kind==="trade-chair"?"#30383a":p.kind==="trade"?"#d3d5d4":p.kind==="cafe-chair"||p.kind==="cafe-bench"?"#994c56":p.kind==="cafe-table"?"#bd9568":p.tint?cloth[p.tint][0]:"#b0a994";
       const [x,z]=coordinate(p.x-p.w/2,p.z-p.d/2);
-      ctx.fillRect(x,z,p.w*scale,p.d*scale);
+      if(p.kind==="cafe-table"&&p.round){
+        ctx.beginPath();ctx.ellipse(x+p.w*scale/2,z+p.d*scale/2,p.w*scale/2,p.d*scale/2,0,0,Math.PI*2);ctx.fill();
+      }else ctx.fillRect(x,z,p.w*scale,p.d*scale);
       if(p.kind==="booth"){
         ctx.strokeStyle="#202829a0";ctx.lineWidth=1;
         ctx.strokeRect(x,z,p.w*scale,p.d*scale);
@@ -911,8 +934,9 @@ window.PaperStage = (() => {
     }
     label(ctx,...coordinate(stageDeck.x+stageDeck.w/2,stageDeck.z+stageDeck.d/2),"BÜHNE",
       {size:16,pad:8,bg:"#584538",fg:"#fff3d4",border:"#d9ad71"});
-    for(const [x,z,name] of [[11,.9,"FOYER · HÄNDLERGÄNGE"],[29.45,5.32,"FESTSAAL"],[18.75,20.56,"RESTAURANT"],[3.2,21.82,"VORPLATZ"]]){
-      label(ctx,...coordinate(x,z),name,{size:17,pad:9,bg:"#243d41",fg:"#eae9d5",border:"#99b8b34f"});
+    for(const [x,z,name,size] of [[11,.9,"FOYER · HÄNDLERGÄNGE",17],[29.45,5.32,"FESTSAAL",17],[19.75,19.65,"RESTAURANT",17],[3.2,21.82,"VORPLATZ",17],
+      [16.38,10.48,"TRADE AREA",12],[27.90,21.05,"CHILL AREA",14],[1.27,16.0,"EINGANG",12],[12.35,16.63,"AUSGANG",12]]){
+      label(ctx,...coordinate(x,z),name,{size,pad:7,bg:"#172b35",fg:"#f0f3ef",border:"#59dfe977"});
     }
     const marks=[];
     for(const s of stations.filter(s=>s.map!==false||targets.includes(s.id))){
@@ -938,7 +962,7 @@ window.PaperStage = (() => {
     ctx.beginPath();ctx.arc(x,y,12,0,Math.PI*2);ctx.fillStyle="#ff8abb";ctx.fill();
     ctx.strokeStyle="#ffefd7";ctx.lineWidth=3;ctx.stroke();
     ctx.restore();
-    ctx.fillStyle="#182c32";ctx.fillRect(0,height-48,width,48);
+    ctx.fillStyle="#14232d";ctx.fillRect(0,height-48,width,48);
     ctx.font="750 21px system-ui";ctx.textAlign="left";ctx.textBaseline="middle";
     ctx.fillStyle="#ff8abb";ctx.fillText("●",26,775);
     ctx.fillStyle="#f8efdc";ctx.fillText("Du bist hier",53,775);

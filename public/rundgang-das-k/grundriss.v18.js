@@ -117,7 +117,8 @@ globalThis.DasK = (() => {
     {id:"entrance-foyer",label:"Eingang · linke Glasdoppeltür",area:"entrance",axis:"z",at:10.12,from:0,to:1.15,center:.575,width:2.14,height:ceiling.foyer,finish:"glass",span:true,leaves:2,opens:1},
     {id:"entrance-foyer-right",label:"Eingang · rechte Glasdoppeltür",area:"entrance",axis:"z",at:10.12,from:1.15,to:2.5,center:1.825,width:2.30,height:ceiling.foyer,finish:"glass",span:true,leaves:2,opens:1},
     {id:"trade-foyer",label:"Foyer · bündige Tür zur Trade Area",area:"trade-in",axis:"z",at:10,from:15.55,to:17.05,center:16.05,width:1.24,height:ceiling.foyer,head:2.25,finish:"wood",flush:true,leaves:1,opens:1},
-    {id:"trade-food",leafColor:"#eeeae4",wallColor:"#e6e3df",label:"Trade Area · Drinks & Food",area:"trade-out",axis:"z",at:18,from:15.8,to:17.5,center:16.78,width:1.48,height:ceiling.side,finish:"wood",leaves:1,opens:-1},
+    // Detail plan: the door is on the left of the bar return, clear of the counter.
+    {id:"trade-food",leafColor:"#eeeae4",wallColor:"#e6e3df",label:"Trade Area · Drinks & Food",area:"trade-out",axis:"z",at:18,from:15.8,to:17.5,center:16.25,width:1.48,height:ceiling.side,finish:"wood",leaves:1,opens:-1},
     {id:"chill-festsaal",label:"Festsaal · Doppelflügeltür zur Chill Area",area:"chill",axis:"z",at:15.75,from:26.3,to:29.55,center:27.17,width:1.90,height:ceiling.festsaal,head:2.39,finish:"wood",flush:true,leaves:2,opens:1,sign:true},
     {id:"food-passage",label:"Drinks & Food · Tür zum Verbindungsgang",area:"food-chill",axis:"x",at:23.5,from:18,to:20.25,center:19.12,width:1.72,height:ceiling.side,finish:"wood",leaves:2,opens:1},
     {id:"chill-food",label:"Verbindungsgang · Tür zur Chill Area",area:"food-chill",axis:"x",at:26.3,from:18,to:20.25,center:19.12,width:1.72,height:ceiling.side,finish:"wood",leaves:2,opens:-1},
@@ -135,9 +136,9 @@ globalThis.DasK = (() => {
     place("west","Händlergänge West",10.75,7.36,"✦","mint","Die ersten Händlerreihen beginnen im Foyer hinter der Wendeltreppe."),
     place("wc","WC",15.65,3.46,"•","mint","Die WCs liegen am Foyer zwischen Garderobe und Festsaal."),
     place("east","Händlergänge Ost",28.70,7.87,"▲","rose","Im Festsaal findest du weitere Händlerreihen und an der Stirnseite die Bühne."),
-    place("trade","Trade Area",16.12,13.42,"⇄","mint","Hier ist Platz zum Tauschen und Quatschen. Vom Foyer kommst du durch die offene Holztür direkt neben der Fünfer-Tischreihe hinein."),
-    place("food","Drinks & Food",20.25,19.28,"+","gold","Von der Trade Area gelangst du ins Restaurant. Rechts führt der Verbindungsgang zur Chill Area."),
-    place("chill","Chill Area",27.86,17.63,"✶","gold","Die hölzerne Doppeltür gegenüber der Bühne führt in die Chill Area mit Glasfassade. Du erreichst sie auch vom Restaurant aus."),
+    place("trade","Trade Area",16.12,13.42,"⇄","mint","Zwei Reihen mit Tauschtischen und Stühlen. Dazwischen bleibt der breite Gang vom Foyer zum Restaurant frei."),
+    place("food","Drinks & Food",20.45,19.72,"+","gold","Von der Trade Area gelangst du ins Restaurant. Rechts führt der Verbindungsgang zur Chill Area."),
+    place("chill","Chill Area",27.86,17.63,"✶","gold","Die hölzerne Doppeltür gegenüber der Bühne führt zu weiteren Tauschtischen an der Glasfassade. Du erreichst sie auch vom Restaurant aus."),
     place("stage","Bühne",28.25,.78,"✧","gold","Die Aufgänge liegen links und rechts an den kurzen Seiten der Bühne. Beide Aufgänge sind im Rundgang begehbar. Der Bereich hinter den Ständen 17, 4, 5 und 3 bleibt gesperrt.","Bühne · Festsaal"),
     place("exit","Ausgang",12.36,15.78,"▰","rose","Der Ausgangsraum liegt neben der Trade Area. Vom Foyer kommst du durch die Glastür hinein."),
   ];
@@ -294,33 +295,91 @@ globalThis.DasK = (() => {
   obstacle("regie",regie.x+regie.w/2,regie.z+regie.d/2,regie.w,regie.d,{id:"festsaal-regie",height:2.20});
   obstacle("sculpture", 4.64, 20.48, 1.48, 1.05, { id:"sculpture-2", outdoor:true });
   obstacle("plant", 6.1, 18.33, .58, .54);
-  obstacle("trade", 14.65, 12.44, .68, 1.68);
-  obstacle("trade", 17.11, 14.58, .64, 1.55);
-  obstacle("trade", 14.65, 15.72, .65, 1.3);
-  // Black, chrome-legged chairs on the aisle side of the existing trade tables.
-  for(const [x,z,angle] of [
-    [15.03,11.94,90],[15.03,12.44,90],[15.03,12.94,90],
-    [16.73,14.12,-90],[16.73,14.58,-90],[16.73,15.04,-90],
-    [15.03,15.37,90],[15.03,16.02,90],
-  ])obstacle("trade-chair",x,z,.24,.25,{angle});
-  // Restaurant reference footage 17 Dec, clips 352–354: the public room
-  // has an oak-topped dark L-shaped service counter, case, back bar, deep red
-  // upholstery and pale-brown plank flooring. Keep both routes and the
-  // original table anchor IDs; model furniture footprints including chairs.
-  obstacle("counter", 18.45, 18.75, 2.95, .53,{restaurant:true});
-  obstacle("cafe-return",17.25,19.12,.37,.45,{id:"restaurant-showcase"});
-  obstacle("cafe-backbar",18.65,18.16,2.52,.23,{id:"restaurant-backbar"});
-  obstacle("seat",15.30,20.55,.66,1.02,{restaurant:"booth",w:1.04,d:1.08});
-  obstacle("seat",17.25,21.55,.9,.55,{restaurant:"dining",w:1.13,d:.88});
-  obstacle("seat",19.55,21.55,.9,.55,{restaurant:"dining",w:1.13,d:.88});
-  obstacle("seat",21.85,21.55,.9,.55,{restaurant:"dining",w:1.13,d:.88});
-  obstacle("cafe-booth",14.95,21.86,1.10,1.03,{id:"restaurant-booth-two",restaurant:"booth"});
-  obstacle("plant",17.8,20.5,.47,.47,{restaurant:true,w:.58,d:.25});
-  obstacle("plant",22.68,18.39,.49,.49,{restaurant:true,w:.33,d:.33});
-  obstacle("plant", 29.3, 16.14, .45, .45);
-  obstacle("seat", 28.27, 19.98, 2.35, .61);
-  obstacle("seat", 29.36, 18.67, .51, 1.55);
-  obstacle("beanbag", 28.9, 17.88, .75, .77);
+  // Daniel's detailed furniture overlay of 25 December (not a new wall plan).
+  // Convert the visible interior rectangle of each room independently so its
+  // furniture aligns with the already verified doors and boundaries.
+  function hospitalityPlan(id,left,top,right,bottom){
+    const room=baseRegions.find(r=>r.id===id);
+    const sx=room.w/(right-left),sz=room.d/(bottom-top);
+    return (kind,px,pz,pw,pd,opts={})=>obstacle(kind,
+      room.x+(px-left)*sx,room.z+(pz-top)*sz,pw*sx,pd*sz,{...opts,area:id});
+  }
+  const tradeFurniture=hospitalityPlan("trade",395,328,650,780);
+  const chillFurniture=hospitalityPlan("chill",1336,713,1584,1043);
+  function picnic(furniture,id,x,z,topSeats=true){
+    // One grey rectangular table and three separate black chairs per occupied edge.
+    furniture("trade",x,z,74,29,{id,tables:1});
+    for(const side of (topSeats?[-1,1]:[1]))for(const [i,dx] of [-22,0,22].entries())
+      furniture("trade-chair",x+dx,z+side*25,18,18,{id:id+"-chair-"+side+"-"+i,angle:side<0?0:180});
+  }
+  for(const [col,x] of [434,611].entries())for(let row=0;row<6;row++)
+    picnic(tradeFurniture,"trade-"+(col+1)+"-"+(row+1),x,344+79*row,row!==0);
+  // Four at the right-hand window front, plus one in the lower left. The
+  // partially covered northern table receives the same six chairs as the others.
+  for(let row=0;row<4;row++)picnic(chillFurniture,"chill-trade-"+(row+1),1543,757+81*row);
+  picnic(chillFurniture,"chill-trade-5",1455,1000);
+  // Restaurant: preserve the recorded dark/oak material palette and actual
+  // counter structure. The supplied plan shows a low U-shaped workspace,
+  // wall benches, individual dining tables/chairs and two round window tables.
+  const foodFurniture=hospitalityPlan("food",395,880,1110,1205);
+  const food=(kind,x,z,w,d,options={})=>foodFurniture(kind,x,z,w,d,{restaurant:true,...options});
+  food("counter",670.5,962,149,32,{id:"counter-1"});
+  food("cafe-return",770.5,962,51,32,{id:"restaurant-showcase"});
+  food("cafe-counter-return",600,913,32,66,{id:"restaurant-counter-left"});
+  food("cafe-backbar",714.5,891,121,20,{id:"restaurant-backbar"});
+  food("cafe-counter-return",843,913,28,66,{id:"restaurant-counter-right"});
+  function diningTable(id,x,z,w,d,round=false){food("cafe-table",x,z,w,d,{id,round});}
+  function diningChair(id,x,z,angle=0){food("cafe-chair",x,z,18,18,{id,angle});}
+  function bench(id,x,z,w,d,angle=0,double=false){food("cafe-bench",x,z,w,d,{id,angle,double});}
+  // Straight banquettes and two small tables each, as seen against the north wall.
+  for(const [zone,left] of [["west",407],["east",862]]){
+    bench("restaurant-bench-"+zone,left+59,893,118,20);
+    for(const [i,dx] of [27,91].entries()){
+      const x=left+dx,z=921,id="restaurant-north-"+zone+"-"+(i+1);
+      diningTable(id,x,z,53,35);
+      for(const [j,offset] of [-13,13].entries())diningChair(id+"-chair-"+j,x+offset,946,180);
+    }
+  }
+  // Two independent square tables on the west wall; opposite chairs.
+  for(const [i,z] of [1001,1085].entries()){
+    const id="restaurant-west-"+(i+1);
+    diningTable(id,434,z,50,35);
+    for(const side of [-1,1])for(const [j,dx] of [-12,12].entries())
+      diningChair(id+"-chair-"+side+"-"+j,434+dx,z+side*28,side<0?0:180);
+  }
+  // Three long dining islands, with a north bench and two chairs on each side.
+  for(const [i,x] of [529,652,752].entries()){
+    const id="restaurant-middle-"+(i+1);
+    bench(id+"-bench",x,1027,57,22);
+    diningTable(id,x,1072,34,57);
+    for(const side of [-1,1])for(const [j,dz] of [-15,15].entries())
+      diningChair(id+"-chair-"+side+"-"+j,x+side*30,1072+dz,side<0?-90:90);
+  }
+  // Two back-to-back groups by the south wall; the narrow tables and the
+  // backrest between them match the marked symbols instead of generic sofas.
+  for(const [i,x] of [866,964].entries()){
+    const id="restaurant-south-"+(i+1);
+    bench(id+"-bench",x,1076,57,21,0,true);
+    diningTable(id+"-north",x,1053,34,33);
+    diningTable(id+"-south",x,1106,45,42);
+    for(const side of [-1,1]){
+      diningChair(id+"-north-"+side,x+side*31,1053,side<0?-90:90);
+      for(const [j,dz] of [-11,11].entries())diningChair(id+"-south-"+side+"-"+j,x+side*34,1106+dz,side<0?-90:90);
+    }
+  }
+  // East wall two small tables face inward; retain the restaurant/passage door.
+  for(const [i,z] of [1048,1110].entries()){
+    const id="restaurant-east-"+(i+1);
+    diningTable(id,1073,z,42,38);
+    for(const [j,dz] of [-11,11].entries())diningChair(id+"-chair-"+j,1041,z+dz,-90);
+  }
+  // Two round tables against the southern glazing (visible below the green overlay).
+  for(const [i,x] of [454,591].entries()){
+    const id="restaurant-window-"+(i+1);
+    diningTable(id,x,1181,44,44,true);
+    diningChair(id+"-chair-left",x-18,1155,-30);
+    diningChair(id+"-chair-right",x+18,1155,30);
+  }
   const spawn = { x: 2.15, z: 20.53 };
   const tones = { plaza: "#a79d88", entry: "#59696d", exit: "#546d74", hall: "#586269", trade: "#527e76", food: "#8a7b59", chill: "#9b6e61", festsaal: "#907252" };
   const surfaces={
@@ -575,6 +634,24 @@ globalThis.DasK = (() => {
       const rx=Math.abs(c)*halfW+Math.abs(s)*halfD,rz=Math.abs(s)*halfW+Math.abs(c)*halfD;
       return {x,z,c,s,hw,hd,r,r2:r*r,halfW,halfD,left:x-rx,right:x+rx,top:z-rz,bottom:z+rz};
     });
+    // The full-scale furniture plan adds many independent chair footprints.
+    // Index their expanded bounds in static cells: exact collision geometry
+    // stays the same, but movement and the route grid no longer scan every chair.
+    const bucketSize=1.5, buckets=new Map(), empty=[];
+    const key=(x,z)=>x+":"+z;
+    const cell=n=>Math.floor(n/bucketSize);
+    const bucket=(x,z)=>buckets.get(key(x,z))??empty;
+    for(const rect of blockers)for(let z=cell(rect.top);z<=cell(rect.bottom);z++)
+      for(let x=cell(rect.left);x<=cell(rect.right);x++){
+        const k=key(x,z),list=buckets.get(k);
+        if(list)list.push(rect);else buckets.set(k,[rect]);
+      }
+    function anyInBounds(left,top,right,bottom,test){
+      const x0=cell(left),x1=cell(right),z0=cell(top),z1=cell(bottom);
+      if((x1-x0+1)*(z1-z0+1)>64)return blockers.some(test);
+      for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)if(bucket(x,z).some(test))return true;
+      return false;
+    }
     function regionAt(x, z) {
       const rect=regions.find(r=>x>=r.x&&x<=r.x+r.w&&z>=r.z&&z<=r.z+r.d);
       if(rect)return rect;
@@ -585,7 +662,7 @@ globalThis.DasK = (() => {
       return regionAt(x-radius,z)&&regionAt(x+radius,z)&&regionAt(x,z-radius)&&regionAt(x,z+radius);
     }
     function canStand(x, z) {
-      return !!hasFloor(x,z)&&terrain.permits(x,z)&&!blockers.some(p=>{
+      return !!hasFloor(x,z)&&terrain.permits(x,z)&&!bucket(cell(x),cell(z)).some(p=>{
         if(x<=p.left||x>=p.right||z<=p.top||z>=p.bottom)return false;
         const dx=x-p.x,dz=z-p.z;
         // Echte Kreis-gegen-Rechteck-Kollision: abgerundete Tisch- und Tür-Ecken statt scharfkantiger Boxen.
@@ -688,7 +765,7 @@ globalThis.DasK = (() => {
       const dx=b.x-a.x,dz=b.z-a.z;
       const left=Math.min(a.x,b.x),right=Math.max(a.x,b.x);
       const top=Math.min(a.z,b.z),bottom=Math.max(a.z,b.z);
-      const hitsBlocker=blockers.some(rect=>{
+      const hitsBlocker=anyInBounds(left,top,right,bottom,rect=>{
         if(right<=rect.left||left>=rect.right||bottom<=rect.top||top>=rect.bottom)return false;
         const {x,z,c,s,halfW,halfD}=rect;
         const localX=(a.x-x)*c+(a.z-z)*s,localZ=(a.z-z)*c-(a.x-x)*s;
