@@ -77,7 +77,7 @@ export function tourStands(
     const logos = [
       odooRef(brands[stand.nr]?.logo ?? ""),
       account?.logo?.startsWith("https://") ? odooRef(account.logo) : storageRef("l", account?.logo),
-      ...(planLogos[stand.nr] ?? []).map((group) => group[0]).map((src) => (src.startsWith("/") ? src : odooRef(src))),
+      ...(planLogos[stand.nr] ?? []).flatMap((group) => group).map((src) => (src.startsWith("/") ? src : odooRef(src))),
     ].filter((src): src is string => src !== null);
     const figure = board?.dealers.find((d) => d.stand_nr === stand.nr);
     return {

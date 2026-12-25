@@ -492,17 +492,16 @@ globalThis.DasK = (() => {
     const booths=props.filter(p=>p.kind==="booth"&&p.number!=null);
     for(const number of [...new Set(booths.map(p=>p.number))].sort((a,b)=>standLabel(a)-standLabel(b))){
       const tables=booths.filter(p=>p.number===number);
-      let spot=null;
-      for(const table of [...tables.filter(p=>p.labelNumber),...tables.filter(p=>!p.labelNumber)]){
+      const approachFor=table=>{
         const alongX=table.w<table.d;
         const depth=alongX?table.w:table.d;
-        spot=[1,-1].map(side=>{
+        return [1,-1].map(side=>{
           const [x,z]=objectPoint(table,alongX?side*(depth/2+.63):0,alongX?0:side*(depth/2+.63));
           const [bx,bz]=objectPoint(table,alongX?-side*(depth/2+.37):0,alongX?0:-side*(depth/2+.37));
           return {x,z,bx,bz,free:!restrictedAt(x,z)&&navigation.canStand(x,z),staff:!!restrictedAt(bx,bz),table};
         }).filter(side=>side.free).sort((a,b)=>Number(b.staff)-Number(a.staff))[0];
-        if(spot)break;
-      }
+      };
+      const spot=[...tables.filter(p=>p.labelNumber),...tables.filter(p=>!p.labelNumber)].map(approachFor).find(Boolean);
       if(!spot)continue;
       const {table}=spot, alongX=table.w<table.d;
       const back=Math.sign(alongX?spot.bx-table.x:spot.bz-table.z);
@@ -526,7 +525,7 @@ globalThis.DasK = (() => {
       dealerSpots[number]={...footing,heading:Math.atan2(table.x-footing.x,footing.z-table.z)};
       if(behind.length)dealerSpots[number].heading=Math.atan2(spot.x-footing.x,footing.z-spot.z);
       stations.push({id:"stand-"+number,name:"Stand "+standLabel(number),mapLabel:"Stand "+standLabel(number),symbol:String(standLabel(number)),tone:"mint",info:"",
-        x:spot.x,z:spot.z,stand:{number,tables:tables.length,sign:{x:spot.table.x,z:spot.table.z}}});
+        x:spot.x,z:spot.z,stand:{number,tables:tables.length,sign:{x:spot.table.x,z:spot.table.z},signs:tables.map(t=>{const a=approachFor(t);return {x:t.x,z:t.z,id:t.id,approach:a?{x:a.x,z:a.z}:null};})}});
     }
     return {regions,props,stations,stageDeck,stage,cloakroom,partitions,extent,walls,dealerZones,restrictedAt,dealerNavigation,dealerSpots,wallClearance,
       entryCurve:{...entryCurve,material:"concrete",...wallChanges["entry-curve"]},...navigation};

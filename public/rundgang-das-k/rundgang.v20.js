@@ -283,8 +283,18 @@ window.DasKRundgang = (() => {
         continue;
       }
       if(p.kind!=="booth"||p.number==null)continue;
+      // Each dealer has a matching, restrained display strip across all of their tables.
+      // Furniture remains inside the signed-off footprint; these are illustrative accents.
+      const accent=[Staende.accent(p.number),0];
+      if(wide){
+        box(mesh,x,z,w,unit(.016),.51,.22,accent);
+        box(mesh,x,z+d-unit(.016),w,unit(.016),.51,.22,accent);
+      }else{
+        box(mesh,x,z,unit(.016),d,.51,.22,accent);
+        box(mesh,x+w-unit(.016),z,unit(.016),d,.51,.22,accent);
+      }
       // Plausible TCG displays, not a claim about what an individual vendor will sell.
-      const display=(Math.round(p.x*11+p.z*7)+i)%4;
+      const display=(p.number*3+(Math.round(p.x*11+p.z*7)%5===0?1:0)+i)%4;
       const top=y+.036,panel=["#333b41",0],paper=["#dbdfdb",0];
       const surface=(along,cross,alongSize,crossSize,height,lift,material)=>{
         const fx=wide?w:d, fz=wide?d:w;
@@ -1472,6 +1482,19 @@ window.DasKRundgang = (() => {
       }
       return cursor;
     }
+    let actorLabels=[],actorLabelGroups=new Set();
+    function drawNameTag(a,tag){
+      if(!tag||tag.depth<.75||tag.depth>10.2||!a.name)return;
+      const group=a.actor?.startsWith("cartel-")?"cartel-de-cards":null;
+      if(group&&actorLabelGroups.has(group))return;
+      ink.font="bold 13px system-ui";ink.textAlign="center";ink.textBaseline="alphabetic";
+      const wide=Math.min(camera.w-14,ink.measureText(a.name).width+14);
+      const bounds={left:tag.x-wide/2-3,right:tag.x+wide/2+3,top:tag.y-18,bottom:tag.y+7};
+      if(bounds.left<4||bounds.right>camera.w-4||bounds.top<48||bounds.bottom>camera.h-54||actorLabels.some(b=>bounds.left<b.right&&bounds.right>b.left&&bounds.top<b.bottom&&bounds.bottom>b.top))return;
+      actorLabels.push(bounds);if(group)actorLabelGroups.add(group);
+      ink.fillStyle="#23182ce8";ink.beginPath();ink.roundRect(tag.x-wide/2,tag.y-15,wide,19,6);ink.fill();
+      ink.fillStyle="#fff5df";ink.fillText(a.name,tag.x,tag.y,wide-10);
+    }
     function avatarLabel(a,h){
       if(a.flash>0){
         const glow=project(a.x,h+1.2,a.z);
@@ -1484,13 +1507,7 @@ window.DasKRundgang = (() => {
           ink.fillStyle=g;ink.fillRect(glow.x-r,glow.y-r,r*2,r*2);
         }
       }
-      const tag=a.name&&project(a.x,h+1.86,a.z);
-      if(tag&&tag.depth>.75&&tag.depth<19){
-        ink.font="bold 13px system-ui";ink.textAlign="center";
-        const wide=ink.measureText(a.name).width+14;
-        ink.fillStyle="#23182ce8";ink.beginPath();ink.roundRect(tag.x-wide/2,tag.y-15,wide,19,6);ink.fill();
-        ink.fillStyle="#fff5df";ink.fillText(a.name,tag.x,tag.y);
-      }
+      drawNameTag(a,a.name&&project(a.x,h+1.86,a.z));
     }
     function drawCharacters(state,time) {
       const queued=[];
@@ -1558,7 +1575,7 @@ window.DasKRundgang = (() => {
         }
         gl.depthMask(true);gl.disable(gl.BLEND);
       }
-      for(const {a,h} of [...queued].reverse())avatarLabel(a,h);
+      for(const {a,h} of queued)avatarLabel(a,h);
       const visible=actors
         .filter(a=>a.actor!=="dani")
         .map(actor=>({actor,center:project(actor.x,1.0,actor.z),sprite:Figuren.frame(actor.actor)}))
@@ -1612,15 +1629,7 @@ window.DasKRundgang = (() => {
         gl.bindTexture(gl.TEXTURE_2D,tex);
         draw(spriteBuffer,upload(spriteBuffer,cutout,gl.STREAM_DRAW));
         const tag=actor.visitor&&project(x,y+height+.18,z);
-        if(tag&&DasK.clearLine(state.position,actor)){
-          ink.font="bold 13px system-ui";
-          ink.textAlign="center";
-          const wide=ink.measureText(actor.name).width+14;
-          ink.fillStyle="#1c1323";
-          ink.fillRect(tag.x-wide/2,tag.y-15,wide,19);
-          ink.fillStyle="#fff5df";
-          ink.fillText(actor.name,tag.x,tag.y);
-        }
+        if(tag&&DasK.clearLine(state.position,actor))drawNameTag(actor,tag);
       }
       gl.depthMask(true);
       gl.disable(gl.BLEND);
@@ -1628,6 +1637,7 @@ window.DasKRundgang = (() => {
 
     function markers(state) {
       picks=[];
+      const reserved=actorLabels.slice();
       if(state.position.x<22.5){
         const sign=project(22,2.38,5.67);
         if(sign&&sign.depth<19&&sign.x>70&&sign.x<camera.w-70&&sign.y>52&&sign.y<camera.h-40){
@@ -1638,6 +1648,7 @@ window.DasKRundgang = (() => {
           const width=ink.measureText("Festsaal").width+font*.7;
           ink.fillStyle="#444f52db";
           ink.fillRect(sign.x-width/2,sign.y-font*.71,width,font*1.42);
+          reserved.push({left:sign.x-width/2-4,right:sign.x+width/2+4,top:sign.y-font*.71-4,bottom:sign.y+font*.71+4});
           ink.fillStyle="#f6f7ee";
           ink.fillText("Festsaal",sign.x,sign.y);
         }
@@ -1650,41 +1661,49 @@ window.DasKRundgang = (() => {
         ink.font="780 13px system-ui";ink.textAlign="center";ink.textBaseline="middle";
         const text="Nur für Händler",tw=ink.measureText(text).width+16;
         ink.fillStyle="#282e2cf0";ink.fillRect(tag.x-tw/2,tag.y-11,tw,22);
+        reserved.push({left:tag.x-tw/2-4,right:tag.x+tw/2+4,top:tag.y-15,bottom:tag.y+15});
         ink.fillStyle="#fff0cb";ink.fillText(text,tag.x,tag.y);
       }
       const visible=[];
+      // A dealer's cutout is a character in the scene, never the logo or a badge.
+      // Keep projected faces unobscured, even while the dealer moves.
+      for(const actor of state.visitors??[]){
+        if(distance(state.position,actor)*scale>10.2||!visibleFloor(state.position,actor))continue;
+        const face=project(actor.x,viewHeight(actor.x,actor.z)+1.48,actor.z);
+        if(!face||face.depth<.4)continue;
+        const r=Math.max(14,Math.min(42,95/face.depth));
+        const foot=project(actor.x,viewHeight(actor.x,actor.z)+.08,actor.z);
+        reserved.push({left:face.x-r,right:face.x+r,top:face.y-r,bottom:foot?Math.max(face.y+r,foot.y):face.y+r});
+      }
       for(const station of space.stations){
         const active=state.targets.includes(station.id), near=state.near===station.id;
-        const reach=distance(state.position,station)*scale;
-        if(reach>(station.map===false&&!active?4.8:active?27:station.stand?9.5:13.6))continue;
-        if(!visibleFloor(state.position,station))continue;
-        // Das Schild eines Händlerstands schwebt über dem Tisch, nicht über dem Besucherplatz davor.
-        let at=station.stand?project(station.stand.sign.x,1.62,station.stand.sign.z)
-          :project(station.x,1.9+viewHeight(station.x,station.z),station.z);
-        if(!at||at.x<13||at.x>camera.w-13||at.y<58||at.y>camera.h-65)continue;
         if(station.stand){
-          const nearFaces=(state.visitors??[])
-            .filter(actor=>actor.stand===station.stand.number)
-            .map(actor=>project(actor.x,viewHeight(actor.x,actor.z)+1.48,actor.z))
-            .filter(face=>face&&Math.abs(face.y-at.y)<52&&Math.abs(face.x-at.x)<55);
-          if(nearFaces.length){
-            // The marker is interactive UI, not part of the drawing: move its
-            // visual and hit area together instead of covering a dealer's face.
-            const right=Math.max(...nearFaces.map(face=>face.x))+55;
-            const left=Math.min(...nearFaces.map(face=>face.x))-55;
-            if(right<camera.w-28)at={...at,x:right};
-            else if(left>28)at={...at,x:left};
+          for(const candidate of Staende.signCandidates(station,state.position,pos=>{
+            const at=project(pos.x,1.30,pos.z);
+            return at&&at.x>14&&at.x<camera.w-14&&at.y>58&&at.y<camera.h-65?at:null;
+          },pos=>visibleFloor(state.position,pos),scale,active,near)){
+            const {at,metres}=candidate;
+            const radius=active&&candidate.primary?23:Math.min(23,Math.max(13,31-at.depth*1.95));
+            const title=Staende.caption(station);
+            ink.font="750 13px system-ui";
+            const alternatives=[1.70,1.02,1.95].map(h=>project(candidate.pos.x,h,candidate.pos.z)).filter(Boolean);
+            visible.push({...candidate,radius,alternatives,title:(active||near||metres<5.4)?{text:title,width:ink.measureText(title).width+18,height:23}:null});
           }
+          continue;
         }
-        visible.push({station,at,active,near});
+        const reach=distance(state.position,station)*scale;
+        if(reach>(station.map===false&&!active?4.8:active?27:13.6)||!visibleFloor(state.position,station))continue;
+        const at=project(station.x,1.9+viewHeight(station.x,station.z),station.z);
+        if(!at)continue;
+        const radius=active||near?17:12;
+        ink.font="750 13px system-ui";
+        visible.push({station,at,active,near,primary:true,metres:reach,radius,title:active||near||at.depth<5.2?{text:station.name,width:ink.measureText(station.name).width+14,height:23}:null});
       }
-      visible.sort((a,b)=>Number(b.active||b.near)-Number(a.active||a.near)||a.at.depth-b.at.depth);
-      for(const {station,at,active,near} of visible){
-        if(picks.some(item=>Math.hypot(at.x-item.x,at.y-item.y)<26))continue;
-        const size=active||near?17:12;
-        const radius=station.stand?(active||near?24:at.depth<5.2?18:12):size;
-        picks.push({station,x:at.x,y:at.y,r:radius+8});
-        if(station.stand)Staende.marker(ink,station,at.x,at.y,radius,active||near);
+      for(const {station,at,active,near,radius,title,pos,primary,opacity=1} of Staende.layoutMarkers(visible,camera.w,camera.h,reserved)){
+        const size=radius;
+        picks.push({station:station.stand?Staende.tableStation(station,pos):station,x:at.x,y:at.y,r:radius+3,title});
+        ink.save();ink.globalAlpha=opacity;
+        if(station.stand)Staende.marker(ink,station,at.x,at.y,radius,(active||near)&&primary);
         else{
         ink.save();
         ink.translate(at.x,at.y);
@@ -1702,19 +1721,15 @@ window.DasKRundgang = (() => {
         ink.fillStyle="#233e37";
         ink.fillText(station.symbol,at.x,at.y+.6);
         }
-        if(!station.stand&&(active||near||at.depth<5.2)){
-          const label=station.name;
-          ink.font="750 13px system-ui";
-          const measure=ink.measureText(label).width+14;
-          const x=Math.min(camera.w-measure/2-5,Math.max(measure/2+5,at.x));
-          const y=at.y-radius-17;
-          ink.beginPath();
-          ink.roundRect(x-measure/2,y-10,measure,20,5);
-          ink.fillStyle="#172a27f3";
-          ink.fill();
-          ink.fillStyle=active?"#ffe09e":"#fff7dd";
-          ink.fillText(label,x,y+.5);
+        if(title){
+          ink.font="750 13px system-ui";ink.textAlign="center";ink.textBaseline="middle";
+          const {x,y,width,height,text}=title;
+          ink.beginPath();ink.roundRect(x-width/2,y-height/2,width,height,6);
+          ink.fillStyle="#120d17f2";ink.fill();
+          ink.strokeStyle=active?"#ffd47d":"#5ce5e9";ink.lineWidth=1;ink.stroke();
+          ink.fillStyle="#fbf8f3";ink.fillText(text,x,y+.5,width-14);
         }
+        ink.restore();
       }
     }
 
@@ -1815,6 +1830,7 @@ window.DasKRundgang = (() => {
         trailCount=upload(trail,buildTrail(state.position,state.path,viewHeight),gl.DYNAMIC_DRAW);
       }
       if(state.path.length)draw(trail,trailCount);
+      actorLabels=[];actorLabelGroups=new Set();
       if(!editor)drawCharacters(state,time);
       gl.enable(gl.BLEND);
       gl.depthMask(false);
@@ -1828,7 +1844,7 @@ window.DasKRundgang = (() => {
 
     function pick(x,y) {
       if(!camera)return {};
-      const mark=picks.filter(item=>Math.hypot(x-item.x,y-item.y)<=item.r)
+      const mark=picks.filter(item=>Math.hypot(x-item.x,y-item.y)<=item.r||(item.title&&Math.abs(x-item.title.x)<=item.title.width/2&&Math.abs(y-item.title.y)<=item.title.height/2))
         .sort((a,b)=>Math.hypot(x-a.x,y-a.y)-Math.hypot(x-b.x,y-b.y))[0];
       if(mark)return {station:mark.station};
       const sideways=(2*x/camera.w-1)/camera.lensX;

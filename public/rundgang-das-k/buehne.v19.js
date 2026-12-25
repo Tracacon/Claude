@@ -298,6 +298,12 @@ window.PaperStage = (() => {
           break;
         }
         if(p.number==null)break;
+        const accent=globalThis.Staende?.accent(p.number);
+        if(accent){
+          const material=[accent,accent,accent],wide=w>=d;
+          if(wide){prism(ctx,left,north,w,.010,.17,material,height-.225);prism(ctx,left,north+d-.010,w,.010,.17,material,height-.225);}
+          else{prism(ctx,left,north,.010,d,.17,material,height-.225);prism(ctx,left+w-.010,north,.010,d,.17,material,height-.225);}
+        }
         const length=Math.max(w,d);
         const num=Math.max(1,Math.floor(length/.44));
         for(let i=0;i<num;i++){
@@ -727,26 +733,50 @@ window.PaperStage = (() => {
 
       picks = [];
       const markerScale = state.overview ? .78 : 1;
+      const visible=[];
       for(const s of stations){
-        const [px,py]=project(s.x,s.z,2.20);
+        const active=state.targets.includes(s.id),close=state.near===s.id;
+        const atPoint=(pos,h)=>{
+          const [px,py]=project(pos.x,pos.z,h);
+          const x=px*scale+ox,y=py*scale+oy;
+          return x>=5&&x<=width-5&&y>=5&&y<=height-5?{x,y,depth:DasK.distance(state.position,pos)}:null;
+        };
+        if(s.stand&&!state.overview){
+          for(const c of Staende.signCandidates(s,state.position,pos=>atPoint(pos,1.35),pos=>!DasK.crossesWall(state.position,pos),DasK.metresPerUnit,active,close)){
+            const radius=active&&c.primary?17:Math.min(16,Math.max(11,19-c.metres));
+            const text=Staende.caption(s);ctx.font="800 11px system-ui";
+            visible.push({...c,radius,title:c.metres<4.6||active||close?{text,width:ctx.measureText(text).width+14,height:20}:null});
+          }
+        }else{
+          const at=atPoint(s.stand?.sign??s,2.20);if(!at)continue;
+          if(state.overview){
+            const rad=(active?15:11.6)*markerScale;
+            if(s.stand)Staende.marker(ctx,s,at.x,at.y,rad,active,true);
+            else{
+              ctx.save();ctx.translate(at.x,at.y);ctx.rotate(Math.PI/4);
+              ctx.beginPath();ctx.roundRect(-rad*.75,-rad*.75,rad*1.5,rad*1.5,3.5);
+              ctx.fillStyle=active?"#ffdb8d":markerColours[s.tone];ctx.fill();ctx.strokeStyle="#203d39";ctx.stroke();ctx.restore();
+              ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="850 11px system-ui";ctx.fillStyle="#263934";ctx.fillText(s.symbol,at.x,at.y+.5);
+            }
+            picks.push({s,x:at.x,y:at.y,rad});continue;
+          }
+          const radius=(active?15:11.6)*markerScale;
+          ctx.font="800 11px system-ui";
+          visible.push({station:s,at,active,near:close,primary:true,radius,metres:at.depth*DasK.metresPerUnit,title:active||close?{text:s.name,width:ctx.measureText(s.name).width+14,height:20}:null});
+        }
+      }
+      const reserved=[];
+      if(!state.overview)for(const actor of state.visitors??[]){
+        const [px,py]=project(actor.x,actor.z,1.48);
         const x=px*scale+ox,y=py*scale+oy;
-        if(x<-20||y<-20||x>width+20||y>height+20)continue;
-        const active=state.targets.includes(s.id);
-        const close=state.near===s.id;
-        const rad=(active?15:11.6)*markerScale;
-        picks.push({s,x,y,rad});
-        if(active) {
-          ctx.beginPath();
-          const wave=reduced?0:(Math.sin(time/300)+1)*1.6;
-          ctx.arc(x,y,rad+4+wave,0,2*Math.PI);
-          ctx.strokeStyle="#ffe09a91";
-          ctx.lineWidth=1.3;ctx.stroke();
-        }
+        reserved.push({left:x-17,right:x+17,top:y-16,bottom:y+17});
+      }
+      for(const item of Staende.layoutMarkers(visible,width,height,reserved)){
+        const {station:s,at:{x,y},radius:rad,active,near:close,title,opacity=1}=item;
+        picks.push({s:s.stand?Staende.tableStation(s,item.pos):s,x,y,rad,title});ctx.save();ctx.globalAlpha=opacity;
         if(s.stand){
-          globalThis.Staende?.marker(ctx,s,x,y,rad*(active||close?1:.82),active||close,state.overview);
-          if((active||close)&&!state.overview)label(ctx,x,y-rad-14,s.name,{size:11,bg:"#172e31f2",fg:active?"#ffdf9a":"#f2ebd8"});
-          continue;
-        }
+          Staende.marker(ctx,s,x,y,rad,(active||close)&&item.primary);
+        }else{
         ctx.save();
         ctx.translate(x,y);
         ctx.rotate(Math.PI/4);
@@ -760,9 +790,14 @@ window.PaperStage = (() => {
         ctx.textAlign="center";ctx.textBaseline="middle";
         ctx.font="850 "+(active?17:14)*markerScale+"px system-ui";
         ctx.fillStyle="#263934";ctx.fillText(s.symbol,x,y+.5);
-        if((active||close)&&!state.overview){
-          label(ctx,x,y-rad-14,s.name,{size:11,bg:"#172e31f2",fg:active?"#ffdf9a":"#f2ebd8"});
         }
+        if(title){
+          ctx.font="800 11px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
+          ctx.beginPath();ctx.roundRect(title.x-title.width/2,title.y-title.height/2,title.width,title.height,5);
+          ctx.fillStyle="#120d17f2";ctx.fill();ctx.strokeStyle="#5ce5e9";ctx.stroke();
+          ctx.fillStyle="#fbf8f3";ctx.fillText(title.text,title.x,title.y,title.width-10);
+        }
+        ctx.restore();
       }
       if(state.celebrate&&time-state.celebrate<1300&&!reduced){
         const age=(time-state.celebrate)/1300;
@@ -781,7 +816,7 @@ window.PaperStage = (() => {
     }
     function pick(x,y){
       if(!camera)return {};
-      const candidate=picks.filter(p=>Math.hypot(x-p.x,y-p.y)<p.rad+9)
+      const candidate=picks.filter(p=>Math.hypot(x-p.x,y-p.y)<p.rad+3||(p.title&&Math.abs(x-p.title.x)<=p.title.width/2&&Math.abs(y-p.title.y)<=p.title.height/2))
         .sort((a,b)=>Math.hypot(x-a.x,y-a.y)-Math.hypot(x-b.x,y-b.y))[0];
       if(candidate)return { station:candidate.s };
       return { point:unproject((x-camera.ox)/camera.scale,(y-camera.oy)/camera.scale) };
