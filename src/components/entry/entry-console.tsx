@@ -3,7 +3,8 @@
 import { useState, useTransition, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { entryCommand } from "@/lib/actions/entry";
-import { ENTRY_MAX_CALL, printTime, type EntryAction, type EntryState } from "@/lib/entry-state";
+import { ENTRY_MAX_CALL, pauseReasons, printTime, type EntryAction, type EntryState, type PauseReason } from "@/lib/entry-state";
+import { entryReason } from "@/lib/actions/entry";
 import { parkNumbers, parkSeconds, parkSteps } from "@/lib/park-monitor";
 import { MonitorPanel } from "./monitor-panel";
 import { ParkStage, useParkScene, type ParkSetup } from "./park-stage";
@@ -13,8 +14,10 @@ const MINUTES = [5, 10, 15, 30, 60];
 const CHANGES = [-10, -5, 5, 10, 30];
 
 /** Steuerpult am Eingang: links der Monitor als Vorschau, rechts Einlass und Wartenummern. */
-export function EntryConsole({ setup, initial, statusUrl, screenUrl, children }: {
+export function EntryConsole({ setup, initial, statusUrl, screenUrl, children, after }: {
   setup: ParkSetup; initial: EntryState | null; statusUrl: string; screenUrl: string; children?: ReactNode;
+  /** ganz unten, nach den Wartenummern */
+  after?: ReactNode;
 }) {
   const t = useTranslations("Entry");
   const park = useTranslations("Park");
@@ -23,7 +26,11 @@ export function EntryConsole({ setup, initial, statusUrl, screenUrl, children }:
   const { state, offline, time, accept } = live;
   const { scene, times, shift, jump } = useParkScene(setup, live);
   const [pending, start] = useTransition();
-  const [duration, setDuration] = useState("15");
+  const [length, setLength] = useState("15");
+  const [planning, setPlanning] = useState(false);
+  const [reasonPick, setReasonPick] = useState<PauseReason>("spread");
+  const [reasonTouched, setReasonTouched] = useState(false);
+  const [reasonOwn, setReasonOwn] = useState<{ reason: PauseReason; revision: number } | null>(null);
   const [first, setFirst] = useState<string | null>(null);
   const [releaseRevision, setReleaseRevision] = useState<number | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
@@ -48,7 +55,7 @@ export function EntryConsole({ setup, initial, statusUrl, screenUrl, children }:
   const firstInput = first ?? String(state?.firstBatch ?? 0);
   const firstCount = Number(firstInput);
   const validFirst = firstInput !== "" && Number.isInteger(firstCount) && firstCount >= 0 && firstCount <= ENTRY_MAX_CALL;
-  const minutes = Number(duration);
+  const minutes = Number(length);
   const validMinutes = Number.isInteger(minutes) && minutes >= 1 && minutes <= 360;
   const disable = pending || offline;
   const replacements = state?.replacementSlots ?? 0;
@@ -58,6 +65,34 @@ export function EntryConsole({ setup, initial, statusUrl, screenUrl, children }:
   const pendingTotal = Math.max(0, called - (state?.admitted ?? 0) - (state?.missed ?? 0));
   const numbers = parkNumbers(state);
   const queue = issued > 0 || time.stopped && !closed;
+  const paused = !closed && time.stopped;
+  // Der eigene Wechsel gilt sofort, bis der Server den neuen Stand meldet.
+  const reasonNow = reasonOwn && reasonOwn.revision === state?.revision ? reasonOwn.reason : state?.pauseReason ?? null;
+
+  function openGate() {
+    setPlanning(false); setConfirmClose(false);
+    if (time.manual && !closed) setReleaseRevision(state?.revision ?? null);
+    else if (mode !== "open") send("open");
+  }
+  function saveReason(reason: PauseReason) {
+    setReasonOwn({ reason, revision: state?.revision ?? 0 });
+    start(async () => {
+      const res = await entryReason({ event: eventId, rehearsal, reason }).catch(() => ({ error: "unavailable" }));
+      if ("error" in res) { setError(res.error); setReasonOwn(null); }
+    });
+  }
+  function startPause() {
+    const reason = reasonPick;
+    setReasonOwn({ reason, revision: (state?.revision ?? 0) + 1 });
+    // Erst der Grund, dann die Pause: So zeigt der Monitor nie einen alten Grund.
+    setError("");
+    start(async () => {
+      const saved = await entryReason({ event: eventId, rehearsal, reason }).catch(() => ({ error: "unavailable" }));
+      if ("error" in saved && saved.error !== "missing") { setError(saved.error); return; }
+      setPlanning(false);
+      if (length === "hold") send("hold"); else send("stop", minutes, state?.revision ?? 0, firstCount);
+    });
+  }
 
   function send(action: EntryAction, value: number | null = null, revision = state?.revision ?? 0, firstBatch: number | null = null) {
     setError("");
@@ -101,7 +136,6 @@ export function EntryConsole({ setup, initial, statusUrl, screenUrl, children }:
     });
   }
 
-  const holdButton = <button type="button" className="btn-ghost min-h-12 w-full border-2 border-danger bg-danger/15" disabled={disable} onClick={() => send("hold")}>{t("hold")}</button>;
   const firstField = <label className="min-w-40 flex-1"><span className="label">{t("firstBatch")}</span>
     <input className="input" type="number" min={0} max={ENTRY_MAX_CALL} step={1} value={firstInput} onChange={(e) => setFirst(e.target.value)} /></label>;
 
@@ -113,6 +147,7 @@ export function EntryConsole({ setup, initial, statusUrl, screenUrl, children }:
         {rehearsal && times && <div className="space-y-2 rounded-xl border border-line p-3">
           <p className="text-sm font-bold">{park("tryOut")}</p>
           <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-ghost min-h-11" onClick={() => jump(parkSteps(times)[0].at - 3605)}>{park("tryHour")}</button>
             <button type="button" className="btn-ghost min-h-11" onClick={() => jump(parkSteps(times)[0].at - 600)}>{park("tryBefore")}</button>
             {parkSteps(times).map((s) => <button key={s.key} type="button" className="btn-ghost min-h-11" onClick={() => jump(s.at - 11)}>{park("tryOpen", { phase: park(`phase.${s.key}`) })}</button>)}
             <button type="button" className="btn-ghost min-h-11" onClick={() => jump(parkSeconds(times.ends) - 4)}>{park("tryEnd")}</button>
@@ -123,57 +158,84 @@ export function EntryConsole({ setup, initial, statusUrl, screenUrl, children }:
     </div>
 
     <div className="min-w-0 space-y-4">
-      <section className="card space-y-3">
+      <section className="card space-y-3" aria-label={t("control")}>
         <h2 className="text-xl font-bold">{t("control")}</h2>
         <p data-testid="entry-mode" className={`rounded-xl border-2 px-3 py-2 text-lg font-extrabold tabular-nums ${mode === "open" ? "border-ok bg-ok/15" : mode === "times" ? "border-line" : "border-danger bg-danger/15"}`}>
-          {t(`modeNow.${mode}`)}{mode === "stop" && ` · ${printTime(time.seconds)}`}
+          {t(`modeNow.${mode}`)}{mode === "stop" && ` · ${printTime(time.seconds)}`}{paused && reasonNow && ` · ${t(`reason.${reasonNow}`)}`}
         </p>
+        {/* Drei Zustände, mehr nicht: offen, Pause, geschlossen */}
+        <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={t("stateChoice")}>
+          <button type="button" className={`${mode === "open" ? "btn-primary" : "btn-ghost"} min-h-14 text-lg font-extrabold`} aria-pressed={mode === "open"} disabled={disable}
+            onClick={openGate}>{t("stateOpen")}</button>
+          <button type="button" className={`${paused || planning ? "btn-primary" : "btn-ghost"} min-h-14 text-lg font-extrabold`} aria-pressed={paused} disabled={disable || closed}
+            onClick={() => { setPlanning(!paused && !planning); setLength("15"); setReasonPick("spread"); setReasonTouched(false); setConfirmClose(false); setReleaseRevision(null); }}>{t("statePause")}</button>
+          <button type="button" className={`${closed ? "btn-primary" : "btn-ghost"} min-h-14 text-lg font-extrabold`} aria-pressed={closed} disabled={disable || closed}
+            onClick={() => { setConfirmClose(true); setPlanning(false); setReleaseRevision(null); }}>{t("stateClosed")}</button>
+        </div>
 
-        {!closed && time.manual && <div className="space-y-3">
+        {confirmClose && !closed && <div className="space-y-2 rounded-xl border-2 border-danger p-3" role="alertdialog" aria-label={t("close")}>
+          <p className="text-sm">{t("closeHelp")}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-danger min-h-11" disabled={disable} onClick={() => send("close")}>{t("confirmClose")}</button>
+            <button type="button" className="btn-ghost min-h-11" onClick={() => setConfirmClose(false)}>{t("cancel")}</button>
+          </div>
+        </div>}
+
+        {releaseRevision !== null && releaseRevision === state?.revision && <div className="space-y-2 rounded-xl border-2 border-ok p-3" role="alertdialog" aria-label={t("release")}>
           <p className="text-sm">{t("holdHelp")}</p>
-          {releaseRevision !== null && releaseRevision === state?.revision ? <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             <button type="button" className="btn-primary min-h-11" disabled={disable} onClick={() => send("release", null, releaseRevision)}>{t("releaseConfirm")}</button>
             <button type="button" className="btn-ghost min-h-11" onClick={() => setReleaseRevision(null)}>{t("cancel")}</button>
-          </div> : <button type="button" className="btn-primary min-h-12 w-full" disabled={disable} onClick={() => setReleaseRevision(state?.revision ?? null)}>{t("release")}</button>}
+          </div>
+        </div>}
+
+        {/* Grund der Pause: vorher wählen oder während der Pause ändern */}
+        {(planning || paused) && !closed && <div role="group" aria-label={t("pauseWhy")}>
+          <p className="label">{t("pauseWhy")}</p>
+          <div className="grid grid-cols-2 gap-1.5">{pauseReasons.map((r) => <button key={r} type="button" aria-pressed={(paused ? reasonNow : reasonPick) === r}
+            className={`${(paused ? reasonNow : reasonPick) === r ? "btn-primary" : "btn-ghost"} min-h-11 px-2 text-sm`} disabled={disable}
+            onClick={() => { if (paused) saveReason(r); else { setReasonPick(r); setReasonTouched(true); } }}>{t(`reason.${r}`)}</button>)}</div>
+        </div>}
+
+        {planning && !paused && !closed && <div className="space-y-2 rounded-xl border border-line p-3" role="group" aria-label={t("pauseHow")}>
+          <p className="label">{t("pauseHow")}</p>
+          <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+            {MINUTES.map((m) => <button key={m} type="button" className={`${length === String(m) ? "btn-primary" : "btn-ghost"} min-h-11 px-1`} aria-pressed={length === String(m)}
+              onClick={() => setLength(String(m))}>{t("minutesShort", { count: m })}</button>)}
+            <button type="button" className={`${length === "hold" ? "btn-primary" : "btn-ghost"} col-span-3 min-h-11 px-1 sm:col-span-1`} aria-pressed={length === "hold"}
+              onClick={() => { setLength("hold"); if (!reasonTouched) setReasonPick("full"); }}>{t("untilRelease")}</button>
+          </div>
+          {length !== "hold" && <details>
+            <summary className="cursor-pointer text-sm">{t("moreOptions")}</summary>
+            <div className="mt-2 flex flex-wrap items-end gap-2">
+              <label className="min-w-28 flex-1"><span className="label">{t("ownDuration")}</span>
+                <input className="input" type="number" min={1} max={360} step={1} value={length} onChange={(e) => setLength(e.target.value)} /></label>
+              {firstField}
+            </div>
+          </details>}
+          <button type="button" className="btn-ghost min-h-12 w-full border-2 border-danger bg-danger/15 font-extrabold" disabled={disable || (length !== "hold" && (!validFirst || !validMinutes))}
+            onClick={startPause}>{length === "hold" ? t("startHold") : t("timedStop", { count: validMinutes ? minutes : 0 })}</button>
+          <p className="text-sm text-cream/75">{t("pauseHelp")}</p>
         </div>}
 
         {!closed && !time.manual && time.stopped && <>
-          <button type="button" className="btn-primary min-h-12 w-full" disabled={disable} onClick={() => send("open")}>{t("openNow")}</button>
           <div role="group" aria-label={t("adjustment")}>
             <p className="label">{t("adjustment")}</p>
             <div className="grid grid-cols-5 gap-1.5">{CHANGES.map((c) => <button key={c} type="button" className="btn-ghost min-h-11 px-1 tabular-nums" disabled={disable || c < 0 && time.seconds <= -c * 60}
               aria-label={t(c < 0 ? "shorterBy" : "longerBy", { count: Math.abs(c) })} onClick={() => send("adjust", c)}>{c < 0 ? `−${-c}` : `+${c}`}</button>)}</div>
           </div>
-          {holdButton}
-          <div className="flex flex-wrap items-end gap-2">{firstField}
-            <button type="button" className="btn-ghost min-h-11" disabled={disable || !validFirst || firstCount === (state?.firstBatch ?? 0)} onClick={() => send("plan", firstCount)}>{t("saveFirstBatch")}</button></div>
-          <p className="text-sm text-cream/75">{t("automatic")}</p>
+          <details>
+            <summary className="cursor-pointer text-sm">{t("moreOptions")}</summary>
+            <div className="mt-2 flex flex-wrap items-end gap-2">{firstField}
+              <button type="button" className="btn-ghost min-h-11" disabled={disable || !validFirst || firstCount === (state?.firstBatch ?? 0)} onClick={() => send("plan", firstCount)}>{t("saveFirstBatch")}</button></div>
+            <p className="mt-1 text-sm text-cream/75">{t("automatic")}</p>
+          </details>
+          <button type="button" className="btn-ghost min-h-11 w-full" disabled={disable} onClick={() => send("hold")}>{t("toHold")}</button>
         </>}
-
-        {!closed && !time.stopped && <>
-          {!state && <button type="button" className="btn-primary min-h-12 w-full" disabled={disable} onClick={() => send("open")}>{t("openNow")}</button>}
-          <div className="space-y-2 rounded-xl border border-line p-3" role="group" aria-label={t("stop")}>
-            <p className="label">{t("duration")}</p>
-            <div className="grid grid-cols-5 gap-1.5">{MINUTES.map((m) => <button key={m} type="button" className={`${minutes === m ? "btn-primary" : "btn-ghost"} min-h-11 px-1`} aria-pressed={minutes === m} onClick={() => setDuration(String(m))}>{m}</button>)}</div>
-            <div className="flex flex-wrap items-end gap-2">
-              <label className="min-w-28 flex-1"><span className="label">{t("ownDuration")}</span>
-                <input className="input" type="number" min={1} max={360} step={1} value={duration} onChange={(e) => setDuration(e.target.value)} /></label>
-              {firstField}
-            </div>
-            <button type="button" className="btn-ghost min-h-12 w-full border-2 border-danger bg-danger/15" disabled={disable || !validFirst || !validMinutes}
-              onClick={() => send("stop", minutes, state?.revision ?? 0, firstCount)}>{t("timedStop", { count: validMinutes ? minutes : 0 })}</button>
-          </div>
-          {holdButton}
-        </>}
-
-        {closed ? <button type="button" className="btn-primary min-h-12 w-full" disabled={disable} onClick={() => send("open")}>{t("reopen")}</button>
-          : confirmClose ? <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-danger min-h-11" disabled={disable} onClick={() => send("close")}>{t("confirmClose")}</button>
-            <button type="button" className="btn-ghost min-h-11" onClick={() => setConfirmClose(false)}>{t("cancel")}</button>
-          </div> : <button type="button" className="btn-ghost min-h-11" disabled={disable} onClick={() => setConfirmClose(true)}>{t("close")}</button>}
         {error && <p role="alert" className="font-semibold text-danger">{t.has(`errors.${error}`) ? t(`errors.${error}`) : t("errors.unavailable")}</p>}
       </section>
 
+      {children}
       <section className="card space-y-4" aria-label={t("queue")}>
         <div>
           <h2 className="text-xl font-bold">{t("queue")}</h2>
@@ -227,7 +289,7 @@ export function EntryConsole({ setup, initial, statusUrl, screenUrl, children }:
           {notice && <p role="status" className="font-semibold text-ok">{notice}</p>}
         </>}
       </section>
-      {children}
+      {after}
     </div>
   </div>;
 }

@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import type { EntryState } from "@/lib/entry-state";
 import "@fontsource-variable/montserrat/wght-italic.css";
 import { activeShift, monitorChannel, saveMonitorSettings, type MonitorMessage } from "@/lib/monitor-link";
-import { parkClock, parkConfirmed, parkCountdown, PARK_GRACE, parkNumbers, parkScene, parkSeconds, parkSteps, type ParkScene, type ParkTimes } from "@/lib/park-monitor";
+import { PARK_BIG, parkClock, parkConfirmed, parkCountdown, PARK_GRACE, parkNumbers, parkScene, parkSeconds, PARK_SOON, parkSteps, type ParkScene, type ParkTimes } from "@/lib/park-monitor";
 import { EntryClock, EntryTrack, useStopTimer } from "./entry-timer";
 import { ParkFriends } from "./park-friends";
 import type { useEntryState } from "./use-entry-state";
@@ -53,6 +53,10 @@ export function ParkStage({ eventId, scene, times, eventName, dayLabel, rehearsa
   const entry = useTranslations("Entry");
   const { kind, phase, next } = scene;
   const counting = kind === "countdown";
+  // Vor der ersten Öffnung: ab einer Stunde vorher große Uhr, ab zehn Minuten bildschirmfüllend
+  const soon = kind === "before" && !!next && scene.left <= PARK_SOON;
+  const big = soon && scene.left <= PARK_BIG;
+  const reason = kind === "pause" ? state?.pauseReason ?? null : null;
   const clock = parkClockText(scene.seconds);
 
   // Wartenummern und Einlassstopp vom Team
@@ -77,19 +81,25 @@ export function ParkStage({ eventId, scene, times, eventName, dayLabel, rehearsa
     head = t(`head.${stop ? "stop" : kind}`);
     title = t(`title.${kind}`);
     sub = kind === "soon" ? t("sub.soon", { day: dayLabel }) : t(`sub.${stop ? "stop" : kind}`);
+    if (reason) {
+      head = t(`reason.${reason}.head`);
+      sub = t(`reason.${reason}.sub`);
+      // Mit Uhr kein Zusatz mehr: Der QR-Code daneben führt zur Wartenummer, sonst passt die Uhr nicht.
+    }
+    if (soon && next) { head = t("soonHead"); title = t("opensIn", { phase: t(`phase.${next.key}`) }); }
   }
 
   // Karte rechts: nächste Öffnung oder Schluss des Tages, darunter der QR-Code für die eigene Wartenummer
-  const card: [string, string, string] | null = kind !== "before" && kind !== "open" ? null : next
+  const card: [string, string, string] | null = soon || kind !== "before" && kind !== "open" ? null : next
     ? [t("cardNext", { phase: t(`phase.${next.key}`) }), parkCountdown(scene.left), t("cardAt", { time: parkClockText(next.at) })]
     : times ? [t("cardEnds"), times.ends, t("clock")] : null;
   const qr = guestQr && (kind === "pause" || kind === "open" && state?.hasQueue) ? guestQr : null;
 
-  return <div className="tc-park-stage" data-kind={kind} data-card={!!card} data-stop={stop} data-qr={!!qr}>
+  return <div className="tc-park-stage" data-kind={kind} data-card={!!card} data-stop={stop} data-qr={!!qr} data-soon={soon}>
     <div className="tc-park-bar"><img src="/tracacon-wortmarke.webp" alt="Tracacon" /><span>{rehearsal ? t("practice") : eventName}</span><b data-testid="park-clock">{clock} {t("clock")}</b></div>
 
-    {counting && next ? <div className="tc-park-last" role="timer">
-      <p>{t("opensIn", { phase: t(`phase.${next.key}`) })}</p><b key={scene.left}>{scene.left}</b>
+    {(counting || big) && next ? <div className="tc-park-last" role="timer" data-long={big && !counting}>
+      <p>{t("opensIn", { phase: t(`phase.${next.key}`) })}</p><b key={counting ? scene.left : undefined}>{counting ? scene.left : parkCountdown(scene.left)}</b>
     </div> : <>
       <div className="tc-park-board">
         <div key={`${kind}${phase}${numbers ?? ""}${numbers ? state?.calledThrough : ""}`} aria-live={stop ? "off" : "polite"}>
@@ -99,8 +109,12 @@ export function ParkStage({ eventId, scene, times, eventName, dayLabel, rehearsa
             <EntryClock seconds={timer.seconds} change={timer.change} hue={timer.hue} revision={state?.revision} />
             <EntryTrack progress={timer.progress} finished={timer.seconds === 0} mascot="/park/pika.webp" />
           </>}
+          {soon && <b className="tc-park-soon" role="timer">{parkCountdown(scene.left)}</b>}
           <p className="tc-park-sub">{sub}</p>
           {extra && <p className="tc-park-extra">{extra}</p>}
+          {kind === "before" && <ul className="tc-park-tips" aria-label={t("tipsTitle")}>
+            {times?.early && <li>{t("tips.early")}</li>}<li>{t("tips.app")}</li>
+          </ul>}
         </div>
       </div>
       {card && <div className="tc-park-card"><span>{card[0]}</span><b data-long={card[1].length > 7 ? "2" : card[1].length > 5 ? "1" : undefined}>{card[1]}</b><i>{card[2]}</i></div>}

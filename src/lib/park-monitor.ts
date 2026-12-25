@@ -21,6 +21,9 @@ export type ParkScene = {
 export const PARK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** So lange zählen die großen Zahlen herunter */
 export const PARK_COUNTDOWN = 10;
+/** Vor der ersten Öffnung des Tages: ab einer Stunde vorher eine große Uhr, die letzten zehn Minuten bildschirmfüllend */
+export const PARK_SOON = 3600;
+export const PARK_BIG = 600;
 
 export const parkSeconds = (time: string) => Number(time.slice(0, 2)) * 3600 + Number(time.slice(3, 5)) * 60;
 

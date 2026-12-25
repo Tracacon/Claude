@@ -81,6 +81,7 @@ with sync_playwright() as pw:
             expect(preview).to_have_text(text, timeout=8000)
 
         def press(name, **kw):
+            if isinstance(name, str): kw.setdefault("exact", True)
             team.get_by_role("button", name=name, **kw).click()
 
         # Vollbild und Ton kommen aus dem Menü, auf dem Monitor gibt es nichts zu steuern
@@ -94,8 +95,15 @@ with sync_playwright() as pw:
             stage.click()
         expect(team.get_by_text("Für den Ton einmal direkt")).to_be_hidden(timeout=5000)
 
+        # Eine Stunde vorher: große Uhr mit Tipps, zehn Minuten vorher die Uhr bildschirmfüllend
+        press("1 Stunde vor Beginn")
+        both("Early Access öffnet in")
+        expect(monitor.locator(".tc-park-soon")).to_have_text(re.compile(r"^\d{1,2}:\d\d(:\d\d)?$"), timeout=5000)
+        expect(monitor.locator(".tc-park-tips li")).to_have_count(2)
+        fits(); shot("stunde")
         press("10 Minuten vor Beginn")
-        both("Gleich geht’s los")
+        expect(monitor.locator('.tc-park-last[data-long="true"]')).to_contain_text("Early Access öffnet in", timeout=5000)
+        expect(monitor.locator(".tc-park-last b")).to_have_text(re.compile(r"^(10|9):\d\d$"))
         fits(); shot("vor")
         press("Öffnung Early Access")
         expect(monitor.get_by_text("Early Access öffnet in")).to_be_visible(timeout=5000)
@@ -110,15 +118,16 @@ with sync_playwright() as pw:
         assert "musik.mp3" in played and played.count("fanfare.mp3") == 2, played
         assert "fanfare.mp3" not in team.evaluate("window.ton ?? []")  # die Vorschau bleibt stumm
 
-        press("Halle voll", exact=False)
+        press("Pause"); press("Bis zur Freigabe"); press("Pause starten · bis zur Freigabe")
         both("Booster-Pause")
         assert "pause.mp3" in monitor.evaluate("ton")
         fits(); shot("pause"); look("voll")
-        press("Freigabe prüfen")
+        press("Offen")
         press(re.compile("Plätze bestätigt"))
         both("Regulärer Einlass")
 
         # Einlassstopp und Wartenummern: Schritt für Schritt im Menü, sofort auf dem Monitor
+        press("Pause")
         press("Einlasspause starten · 15 Min.")
         timer = monitor.get_by_test_id("entry-timer")
         expect(timer).to_contain_text(re.compile(r"1[45]:\d\d"), timeout=10000)
@@ -128,18 +137,18 @@ with sync_playwright() as pw:
         expect(timer).to_contain_text(re.compile(r"(19|20):\d\d"), timeout=10000)
         for number in range(1, 8):
             press("Nächste Nummer ausgeben")
-            expect(team.get_by_text(f"Nr. {number}", exact=True)).to_be_visible(timeout=8000)
+            expect(team.get_by_text(f"Nr. E {number}", exact=True)).to_be_visible(timeout=8000)
         look("stopp"); look("stopp-handy", 390, 844)
-        press("Einlass öffnen")
+        press("Offen")
         both("Einlass nach Nummern")
         fits(); shot("warten", 4600)
-        press("Nummern 1–5 aufrufen")
-        press("Ja, 1–5 auf dem Monitor zeigen")
-        both("Nummern 1–5")
+        press("Nummern E 1–5 aufrufen")
+        press("Ja, E 1–5 auf dem Monitor zeigen")
+        both("Nummern E 1–5")
         fits(); shot("nummern", 4600); look("nummern")
         team.get_by_role("button", name="3", exact=True).click()
         press("Als eingelassen markieren")
-        expect(team.get_by_text("Nummer 3 als eingelassen markiert.")).to_be_visible()
+        expect(team.get_by_text("Nummer E 3 als eingelassen markiert.")).to_be_visible()
 
         # Hin und her im Menü: Der Monitor läuft weiter und wird jedes Mal wiedergefunden
         monitor.evaluate("window.derselbe = true")
@@ -159,7 +168,7 @@ with sync_playwright() as pw:
             desk.screenshot(path=f"{shots}/park-kasse.png")
         team.get_by_role("link", name="Einlass", exact=True).click()
         expect(status).to_have_text("Monitor läuft", timeout=15000)
-        both("Nummern 1–5")
+        both("Nummern E 1–5")
         team.get_by_role("link", name="Termine", exact=True).first.click()  # ganz aus dem Menü hinaus
         expect(team).to_have_url(re.compile("/de/termine$"))
         team.go_back()
@@ -199,8 +208,8 @@ with sync_playwright() as pw:
         expect(monitor.get_by_test_id("park-clock")).to_have_text("11:00 Uhr", timeout=15000)
         expect(title).to_have_text("Bitte auf das Team achten")
         assert monitor.get_by_text("öffnet in").count() == 0 and "fanfare.mp3" not in monitor.evaluate(f"ton.slice({before})")
-        press("Halle voll", exact=False)
-        expect(team.get_by_role("button", name="Freigabe prüfen")).to_be_visible(timeout=10000)
+        press("Pause"); press("Bis zur Freigabe"); press("Pause starten · bis zur Freigabe")
+        expect(team.get_by_test_id("entry-mode")).to_contain_text("Halle voll", timeout=10000)
         monitor.unroute(route)
         both("Booster-Pause")
         assert "fanfare.mp3" not in monitor.evaluate(f"ton.slice({before})")
@@ -208,7 +217,7 @@ with sync_playwright() as pw:
         press("Messe-Ende")
         expect(monitor.get_by_test_id("park-clock")).to_have_text("17:00 Uhr", timeout=10000)
         expect(title).to_have_text("Booster-Pause")
-        press("Freigabe prüfen")
+        press("Offen")
         press(re.compile("Plätze bestätigt"))
         both("Bis bald!")
         fits(); shot("ende")

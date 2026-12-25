@@ -13,6 +13,7 @@ export function EntryDisplay({ initial, statusUrl, rehearsal, eventId, eventName
   desk: boolean; eventId: string; eventName: string; eventHref: string;
 }) {
   const t = useTranslations("Entry");
+  const park = useTranslations("Park");
   const { state, offline, time } = useEntryState(initial, statusUrl, 6500);
   const watch = useEntryWatch();
   const [number, setNumber] = useState<string | null>(null);
@@ -40,6 +41,7 @@ export function EntryDisplay({ initial, statusUrl, rehearsal, eventId, eventName
     <p className="tc-entry-brand">TRACACON{rehearsal && ` · ${t("practiceBadge")}`}</p>
     <p className="tc-entry-event">{eventName}{desk && ` · ${t("desk")}`}</p>
     <h1 className="tc-entry-status" key={mode} aria-live="polite">{t(desk && (mode === "open" || mode === "byNumber" || mode === "stop") ? `deskMode.${mode}` : mode)}</h1>
+    {mode === "stop" && !desk && state?.pauseReason && <p className="tc-entry-call">{park(`reason.${state.pauseReason}.sub`)}</p>}
     {mode === "stop" && time.manual && <p className="tc-entry-call">{t("holdGuest")}</p>}
     {moving && <>
       <p className="tc-entry-caption">{t("estimated")}</p>

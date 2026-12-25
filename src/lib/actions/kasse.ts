@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { getMyProfile } from "@/lib/auth";
-import type { KasseBlocks, KasseReport, KasseState, KasseTier } from "@/lib/kasse";
+import type { KasseBlocks, KasseHall, KasseReport, KasseState, KasseTicket, KasseTicketCheck, KasseTier } from "@/lib/kasse";
 import type { StaffLog } from "@/lib/staff-log";
 import { createClient } from "@/lib/supabase/server";
 
@@ -19,8 +19,37 @@ async function role() {
 export async function kasseState(input: { event: string; rehearsal: boolean; at?: string | null }): Promise<KasseState | Fail> {
   const p = z.object({ ...base, at: time }).safeParse(input);
   if (!p.success || !(await role())) return { error: "forbidden" };
-  const { data, error } = await (await createClient()).rpc("pos_state", { p_event: p.data.event, p_rehearsal: p.data.rehearsal, p_at: p.data.at ?? null });
-  return error || !data ? { error: "unavailable" } : data as KasseState;
+  const db = await createClient();
+  const { event, rehearsal } = p.data;
+  const [{ data, error }, entry, admitted] = await Promise.all([
+    db.rpc("pos_state", { p_event: event, p_rehearsal: rehearsal, p_at: p.data.at ?? null }),
+    db.rpc("entry_status_v3", { p_event: event, p_rehearsal: rehearsal, p_team: true, p_desk: false }),
+    ticketsAdmitted(event, rehearsal),
+  ]);
+  if (error || !data) return { error: "unavailable" };
+  const state = data as KasseState;
+  state.admittedPersons += admitted;
+  // Einlasspause: Die Kasse sagt Käufern vorher, dass sie warten müssen.
+  const e = entry.data as { stopUntil: string | null; capacityHold?: boolean; closed?: boolean; serverNow: string } | null;
+  const hold = e?.capacityHold === true || e?.stopUntil === "infinity";
+  const until = !hold && e?.stopUntil && Date.parse(e.stopUntil) > Date.parse(e.serverNow) ? e.stopUntil : null;
+  state.entryPause = !e || e.closed ? null : hold ? { until: null } : until ? { until } : null;
+  state.entryClosed = e?.closed === true;
+  state.tickets = await saleTickets(event, rehearsal, state.recent.map((s) => s.number));
+  return state;
+}
+
+/** Einzeln eingelassene Tickets der Tageskasse; 0, solange 20261225220000_einlass_ordnen.sql fehlt */
+async function ticketsAdmitted(event: string, rehearsal: boolean): Promise<number> {
+  const { data, error } = await (await createClient()).rpc("pos_tickets_admitted", { p_event: event, p_rehearsal: rehearsal });
+  return error || typeof data !== "number" ? 0 : data;
+}
+
+/** Ticketnummern je Verkauf; leer, solange 20261225220000_einlass_ordnen.sql fehlt */
+async function saleTickets(event: string, rehearsal: boolean, numbers: number[]): Promise<Record<string, KasseTicket[]>> {
+  if (!numbers.length) return {};
+  const { data, error } = await (await createClient()).rpc("pos_sale_tickets", { p_event: event, p_rehearsal: rehearsal, p_numbers: numbers });
+  return error || !data ? {} : data as Record<string, KasseTicket[]>;
 }
 
 const sellSchema = z.object({
@@ -28,13 +57,65 @@ const sellSchema = z.object({
   lines: z.array(z.object({ key: z.string().regex(/^[a-z0-9_]{1,20}$/), qty: z.number().int().min(1).max(50), cents: z.number().int().min(0).max(100000) })).min(1).max(10),
 });
 
-export async function kasseSell(input: z.input<typeof sellSchema>): Promise<{ sale: { number: number; totalCents: number; persons: number; ticketCode?: string | null }; next: number | null; replay?: boolean } | (Fail & { next?: number | null })> {
+export type KasseSold = {
+  number: number; receipt?: number; totalCents: number; persons: number; ticketCode?: string | null;
+  /** Eine Ticketnummer pro Person */
+  tickets?: KasseTicket[];
+  /** Einlass-Nummern, wenn der Einlass gerade pausiert */
+  entryNumbers?: { from: number; to: number } | null;
+};
+
+export async function kasseSell(input: z.input<typeof sellSchema>): Promise<{ sale: KasseSold; next: number | null; replay?: boolean } | (Fail & { next?: number | null })> {
   const p = sellSchema.safeParse(input);
   if (!p.success || !(await role())) return { error: "invalid" };
-  const { data, error } = await (await createClient()).rpc("pos_sell", {
-    p_event: p.data.event, p_rehearsal: p.data.rehearsal, p_request: p.data.request, p_number: p.data.number,
+  const db = await createClient();
+  const { event, rehearsal, request } = p.data;
+  const { data, error } = await db.rpc("pos_sell", {
+    p_event: event, p_rehearsal: rehearsal, p_request: request, p_number: p.data.number,
     p_lines: p.data.lines, p_method: p.data.method, p_at: p.data.at ?? null, p_tier: p.data.tier,
   });
+  if (error || !data) return { error: "unavailable" };
+  if ("error" in data || !data.sale?.receipt) return data;
+  const sale = data.sale as KasseSold;
+  sale.tickets = (await saleTickets(event, rehearsal, [sale.receipt!]))[String(sale.receipt)] ?? [];
+  // Pausiert der Einlass, stellen sich Käufer mit Einlass-Nummern hinten an. Gleiche Anfrage, gleiche Nummern.
+  const numbers = await db.rpc("entry_issue_many", { p_event: event, p_rehearsal: rehearsal, p_count: Math.min(50, sale.persons), p_request: request });
+  sale.entryNumbers = !numbers.error && numbers.data && "from" in numbers.data ? numbers.data as { from: number; to: number } : null;
+  return { ...data, sale };
+}
+
+const ticketSchema = z.object({ ...base, code: z.string().trim().min(4).max(40), admit: z.enum(["one", "all"]).nullable() });
+
+/** Ticket der Tageskasse am Einlass prüfen und einlassen (nur Admins, wie die ganze Einlasssteuerung) */
+export async function kasseTicketCheck(input: z.input<typeof ticketSchema>): Promise<KasseTicketCheck | Fail> {
+  const x = ticketSchema.safeParse(input);
+  if (!x.success) return { error: "ticket_invalid" };
+  if ((await role()) !== "admin") return { error: "forbidden" };
+  const { event, rehearsal, code, admit } = x.data;
+  const { data, error } = await (await createClient()).rpc("pos_ticket_check", { p_event: event, p_rehearsal: rehearsal, p_code: code, p_admit: admit });
+  return error || !data ? { error: error?.code === "PGRST202" ? "missing" : "unavailable" } : data;
+}
+
+const hallSchema = z.object({ ...base, delta: z.number().int().min(-100).max(100).refine((n) => n !== 0) });
+const hallSetSchema = z.object({ ...base, inside: z.number().int().min(0).max(100000), capacity: z.number().int().min(1).max(100000).nullable() });
+
+/** Hallenzähler lesen. Team und Admins zählen, die Höchstzahl setzen nur Admins. */
+export async function hallState(input: { event: string; rehearsal: boolean }): Promise<KasseHall | Fail> {
+  const x = z.object(base).safeParse(input);
+  if (!x.success || !(await role())) return { error: "forbidden" };
+  const { data, error } = await (await createClient()).rpc("entry_hall_get", { p_event: x.data.event, p_rehearsal: x.data.rehearsal });
+  return error || !data ? { error: error?.code === "PGRST202" ? "missing" : "unavailable" } : data;
+}
+export async function hallChange(input: z.input<typeof hallSchema>): Promise<KasseHall | Fail> {
+  const x = hallSchema.safeParse(input);
+  if (!x.success || !(await role())) return { error: "forbidden" };
+  const { data, error } = await (await createClient()).rpc("entry_hall_change", { p_event: x.data.event, p_rehearsal: x.data.rehearsal, p_delta: x.data.delta });
+  return error || !data ? { error: "unavailable" } : data;
+}
+export async function hallSet(input: z.input<typeof hallSetSchema>): Promise<KasseHall | Fail> {
+  const x = hallSetSchema.safeParse(input);
+  if (!x.success || (await role()) !== "admin") return { error: "forbidden" };
+  const { data, error } = await (await createClient()).rpc("entry_hall_set", { p_event: x.data.event, p_rehearsal: x.data.rehearsal, p_inside: x.data.inside, p_capacity: x.data.capacity });
   return error || !data ? { error: "unavailable" } : data;
 }
 
@@ -53,8 +134,14 @@ export async function kasseVoid(input: z.input<typeof voidSchema>): Promise<{ ok
 export async function kasseReport(input: { event: string; rehearsal: boolean }): Promise<KasseReport | Fail> {
   const p = z.object(base).safeParse(input);
   if (!p.success || (await role()) !== "admin") return { error: "forbidden" };
-  const { data, error } = await (await createClient()).rpc("pos_report", { p_event: p.data.event, p_rehearsal: p.data.rehearsal });
-  return error || !data ? { error: "unavailable" } : data as KasseReport;
+  const [{ data, error }, admitted] = await Promise.all([
+    (await createClient()).rpc("pos_report", { p_event: p.data.event, p_rehearsal: p.data.rehearsal }),
+    ticketsAdmitted(p.data.event, p.data.rehearsal),
+  ]);
+  if (error || !data) return { error: "unavailable" };
+  const report = data as KasseReport;
+  report.admittedPersons += admitted;
+  return report;
 }
 
 const tiersSchema = z.array(z.object({

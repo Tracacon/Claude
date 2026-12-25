@@ -9,6 +9,7 @@ import { kasseState } from "@/lib/actions/kasse";
 import { ParkTimesForm } from "@/components/entry/park-times-form";
 import { DeskMonitor } from "@/components/entry/desk-monitor";
 import { EntryConsole } from "@/components/entry/entry-console";
+import { HallCounter } from "@/components/entry/hall-counter";
 import { requireRole } from "@/lib/auth";
 import { getEvent } from "@/lib/events";
 import { readEntry, readParkTimes } from "@/lib/entry-data";
@@ -79,9 +80,10 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
     </nav>}
     {!desk && logLink}
     {!desk && <EntryConsole key={`entry-${rehearsal}`} initial={state} statusUrl={`${base}/status?team=1${rehearsal ? "&probe=1" : ""}`} screenUrl={screenUrl}
-      setup={{ ...monitorDays(event, locale), eventId: id, eventName: event.name, times: park?.times ?? null, rehearsal, guestQr }}>
+      setup={{ ...monitorDays(event, locale), eventId: id, eventName: event.name, times: park?.times ?? null, rehearsal, guestQr }}
+      after={<ParkTimesForm eventId={id} saved={park?.times ?? null} ready={park !== null} suggestion={suggestion} />}>
+      <HallCounter event={id} rehearsal={rehearsal} admin={admin} />
       {kasseDesk}
-      <ParkTimesForm eventId={id} saved={park?.times ?? null} ready={park !== null} suggestion={suggestion} />
     </EntryConsole>}
     {desk && <div className="grid items-start gap-2 lg:grid-cols-2 lg:gap-4">
       <div className="min-w-0">{kasseDesk || <p className="card border-danger" role="alert">{(await getTranslations("Kasse"))("errors.unavailable")}</p>}</div>

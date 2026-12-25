@@ -41,6 +41,26 @@ class EntryHandler(Handler):
         mine = self.figures.get(user["id"])
         return self.send(200, mine and mine["status"])
 
+    reasons = {}
+    halls = {}
+
+    def extra_rpc(self, name, data):
+        """Grund der Einlasspause und Hallenzähler"""
+        user = self.me()
+        if not user or not is_team(user["id"]):
+            return self.send(403, {"code": "42501", "message": "forbidden"})
+        key = (data["p_event"], data["p_rehearsal"])
+        if name == "entry_reason_set":
+            self.reasons[key] = data["p_reason"]
+            return self.send(200, {"reason": data["p_reason"]})
+        hall = self.halls.setdefault(key, dict(inside=0, capacity=None, at=None))
+        if name == "entry_hall_change":
+            hall["inside"] = max(0, hall["inside"] + data["p_delta"])
+        elif name == "entry_hall_set":
+            hall.update(inside=data["p_inside"], capacity=data["p_capacity"])
+        hall["at"] = now_iso()
+        return self.send(200, hall)
+
     def rpc_inner(self, name, data):
         if name.startswith("monitor_figure"):
             return self.figure_rpc(name, data)
@@ -52,8 +72,16 @@ class EntryHandler(Handler):
                 return self.send(403, {"code": "42501", "message": "forbidden"})
             self.times[data["p_event"]] = {k: data["p_" + k] for k in ("early", "regular", "late", "ends")}
             return self.send(200, {"times": self.times[data["p_event"]]})
+        if name in ("entry_reason_set", "entry_hall_get", "entry_hall_change", "entry_hall_set"):
+            return self.extra_rpc(name, data)
+        # v4 = v3 mit dem Grund der Einlasspause
+        reason = name == "entry_status_v4"
+        if reason:
+            name = "entry_status_v3"
         if name not in ("entry_status_v3", "entry_command_v3", "entry_ticket_ready"):
             return super().rpc_inner(name, data)
+        if reason and not data["p_desk"]:
+            self.with_reason = (data["p_event"], data.get("p_rehearsal", False))
         team_view = data.get("p_team", False)
         probe = data.get("p_rehearsal", False)
         desk = data["p_desk"]
@@ -103,6 +131,9 @@ class EntryHandler(Handler):
                 state |= dict(issued=queue["issued"], firstBatch=0, admitted=len(queue["completed"]),
                               missed=len(queue["missing"]), replacementSlots=len(queue["missing"]) - queue["replacements"],
                               waitingAtDoor=sorted(set(range(1, queue["calledThrough"] + 1)) - queue["completed"] - queue["missing"]))
+            if getattr(self, "with_reason", None) == (data["p_event"], probe) and name == "entry_status_v3":
+                state["pauseReason"] = self.reasons.get((data["p_event"], probe))
+                self.with_reason = None
             number = {"number": queue["issued"]} if data.get("p_action") == "issue" else {}
             return self.send(200, {"state": state} | number if name == "entry_command_v3" else state)
 

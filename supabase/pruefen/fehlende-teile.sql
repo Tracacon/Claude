@@ -349,7 +349,15 @@ from (values
 ('20261224160000','r','entry_times_get(uuid)',''),
 ('20261224160000','r','entry_times_save(uuid,time without time zone,time without time zone,time without time zone,time without time zone)',''),
 ('20261225200000','t','staff_log',''),
-('20261225200000','r','staff_log_read(uuid,boolean,text,uuid,bigint)','')
+('20261225200000','r','staff_log_read(uuid,boolean,text,uuid,bigint)',''),
+('20261225220000','t','pos_tickets',''),
+('20261225220000','r','pos_ticket_check(uuid,boolean,text,text)',''),
+('20261225220000','r','pos_sale_tickets(uuid,boolean,integer[])',''),
+('20261225220000','r','entry_issue_many(uuid,boolean,integer,uuid)',''),
+('20261225220000','t','entry_hall',''),
+('20261225220000','r','entry_hall_change(uuid,boolean,integer)',''),
+('20261225220000','r','entry_reason_set(uuid,boolean,text)',''),
+('20261225220000','r','entry_status_v4(uuid,boolean,boolean,boolean)','')
 ) as x(m, k, o, c)
 where case k
   when 't' then to_regclass('public.' || o) is null

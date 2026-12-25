@@ -15,7 +15,23 @@ export type KasseState = {
   paidCallLimit?: number;
   directReady?: boolean; cashWaiting?: number;
   paidWaiting: { number: number; persons: number; called: boolean; deferred?: boolean }[];
+  /** Ticketnummern der letzten Verkäufe, je Belegnummer */
+  tickets?: Record<string, KasseTicket[]>;
+  /** Einlass pausiert: until = Ende der Uhr, null = bis zur Freigabe */
+  entryPause?: { until: string | null } | null;
+  entryClosed?: boolean;
 };
+export type KasseTicket = { code: string; label: string; admitted: boolean };
+export type KasseTicketCheck = { code: string | null; sale: number; tier: string; persons: number; admittedNow: number; tickets: KasseTicket[] | null };
+export type KasseHall = { inside: number; capacity: number | null; at: string | null };
+
+/** Wartenummern: K an der Tageskasse, E am Einlass. So weiß jeder Gast, welcher Monitor für ihn gilt. */
+export const deskNumber = (n: number) => `K ${n}`;
+export const entryNumber = (n: number) => `E ${n}`;
+export const entryNumbers = (from: number, to: number) => from === to ? entryNumber(from) : `E ${from}–${to}`;
+
+/** Ticketnummer gut lesbar: ABC 123 */
+export const ticketText = (code: string) => code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
 export type KasseReport = {
   sales: number; persons: number; admittedPersons: number; totalCents: number; lastNumber: number; numbersMissing: number;
   byMethod: { method: string; sales: number; totalCents: number }[];

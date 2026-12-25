@@ -17,7 +17,10 @@ export function readEntry(event: string, rehearsal: boolean, team?: boolean, des
 export async function readEntry(event: string, rehearsal = false, team = false, desk = false): Promise<EntryState | null> {
   if (!z.uuid().safeParse(event).success) return null;
   const supabase = rehearsal || team ? await createClient() : publicDb();
-  const result = await supabase.rpc("entry_status_v3", { p_event: event, p_rehearsal: rehearsal, p_team: team, p_desk: desk });
+  const args = { p_event: event, p_rehearsal: rehearsal, p_team: team, p_desk: desk };
+  // v4 bringt den Grund der Pause mit; ohne 20261225220000_einlass_ordnen.sql bleibt es bei v3.
+  let result = await supabase.rpc("entry_status_v4", args);
+  if (result.error?.code === "PGRST202") result = await supabase.rpc("entry_status_v3", args);
   if (result.error) throw Error("entry status unavailable");
   return result.data as EntryState | null;
 }

@@ -16,6 +16,7 @@ const PUBLIC_DEFINER_FUNCTIONS = [
   "dealer_challenge_board", // Händler-Challenge: freigegebene Händler im Hallenplan (öffentlich)
   "entry_status", // Öffentliche Einlassanzeige; nur Gäste-Status ohne individuelle Daten
   "entry_status_v3", // Tageskasse und Einlass; private Zähler nur nach Teamprüfung
+  "entry_status_v4", // wie v3, dazu der Grund der Einlasspause
   "entry_ticket_ready", // Boolesche Gültigkeit einer Gastnummer, ohne Kennungen oder Einlassdaten
   "entry_times_get", // Einlasszeiten eines veröffentlichten Events (nur Uhrzeiten)
   "event_listings",

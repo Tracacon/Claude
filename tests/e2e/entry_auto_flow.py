@@ -47,19 +47,19 @@ with sync_playwright() as pw:
         phone.get_by_role("button", name="Nummer merken").click()
         phone.get_by_role("link", name="Zum Event in der App").click()
         expect(phone).to_have_url(re.compile("/de/termine/"))
-        sheet = phone.get_by_role("dialog", name="Nummer 42, du bist dran!")
+        sheet = phone.get_by_role("dialog", name="Nummer E 42, du bist dran!")
         expect(sheet).to_be_hidden()
 
         deadline = time.time() + 2.8
         state.update(stopUntil=iso(deadline), revision=2)
-        expect(monitor.get_by_role("heading", name="Nummern 1–50")).to_be_visible(timeout=15000)
+        expect(monitor.get_by_role("heading", name="Nummern E 1–50")).to_be_visible(timeout=15000)
         expect(sheet).to_be_visible(timeout=15000)
 
         state.update(revision=4, calledThrough=70, lastCallFrom=51)
-        expect(monitor.get_by_role("heading", name="Nummern 51–70")).to_be_visible(timeout=15000)
+        expect(monitor.get_by_role("heading", name="Nummern E 51–70")).to_be_visible(timeout=15000)
         state.update(revision=5, closed=True, stopUntil=None, hasQueue=False)
         expect(monitor.get_by_role("heading", name="Kein Einlass mehr")).to_be_visible(timeout=15000)
-        expect(monitor.get_by_role("heading", name="Nummern 51–70")).to_have_count(0)
+        expect(monitor.get_by_role("heading", name="Nummern E 51–70")).to_have_count(0)
         expect(sheet).to_be_hidden(timeout=15000)
         phone.goto(entrance)
         expect(phone.get_by_text("Kein Einlass mehr. Es tut uns leid.")).to_be_visible()
