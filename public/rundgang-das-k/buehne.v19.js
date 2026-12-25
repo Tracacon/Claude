@@ -621,7 +621,7 @@ window.PaperStage = (() => {
   }
   const atDepth = entry => entry.x*basis.yx+entry.z*basis.yz;
   function charactersAt(state,time) {
-    const visitors=(state.visitors??[]).map(v=>({...character(v.actor,v.x,v.z),visitor:true,name:v.name,heading:v.heading,moving:v.moving,flash:v.flash,legetrick:v.legetrick}));
+    const visitors=(state.visitors??[]).map(v=>({...character(v.actor,v.x,v.z),visitor:true,name:v.name,heading:v.heading,moving:v.moving,seated:v.seated,flash:v.flash,legetrick:v.legetrick}));
     if(state.figures===false)return visitors;
     return [organizer(state.daniClock??0,state.daniMoving===true),...visitors];
   }
@@ -630,7 +630,7 @@ window.PaperStage = (() => {
     const [x,y]=project(state.position.x,state.position.z,.03);
     ctx.beginPath();
     ctx.arc(x,y,7,0,Math.PI*2);
-    ctx.fillStyle="#ff8abb";
+    ctx.fillStyle=state.seated?"#f6c430":"#ff8abb";
     ctx.fill();
     ctx.strokeStyle="#fff0d5";
     ctx.lineWidth=2;
@@ -716,7 +716,7 @@ window.PaperStage = (() => {
             if(art)drawSprite(ctx,entry.actor,entry.x,entry.z,time,false,1,art);
           } else if(entry.visitor){
             ctx.save();ctx.translate(px,py);
-            ctx.beginPath();ctx.arc(0,0,9/scale,0,Math.PI*2);ctx.fillStyle="#3ce4ef";ctx.fill();
+            ctx.beginPath();ctx.arc(0,0,9/scale,0,Math.PI*2);ctx.fillStyle=entry.seated?"#f6c430":"#3ce4ef";ctx.fill();
             ctx.lineWidth=2/scale;ctx.strokeStyle="#181623";ctx.stroke();
             ctx.font="800 "+(12/scale)+"px system-ui";ctx.textAlign="center";ctx.textBaseline="bottom";
             ctx.lineWidth=4/scale;ctx.strokeText(entry.name,0,-12/scale);ctx.fillStyle="#fff7df";ctx.fillText(entry.name,0,-12/scale);

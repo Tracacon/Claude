@@ -53,7 +53,7 @@
   }
 
   let game=newGame();
-  let behind=false, behindTouched=false;
+  let behind=false, behindTouched=false, beforeSeatCamera=null;
   ui["camera-mode"].addEventListener("click",()=>{
     if(!isWalking())return;
     behindTouched=true;
@@ -389,6 +389,7 @@
     });
   }
   function guideTo(target,interactWhenClose=false){
+    if(ZusammenProbe.seat?.()||ZusammenProbe.seatPending?.())return;
     if(!ZusammenProbe.stand()&&DasK.restrictedAt(target.x,target.z)){
       clearCourse();
       toast("Dieser Bereich ist für Händler reserviert.");
@@ -443,10 +444,22 @@
     bar.append(...buttons);
     ui["panel-body"].append(bar);
   }
+  window.addEventListener("rundgang-binder-ansehen",event=>{
+    if(!ZusammenProbe.seat?.())return;
+    const {href,title}=event.detail??{};
+    if(typeof href!=="string"||!/^\/(de|en)\/u\/[^/]+\/binder\/[0-9a-f-]{36}$/i.test(href))return;
+    openPanel("Virtueller Tauschtisch",String(title??"Binder").slice(0,100),{wide:true});
+    const frame=document.createElement("iframe");frame.className="trade-binder-frame";
+    frame.title="Geteilter Binder";frame.src=href+"?imRundgang=1";frame.referrerPolicy="same-origin";
+    frame.setAttribute("sandbox","allow-scripts allow-same-origin allow-forms");
+    ui["panel-body"].append(frame);
+    actions(button("Zurück zum Tisch",closePanel));
+  });
   function closePanel(){
     if(panel.open)panel.close();
   }
   panel.addEventListener("close",()=>{
+    panel.querySelector?.(".trade-binder-frame")?.remove();
     if(!mode||panel.open)return;
     if(restoreFocus instanceof HTMLElement&&restoreFocus!==document.body&&restoreFocus.getClientRects().length){
       restoreFocus.focus({preventScroll:true});
@@ -493,7 +506,7 @@
     mapWrap.append(map,controls);
     const list=node("div","map-list");
     const choose=station=>{
-      closePanel();
+      ZusammenProbe.cancelSeatWalk?.();closePanel();
       guideTo(station,!!station.stand);
     };
     for(const s of stations.filter(s=>!s.stand)){
@@ -687,6 +700,25 @@
     actions(button("Weiter erkunden",closePanel));
   }
 
+  window.addEventListener("rundgang-sitzweg",event=>guideTo(event.detail));
+  window.addEventListener("rundgang-sitzweg-abbrechen",clearCourse);
+  window.addEventListener("rundgang-sitzplatz",event=>{
+    const {seat,pose}=event.detail??{};
+    if(!seat&&panel.querySelector?.(".trade-binder-frame"))closePanel();
+    clearCourse();pressed.clear();pointers.clear();moveVelX=moveVelZ=turnVel=0;
+    if(pose&&navigation().canStand(pose.x,pose.z))game.position={x:pose.x,z:pose.z};
+    if(ui["play-screen"])ui["play-screen"].dataset.seated=seat?"true":"false";
+    if(seat){
+      beforeSeatCamera=behind;behind=true;
+      const others=DasK.tradeSeats?.filter(s=>s.table===seat.table&&s.id!==seat.id)??[];
+      const next=others.sort((a,b)=>Math.abs(a.z-seat.z)-Math.abs(b.z-seat.z))[0];
+      const side=next?Math.sign(next.z-seat.z):1;
+      game.look.yaw=normalizeAngle(seat.heading+side*Math.sign(seat.heading)*.72);
+      game.look.pitch=-.12;releaseMouseLook();
+    }else if(beforeSeatCamera!==null){behind=beforeSeatCamera;beforeSeatCamera=null;}
+    ui["camera-mode"].setAttribute("aria-pressed",String(behind));
+    near=null;ui.interact.hidden=true;
+  });
   window.addEventListener("rundgang-position-korrigieren",event=>{
     if(!mode||!event.detail||!navigation().canStand(event.detail.x,event.detail.z))return;
     if(restoredLocally&&event.detail.initial&&distance(event.detail,game.position)<.2){restoredLocally=false;return;}
@@ -734,6 +766,7 @@
     }
     const dt=lastFrame?Math.min(.052,(time-lastFrame)/1000):.017;
     lastFrame=time;
+    const seat=ZusammenProbe.seat?.();
     const state=!panel.open;
     const stepFrom=game.position;
     if(state){
@@ -744,17 +777,18 @@
       const turnLerp=1-Math.exp(-dt*18);
       turnVel+=(turn*2.05-turnVel)*turnLerp;
       if(Math.abs(turnVel)>.015){
-        if(turn)clearCourse();
+        if(turn){ZusammenProbe.cancelSeatWalk?.();clearCourse();}
         game.look.yaw=normalizeAngle(game.look.yaw+turnVel*dt);
         if(turn)dismissLookHint();
       }else turnVel=0;
       const keys=[...pressed].filter(key=>!walking||key!=="arrowleft"&&key!=="arrowright");
       const directions=new Set([...keys.map(key=>keyDirection[key]),...pointers.values()]);
-      const dx=Number(directions.has("right"))-Number(directions.has("left"));
-      const dy=Number(directions.has("down"))-Number(directions.has("up"));
+      const canMove=!seat&&!ZusammenProbe.seatPending?.();
+      const dx=canMove?Number(directions.has("right"))-Number(directions.has("left")):0;
+      const dy=canMove?Number(directions.has("down"))-Number(directions.has("up")):0;
       moving=false;
-      if(dx||dy){
-        clearCourse();
+      if(!canMove){clearCourse();moveVelX=moveVelZ=0;}else if(dx||dy){
+        ZusammenProbe.cancelSeatWalk?.();clearCourse();
         const yaw=game.look.yaw;
         const {x,z}=walking?{
           x:dx*Math.cos(yaw)-dy*Math.sin(yaw),
@@ -785,7 +819,7 @@
       }else{
         moveVelX=0;moveVelZ=0;
       }
-      const close=(Staende.interactionStations??stations).filter(station=>distance(station,game.position)<=1.05&&(!station.stand||navigation().clearLine(game.position,station)))
+      const close=seat?undefined:(Staende.interactionStations??stations).filter(station=>distance(station,game.position)<=1.05&&(!station.stand||navigation().clearLine(game.position,station)))
         .sort((a,b)=>distance(a,game.position)-distance(b,game.position))[0];
       if(close!==near){
         near=close;
@@ -811,7 +845,7 @@
     }
     const renderer=isWalking()?walkStage:mapStage;
     renderer.render({
-      position:game.position,targets:[],overview,facing,moving,path,near:near?.id,
+      position:seat?{x:seat.x,z:seat.z}:game.position,seated:!!seat,seatHeading:seat?.heading,targets:[],overview,facing,moving,path,near:near?.id,
       daniMoving,daniClock,look:game.look,quality,figures,
       visitors:[...ZusammenProbe.tick(game.position,game.look,moving),...(figures?Staende.actors(patrolClock):[])],
       behind, avatar:ZusammenProbe.avatar(), picture:ZusammenProbe.picture(), dealerAccess:!!ZusammenProbe.stand(),
@@ -823,7 +857,7 @@
     arrowup:"up",w:"up",arrowleft:"left",a:"left",arrowdown:"down",s:"down",arrowright:"right",d:"right",
   };
   window.addEventListener("keydown",event=>{
-    if(event.target instanceof HTMLElement&&event.target.closest("#probe-chat,#avatar-dialog"))return;
+    if(event.target instanceof HTMLElement&&event.target.closest("#probe-chat,#avatar-dialog,#trade-controls"))return;
     if(!mode||editing||panel.open||event.ctrlKey||event.metaKey||event.altKey)return;
     const key=event.key.toLowerCase();
     if(key==="shift"){
@@ -864,7 +898,7 @@
     updateMix();
   });
   document.addEventListener("focusin",event=>{
-    if(event.target instanceof HTMLElement&&event.target.closest("#probe-chat,#avatar-dialog")){
+    if(event.target instanceof HTMLElement&&event.target.closest("#probe-chat,#avatar-dialog,#trade-controls")){
       releaseMouseLook();
     }
   });
@@ -902,6 +936,7 @@
     }
   }
   function pickDestination(renderer,canvas,event){
+    ZusammenProbe.cancelSeatWalk?.();
     const rect=canvas.getBoundingClientRect();
     const target=renderer.pick(event.clientX-rect.left,event.clientY-rect.top);
     if(target.station)guideTo(target.station,true);
@@ -911,6 +946,7 @@
     if(mode&&!panel.open&&event.button===0)pickDestination(mapStage,mapScene,event);
   });
   function pickCrosshair(){
+    if(ZusammenProbe.seat?.())return;
     if(near){showStation(near);return;}
     const target=walkStage.pick(walkScene.clientWidth/2,walkScene.clientHeight/2);
     if(target.station)guideTo(target.station,true);
