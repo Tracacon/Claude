@@ -1,6 +1,6 @@
 # Einlasssteuerung
 
-**Profil → Team → Einlasssteuerung → Event.** Zuerst „Probe starten“. Die Probe hat eigene Nummern und ist nur für Team/Admin sichtbar. „Echter Einlass“ läuft erst im Zeitraum vier Stunden vor dem Event bis vier Stunden nach dem veröffentlichten Ende. Beide verwenden dieselbe App und denselben Bildschirmablauf.
+**Profil → Team → Einlasssteuerung → Event.** Die Einlasssteuerung sehen und bedienen nur Admins. Das Team hat an derselben Stelle nur die **Tageskasse**. Tickets prüfen und bezahlte Gruppen einlassen geht deshalb nur mit einem Admin-Konto. Zuerst „Probe starten“. Die Probe hat eigene Nummern und ist nur für Team/Admin sichtbar. „Echter Einlass“ läuft erst im Zeitraum vier Stunden vor dem Event bis vier Stunden nach dem veröffentlichten Ende. Beide verwenden dieselbe App und denselben Bildschirmablauf.
 
 ## Eigene Figuren der Gäste auf dem Monitor
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import QRCode from "qrcode";
-import { Link } from "@/i18n/navigation";
+import { Link, redirect } from "@/i18n/navigation";
 import { RehearsalReset } from "@/components/kasse/rehearsal-reset";
 import { KasseDesk } from "@/components/kasse/kasse-desk";
 import { kasseState } from "@/lib/actions/kasse";
@@ -23,10 +23,13 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 export default async function EntryControl({ params, searchParams }: PageProps<"/[locale]/team/einlass/[id]">) {
   const { locale, id } = await params;
   setRequestLocale(locale);
-  await requireRole("team", "admin");
+  const { role, nickname } = await requireRole("team", "admin");
+  const admin = role === "admin";
   const settings = await searchParams;
   const rehearsal = settings.probe === "1";
   const desk = settings.tageskasse === "1";
+  // Einlasssteuerung nur für Admins; das Team landet immer an der Tageskasse
+  if (!admin && !desk) redirect({ href: `/team/einlass/${id}?${rehearsal ? "probe=1&" : ""}tageskasse=1`, locale });
   const event = await getEvent(id);
   if (!event?.published) notFound();
   const t = await getTranslations("Entry");
@@ -48,18 +51,19 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   const tab = (key: "admissionLane" | "desk", active: boolean, params: string[]) => <Link aria-current={active ? "page" : undefined}
     className={`${active ? "btn-primary" : "btn-ghost"} min-h-11 text-center`} href={`${here}${params.length ? `?${params.join("&")}` : ""}`}>{t(key)}</Link>;
   const probe = rehearsal ? ["probe=1"] : [];
-  const kasseDesk = !("error" in kasse) && <KasseDesk key={desk ? "kasse-desk" : "kasse-entry"} eventId={id} rehearsal={rehearsal} initial={kasse} desk={desk}/>;
+  const kasseDesk = !("error" in kasse) && <KasseDesk key={desk ? "kasse-desk" : "kasse-entry"} eventId={id} rehearsal={rehearsal} initial={kasse} desk={desk} user={nickname}/>;
 
-  const switchLink = <Link className="link inline-flex min-h-11 items-center text-sm" href={`${here}${rehearsal ? desk ? "?tageskasse=1" : "" : `?probe=1${desk ? "&tageskasse=1" : ""}`}`}>{t(rehearsal ? "toLive" : "toPractice")}</Link>;
+  const switchLink = <Link className="link inline-flex min-h-11 items-center text-sm" href={`${here}${rehearsal ? desk ? "?tageskasse=1" : "" : `?probe=1${desk ? "&tageskasse=1" : ""}`}`}>{t(rehearsal ? admin ? "toLive" : "toLiveDesk" : "toPractice")}</Link>;
+  const logLink = admin && <Link className="link inline-flex min-h-11 items-center text-sm" href={`${here}/protokoll${rehearsal ? "?probe=1" : ""}`}>{t("staffLog")}</Link>;
 
   return <div className={desk ? "space-y-2" : "space-y-4"}>
     <div className="flex flex-wrap items-center justify-between gap-x-3">
-      <Link href="/team/einlass" className="link inline-flex min-h-11 items-center gap-2 text-sm"><span aria-hidden>←</span>{t("backEvents")}</Link>
+      <Link href="/team/einlass" className="link inline-flex min-h-11 items-center gap-2 text-sm"><span aria-hidden>←</span>{t(admin ? "backEvents" : "backTeamEvents")}</Link>
       {switchLink}
     </div>
-    <header className={`rounded-xl border border-line bg-night-2 ${desk ? "px-3 py-2" : "px-4 py-3"}`}>
+    <header className={`rounded-xl border border-line bg-night-2 ${desk ? "px-3 py-1" : "px-4 py-3"}`}>
       <p className={`inline-flex rounded-full border border-line px-2 py-0.5 text-xs font-extrabold ${rehearsal ? "bg-sun/25 text-cream" : "bg-brand/15 text-cream"}`}>
-        {t(rehearsal ? "practiceBadge" : "live")}
+        {t(rehearsal ? "practiceBadge" : admin ? "live" : "liveDesk")}
       </p>
       {desk
         ? <h1 className="text-xl font-extrabold">{t("desk")} <span className="text-sm font-bold text-cream/75">· {event.name}</span></h1>
@@ -69,10 +73,11 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
       {rehearsal && <RehearsalReset event={id} />}
     </header>
     {!rehearsal && !entryControllable(event, await requestTime()) && <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 px-4 py-3 text-sm font-semibold">{t("tooEarly")}</p>}
-    <nav className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-night-2 p-1" aria-label={t("queueChoice")}>
+    {admin && <nav className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-night-2 p-1" aria-label={t("queueChoice")}>
       {tab("admissionLane", !desk, probe)}
       {tab("desk", desk, [...probe, "tageskasse=1"])}
-    </nav>
+    </nav>}
+    {!desk && logLink}
     {!desk && <EntryConsole key={`entry-${rehearsal}`} initial={state} statusUrl={`${base}/status?team=1${rehearsal ? "&probe=1" : ""}`} screenUrl={screenUrl}
       setup={{ ...monitorDays(event, locale), eventId: id, eventName: event.name, times: park?.times ?? null, rehearsal, guestQr }}>
       {kasseDesk}
@@ -83,6 +88,7 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
       <DeskMonitor key={`desk-${rehearsal}`} url={screenUrl} setup={{ eventId: id, eventName: event.name, rehearsal, guestQr }} initial={state}
         statusUrl={rehearsal ? `${base}/status?probe=1&tageskasse=1` : entryApiUrl(id, true)} />
     </div>}
+    {desk && logLink}
   </div>;
 }
 

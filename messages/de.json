@@ -148,7 +148,9 @@
       "not_paid": "Diese Nummer ist nicht bezahlt oder wurde noch nicht zum Einlass gerufen.",
       "current_customer": "Die aktuelle Nummer ist noch dran.",
       "legacy_queue": "Beende den alten Tageskassenstopp, bevor du wechselst."
-    }
+    },
+    "signedInAs": "Angemeldet als {name}",
+    "soldBy": "verkauft von {name}"
   },
   "Park": {
     "soundOn": "Ton an",
@@ -376,7 +378,11 @@
     "allCalled": "Alle ausgegebenen Nummern sind aufgerufen.",
     "toPractice": "Zur Probe",
     "toLive": "Zum echten Einlass",
-    "tooEarly": "Der echte Einlass lässt sich erst ab 4 Stunden vor Messebeginn steuern. Zum Ausprobieren oben auf „Zur Probe“ gehen."
+    "tooEarly": "Der echte Einlass lässt sich erst ab 4 Stunden vor Messebeginn steuern. Zum Ausprobieren oben auf „Zur Probe“ gehen.",
+    "liveDesk": "Echte Tageskasse",
+    "toLiveDesk": "Zur echten Tageskasse",
+    "backTeamEvents": "Alle Termine",
+    "staffLog": "Protokoll: Wer hat was gemacht?"
   },
   "Meta": {
     "title": "Tracacon App",
@@ -1260,6 +1266,7 @@
     "noTicket": "Ticketlink fehlt",
     "tour": "3D-Rundgang",
     "door": "Kasse und Einlass",
+    "desk": "Tageskasse",
     "pass": "Messepass",
     "unavailable": "Daten nicht abrufbar. Verbindung und Einrichtung prüfen.",
     "notLinked": "Messepass ist nicht mit diesem Termin verknüpft.",
@@ -3172,7 +3179,8 @@
     "priceQr": "QR-Code für den Preis-Check",
     "priceQrHint": "Aushang drucken: 10 Karten gratis prüfen, ohne Konto.",
     "monitorFigures": "Figuren auf dem Monitor",
-    "monitorFiguresHint": "Eigene Figuren der Gäste prüfen und freigeben."
+    "monitorFiguresHint": "Eigene Figuren der Gäste prüfen und freigeben.",
+    "deskHint": "Tickets vor Ort verkaufen und Wartenummern vergeben."
   },
   "CommunityActions": {
     "back": "Zurück zu den Optionen",
@@ -3323,5 +3331,53 @@
     "approve": "Freigeben",
     "reject": "Ablehnen",
     "remove": "Herunternehmen"
+  },
+  "StaffLog": {
+    "title": "Protokoll",
+    "back": "Zurück",
+    "intro": "Jede Handlung an Tageskasse und Einlass mit Konto und Uhrzeit. Niemand kann Einträge ändern. Nur Admins sehen diese Seite.",
+    "practice": "Probe",
+    "live": "Echtbetrieb",
+    "people": "Wer war tätig?",
+    "person": "{from} bis {to}",
+    "personSales": "{sales, plural, =0 {keine Verkäufe} one {# Verkauf, {total}} other {# Verkäufe, {total}}}",
+    "personActions": "{count, plural, one {# Eintrag} other {# Einträge}}",
+    "all": "Alles",
+    "kasse": "Tageskasse",
+    "einlass": "Einlass",
+    "everyone": "Alle Konten",
+    "entries": "Was ist passiert?",
+    "empty": "Noch keine Einträge.",
+    "automatic": "automatisch",
+    "older": "Ältere Einträge",
+    "newest": "Neueste Einträge",
+    "missing": "Das Protokoll ist noch nicht eingerichtet oder gerade nicht erreichbar. Dafür muss einmal die Datei 20261225200000_mitarbeiter_protokoll.sql in Supabase ausgeführt werden.",
+    "filterArea": "Bereich wählen",
+    "actions": {
+      "open": "Geöffnet",
+      "close": "Geschlossen",
+      "issue": "Wartenummer {number} ausgegeben",
+      "call": "Nummer {number} aufgerufen",
+      "callRange": "Nummern {from} bis {number} aufgerufen",
+      "miss": "Nummer {number} übersprungen",
+      "unmiss": "Nummer {number} zurückgeholt",
+      "admit": "Nummer {number} eingelassen",
+      "sale": "Verkauf #{number}: {persons, plural, one {# Person} other {# Personen}}, {total}, {method}",
+      "void": "Verkauf #{number} storniert ({total}): {reason}",
+      "ticket_admit": "Kassenticket zu Verkauf #{number} eingelassen",
+      "paid_call": "Bezahlte Gruppe {number} aufgerufen",
+      "paid_defer": "Bezahlte Gruppe {number} zurückgestellt",
+      "hold": "Halle voll angezeigt",
+      "release": "Einlass geöffnet",
+      "stop": "Einlassstopp für {minutes} Minuten",
+      "adjust": "Einlassstopp angepasst: {minutes} Minuten",
+      "plan": "Nächste Gruppe geplant: {count}",
+      "prices": "Preise geändert",
+      "prices_confirm": "Preise bestätigt",
+      "control_on": "Tageskasse freigeschaltet",
+      "control_off": "Tageskasse gesperrt",
+      "times": "Einlasszeiten geändert",
+      "reset": "Probe neu gestartet"
+    }
   }
 }

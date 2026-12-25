@@ -1,6 +1,6 @@
 # Tageskasse: Zählung und Kontrolle
 
-Unter **Profil → Team → Einlasssteuerung → Event** öffnet ihr zuerst eine **Probe**. Der Tab Tageskasse vergibt Nummern, auch wenn der Schalter geschlossen ist. Nummern antippen oder eingeben ist an der Kasse nicht nötig: **Nächste Nummer rufen**, Ticketkategorien und Zahlart wählen und erst nach erfolgter Zahlung bestätigen. Danach erscheint die nächste wartende Nummer. Wartenummern und interne Buchungsnummern sind getrennt und laufen jeweils fortlaufend.
+Unter **Profil → Team → Tageskasse → Event** (Admins: **Einlasssteuerung → Event → Tab Tageskasse**) öffnet ihr zuerst eine **Probe**. Der Tab Tageskasse vergibt Nummern, auch wenn der Schalter geschlossen ist. Nummern antippen oder eingeben ist an der Kasse nicht nötig: **Nächste Nummer rufen**, Ticketkategorien und Zahlart wählen und erst nach erfolgter Zahlung bestätigen. Danach erscheint die nächste wartende Nummer. Wartenummern und interne Buchungsnummern sind getrennt und laufen jeweils fortlaufend.
 
 Im Tab **Einlass** seht ihr die bezahlten Gruppen. Bei geschlossenem Einlass könnt ihr weiter Tickets verkaufen; die Einlassknöpfe funktionieren trotzdem erst, wenn der Einlass wieder offen ist. Erst bestätigen, wenn die ganze Gruppe eingetreten ist. Die Zahlen zu Verkauf und Zutritt zeigen nicht die aktuelle Belegung der Halle. „Einlass“ bleibt für den normalen Ticketfluss, der Bereich „Bezahlte Tageskassen-Gruppen“ betrifft nur die hier erfassten Tickets. Die App scannt kein EVENTIM-Ticket und bucht keine Kartenzahlung.
 
@@ -39,3 +39,7 @@ Für die reine Probe keine echten Buchungen oder Tickets verwenden. Die Migratio
 - Wartenummern sind freiwillig. Bei Andrang „Wartenummern · nur bei Andrang“ öffnen, Nummern ausgeben und aufrufen. Der Verkauf ohne Nummer geht trotzdem immer weiter (seit `20261224150000_kasse_direkt_und_probe_neustart.sql`). Ist eine Nummer aufgerufen, wählt das Team oben „Ohne Nummer“ oder „Kunde N“. Ein Verkauf ohne Nummer verändert die Warteschlange nicht.
 - **Probe neu starten** (nur in der Probe, im Kopf der Seite) setzt Verkäufe, Tickets, Wartenummern und Einlass dieser Probe auf 0, auf allen Geräten. Preise bleiben. Echte Verkäufe kann die Funktion nicht löschen.
 - Dafür nach der Block-Migration auch `20261218120000_kasse_direktverkauf.sql` in der Probe anwenden. Mit gemischter Gruppe, geschlossenem Einlass, Wiederöffnung und wiederholtem Ticketcode proben. Eine echte Geräteprobe bleibt nötig.
+
+## Wer war an der Kasse?
+
+Jede Handlung an Tageskasse und Einlass wird mit Konto und Uhrzeit festgehalten (`20261225200000_mitarbeiter_protokoll.sql`). Admins öffnen **Einlasssteuerung → Event → Protokoll**. Oben stehen die tätigen Konten mit Zeitraum, Verkäufen und Summe, darunter jeder einzelne Schritt. Einträge lassen sich nicht ändern. An der Kasse steht „Angemeldet als …“. Das Protokoll stimmt nur, wenn jede Person ihr eigenes Konto benutzt und sich beim Wechsel ab- und anmeldet. Das Team vorher über das Protokoll informieren.

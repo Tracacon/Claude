@@ -4,6 +4,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { getMyProfile } from "@/lib/auth";
 import type { KasseBlocks, KasseReport, KasseState, KasseTier } from "@/lib/kasse";
+import type { StaffLog } from "@/lib/staff-log";
 import { createClient } from "@/lib/supabase/server";
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().optional();
@@ -81,7 +82,9 @@ export async function kasseSavePrices(input: { event: string; tiers: KasseTier[]
 const deskInput = z.object({ ...base, action: z.enum(["open","close","issue","next","miss","paid_call","paid_admit","paid_defer","paid_recall"]), number: z.number().int().positive().nullable(), request: z.uuid().nullable() });
 export async function kasseDeskAction(input: z.input<typeof deskInput>): Promise<{ ok: true; number: number | null } | Fail> {
   const x = deskInput.safeParse(input);
-  if (!x.success || !(await role())) return { error: "forbidden" };
+  const who = await role();
+  // Bezahlte Gruppen am Eingang aufrufen und abhaken gehört zur Einlasssteuerung: nur Admins
+  if (!x.success || !who || who !== "admin" && x.data.action.startsWith("paid_")) return { error: "forbidden" };
   const p = x.data;
   const { data,error } = await (await createClient()).rpc("pos_desk_action", { p_event:p.event, p_rehearsal:p.rehearsal, p_action:p.action, p_number:p.number, p_request:p.request });
   return error || !data ? { error:"unavailable" } : data;
@@ -101,7 +104,7 @@ export async function kasseSetControl(input: {event: string; enable:boolean}): P
 
 export async function kasseEntryBlocks(input: { event:string; rehearsal:boolean }): Promise<KasseBlocks | Fail> {
   const x = z.object(base).safeParse(input);
-  if (!x.success || !(await role())) return {error:"forbidden"};
+  if (!x.success || (await role()) !== "admin") return {error:"forbidden"};
   const {data,error} = await (await createClient()).rpc("pos_entry_blocks",{p_event:x.data.event,p_rehearsal:x.data.rehearsal});
   return error || !data ? {error:"unavailable"} : data;
 }
@@ -110,7 +113,7 @@ const blockCommand = z.object({...base,action:z.enum(["call","admit"]),
   value:z.number().int().min(1).max(2147483647),expected:z.number().int().min(0).max(2147483647)});
 export async function kasseEntryBlockAction(input: z.input<typeof blockCommand>): Promise<{ok:true;number:number} | Fail> {
   const x = blockCommand.safeParse(input);
-  if (!x.success || !(await role())) return {error:"forbidden"};
+  if (!x.success || (await role()) !== "admin") return {error:"forbidden"};
   const {event,rehearsal,action,value,expected}=x.data;
   const {data,error} = await (await createClient()).rpc("pos_entry_block_action",{p_event:event,p_rehearsal:rehearsal,p_action:action,p_value:value,p_expected:expected});
   return error || !data ? {error:"unavailable"} : data;
@@ -120,7 +123,7 @@ const directTicketSchema=z.object({...base,code:z.string().trim().toUpperCase().
 export async function kasseDirectTicket(input:z.input<typeof directTicketSchema>):Promise<{ticketCode:string;persons:number;admitted:boolean} | Fail> {
   const x=directTicketSchema.safeParse(input);
   if (!x.success) return {error:"ticket_invalid"};
-  if (!(await role())) return {error:"forbidden"};
+  if ((await role()) !== "admin") return {error:"forbidden"};
   const {event,rehearsal,code,admit}=x.data;
   const {data,error}=await (await createClient()).rpc("pos_direct_ticket",{p_event:event,p_rehearsal:rehearsal,p_code:code,p_admit:admit});
   return error||!data ? {error:"unavailable"} : data;
@@ -132,4 +135,15 @@ export async function kasseResetRehearsal(input: { event: string }): Promise<{ o
   if (!p.success || !(await role())) return { error: "forbidden" };
   const { data, error } = await (await createClient()).rpc("pos_reset_rehearsal", { p_event: p.data.event });
   return error || !data ? { error: "unavailable" } : data;
+}
+
+const logSchema = z.object({ ...base, area: z.enum(["kasse", "einlass"]).nullable(), user: z.uuid().nullable(), before: z.number().int().positive().nullable() });
+
+/** Protokoll: welches Konto hat an Tageskasse und Einlass was gemacht (nur Admins) */
+export async function staffLog(input: z.input<typeof logSchema>): Promise<StaffLog | Fail> {
+  const x = logSchema.safeParse(input);
+  if (!x.success || (await role()) !== "admin") return { error: "forbidden" };
+  const { event, rehearsal, area, user, before } = x.data;
+  const { data, error } = await (await createClient()).rpc("staff_log_read", { p_event: event, p_rehearsal: rehearsal, p_area: area, p_user: user, p_before: before });
+  return error || !data ? { error: "unavailable" } : data as StaffLog;
 }
