@@ -4,12 +4,17 @@
 
 ## Monitor am Eingang
 
-Ein Monitor für alles: Einlasszeiten, Einlassstopp mit Uhr, „Halle voll“ und Wartenummern. Gesteuert wird er auf der Einlassseite unter **Profil → Team → Einlasssteuerung → Event**.
+Ein Monitor für alles: Einlasszeiten, Einlassstopp mit Uhr, „Halle voll“ und Wartenummern. Gesteuert wird nur im Menü unter **Profil → Team → Einlasssteuerung → Event**. Auf dem Monitor selbst gibt es nichts zu bedienen.
 
-1. **Einlasszeiten für den Monitor** aufklappen. Early Access und Late Access an- oder abwählen, Zeiten eintragen, **Zeiten speichern**. Offene Monitore übernehmen Änderungen in etwa einer halben Minute. Ohne Zeiten zeigt der Monitor nur den Stand des Teams.
-2. **Monitoransicht öffnen**, einmal **Ton an** drücken, dann Vollbild. Nach jedem Neuladen muss der Ton neu angeschaltet werden (Vorgabe der Browser).
-3. **Ausprobieren (Probe)** öffnet denselben Monitor mit Knöpfen für jede Öffnung, Einlassstopp, „Halle voll“ und Wartenummern. Das wirkt nur auf die Probe und ist nur für Team und Admins.
-4. **Eigene Musik wählen** speichert die Datei nur auf diesem Gerät. Sie läuft in Schleife und wird bei Ansagen leiser.
+1. **Monitor öffnen** öffnet ein eigenes Fenster für die Besucher. In Chrome und Edge landet es nach einmaliger Erlaubnis gleich auf dem zweiten Bildschirm, sonst dorthin ziehen.
+2. **Vollbild auf dem Monitor** und **Ton an** im Menü drücken. Lehnt der Browser ab, einmal direkt auf den Monitor klicken.
+3. Die **Vorschau** im Menü zeigt dasselbe Bild wie der Monitor. Oben steht, ob der Monitor läuft, ohne Internet ist oder noch etwas anderes zeigt, zum Beispiel die Probe. Dann lässt er sich mit einem Knopf umschalten.
+4. Der Monitor läuft weiter, wenn im Menü die Seite gewechselt oder neu geladen wird, und wird danach wiedergefunden. Einlass und Tageskasse haben je ein eigenes Fenster. Für beide gleichzeitig auf eigenen Bildschirmen braucht der Rechner zwei zusätzliche Bildschirme.
+5. **Einlasszeiten für den Monitor** aufklappen, Early Access und Late Access an- oder abwählen, **Zeiten speichern**. Ohne Zeiten zeigt der Monitor nur den Stand des Teams.
+6. In der **Probe** lässt sich im Menü zusätzlich die Uhr verstellen. Alles dort wirkt nur auf die Probe.
+7. **Lautstärke und Musik:** Eigene Musik bleibt nur auf diesem Rechner, läuft in Schleife und wird bei Ansagen leiser.
+
+Vorschau und Einlasssteuerung gehen auch vom Handy oder Tablet aus. Ob ein Monitor offen ist, Vollbild und Ton erkennt und steuert das Menü nur auf demselben Rechner im selben Browser (`src/lib/monitor-link.ts`).
 
 Das Team geht immer vor den Zeiten:
 
@@ -30,10 +35,10 @@ Die Einlassleitung gleicht Ein- und Ausgänge, offene Ticketansprüche und Wiede
 
 ## Zeitlich begrenzte Pause
 
-1. „Einlass (Grün)“ zeigt den normalen Einlass. Bei Bedarf Dauer in Minuten und Größe der ersten Gruppe wählen (0 = kein automatischer Aufruf) und „Einlassstopp mit Timer“ drücken. **Erst dann** Wartenummern einzeln ausgeben und je einer Person mitgeben. Gepäck, Tickets und Drehkreuze bleiben unberührt.
-2. Monitoransicht öffnen, HDMI-Bildschirm wählen oder das Fenster darauf ziehen und „Vollbild hier“ verwenden. Escape beendet Vollbild. Die Ansicht zeigt die Schätzung und in Rot den Stopp. Das Maskottchen bewegt sich zum Ziel. Die Farbe der Zahl geht von Rot über Orange zu Grün; Zeitkorrekturen behalten die ursprüngliche Skala. Bei null wird die Anzeige **automatisch grün** und ruft die vorab festgelegte Gruppe auf. Es werden nur tatsächlich ausgegebene Nummern aufgerufen. Die Gruppengröße lässt sich bis zum Ablauf ändern.
-3. Sobald die Türbesetzung das passende Kontingent vor Ort bestätigt, die Zahl für „Weitere freigeben“ eingeben und den automatisch berechneten Bereich bestätigen. „Einlass schließen“ bricht einen etwaigen Timer ab und zeigt Gästen „Kein Einlass mehr. Es tut uns leid.“ Ein zweites Gerät kann eine überholte Vorschau nicht versehentlich bestätigen. Die Anzeige zeigt den aktuellen Bereich und bis wohin aufgerufen ist. Erst nach gültiger Ticketprüfung eine Person als eingelassen markieren. Später eintreffende aufgerufene Personen beim Team prüfen; die Nummern werden nicht gelöscht.
-4. Den Einlass-QR aus der Teamansicht separat ausgeben. Er öffnet den öffentlichen Status, nicht die Nummernvergabe und nicht den Messepass. Gäste merken sich auf dem Handy ihre Nummer und können in derselben geöffneten App einen Ton aktivieren. Der Hinweis erscheint über anderen App-Ansichten, nicht als Push bei geschlossener App. Namen, Tickets und Telefonnummern werden nicht gespeichert.
+1. „Einlass öffnen“ zeigt den normalen Einlass. Bei Bedarf Dauer in Minuten und die Anzahl für den ersten Aufruf wählen (0 = kein automatischer Aufruf) und „Einlassstopp starten“ drücken. **Erst dann** Wartenummern einzeln ausgeben und je einer Person mitgeben. Gepäck, Tickets und Drehkreuze bleiben unberührt.
+2. „Monitor öffnen“ und „Vollbild auf dem Monitor“ drücken. Escape beendet Vollbild. Die Ansicht zeigt die Schätzung und in Rot den Stopp. Das Maskottchen bewegt sich zum Ziel. Die Farbe der Zahl geht von Rot über Orange zu Grün; Zeitkorrekturen behalten die ursprüngliche Skala. Bei null wird die Anzeige **automatisch grün** und ruft die vorab festgelegte Gruppe auf. Es werden nur tatsächlich ausgegebene Nummern aufgerufen. Die Gruppengröße lässt sich bis zum Ablauf ändern.
+3. Sobald die Türbesetzung das passende Kontingent vor Ort bestätigt, unter „Aufrufen“ die Zahl eingeben und den automatisch berechneten Bereich bestätigen. „Einlass schließen“ bricht einen etwaigen Timer ab und zeigt Gästen „Kein Einlass mehr. Es tut uns leid.“ Ein zweites Gerät kann eine überholte Vorschau nicht versehentlich bestätigen. Die Anzeige zeigt den aktuellen Bereich und bis wohin aufgerufen ist. Erst nach gültiger Ticketprüfung eine Person als eingelassen markieren. Später eintreffende aufgerufene Personen beim Team prüfen; die Nummern werden nicht gelöscht.
+4. Der QR-Code steht bei Stopp und Wartenummern auf dem Monitor. Er öffnet den öffentlichen Status, nicht die Nummernvergabe und nicht den Messepass. Gäste merken sich auf dem Handy ihre Nummer und können in derselben geöffneten App einen Ton aktivieren. Der Hinweis erscheint über anderen App-Ansichten, nicht als Push bei geschlossener App. Namen, Tickets und Telefonnummern werden nicht gespeichert.
 5. Sind Netzwerk oder Monitor weg, keine zweite digitale Nummernfolge beginnen. Ein Teammitglied übernimmt die zuletzt bestätigte Nummernliste, Papier/Ansage verwenden und die digitale Ausgabe bis zum Abgleich stehen lassen. Vor dem Event mit zwei Teamgeräten, einem Gastgerät und echtem HDMI-Bildschirm testen. Im Hallen-WLAN mit vielen gleichzeitig wartenden Geräten prüfen: Der Status ist anonym und wird kurz am Rand zwischengespeichert, Änderungen können auf Handys einige Sekunden später ankommen. Eine Person entscheidet die Hallenfreigabe; der Timer allein prüft weder Kapazität noch Tickets.
 
 Nach der Grundmigration `20261217100000_einlass_warteschlange.sql` das Update `20261217110000_einlass_erste_gruppe.sql` vor dem Merge anwenden. Keine Änderung an bestehenden Gewinnspiel-, Händler- oder Ticketdaten.

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { entryTime, type EntryState } from "@/lib/entry-state";
 
-export function useEntryState(initial: EntryState | null, statusUrl: string, frequency = 3000) {
+/** always: Monitore fragen auch verdeckt weiter im vollen Takt nach. */
+export function useEntryState(initial: EntryState | null, statusUrl: string, frequency = 3000, always = false) {
   const [snapshot, setSnapshot] = useState({ state: initial, offset: 0 });
   const [clock, setClock] = useState(() => Date.now());
   const [offline, setOffline] = useState(true);
@@ -36,13 +37,13 @@ export function useEntryState(initial: EntryState | null, statusUrl: string, fre
         if (running) setOffline(true);
       } finally {
         clearTimeout(expire);
-        if (running) pollTimer = setTimeout(poll, document.hidden ? 16000 : frequency);
+        if (running) pollTimer = setTimeout(poll, document.hidden && !always ? 16000 : frequency);
       }
     }
     const timer = setInterval(() => setClock(Date.now()), 250);
     void poll();
     return () => { running = false; controller?.abort(); clearTimeout(pollTimer); clearInterval(timer); };
-  }, [statusUrl, frequency, accept]);
+  }, [statusUrl, frequency, always, accept]);
 
   const time = entryTime(snapshot.state, clock + snapshot.offset);
   const end = snapshot.state?.stopUntil;

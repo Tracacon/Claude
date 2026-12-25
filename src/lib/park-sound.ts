@@ -37,14 +37,14 @@ export class ParkSound {
   private frame = 0;
   private url: string | null = null;
 
-  /** Nur aus einem Klick heraus aufrufen, sonst sperrt der Browser den Ton. */
-  start() {
-    if (this.on) return;
+  /** false, wenn der Browser den Ton erst nach einem Klick auf dieses Fenster erlaubt */
+  async start(): Promise<boolean> {
+    if (this.on) return true;
     this.on = true;
     this.context ??= new AudioContext();
     void this.context.resume().catch(() => {});
     if (!this.players.length) this.build();
-    this.play(this.players[this.active].audio);
+    const first = this.players[this.active].audio.play().then(() => true, (e: unknown) => (e as Error)?.name !== "NotAllowedError");
     let last = performance.now();
     const mix = (now: number) => {
       this.mix(Math.min(0.2, (now - last) / 1000));
@@ -52,6 +52,9 @@ export class ParkSound {
       if (this.on) this.frame = requestAnimationFrame(mix);
     };
     this.frame = requestAnimationFrame(mix);
+    if (await first) return true;
+    this.stop();
+    return false;
   }
 
   stop() {

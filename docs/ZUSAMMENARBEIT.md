@@ -18,7 +18,8 @@ Zwei KIs ändern nie gleichzeitig dieselben Dateien. Ist ein Bereich belegt: Dan
 | Tageskasse: Verkauf ohne Nummer trotz Warteschlange, Probe neu starten (`src/components/kasse`, `20261224150000_kasse_direkt_und_probe_neustart.sql`) | Claude | #313 (übernommen) | Auftrag von Daniel am 24.12. |
 | Fehlende Messepass-SQL nachholen (`supabase/nachholen/messepass-komplett.sql`) | Claude | #316 (übernommen) | Nur Sammeldatei, Test und Anleitung; kein App-Code |
 | Freizeitpark-Monitor am Einlass (`src/components/entry/park-*`, `src/lib/park-*`, `public/park`, `20261224160000_einlasszeiten.sql`) | Claude | #317 (übernommen) | Auftrag von Daniel; bisheriger Monitor und Wartenummern unverändert |
-| Ein gemeinsamer Monitor am Eingang mit Stopp und Wartenummern, neues Design (`src/components/entry/park-*`, `entry-timer.tsx`, `public/park`) | Claude | dieser PR | Auftrag von Daniel; Tageskasse und Handyansicht unverändert |
+| Ein gemeinsamer Monitor am Eingang mit Stopp und Wartenummern, neues Design (`src/components/entry/park-*`, `entry-timer.tsx`, `public/park`) | Claude | #318 (übernommen) | Auftrag von Daniel; Tageskasse und Handyansicht unverändert |
+| Steuerpult mit Vorschau, feste Verbindung zu Einlass- und Kassenmonitor (`src/lib/monitor-link.ts`, `src/components/entry/`, `team/einlass/[id]`) | Claude | dieser PR | Auftrag von Daniel; keine Datenbankänderung |
 | Kartenscanner, Kartenkatalog (`src/lib/card-*`, `scripts/katalog`, `scripts/scanner-messung`, `src/components/scan`) | Claude | – | frei für Absprache |
 | DAS-K-Rundgang in der App | ChatGPT | #168, #169 (übernommen) | Gemeinsamer Besucherraum und bestehender 3D-Einstieg |
 | Händlerstände im DAS-K-Rundgang (`public/rundgang-das-k/staende.v1.js`, kleine Anschlüsse in Grundriss, Bühne, Rundgang, Spiel; `src/lib/tour-stands*`, `/api/rundgang/staende`, `/api/rundgang/standbild`) | Claude | #172 (übernommen) | Auftrag von Daniel; Tische und Probe-Challenge unverändert |

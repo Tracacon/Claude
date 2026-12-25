@@ -3,12 +3,13 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { entryTimesSave } from "@/lib/actions/entry";
+import { tellMonitors } from "@/lib/monitor-link";
 import type { ParkTimes } from "@/lib/park-monitor";
 
 /** Einlasszeiten festlegen, nach denen der Monitor am Eingang läuft. */
-export function ParkTimesForm({ eventId, saved, suggestion, ready, tryUrl }: {
+export function ParkTimesForm({ eventId, saved, suggestion, ready }: {
   eventId: string; saved: ParkTimes | null; suggestion: { early: string; regular: string; late: string; ends: string };
-  ready: boolean; tryUrl: string | null;
+  ready: boolean;
 }) {
   const t = useTranslations("Park");
   const [value, setValue] = useState({ ...suggestion, ...saved, early: saved?.early ?? suggestion.early, late: saved?.late ?? suggestion.late });
@@ -26,6 +27,7 @@ export function ParkTimesForm({ eventId, saved, suggestion, ready, tryUrl }: {
           setMessage({ ok: false, text: t.has(`errors.${result.error}`) ? t(`errors.${result.error}`) : t("errors.unavailable") });
           return;
         }
+        tellMonitors({ type: "times", event: eventId });
         setMessage({ ok: true, text: t("saved") });
       } catch {
         setMessage({ ok: false, text: t("errors.unavailable") });
@@ -42,7 +44,7 @@ export function ParkTimesForm({ eventId, saved, suggestion, ready, tryUrl }: {
           <label className="inline-flex min-h-11 items-center gap-2 font-semibold"><input type="checkbox" className="size-5" checked={early} onChange={(e) => { setEarly(e.target.checked); setMessage(null); }} />{t("withEarly")}</label>
           <label className="inline-flex min-h-11 items-center gap-2 font-semibold"><input type="checkbox" className="size-5" checked={late} onChange={(e) => { setLate(e.target.checked); setMessage(null); }} />{t("withLate")}</label>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
           {early && <label><span className="label">{t("fromEarly")}</span><input className="input" type="time" value={value.early} onChange={edit("early")} /></label>}
           <label><span className="label">{t("fromRegular")}</span><input className="input" type="time" value={value.regular} onChange={edit("regular")} /></label>
           {late && <label><span className="label">{t("fromLate")}</span><input className="input" type="time" value={value.late} onChange={edit("late")} /></label>}
@@ -51,7 +53,6 @@ export function ParkTimesForm({ eventId, saved, suggestion, ready, tryUrl }: {
         <button type="button" className="btn-primary min-h-11" disabled={pending} onClick={save}>{t("save")}</button>
         {message && <p role={message.ok ? "status" : "alert"} className={`font-semibold ${message.ok ? "text-ok" : "text-danger"}`}>{message.text}</p>}
       </>}
-      {tryUrl && <a className="btn-ghost inline-flex min-h-11" href={tryUrl} target="_blank" rel="noopener noreferrer">{t("openTry")}</a>}
     </div>
   </details>;
 }

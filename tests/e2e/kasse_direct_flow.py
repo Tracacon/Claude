@@ -48,7 +48,7 @@ with sync_playwright() as pw:
         team.get_by_role("button",name="Ticket prüfen").click()
         admit=team.get_by_role("button",name="Einlass bestätigen")
         expect(admit).to_be_disabled()
-        team.get_by_role("button",name="Einlass (Grün)",exact=True).click()
+        team.get_by_role("button",name="Einlass öffnen",exact=True).click()
         admit.click(timeout=12000)
         expect(team.get_by_role("status").filter(has_text="Einlass bestätigt")).to_be_visible()
         team.get_by_role("button",name="Ticket prüfen").click()

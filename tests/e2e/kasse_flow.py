@@ -26,6 +26,9 @@ with sync_playwright() as pw:
         event = team.get_by_role("heading", name="Messe Kornwestheim").locator("..")
         event.get_by_role("link", name="Probe starten").click()
         team.get_by_role("link", name="Tageskasse", exact=True).click()
+        # Vorschau des Kassenmonitors im Menü, kein Weg mehr hinaus auf die Gästeseite
+        expect(team.locator(".tc-mini .tc-entry-status")).to_have_count(1)
+        assert team.get_by_text("Tageskasse live").count() == 0
         team.get_by_text("Wartenummern · nur bei Andrang",exact=True).click()
         team.get_by_role("button", name="Wartenummer ausgeben").click()
         expect(team.get_by_text("Wartenummer 1", exact=True)).to_be_visible(timeout=12000)
@@ -44,7 +47,7 @@ with sync_playwright() as pw:
         team.get_by_role("link", name="Einlass", exact=True).click()
         call = team.get_by_role("button", name="Nächsten Block aufrufen")
         expect(call).to_be_disabled()
-        team.get_by_role("button", name="Einlass (Grün)", exact=True).click()
+        team.get_by_role("button", name="Einlass öffnen", exact=True).click()
         expect(call).to_be_enabled(timeout=12000)
         call.click()
         expect(team.get_by_text("Aktueller Aufrufblock 1")).to_be_visible()
@@ -55,16 +58,16 @@ with sync_playwright() as pw:
         expect(group).to_be_visible()
         team.get_by_role("button", name="Aufrufe anzeigen").click()
         team.get_by_role("button", name="Halle voll", exact=False).click()
-        expect(team.get_by_role("button", name="Einlass (Grün)", exact=True)).to_be_hidden()
+        expect(team.get_by_role("button", name="Einlass öffnen", exact=True)).to_be_hidden()
         expect(group.get_by_role("button", name="Einlass bestätigen")).to_be_disabled(timeout=12000)
         team.get_by_role("button", name="Freigabe prüfen", exact=True).click()
         team.get_by_role("button", name="Plätze bestätigt", exact=False).click()
         expect(group.get_by_role("button", name="Einlass bestätigen")).to_be_enabled(timeout=12000)
-        team.get_by_label("Erste Gruppe",exact=False).fill("")
-        team.get_by_role("button", name="Einlassstopp mit Timer", exact=True).click()
+        team.get_by_label("Beim Öffnen gleich aufrufen",exact=False).fill("0")
+        team.get_by_role("button", name=re.compile("Einlassstopp starten")).click()
         expect(group.get_by_role("button", name="Einlass bestätigen")).to_be_disabled(timeout=12000)
         with team.expect_popup() as popup:
-            team.get_by_role("link", name="Monitoransicht öffnen").first.click()
+            team.get_by_role("button", name="Monitor öffnen").click()
         screen=popup.value
         expect(screen.get_by_test_id("entry-timer")).to_be_visible(timeout=12000)
         geometry=screen.locator(".tc-entry-track").evaluate("""el=>({
@@ -72,8 +75,10 @@ with sync_playwright() as pw:
             rail:el.getBoundingClientRect().left,
             mascot:el.querySelector(".tc-entry-mascot").getBoundingClientRect().left,
         })""")
+        if len(sys.argv) > 2:
+            team.screenshot(path=sys.argv[2] + "/menue-einlass-kasse.png", full_page=True)
         assert geometry["door"]>geometry["rail"] and geometry["door"]>geometry["mascot"],geometry
-        team.get_by_role("button", name="Einlass (Grün)", exact=True).click()
+        team.get_by_role("button", name="Einlass öffnen", exact=True).click()
         group.get_by_role("button", name="Einlass bestätigen").click(timeout=12000)
         expect(group).to_have_count(0)
         expect(team.get_by_text("2 Personen eingelassen.", exact=False)).to_be_visible()
