@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslations } from "next-intl";
 import type { EntryState } from "@/lib/entry-state";
 import { saveMonitorSettings } from "@/lib/monitor-link";
@@ -12,13 +12,14 @@ import { useEntryState } from "./use-entry-state";
 import { useMonitorHost, useMonitorSettings } from "./use-monitor";
 
 /** Besuchermonitor am Eingang. Gesteuert wird er im Team-Menü, hier ist nichts zu bedienen. */
-export function ParkMonitor({ setup, initial, statusUrl }: { setup: ParkSetup; initial: EntryState | null; statusUrl: string }) {
+export function ParkMonitor({ setup, initial, statusUrl, deskUrl }: { setup: ParkSetup; initial: EntryState | null; statusUrl: string; deskUrl: string }) {
   const t = useTranslations("Park");
   const stage = useRef<HTMLDivElement>(null);
   const live = useEntryState(initial, statusUrl, 2300, true);
   const { scene, times, shift } = useParkScene(setup, live);
   const { sound: soundOn, volume, music } = useMonitorSettings();
-  const { party, sound, retry } = useShow(scene, live.state?.calledThrough ?? 0, { soundOn, volume, music, shift });
+  const { party, sound, retry, player } = useShow(scene, live.state?.calledThrough ?? 0, { soundOn, volume, music, shift });
+  const desk = useDeskNotice(deskUrl, scene?.kind === "countdown", player);
   const { full, fullscreen } = useMonitorHost("einlass", () => stage.current, { event: setup.eventId, probe: setup.rehearsal, sound, offline: live.offline });
   useWakeLock();
 
@@ -26,7 +27,7 @@ export function ParkMonitor({ setup, initial, statusUrl }: { setup: ParkSetup; i
   return <div className="tc-park-page" onPointerDown={retry}>
     <div className="tc-park" ref={stage} onClick={() => { if (!full) void fullscreen(); }}>
       {scene && <ParkStage eventId={setup.eventId} scene={scene} times={times} eventName={setup.eventName} dayLabel={setup.dayLabel} rehearsal={setup.rehearsal}
-        state={live.state} time={live.time} guestQr={setup.guestQr} party={party} />}
+        state={live.state} time={live.time} guestQr={setup.guestQr} party={party} desk={desk} />}
     </div>
     <MonitorBar fullscreen={fullscreen}>
       <button type="button" className="tc-monitor-button" aria-pressed={soundOn} onClick={() => saveMonitorSettings({ sound: !soundOn })}>{t(soundOn ? "soundOff" : "soundOn")}</button>
@@ -95,5 +96,31 @@ function useShow(scene: ParkScene | null, called: number, { soundOn, volume, mus
     if (called > lastCall.current) player.current?.gong();
     lastCall.current = called;
   }, [called]);
-  return { party, sound, retry };
+  return { party, sound, retry, player };
+}
+
+/** So lange steht die Meldung der Tageskasse auf dem Monitor */
+const NOTICE = 25_000;
+
+/** Tageskasse öffnet oder schließt: Durchsage und Meldung. Nicht beim Einschalten und erst nach dem Countdown. */
+function useDeskNotice(url: string, counting: boolean, player: RefObject<ParkSound | null>) {
+  const { state, offline } = useEntryState(null, url, 3000, true);
+  const now = offline ? null : state && !state.closed ? "open" as const : "closed" as const;
+  const before = useRef<typeof now>(null);
+  const [notice, setNotice] = useState<{ kind: "open" | "closed"; id: number } | null>(null);
+  useEffect(() => {
+    if (!now || counting) return;
+    const last = before.current;
+    before.current = now;
+    if (!last || last === now) return;
+    player.current?.add(now === "open" ? "kasse-auf" : "kasse-zu");
+    const timer = setTimeout(() => setNotice((n) => ({ kind: now, id: (n?.id ?? 0) + 1 })), 0);
+    return () => clearTimeout(timer);
+  }, [now, counting, player]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), NOTICE);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  return counting ? null : notice?.kind ?? null;
 }

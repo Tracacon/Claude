@@ -61,6 +61,11 @@ clip-path:polygon(2.2cqw 0,calc(100% - .9cqw) 0,calc(100% - 1.6cqw) 14%,calc(100
 .tc-park-track,.tc-park-stage .tc-park-strip{inset:auto 0 0;z-index:1;height:9.7cqw;background:#000;border-top:.3cqw solid var(--tc-cyan)}
 .tc-park-track::before,.tc-park-strip::before{content:"";position:absolute;inset:-1cqw 0 auto;height:.15cqw;background:var(--tc-cyan)}
 .tc-park-stage .tc-park-strip{display:grid;place-items:center;padding:0 3cqw;color:var(--tc-cyan);font-weight:800;font-size:2.9cqw;line-height:1.1;font-style:normal;text-transform:uppercase}
+/* Tageskasse öffnet oder schließt: für kurze Zeit statt des Tagesablaufs */
+.tc-park-stage .tc-park-notice{inset:auto 0 0;z-index:1;height:9.7cqw;display:flex;align-items:center;justify-content:center;gap:2.6cqw;padding:0 3cqw;background:var(--tc-cyan);color:#000;line-height:1.1;white-space:nowrap;animation:tc-park-in .5s ease-out both}
+.tc-park-notice b{font-weight:900;font-size:4cqw;text-transform:uppercase}
+.tc-park-notice span{font-weight:800;font-size:2.1cqw}
+.tc-park-stage .tc-park-notice[data-kind=closed]{background:#fff}
 .tc-park-track{padding:0 4.6cqw}
 .tc-park-rail{position:relative;height:.7cqw;margin-top:1.7cqw;border-radius:1cqw;background:#ffffff38}
 .tc-park-rail i{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:var(--tc-cyan)}

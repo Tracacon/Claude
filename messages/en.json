@@ -188,7 +188,7 @@
       "over": "That’s all for today",
       "unset": "Welcome!",
       "open": "Step right in!",
-      "stop": "Entry paused",
+      "stop": "Back in a moment!",
       "check": "One moment please"
     },
     "title": {
@@ -207,7 +207,7 @@
       "late": "Your Late Access ticket is valid now.",
       "before": "Have your ticket ready.",
       "soon": "See you on {day}",
-      "pause": "Your ticket and number stay valid.",
+      "pause": "We’ll continue as soon as there is space. Your ticket stays valid.",
       "closed": "Thanks for coming!",
       "over": "Lovely to have had you here!",
       "unset": "Entry times will follow shortly.",
@@ -236,7 +236,13 @@
     "numberOne": "Number {number}",
     "numberRange": "Numbers {from}–{to}",
     "numbersGo": "Please come to the entrance!",
-    "numbersWait": "We’ll call your number here."
+    "numbersWait": "We’ll call your number here.",
+    "desk": {
+      "open": "Ticket desk open!",
+      "openSub": "Get your ticket now.",
+      "closed": "Ticket desk closed",
+      "closedSub": "Your ticket stays valid."
+    }
   },
   "Entry": {
     "deskSingleCall": "Customer {number}: Please come to the ticket desk",
@@ -285,7 +291,7 @@
     "replacementSlots": "{count, plural, one {One place is available for a replacement.} other {# places are available for replacements.}}",
     "useReplacementSlots": "Use this number for the next group",
     "adjustment": "Change time (minutes)",
-    "stop": "Admission paused",
+    "stop": "Short break, we’ll continue soon",
     "open": "Admission open",
     "byNumber": "Admission by number",
     "notStarted": "No live status yet",
@@ -317,7 +323,7 @@
     "guestScan": "Live status on your phone",
     "guestHelp": "Get your queue number from staff. The QR code only shows the live status and is not a ticket.",
     "numberDesk": "Get a queue number from staff. You do not have to stay in line.",
-    "estimated": "Estimated time remaining",
+    "estimated": "We’ll continue in about",
     "min": "min",
     "offline": "Live connection interrupted",
     "askTeam": "Please follow the team’s announcements.",

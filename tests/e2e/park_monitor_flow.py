@@ -119,7 +119,7 @@ with sync_playwright() as pw:
         both("Regulärer Einlass")
 
         # Einlassstopp und Wartenummern: Schritt für Schritt im Menü, sofort auf dem Monitor
-        press("Einlassstopp starten · 15 Min.")
+        press("Einlasspause starten · 15 Min.")
         timer = monitor.get_by_test_id("entry-timer")
         expect(timer).to_contain_text(re.compile(r"1[45]:\d\d"), timeout=10000)
         fits(); shot("stopp")

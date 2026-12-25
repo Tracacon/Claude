@@ -42,10 +42,12 @@ export function useParkScene({ eventId, times: initialTimes, timeZone, firstDay,
   return { scene, times, shift, jump };
 }
 
-export function ParkStage({ eventId, scene, times, eventName, dayLabel, rehearsal, state, time, guestQr, party }: {
+export function ParkStage({ eventId, scene, times, eventName, dayLabel, rehearsal, state, time, guestQr, party, desk = null }: {
   eventId: string;
   scene: ParkScene & { seconds: number }; times: ParkTimes | null; eventName: string; dayLabel: string; rehearsal: boolean;
   state: EntryState | null; time: ReturnType<typeof useEntryState>["time"]; guestQr: string | null; party: number;
+  /** Tageskasse hat gerade geöffnet oder geschlossen */
+  desk?: "open" | "closed" | null;
 }) {
   const t = useTranslations("Park");
   const entry = useTranslations("Entry");
@@ -105,7 +107,8 @@ export function ParkStage({ eventId, scene, times, eventName, dayLabel, rehearsa
       {qr && <div className="tc-park-qr"><img src={qr} alt={entry("guestQr")} /><span>{entry("guestScan")}</span></div>}
     </>}
     <ParkFriends eventId={eventId} />
-    {times ? <ParkTrack times={times} scene={scene} /> : <p className="tc-park-strip">Trade · Card · Convention</p>}
+    {desk ? <p className="tc-park-notice" role="status" data-kind={desk}><b>{t(`desk.${desk}`)}</b><span>{t(`desk.${desk}Sub`)}</span></p>
+      : times ? <ParkTrack times={times} scene={scene} /> : <p className="tc-park-strip">Trade · Card · Convention</p>}
     {kind === "open" && <Confetti key={party} party={party} />}
   </div>;
 }
