@@ -65,7 +65,7 @@ with sync_playwright() as pw:
         team.get_by_role("button", name="Plätze bestätigt", exact=False).click()
         expect(group.get_by_role("button", name="Einlass bestätigen")).to_be_enabled(timeout=12000)
         team.get_by_label("Beim Öffnen gleich aufrufen",exact=False).fill("0")
-        team.get_by_role("button", name=re.compile("Einlassstopp starten")).click()
+        team.get_by_role("button", name=re.compile("Einlasspause starten")).click()
         expect(group.get_by_role("button", name="Einlass bestätigen")).to_be_disabled(timeout=12000)
         with team.expect_popup() as popup:
             team.get_by_role("button", name="Monitor öffnen").click()

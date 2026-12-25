@@ -34,6 +34,7 @@ export class ParkSound {
   private active = 0;
   private duck = 1;
   private voice: HTMLAudioElement | null = null;
+  private line: string[] = [];
   private frame = 0;
   private url: string | null = null;
 
@@ -80,8 +81,15 @@ export class ParkSound {
     if (this.on) this.play(this.players[0].audio);
   }
 
+  /** Durchsage der Kasse: wartet, bis die laufende Ansage zu Ende ist. */
+  add(file: string) {
+    if (this.voice) this.line.push(file);
+    else this.say([file]);
+  }
+
   /** Ansagen nacheinander; eine neue Ansage ersetzt die laufende. */
   say(files: string[]) {
+    this.line = [];
     if (this.voice) {
       this.voice.onended = this.voice.onerror = null;
       this.voice.pause();
@@ -89,9 +97,10 @@ export class ParkSound {
     }
     if (!this.on || !files.length) return;
     const [first, ...rest] = files;
+    this.line = rest;
     const voice = new Audio(`/park/${first}.mp3`);
     this.voice = voice;
-    voice.onended = voice.onerror = () => { this.voice = null; this.say(rest); };
+    voice.onended = voice.onerror = () => { this.voice = null; this.say(this.line); };
     voice.play().catch(() => { if (this.voice === voice) this.voice = null; });
   }
 

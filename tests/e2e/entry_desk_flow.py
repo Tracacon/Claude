@@ -37,8 +37,8 @@ with sync_playwright() as pw:
 
         # Einlass in der Probe: Nummern ausgeben, aufrufen, nicht erschienen, nachrücken, schließen
         event.get_by_role("link", name="Probe starten").click()
-        expect(team.get_by_text("Wartenummern gibt es, sobald ein Einlassstopp läuft")).to_be_visible(timeout=15000)
-        press("Einlassstopp starten · 15 Min.")
+        expect(team.get_by_text("Wartenummern gibt es, sobald eine Einlasspause läuft")).to_be_visible(timeout=15000)
+        press("Einlasspause starten · 15 Min.")
         for number in range(1, 5):
             press("Nächste Nummer ausgeben")
             expect(team.get_by_text(f"Nummer {number} vergeben.")).to_be_visible()

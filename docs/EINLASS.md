@@ -13,7 +13,7 @@ Eine Woche nach dem Messe-Ende löscht der nächste Terminabgleich alle Einträg
 
 ## Monitor am Eingang
 
-Ein Monitor für alles: Einlasszeiten, Einlassstopp mit Uhr, „Halle voll“ und Wartenummern. Gesteuert wird nur im Menü unter **Profil → Team → Einlasssteuerung → Event**. Auf dem Monitor selbst gibt es nichts zu bedienen.
+Ein Monitor für alles: Einlasszeiten, Einlasspause mit Uhr, „Halle voll“ und Wartenummern. Gesteuert wird nur im Menü unter **Profil → Team → Einlasssteuerung → Event**. Auf dem Monitor selbst gibt es nichts zu bedienen.
 
 1. **Monitor öffnen** öffnet ein eigenes Fenster für die Besucher. In Chrome und Edge landet es nach einmaliger Erlaubnis gleich auf dem zweiten Bildschirm, sonst dorthin ziehen.
 2. **Vollbild auf dem Monitor** und **Ton an** im Menü drücken. Lehnt der Browser ab, einmal direkt auf den Monitor klicken.
@@ -27,24 +27,26 @@ Vorschau und Einlasssteuerung gehen auch vom Handy oder Tablet aus. Ob ein Monit
 
 Das Team geht immer vor den Zeiten:
 
-- **Einlassstopp mit Timer:** „Booster-Pause“ mit großer Uhr, Hinweis auf Wartenummern und QR-Code fürs Handy. Korrekturen laufen sichtbar auf der Uhr mit.
+- **Einlasspause mit Timer:** „Booster-Pause“ mit großer Uhr, Hinweis auf Wartenummern und QR-Code fürs Handy. Korrekturen laufen sichtbar auf der Uhr mit.
 - **Halle voll:** „Booster-Pause“ ohne Uhr bis zur Freigabe.
 - **Wartenummern:** Sobald Nummern vergeben sind, zeigt die Tafel „Einlass nach Nummern“ und beim Aufruf groß die aufgerufenen Nummern, mit kurzem Gong.
 - **Einlass schließen:** „Kein Einlass mehr“.
 
-Fehlt die Verbindung länger als etwa 45 Sekunden, steht auf der Tafel nur noch „Bitte auf das Team achten“. Rund um eine Öffnung passiert das sofort, damit der Monitor nie ohne bestätigten Teamstand eine Öffnung ankündigt. Ein Einlassstopp bleibt auch nach dem eingetragenen Messe-Ende stehen. Die Zeiten sind ein Fahrplan, keine Kapazitätsentscheidung. Die Tageskasse behält ihre eigene Monitoransicht.
+Öffnet oder schließt die Tageskasse, sagt der Monitor am Eingang das von allein an: eine Durchsage (`kasse-auf.mp3`, `kasse-zu.mp3`, nur bei eingeschaltetem Ton) und rund 25 Sekunden lang ein breiter Balken unten. Nummern und Uhr bleiben sichtbar. Läuft gerade eine Ansage oder der Countdown, wartet die Durchsage.
+
+Fehlt die Verbindung länger als etwa 45 Sekunden, steht auf der Tafel nur noch „Bitte auf das Team achten“. Rund um eine Öffnung passiert das sofort, damit der Monitor nie ohne bestätigten Teamstand eine Öffnung ankündigt. Eine Einlasspause bleibt auch nach dem eingetragenen Messe-Ende stehen. Die Zeiten sind ein Fahrplan, keine Kapazitätsentscheidung. Die Tageskasse behält ihre eigene Monitoransicht.
 
 Bilder und Töne liegen in `public/park`, die Rechnung in `src/lib/park-monitor.ts`. Die Gestaltung folgt den Instagram-Beiträgen (Kritzelwand, Montserrat kursiv, Pinselstreifen, Comicfiguren). Schrift, Uhr und QR-Code stehen still. Dahinter läuft eine Szene ohne festen Ablauf: Strichzeichnungen und Papierschnipsel steigen auf, das Axolotl wiegt sich ruhig, neigt sich zu vorbeikommenden Freunden und hüpft kurz. Die Originalzeichnungen werden nur als Ganzes bewegt und nie verbogen. Wer mitmacht, steht in `src/lib/park-friends.ts` (`PARK_FRIENDS`), die Bewegung in `src/lib/park-scene.ts`. Eine Person oder ein Logo kommt mit einer Zeile und einem Bild dazu und verschwindet mit der Zeile wieder. Die Reihenfolge ist zufällig; wer lange nicht zu sehen war, kommt wahrscheinlicher dran. Ohne Grafikbeschleunigung oder bei „Bewegung reduzieren“ steht das Axolotl still. Pikachu an der Pausenuhr stammt vom Messeplakat, gezeichnet von Zebi Art. Braucht die Datenbank-Datei `20261224160000_einlasszeiten.sql`.
 
 ## Volle Halle
 
-**Halle voll · bis zur Freigabe stoppen** funktioniert auch während eines Countdowns und bei leeren Eingabefeldern. Das setzt den geplanten automatischen Aufruf auf null. Die Wartenummern und die offenen bezahlten Gruppen bleiben erhalten. Die Kasse lässt sich separat steuern. Die eingestellte Zeit und die tatsächliche Personenzahl sind voneinander unabhängig.
+**Halle voll · Pause bis zur Freigabe** funktioniert auch während eines Countdowns und bei leeren Eingabefeldern. Das setzt den geplanten automatischen Aufruf auf null. Die Wartenummern und die offenen bezahlten Gruppen bleiben erhalten. Die Kasse lässt sich separat steuern. Die eingestellte Zeit und die tatsächliche Personenzahl sind voneinander unabhängig.
 
 Die Einlassleitung gleicht Ein- und Ausgänge, offene Ticketansprüche und Wiedereinlass ab. Erst dann auf **Freigabe prüfen** und **Plätze bestätigt · Einlass öffnen** tippen. Vorherige Aufrufe werden wieder sichtbar. Neue Nummern werden erst auf ausdrücklichen Aufruf freigegeben. Bei Verbindungsverlust die Tür vor Ort geschlossen halten.
 
 ## Zeitlich begrenzte Pause
 
-1. „Einlass öffnen“ zeigt den normalen Einlass. Bei Bedarf Dauer in Minuten und die Anzahl für den ersten Aufruf wählen (0 = kein automatischer Aufruf) und „Einlassstopp starten“ drücken. **Erst dann** Wartenummern einzeln ausgeben und je einer Person mitgeben. Gepäck, Tickets und Drehkreuze bleiben unberührt.
+1. „Einlass öffnen“ zeigt den normalen Einlass. Bei Bedarf Dauer in Minuten und die Anzahl für den ersten Aufruf wählen (0 = kein automatischer Aufruf) und „Einlasspause starten“ drücken. **Erst dann** Wartenummern einzeln ausgeben und je einer Person mitgeben. Gepäck, Tickets und Drehkreuze bleiben unberührt.
 2. „Monitor öffnen“ und „Vollbild auf dem Monitor“ drücken. Escape beendet Vollbild. Die Ansicht zeigt die Schätzung und in Rot den Stopp. Das Maskottchen bewegt sich zum Ziel. Die Farbe der Zahl geht von Rot über Orange zu Grün; Zeitkorrekturen behalten die ursprüngliche Skala. Bei null wird die Anzeige **automatisch grün** und ruft die vorab festgelegte Gruppe auf. Es werden nur tatsächlich ausgegebene Nummern aufgerufen. Die Gruppengröße lässt sich bis zum Ablauf ändern.
 3. Sobald die Türbesetzung das passende Kontingent vor Ort bestätigt, unter „Aufrufen“ die Zahl eingeben und den automatisch berechneten Bereich bestätigen. „Einlass schließen“ bricht einen etwaigen Timer ab und zeigt Gästen „Kein Einlass mehr. Es tut uns leid.“ Ein zweites Gerät kann eine überholte Vorschau nicht versehentlich bestätigen. Die Anzeige zeigt den aktuellen Bereich und bis wohin aufgerufen ist. Erst nach gültiger Ticketprüfung eine Person als eingelassen markieren. Später eintreffende aufgerufene Personen beim Team prüfen; die Nummern werden nicht gelöscht.
 4. Der QR-Code steht bei Stopp und Wartenummern auf dem Monitor. Er öffnet den öffentlichen Status, nicht die Nummernvergabe und nicht den Messepass. Gäste merken sich auf dem Handy ihre Nummer und können in derselben geöffneten App einen Ton aktivieren. Der Hinweis erscheint über anderen App-Ansichten, nicht als Push bei geschlossener App. Namen, Tickets und Telefonnummern werden nicht gespeichert.

@@ -17,7 +17,7 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
   const locale = useLocale();
   const [state, setState] = useState(initial);
   const [counts, setCounts] = useState<Record<string, number>>({});
-  const [method, setMethod] = useState<Method | null>(null);
+  const [method, setMethod] = useState<Method>("bar");
   const [confirming, setConfirming] = useState(false);
   const [done, setDone] = useState<{ number: number; totalCents: number; ticketCode?:string|null; persons:number } | null>(null);
   const [error, setError] = useState("");
@@ -54,19 +54,19 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
   const lines = cart === quote ? state.items.filter((i) => counts[i.key] > 0).map((i) => ({ ...i, qty: counts[i.key] })) : [];
   const total = lines.reduce((sum, l) => sum + l.cents * l.qty, 0);
   const persons = lines.reduce((sum, l) => sum + l.qty, 0);
-  const ready = lines.length > 0 && method !== null && saleReady && !pending;
+  const ready = lines.length > 0 && saleReady && !pending;
 
   function change(key: string, delta: number) {
     setDone(null); setError(""); setConfirming(false); request.current = null;
     setCart(quote);
     setCounts((c) => { const prev = cart === quote ? c : {}; return { ...prev, [key]: Math.max(0, Math.min(20, (prev[key] ?? 0) + delta)) }; });
   }
-  function reset() { setCounts({}); setMethod(null); setConfirming(false); request.current = null; setError(""); }
+  function reset() { setCounts({}); setMethod("bar"); setConfirming(false); request.current = null; setError(""); }
 
   function chooseMode(number: boolean) { reset(); setDone(null); setWithNumber(number); }
 
   function confirm() {
-    if (!method || !ready || saleNumber === null) return;
+    if (!ready || saleNumber === null) return;
     const number = saleNumber;
     request.current ??= crypto.randomUUID();
     start(async () => {
@@ -81,7 +81,7 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
           return;
         }
         setDone(res.sale);
-        setCounts({}); setMethod(null); setConfirming(false); request.current = null; setError("");
+        setCounts({}); setMethod("bar"); setConfirming(false); request.current = null; setError("");
         await refresh();
       } catch {
         setError("unavailable");
@@ -158,10 +158,10 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
         {(!confirming || cart!==quote || saleNumber===null)
           ? <div className="flex gap-2">
             <button type="button" className="btn-primary min-h-11 flex-1 whitespace-nowrap px-2 py-1 text-sm leading-tight" disabled={!ready} onClick={()=>setConfirming(true)}>{t("confirm")}</button>
-            <button type="button" className="btn-ghost min-h-11 whitespace-nowrap px-2 py-1 text-sm leading-tight" disabled={pending || (!lines.length && !method)} onClick={reset}>{t("reset")}</button>
+            <button type="button" className="btn-ghost min-h-11 whitespace-nowrap px-2 py-1 text-sm leading-tight" disabled={pending || (!lines.length && method === "bar")} onClick={reset}>{t("reset")}</button>
           </div>
           : <div className="space-y-1 rounded-xl border-2 border-brand p-2" role="alertdialog" aria-label={t("confirmTitle")}>
-            <p className="text-sm font-bold">{t("bookingSummary",{persons,total:euro(total,locale),method:t(`methods.${method??"bar"}`)})}</p>
+            <p className="text-sm font-bold">{t("bookingSummary",{persons,total:euro(total,locale),method:t(`methods.${method}`)})}</p>
             <div className="flex gap-2">
               <button type="button" className="btn-primary min-h-11 flex-1 whitespace-nowrap px-2 py-1 text-sm leading-tight" disabled={!ready} onClick={confirm}>{t(saleNumber===0 ? "confirmDirect" : "confirmYes",{number:saleNumber})}</button>
               <button type="button" className="btn-ghost min-h-11" disabled={pending} onClick={()=>setConfirming(false)}>{t("back")}</button>
