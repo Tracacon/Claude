@@ -16,7 +16,6 @@ import { HOMEPAGE_PRICES } from "@/lib/kasse";
 import { entryApiUrl } from "@/lib/entry-state";
 import { entryControllable, monitorDays } from "@/lib/monitor-days";
 import { parkClock } from "@/lib/park-monitor";
-import "@/app/stage-projection.css";
 import "@/app/entry-projection.css";
 import "@/app/park-monitor.css";
 
@@ -81,8 +80,8 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
     </EntryConsole>}
     {desk && <div className="grid items-start gap-2 lg:grid-cols-2 lg:gap-4">
       <div className="min-w-0">{kasseDesk || <p className="card border-danger" role="alert">{(await getTranslations("Kasse"))("errors.unavailable")}</p>}</div>
-      <DeskMonitor key={`desk-${rehearsal}`} url={screenUrl} display={{ initial: state, statusUrl: rehearsal ? `${base}/status?probe=1&tageskasse=1` : entryApiUrl(id, true), screen: true, desk: true,
-        eventId: id, eventName: event.name, eventHref: `/termine/${id}`, rehearsal, guestQr }} />
+      <DeskMonitor key={`desk-${rehearsal}`} url={screenUrl} setup={{ eventId: id, eventName: event.name, rehearsal, guestQr }} initial={state}
+        statusUrl={rehearsal ? `${base}/status?probe=1&tageskasse=1` : entryApiUrl(id, true)} />
     </div>}
   </div>;
 }

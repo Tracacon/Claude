@@ -44,6 +44,8 @@ Die Einlassleitung gleicht Ein- und Ausgänge, offene Ticketansprüche und Wiede
 Nach der Grundmigration `20261217100000_einlass_warteschlange.sql` das Update `20261217110000_einlass_erste_gruppe.sql` vor dem Merge anwenden. Keine Änderung an bestehenden Gewinnspiel-, Händler- oder Ticketdaten.
 
 ### Tageskasse und Abhaken
+Der Kassenmonitor hat dieselbe Kulisse wie der Eingang, aber Rosa statt Türkis und oben „Tageskasse“. Er zeigt offen, die gerufene Nummer, Warten, Pause und geschlossen (`src/components/entry/desk-stage.tsx`). Sind alle gerufenen Nummern bedient, steht dort wieder „Tageskasse offen“.
+
 Unter **Profil → Team → Einlasssteuerung → Event** wählt ihr oben **Einlass** oder **Tageskasse**. Beide starten bei Nummer 1, haben getrennte Proben, QR-Codes, Timer, Kontingente und Beameransichten. Ein Kauf oder der tatsächliche Einlass wird erst am Schalter bestätigt. Den Tageskassen-QR nicht als Einlass-QR aushängen.
 
 Unter **Noch offen** eine bereits aufgerufene Nummer antippen oder eingeben. Nach Ticketprüfung **Als eingelassen markieren**, an der Tageskasse nach dem Bezahlen **Ticket verkauft**. Falls jemand nicht mehr kommt: **Nicht erschienen**. Die Zahl der noch nachzubesetzenden Plätze erscheint darunter; **Anzahl fürs Nachrücken übernehmen** füllt die nächste Gruppe vor. Nach dem Aufruf sinkt der Zähler. Eine als nicht erschienen markierte Nummer nur vor dem nächsten Aufruf wieder aktivieren, damit kein Platz doppelt belegt wird.

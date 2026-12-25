@@ -3266,5 +3266,56 @@
     "startFull": "Start full screen",
     "barHint": "Click the picture to start full screen. Control it in the team menu. Press Esc to exit.",
     "fullFailed": "Full screen didn’t work. Press F11."
+  },
+  "DeskScreen": {
+    "strip": "Get your ticket for today right here",
+    "head": {
+      "check": "One moment please",
+      "before": "Welcome!",
+      "closed": "Closed right now",
+      "stop": "Short break",
+      "open": "No ticket yet?",
+      "customer": "It’s your turn!",
+      "call": "It’s your turn!",
+      "wait": "Almost your turn"
+    },
+    "title": {
+      "check": "Please listen to our team",
+      "before": "Starting soon",
+      "closed": "Ticket desk closed",
+      "stop": "Booster break",
+      "open": "Ticket desk open",
+      "customer": "Number {number}",
+      "wait": "Wait for your number"
+    },
+    "sub": {
+      "check": "The team at the desk will tell you what’s next.",
+      "before": "The ticket desk opens shortly.",
+      "closed": "Please listen for the team’s announcement.",
+      "closedQueue": "Our team has queue numbers.",
+      "open": "Pay by cash or card.",
+      "customer": "Please come to the ticket desk.",
+      "call": "Please come to the ticket desk.",
+      "wait": "We’ll call your number here.",
+      "stop": "Get a queue number at the desk.",
+      "openQueue": "Got a queue number? We’ll call you."
+    },
+    "bubble": {
+      "open": [
+        "Great to\nhave you!",
+        "Get a ticket,\nhunt some cards!"
+      ],
+      "stop": [
+        "Just shuffling\nthe cards.",
+        "Time to sort\nyour binder!"
+      ],
+      "before": [
+        "Excited\ntoo?"
+      ],
+      "closed": [
+        "Great to\nhave you!"
+      ]
+    },
+    "stripPause": "Thanks for your patience"
   }
 }

@@ -97,11 +97,7 @@ export function ParkStage({ scene, times, eventName, dayLabel, rehearsal, state,
   const qr = guestQr && (kind === "pause" || kind === "open" && state?.hasQueue) ? guestQr : null;
 
   return <div className="tc-park-stage" data-kind={kind} data-curtain={curtain} data-wide={!card && !qr} data-stop={stop} data-qr={!!qr} style={{ "--wall": wall } as CSSProperties}>
-    <div className="tc-park-sun" /><div className="tc-park-doodle" />
-    <img className="tc-park-wheel" src="/park/riesenrad.webp" alt="" />
-    <img className="tc-park-skyline" src="/park/park.webp" alt="" />
-    <div className="tc-park-curtain tc-park-left" /><div className="tc-park-curtain tc-park-right" />
-    <div className="tc-park-flags" aria-hidden="true">{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ background: CARDS[i % 4], animationDelay: `-${(i % 4) * 0.3}s` }} />)}</div>
+    <ParkBackdrop />
     <div className="tc-park-bar"><img src="/tracacon-wortmarke.webp" alt="Tracacon" /><span>{rehearsal ? t("practice") : eventName}</span><b data-testid="park-clock">{clock} {t("clock")}</b></div>
 
     {counting && next ? <div className="tc-park-last" role="timer">
@@ -130,6 +126,17 @@ export function ParkStage({ scene, times, eventName, dayLabel, rehearsal, state,
     {times && <ParkTrack times={times} scene={scene} />}
     {kind === "open" && <Confetti key={party} party={party} />}
   </div>;
+}
+
+/** Kulisse und Boosterpack-Vorhang, gemeinsam für Eingang und Tageskasse */
+export function ParkBackdrop() {
+  return <>
+    <div className="tc-park-sun" /><div className="tc-park-doodle" />
+    <img className="tc-park-wheel" src="/park/riesenrad.webp" alt="" />
+    <img className="tc-park-skyline" src="/park/park.webp" alt="" />
+    <div className="tc-park-curtain tc-park-left" /><div className="tc-park-curtain tc-park-right" />
+    <div className="tc-park-flags" aria-hidden="true">{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ background: CARDS[i % 4], animationDelay: `-${(i % 4) * 0.3}s` }} />)}</div>
+  </>;
 }
 
 const parkClockText = (seconds: number) => {
@@ -164,12 +171,12 @@ const BULBS = [
   ...Array.from({ length: 16 }, (_, i) => [1.05 + i * 2.65, 1.05]), ...Array.from({ length: 11 }, (_, i) => [43.45, 1.05 + i * 2.72]),
   ...Array.from({ length: 16 }, (_, i) => [43.45 - i * 2.65, 30.95]), ...Array.from({ length: 11 }, (_, i) => [1.05, 30.95 - i * 2.72]),
 ];
-function Bulbs() {
+export function Bulbs() {
   return <svg viewBox="0 0 44.5 32" preserveAspectRatio="none" aria-hidden="true">{BULBS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r=".55" />)}</svg>;
 }
 
 /** Legetrick: wenige Papierbilder im Wechsel, ruckelig wie von Hand geschoben. */
-function Mascot({ pose }: { pose: keyof typeof POSES }) {
+export function Mascot({ pose }: { pose: keyof typeof POSES }) {
   const [frame, setFrame] = useState(0);
   useEffect(() => {
     if (reduced()) return;
@@ -255,11 +262,29 @@ function useParkClock(eventId: string, initialTimes: ParkTimes | null) {
   return { times, now };
 }
 
-function useLost(offline: boolean) {
+export function useLost(offline: boolean) {
   const [lost, setLost] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setLost(offline), offline ? PARK_GRACE * 1000 : 0);
     return () => clearTimeout(timer);
   }, [offline]);
   return lost;
+}
+
+/** Bildschirm wach halten, soweit das Gerät es erlaubt */
+export function useWakeLock() {
+  useEffect(() => {
+    let lock: WakeLockSentinel | null = null;
+    let running = true;
+    async function hold() {
+      if (document.hidden || !("wakeLock" in navigator)) return;
+      try {
+        const next = await navigator.wakeLock.request("screen");
+        if (running) lock = next; else void next.release();
+      } catch { /* zum Beispiel im Energiesparmodus */ }
+    }
+    void hold();
+    document.addEventListener("visibilitychange", hold);
+    return () => { running = false; document.removeEventListener("visibilitychange", hold); void lock?.release().catch(() => {}); };
+  }, []);
 }

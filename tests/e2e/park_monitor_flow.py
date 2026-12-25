@@ -150,8 +150,8 @@ with sync_playwright() as pw:
         desk.on("pageerror", lambda e: errors.append(str(e)))
         desk.set_viewport_size({"width": 1280, "height": 720})
         expect(status).to_have_text("Monitor läuft", timeout=15000)
-        expect(desk.locator(".tc-entry-status")).to_be_visible(timeout=15000)
-        expect(team.locator(".tc-mini .tc-entry-status")).to_have_text(desk.locator(".tc-entry-status").inner_text(), ignore_case=True)
+        expect(desk.locator(".tc-desk h1")).to_be_visible(timeout=15000)
+        expect(team.locator(".tc-park-preview .tc-desk h1")).to_have_text(desk.locator(".tc-desk h1").inner_text(), ignore_case=True)
         look("kasse"); look("kasse-handy", 390, 844)
         if shots:
             desk.screenshot(path=f"{shots}/park-kasse.png")

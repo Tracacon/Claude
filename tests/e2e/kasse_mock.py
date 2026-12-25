@@ -35,6 +35,10 @@ class KasseHandler(EntryHandler):
                     paidCalling=[n for n,g in x.groups.items() if g["called"] and not g["admitted"]])
             if name=="entry_status_v3":
                 if x.revision==0 and not data["p_desk"]: return self.send(200,None)
+                if data["p_desk"]:
+                    # Wie entry_status_v3: die Kasse ruft einzeln, geschlossen steht keine Nummer da
+                    return self.send(200,dict(door_state(),paidCalling=[],stopUntil=None,initialSeconds=0,capacityHold=False,closed=not x.counter_open,
+                        hasQueue=x.issued>0,calledThrough=x.called,lastCallFrom=x.called,cashManaged=True,cashCurrent=x.current if x.counter_open else None))
                 return self.send(200,door_state())
             if name=="entry_command_v3":
                 x.hold=data["p_action"]=="hold"
