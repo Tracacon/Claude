@@ -58,6 +58,8 @@ with sync_playwright() as pw:
         monitor.on("response", lambda r: r.status >= 400 and errors.append(f"{r.status} {r.url}"))
         monitor.set_viewport_size({"width": 1280, "height": 720})
         stage = monitor.locator(".tc-park")
+        # Die bewegte Szene läuft; die stehende Zeichnung ist nur der Ersatz ohne WebGL.
+        expect(monitor.locator(".tc-park-figure img")).to_have_attribute("data-on", "false", timeout=20000)
         title = monitor.locator(".tc-park h1")
         expect(status).to_have_text("Monitor läuft", timeout=15000)
         public = monitor.url.replace(base, "").replace("&probe=1", "")
