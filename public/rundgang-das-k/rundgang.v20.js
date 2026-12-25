@@ -1440,7 +1440,7 @@ window.DasKRundgang = (() => {
     }
 
     function paperAvatar(a,time,sprite,material=14){
-      const y=viewHeight(a.x,a.z), height=1.68;
+      const y=viewHeight(a.x,a.z)-(a.seated?.38:0), height=1.68;
       const width=height*(sprite.naturalWidth/sprite.naturalHeight);
       const bob=a.moving?Math.abs(Math.sin(time/94))*.032:0;
       const halfSpan=unit(width/2);
@@ -1451,7 +1451,8 @@ window.DasKRundgang = (() => {
         const x=unit((u-.5)*width);
         return [cx+x*rx,y+(1-v)*height+bob,cz+x*rz];
       };
-      const uv=[[0,1],[1,1],[1,0],[0,0]], mesh=[];
+      const bottom=a.seated?.53:1;
+      const uv=[[0,bottom],[1,bottom],[1,0],[0,0]], mesh=[];
       quad(mesh,uv.map(([u,v])=>at(u,v)),["#ffffff",material],1,1,1,uv);
       return mesh;
     }
@@ -1473,9 +1474,13 @@ window.DasKRundgang = (() => {
       const sculpt=TourAvatar.mesh(a.avatar,phase,a.actor==="dani",far);
       if(!TourAvatar.fitsVertexBuffer(avatarBuffer.length,cursor,sculpt.length))return cursor;
       for(let i=0;i<sculpt.length;i+=6){
-        const u=sculpt[i],v=sculpt[i+2];
+        const u=sculpt[i],sy=sculpt[i+1];
+        // Seat height ≈ 44 cm; move the torso down with a bent-knee silhouette.
+        const lower=a.seated?Math.max(0,1-sy/.43):0;
+        const v=sculpt[i+2]-.30*lower;
+        const y=a.seated?(sy>=.43?sy-.12:.05+sy*.60):sy;
         avatarBuffer[cursor++]=originX+u*c-v*s;
-        avatarBuffer[cursor++]=h+sculpt[i+1];
+        avatarBuffer[cursor++]=h+y;
         avatarBuffer[cursor++]=originZ+u*s+v*c;
         avatarBuffer[cursor++]=sculpt[i+3];avatarBuffer[cursor++]=sculpt[i+4];avatarBuffer[cursor++]=sculpt[i+5];
         avatarBuffer[cursor++]=0;avatarBuffer[cursor++]=0;avatarBuffer[cursor++]=11;
@@ -1507,7 +1512,7 @@ window.DasKRundgang = (() => {
           ink.fillStyle=g;ink.fillRect(glow.x-r,glow.y-r,r*2,r*2);
         }
       }
-      drawNameTag(a,a.name&&project(a.x,h+1.86,a.z));
+      drawNameTag(a,a.name&&project(a.x,h+(a.seated?1.50:1.86),a.z));
     }
     function drawCharacters(state,time) {
       const queued=[];
@@ -1519,7 +1524,7 @@ window.DasKRundgang = (() => {
         }
       }
       if(state.behind&&camera.third){
-        const a={...state.position,avatar:state.avatar,picture:state.picture,heading:state.look.yaw,moving:state.moving,rueckansicht:true};
+        const a={...state.position,avatar:state.avatar,picture:state.picture,heading:state.seatHeading??state.look.yaw,seated:state.seated,moving:state.moving,rueckansicht:true};
         queued.push({a,h:viewHeight(a.x,a.z),depth:0,clock:time,key:"local",local:true});
       }
       const actors=PaperStage.charactersAt(state,time).filter(a=>!a.visitor);
@@ -1669,7 +1674,7 @@ window.DasKRundgang = (() => {
       // Keep projected faces unobscured, even while the dealer moves.
       for(const actor of state.visitors??[]){
         if(distance(state.position,actor)*scale>10.2||!visibleFloor(state.position,actor))continue;
-        const face=project(actor.x,viewHeight(actor.x,actor.z)+1.48,actor.z);
+        const face=project(actor.x,viewHeight(actor.x,actor.z)+(actor.seated?1.12:1.48),actor.z);
         if(!face||face.depth<.4)continue;
         const r=Math.max(14,Math.min(42,95/face.depth));
         const foot=project(actor.x,viewHeight(actor.x,actor.z)+.08,actor.z);
@@ -1788,7 +1793,7 @@ window.DasKRundgang = (() => {
       const z=state.position.z+Math.cos(yaw)*unit(camDist);
       const footing=viewHeight(state.position.x,state.position.z);
       eyeLift=eyeLift===null||reducedMotion?footing:eyeLift+(footing-eyeLift)*(1-Math.exp(-elapsed/60));
-      camera={x,z,y:1.62+.50*thirdBlend+eyeLift+bob,third,w,h,sin:Math.sin(yaw),cos:Math.cos(yaw),
+      camera={x,z,y:(state.seated?1.23:1.62)+.50*thirdBlend+eyeLift+bob,third,w,h,sin:Math.sin(yaw),cos:Math.cos(yaw),
         tilt:Math.sin(pitch),level:Math.cos(pitch),lensX:zoom/aspect,lensY:zoom};
       gl.viewport(0,0,cw,ch);
       gl.clearColor(.77,.85,.86,1);

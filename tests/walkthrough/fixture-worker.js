@@ -30,6 +30,13 @@ const handler = {
         if(who==="dealer2")return Response.json({id:"33333333-3333-4333-8333-333333333333",nickname:"Zweitkonto",name:null,stand:null});
         return Response.json({id:"22222222-2222-4222-8222-222222222222",nickname:"Schwaben",name:"Schwaben TCG",stand:9});
       }
+      if(path==="/api/rundgang/tauschtisch/binder"){
+        const who=/(?:^|; ?)tour-fixture=(dealer2?)(?:;|$)/.exec(inner.headers.get("Cookie")??"")?.[1];
+        if(!who)return new Response(null,{status:401});
+        const isDealer=who==="dealer";
+        return Response.json({user:isDealer?"22222222-2222-4222-8222-222222222222":"33333333-3333-4333-8333-333333333333",
+          nickname:isDealer?"Schwaben":"Zweitkonto",binders:isDealer?[{id:"44444444-4444-4444-8444-444444444444",name:"Öffentlicher Tauschbinder"}]:[{id:"55555555-5555-4555-8555-555555555555",name:"Meine Sammlung"}]});
+      }
       if (path === "/event") return new Response('<a href="/event/rundgang">Messe in 3D erkunden</a>',{headers:{"Content-Type":"text/html"}});
       if (path === "/event/rundgang") return new Response('<meta name="viewport" content="width=device-width, initial-scale=1"><iframe title="Gemeinsamer 3D-Rundgang" src="/rundgang-das-k/index.html?termin=11111111-1111-4111-8111-111111111111&sprache=de" style="width:100%;height:90vh;border:0"></iframe>',{headers:{"Content-Type":"text/html"}});
       // Händlerstände wie aus der App: Stand 33 mit Shop, Logo und Charakter, Stand 19 ohne Konto, Stand 30 mit Konto ohne Inserate.
@@ -47,7 +54,7 @@ const handler = {
         if(new URL(inner.url).searchParams.get("b")==="fehlt"||!picture)return new Response(null,{status:404});
         return new Response(Uint8Array.from(atob(picture.payload),c=>c.charCodeAt(0)),{headers:{"Content-Type":picture.mime}});
       }
-      if(path.startsWith("/de/u/"))return new Response('<h1>Shop in der App</h1><a href="/event/rundgang">Zurück in den 3D-Rundgang</a>',{headers:{"Content-Type":"text/html"}});
+      if(path.startsWith("/de/u/"))return new Response('<h1>Shop in der App</h1><a href="/event/rundgang">Zurück in den 3D-Rundgang</a>',{headers:{"Content-Type":"text/html","X-Frame-Options":"DENY","Content-Security-Policy":"frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"}});
       if(path==="/api/rundgang/figur")return Response.json({shirt:"koralle",hair:"schwarz",style:"kappe",glasses:true});
       const asset=TOUR_FIXTURE_ASSETS[path];
       if(!asset)return new Response(null,{status:404});

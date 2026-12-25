@@ -135,7 +135,7 @@ globalThis.DasK = (() => {
     place("west","Händlergänge West",10.75,7.36,"✦","mint","Die ersten Händlerreihen beginnen im Foyer hinter der Wendeltreppe."),
     place("wc","WC",15.65,3.46,"•","mint","Die WCs liegen am Foyer zwischen Garderobe und Festsaal."),
     place("east","Händlergänge Ost",28.70,7.87,"▲","rose","Im Festsaal findest du weitere Händlerreihen und an der Stirnseite die Bühne."),
-    place("trade","Trade Area",16.12,13.42,"⇄","mint","Hier ist Platz zum Tauschen und Quatschen. Vom Foyer kommst du durch die offene Holztür direkt neben der Fünfer-Tischreihe hinein."),
+    place("trade","Trade Area",16.12,13.42,"⇄","mint","Setz dich an einen freien virtuellen Tisch, lerne andere Sammler kennen und zeig ihnen deinen öffentlichen Binder. Vom Foyer kommst du durch die offene Holztür hinein."),
     place("food","Drinks & Food",20.25,19.28,"+","gold","Von der Trade Area gelangst du ins Restaurant. Rechts führt der Verbindungsgang zur Chill Area."),
     place("chill","Chill Area",27.86,17.63,"✶","gold","Die hölzerne Doppeltür gegenüber der Bühne führt in die Chill Area mit Glasfassade. Du erreichst sie auch vom Restaurant aus."),
     place("stage","Bühne",28.25,.78,"✧","gold","Die Aufgänge liegen links und rechts an den kurzen Seiten der Bühne. Beide Aufgänge sind im Rundgang begehbar. Der Bereich hinter den Ständen 17, 4, 5 und 3 bleibt gesperrt.","Bühne · Festsaal"),
@@ -298,11 +298,17 @@ globalThis.DasK = (() => {
   obstacle("trade", 17.11, 14.58, .64, 1.55);
   obstacle("trade", 14.65, 15.72, .65, 1.3);
   // Black, chrome-legged chairs on the aisle side of the existing trade tables.
-  for(const [x,z,angle] of [
-    [15.03,11.94,90],[15.03,12.44,90],[15.03,12.94,90],
-    [16.73,14.12,-90],[16.73,14.58,-90],[16.73,15.04,-90],
-    [15.03,15.37,90],[15.03,16.02,90],
-  ])obstacle("trade-chair",x,z,.24,.25,{angle});
+  // Stable virtual seat IDs refer only to these Trade Area chairs, never dealer stands
+  // or real-world reservations. The standing anchor remains a legal walking point.
+  const tradeSeats=Object.freeze([
+    [1,15.03,11.94,90],[1,15.03,12.44,90],[1,15.03,12.94,90],
+    [2,16.73,14.12,-90],[2,16.73,14.58,-90],[2,16.73,15.04,-90],
+    [3,15.03,15.37,90],[3,15.03,16.02,90],
+  ].map(([table,x,z,angle],i)=>Object.freeze({
+    id:"trade-"+(i+1),table,x,z,angle,heading:-angle*Math.PI/180,
+    approach:Object.freeze({x:x+Math.sign(angle)*.33,z})
+  })));
+  for(const {x,z,angle} of tradeSeats)obstacle("trade-chair",x,z,.24,.25,{angle});
   // Restaurant reference footage 17 Dec, clips 352–354: the public room
   // has an oak-topped dark L-shaped service counter, case, back bar, deep red
   // upholstery and pale-brown plank flooring. Keep both routes and the
@@ -820,5 +826,5 @@ globalThis.DasK = (() => {
   }
 
   return {...makeLayout(),makeLayout,objectPoint,objectOutline,partitionPoint,wallHeight,stageSteps,
-    bounds,spawn,tones,surfaces,metresPerUnit,ceiling,distance};
+    bounds,spawn,tones,surfaces,metresPerUnit,ceiling,distance,tradeSeats};
 })();
