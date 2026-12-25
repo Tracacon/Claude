@@ -56,11 +56,11 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
       <Link aria-current={!desk ? "page" : undefined} className={!desk ? "btn-primary min-h-11 text-center" : "btn-ghost min-h-11 text-center"} href={`/team/einlass/${id}${rehearsal ? "?probe=1" : ""}`}>{t("admissionLane")}</Link>
       <Link aria-current={desk ? "page" : undefined} className={desk ? "btn-primary min-h-11 text-center" : "btn-ghost min-h-11 text-center"} href={`/team/einlass/${id}?${rehearsal ? "probe=1&" : ""}tageskasse=1`}>{t("desk")}</Link>
     </nav>
-    {!desk && <ParkTimesForm eventId={id} saved={park?.times ?? null} ready={park !== null} suggestion={suggestion}
-      screenUrl={`${base}?park=1`} tryUrl={`${base}?park=1&probe=1`} />}
     {!desk && <EntryConsole key="entry-console" desk={desk} eventId={id} rehearsal={rehearsal} initial={state} statusUrl={`${base}/status?team=1${rehearsal ? "&probe=1" : ""}${deskSuffix}`}
       screenUrl={`${base}?bildschirm=1${rehearsal ? "&probe=1" : ""}${deskSuffix}`}
-      guestUrl={`${base}${guestSuffix}`} qr={qr} />}
+      guestUrl={`${base}${guestSuffix}`} qr={qr}>
+      <ParkTimesForm eventId={id} saved={park?.times ?? null} ready={park !== null} suggestion={suggestion} tryUrl={rehearsal ? null : `${base}?bildschirm=1&probe=1`} />
+    </EntryConsole>}
     {!("error" in kasse) && <KasseDesk key={desk ? "kasse-desk" : "kasse-entry"} eventId={id} rehearsal={rehearsal} initial={kasse} desk={desk}/>}
     {desk && !("error" in kasse) && <section className="card space-y-2">
       <div className="flex flex-wrap gap-2">

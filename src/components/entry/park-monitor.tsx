@@ -1,38 +1,39 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- Figuren und Kulisse sind lokale Dateien in fester Größe */
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { StageDisplay } from "@/components/event-pass/stage-display";
-import type { EntryState } from "@/lib/entry-state";
-import { parkClock, parkCountdown, parkScene, parkSeconds, parkSounds, parkSteps, type ParkKind, type ParkPhase, type ParkScene, type ParkTimes } from "@/lib/park-monitor";
+import { entryCommand } from "@/lib/actions/entry";
+import { ENTRY_MAX_CALL, type EntryAction, type EntryState } from "@/lib/entry-state";
+import { parkClock, parkConfirmed, parkCountdown, PARK_GRACE, parkNumbers, parkScene, parkSeconds, parkSounds, parkSteps, type ParkKind, type ParkPhase, type ParkScene, type ParkTimes } from "@/lib/park-monitor";
 import { loadOwnMusic, ParkSound, saveOwnMusic } from "@/lib/park-sound";
+import { EntryClock, EntryTrack, useStopTimer } from "./entry-timer";
 import { useEntryState } from "./use-entry-state";
 
 const COLORS: Record<ParkPhase, string> = { early: "#f6c430", regular: "#5ce5e9", late: "#ff9ec4" };
-const FLAGS = ["#f6c430", "#ff9ec4", "#5ce5e9", "#a98be8", "#fff4e4"];
+const CARDS = ["#f6c430", "#ff5f9e", "#5ce5e9", "#a98be8"];
 const POSES = {
   wave: ["axo-winken", "axo-winken2", "axo-winken", "axo-winken2", "axo-winken3"],
+  cards: ["axo-karten", "axo-karten", "axo-karten2"],
   joy: ["axo-jubel"],
   stop: ["axo-stopp", "axo-stopp", "axo-stopp2"],
   bye: ["axo-tschuess", "axo-tschuess", "axo-tschuess2"],
 };
 const IMAGES = [...new Set(Object.values(POSES).flat())];
-/** Bei Verbindungsverlust gilt der letzte Stand noch so lange, danach verweist die Tafel aufs Team. */
-const OFFLINE_GRACE = 45_000;
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 type Props = {
   eventId: string; eventName: string; timeZone: string; firstDay: string; lastDay: string; dayLabel: string;
-  initial: EntryState | null; statusUrl: string; initialTimes: ParkTimes | null; rehearsal: boolean;
+  initial: EntryState | null; statusUrl: string; initialTimes: ParkTimes | null; rehearsal: boolean; guestQr: string | null;
 };
 
-export function ParkMonitor({ eventId, eventName, timeZone, firstDay, lastDay, dayLabel, initial, statusUrl, initialTimes, rehearsal }: Props) {
+export function ParkMonitor({ eventId, eventName, timeZone, firstDay, lastDay, dayLabel, initial, statusUrl, initialTimes, rehearsal, guestQr }: Props) {
   const t = useTranslations("Park");
   const controls = useTranslations("EventPass");
   const stage = useRef<HTMLDivElement>(null);
   const { times, now } = useParkClock(eventId, initialTimes);
-  const { state, offline, time } = useEntryState(initial, statusUrl, 2300);
+  const { state, offline, time, accept } = useEntryState(initial, statusUrl, 2300);
   const lost = useLost(offline);
   // Probe: die Uhr lässt sich verstellen und läuft von dort weiter.
   const [shift, setShift] = useState<number | null>(null);
@@ -40,12 +41,14 @@ export function ParkMonitor({ eventId, eventName, timeZone, firstDay, lastDay, d
   const scene = useMemo(() => {
     if (now === null) return null;
     const clock = parkClock(now, timeZone);
-    const seconds = shift === null ? clock.seconds : clock.seconds + shift;
+    let seconds = clock.seconds + (shift ?? 0);
+    // Probe außerhalb der Messezeit: gleich mitten im Einlass beginnen, sonst wäre nur die Verabschiedung zu sehen.
+    if (rehearsal && shift === null && times && (seconds < parkSteps(times)[0].at || seconds >= parkSeconds(times.ends))) seconds = parkSeconds(times.regular) + 60 + seconds % 600;
     const offset = rehearsal ? 0 : clock.date < firstDay ? -1 : clock.date > lastDay ? 1 : 0;
-    return { seconds, ...parkScene(times, seconds, { hold: !!state && time.stopped, closed: state?.closed === true }, offset) };
-  }, [now, timeZone, shift, rehearsal, firstDay, lastDay, times, state, time.stopped]);
+    return { seconds, ...parkConfirmed(parkScene(times, seconds, { hold: !!state && time.stopped, closed: state?.closed === true, live: !!state, numbers: parkNumbers(state) }, offset), offline, lost) };
+  }, [now, timeZone, shift, rehearsal, firstDay, lastDay, times, state, time.stopped, offline, lost]);
 
-  const { party, sound, soundOn, toggleSound, ownMusic, chooseMusic, volume, setVolume } = useShow(scene);
+  const { party, sound, soundOn, toggleSound, ownMusic, chooseMusic, volume, setVolume } = useShow(scene, state?.calledThrough ?? 0);
   useWakeLock();
 
   const jump = (target: number) => { if (now !== null) setShift(target - parkClock(now, timeZone).seconds); };
@@ -54,7 +57,7 @@ export function ParkMonitor({ eventId, eventName, timeZone, firstDay, lastDay, d
   return <div className="tc-park-page">
     <div className="tc-park" ref={stage}>
       {scene && <ParkStage scene={scene} times={times} eventName={eventName} dayLabel={dayLabel} rehearsal={rehearsal}
-        pauseSeconds={time.manual ? 0 : time.seconds} lost={lost} party={party} />}
+        state={state} time={time} guestQr={guestQr} party={party} />}
     </div>
     <div className="tc-park-controls">
       <div className="tc-park-row">
@@ -72,6 +75,7 @@ export function ParkMonitor({ eventId, eventName, timeZone, firstDay, lastDay, d
         <button type="button" className="tc-park-button" onClick={() => jump(parkSeconds(times.ends) - 4)}>{t("tryEnd")}</button>
         <button type="button" className="tc-park-button" onClick={() => setShift(null)}>{t("tryNow")}</button>
       </div>}
+      {rehearsal && <TryEntry eventId={eventId} state={state} stopped={time.stopped} disabled={offline} accept={accept} />}
       <p className="tc-park-note">{t("deviceHint")}</p>
       <StageDisplay getStage={() => stage.current} copy={{
         find: controls("stageFindScreen"), current: controls("stageCurrentScreen"), hint: controls("stageScreenHint"),
@@ -82,39 +86,95 @@ export function ParkMonitor({ eventId, eventName, timeZone, firstDay, lastDay, d
   </div>;
 }
 
-function ParkStage({ scene, times, eventName, dayLabel, rehearsal, pauseSeconds, lost, party }: {
-  scene: ParkScene & { seconds: number }; times: ParkTimes | null; eventName: string; dayLabel: string; rehearsal: boolean;
-  pauseSeconds: number; lost: boolean; party: number;
+/** Probe: Einlassstopp und Wartenummern direkt am Monitor auslösen. Wirkt nur auf die Probe, nie auf den echten Einlass. */
+function TryEntry({ eventId, state, stopped, disabled, accept }: {
+  eventId: string; state: EntryState | null; stopped: boolean; disabled: boolean; accept: (state: EntryState | null) => void;
 }) {
   const t = useTranslations("Park");
+  const [pending, start] = useTransition();
+  const [failed, setFailed] = useState(false);
+  const waiting = Math.min(ENTRY_MAX_CALL, Math.max(0, (state?.issued ?? 0) - (state?.calledThrough ?? 0)));
+  const free = !stopped && !state?.closed;
+  const run = (action: EntryAction, value: number | null = null, times = 1) => start(async () => {
+    setFailed(false);
+    try {
+      let revision = state?.revision ?? 0;
+      for (let i = 0; i < times; i++) {
+        const result = await entryCommand({ event: eventId, rehearsal: true, desk: false, action, value, revision,
+          request: action === "issue" ? crypto.randomUUID() : null, firstBatch: action === "stop" ? 0 : null });
+        if ("error" in result) { setFailed(true); return; }
+        revision = result.state?.revision ?? revision;
+        accept(result.state);
+      }
+    } catch { setFailed(true); }
+  });
+  const button = (label: string, enabled: boolean, action: () => void) =>
+    <button type="button" className="tc-park-button" disabled={disabled || pending || !enabled} onClick={action}>{label}</button>;
+  return <div className="tc-park-row">
+    <strong>{t("tryEntry")}</strong>
+    {button(t("tryStop"), free, () => run("stop", 15))}
+    {button(t("tryShorter"), stopped && !state?.capacityHold, () => run("adjust", -5))}
+    {button(t("tryLonger"), stopped && !state?.capacityHold, () => run("adjust", 5))}
+    {button(t("tryFull"), !state?.capacityHold && !state?.closed, () => run("hold"))}
+    {button(t("tryIssue"), stopped, () => run("issue", null, 5))}
+    {button(t("tryResume"), stopped || state?.closed === true, () => run(state?.capacityHold ? "release" : "open"))}
+    {button(t("tryCall"), free && waiting > 0, () => run("call", Math.min(5, waiting)))}
+    {failed && <span role="alert" className="tc-park-note">{t("errors.unavailable")}</span>}
+  </div>;
+}
+
+function ParkStage({ scene, times, eventName, dayLabel, rehearsal, state, time, guestQr, party }: {
+  scene: ParkScene & { seconds: number }; times: ParkTimes | null; eventName: string; dayLabel: string; rehearsal: boolean;
+  state: EntryState | null; time: ReturnType<typeof useEntryState>["time"]; guestQr: string | null; party: number;
+}) {
+  const t = useTranslations("Park");
+  const entry = useTranslations("Entry");
   const { kind, phase, next } = scene;
   const talk = Math.floor(scene.seconds / 8);
   const opening = kind === "open" && scene.since < 7;
-  const pose = kind === "over" || kind === "closed" ? "bye" : kind === "pause" ? "stop" : opening || (kind === "open" && talk % 3 === 2) ? "joy" : "wave";
+  const pose = kind === "over" || kind === "closed" ? "bye" : kind === "pause" || kind === "check" ? "stop" : opening || (kind === "open" && talk % 3 === 2) ? "joy" : kind === "open" ? "cards" : "wave";
   const counting = kind === "countdown";
   const curtain = kind !== "open";
-  const wall = kind === "pause" ? "#ff8d8d" : kind === "over" || kind === "closed" ? "#a98be8" : phase ? COLORS[phase] : "#bfeef2";
+  const wall = phase ? COLORS[phase] : "#5ce5e9";
   const clock = parkClockText(scene.seconds);
-  const lines = t.raw(`bubble.${kind === "open" || kind === "pause" ? kind : pose === "bye" ? "over" : "before"}`) as string[];
+  const lines = t.raw(`bubble.${kind === "open" ? kind : kind === "pause" || kind === "check" ? "pause" : pose === "bye" ? "over" : "before"}`) as string[];
 
-  let head: string, title: string, sub: string;
-  if (kind === "open" && phase) { head = t(`head.${phase}`); title = t(`phase.${phase}`); sub = t(`sub.${phase}`); }
-  else { head = t(`head.${kind}`); title = t(`title.${kind}`); sub = kind === "soon" ? t("sub.soon", { day: dayLabel }) : t(`sub.${kind}`); }
-  if (lost && kind !== "over" && kind !== "soon") sub = t("askTeam");
+  // Wartenummern und Einlassstopp vom Team
+  const numbers = kind === "open" ? parkNumbers(state) : null;
+  const stop = kind === "pause" && !time.manual;
+  const timer = useStopTimer(stop, time.seconds, state);
 
-  // Eintrittskarte rechts: nächste Öffnung, Ende der Pause oder Schluss des Tages
-  let card: [string, string, string] | null = null;
-  if (kind === "pause") card = pauseSeconds > 0 ? [t("cardPause"), parkCountdown(pauseSeconds), t("cardGuess")] : null;
-  else if (kind === "before" || kind === "open") card = next
+  let head: string, title: string, sub: string, extra: string | null = null;
+  if (kind === "open") {
+    head = phase ? t(`head.${phase}`) : t("head.open");
+    title = phase ? t(`phase.${phase}`) : t("title.open");
+    sub = phase ? t(`sub.${phase}`) : t("sub.open");
+    if (numbers && state) {
+      head = phase ? t(`phase.${phase}`) : t("title.open");
+      title = numbers === "wait" ? t("numbersTitle") : state.lastCallFrom === state.calledThrough
+        ? t("numberOne", { number: state.calledThrough }) : t("numberRange", { from: state.lastCallFrom, to: state.calledThrough });
+      sub = numbers === "wait" ? entry("waitCall") : t("numbersGo");
+    }
+    if (state?.paidCalling?.length) extra = entry("paidCalling", { numbers: state.paidCalling.join(", ") });
+    else if (!numbers && state && state.calledThrough > 0) extra = entry("calledThrough", { number: state.calledThrough });
+  } else {
+    head = t(`head.${stop ? "stop" : kind}`);
+    title = t(`title.${kind}`);
+    sub = kind === "soon" ? t("sub.soon", { day: dayLabel }) : stop ? entry("numberDesk") : t(`sub.${kind}`);
+  }
+
+  // Karte rechts: nächste Öffnung oder Schluss des Tages, darunter der QR-Code für die eigene Wartenummer
+  const card: [string, string, string] | null = kind !== "before" && kind !== "open" ? null : next
     ? [t("cardNext", { phase: t(`phase.${next.key}`) }), parkCountdown(scene.left), t("cardAt", { time: parkClockText(next.at) })]
     : times ? [t("cardEnds"), times.ends, t("clock")] : null;
+  const qr = guestQr && (kind === "pause" || kind === "open" && state?.hasQueue) ? guestQr : null;
 
-  return <div className="tc-park-stage" data-kind={kind} data-curtain={curtain} data-wide={!card} style={{ "--wall": wall } as CSSProperties}>
+  return <div className="tc-park-stage" data-kind={kind} data-curtain={curtain} data-wide={!card && !qr} data-stop={stop} data-qr={!!qr} style={{ "--wall": wall } as CSSProperties}>
     <div className="tc-park-sun" /><div className="tc-park-doodle" />
     <img className="tc-park-wheel" src="/park/riesenrad.webp" alt="" />
     <img className="tc-park-skyline" src="/park/park.webp" alt="" />
     <div className="tc-park-curtain tc-park-left" /><div className="tc-park-curtain tc-park-right" />
-    <div className="tc-park-flags" aria-hidden="true">{Array.from({ length: 26 }, (_, i) => <i key={i} style={{ background: FLAGS[i % 5], animationDelay: `-${(i % 4) * 0.3}s` }} />)}</div>
+    <div className="tc-park-flags" aria-hidden="true">{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ background: CARDS[i % 4], animationDelay: `-${(i % 4) * 0.3}s` }} />)}</div>
     <div className="tc-park-bar"><img src="/tracacon-wortmarke.webp" alt="Tracacon" /><span>{rehearsal ? t("practice") : eventName}</span><b data-testid="park-clock">{clock} {t("clock")}</b></div>
 
     {counting && next ? <div className="tc-park-last" role="timer">
@@ -122,14 +182,26 @@ function ParkStage({ scene, times, eventName, dayLabel, rehearsal, pauseSeconds,
     </div> : <>
       <div className="tc-park-board">
         <Bulbs />
-        <div key={`${kind}${phase}`} aria-live="polite"><p className="tc-park-head">{head}</p><h1>{title}</h1><p className="tc-park-sub">{sub}</p></div>
+        <div key={`${kind}${phase}${numbers ?? ""}${numbers ? state?.calledThrough : ""}`} aria-live={stop ? "off" : "polite"}>
+          <p className="tc-park-head">{head}</p><h1 data-long={numbers === "wait" || !!extra}>{title}</h1>
+          {stop && <>
+            <p className="tc-park-guess">{entry("estimated")}</p>
+            <EntryClock seconds={timer.seconds} change={timer.change} hue={timer.hue} revision={state?.revision} />
+            <EntryTrack progress={timer.progress} finished={timer.seconds === 0} mascot="/park/pika.webp" />
+          </>}
+          <p className="tc-park-sub">{sub}</p>
+          {extra && <p className="tc-park-extra">{extra}</p>}
+        </div>
       </div>
-      {card && <div className="tc-park-ticket"><div><span>{card[0]}</span><hr /><b data-long={card[1].length > 7 ? "2" : card[1].length > 5 ? "1" : undefined}>{card[1]}</b><i>{card[2]}</i></div></div>}
-      <div className="tc-park-bubble">{lines[talk % lines.length]}</div>
+      {card && <div className="tc-park-card"><span>{card[0]}</span><b data-long={card[1].length > 7 ? "2" : card[1].length > 5 ? "1" : undefined}>{card[1]}</b><i>{card[2]}</i></div>}
+      {qr && <div className="tc-park-qr"><img src={qr} alt={entry("guestQr")} /><span>{entry("guestScan")}</span></div>}
+      {pose !== "cards" && <div className="tc-park-bubble">{lines[(kind === "open" ? Math.floor(talk / 3) : talk) % lines.length]}</div>}
     </>}
+    <img className="tc-park-gengar" src="/park/gengar.webp" alt="" data-on={kind === "pause" || kind === "closed"} />
+    {!qr && kind !== "pause" && kind !== "check" && !counting && <img className="tc-park-pika" src="/park/pika.webp" alt="" />}
     <Mascot pose={pose} />
     {times && <ParkTrack times={times} scene={scene} />}
-    <Confetti key={party} party={party} />
+    {kind === "open" && <Confetti key={party} party={party} />}
   </div>;
 }
 
@@ -191,10 +263,10 @@ function Confetti({ party }: { party: number }) {
     if (!party || !el || !g || reduced()) return;
     const w = el.width = el.clientWidth;
     const h = el.height = el.clientHeight;
-    const colors = ["#f6c430", "#ff6fa5", "#5ce5e9", "#a98be8", "#fff"];
-    const bits = Array.from({ length: 150 }, (_, i) => {
+    const colors = ["#f6c430", "#ff6fa5", "#5ce5e9", "#a98be8"];
+    const bits = Array.from({ length: 110 }, (_, i) => {
       const side = i % 2 ? 1 : -1;
-      return { x: side > 0 ? 0 : 1, y: 0.75, u: side * (0.12 + Math.random() * 0.6), v: -0.5 - Math.random() * 0.85, r: Math.random() * 6, spin: Math.random() * 8 - 4, c: colors[i % 5] };
+      return { x: side > 0 ? 0 : 1, y: 0.75, u: side * (0.12 + Math.random() * 0.6), v: -0.5 - Math.random() * 0.85, r: Math.random() * 6, spin: Math.random() * 8 - 4, c: colors[i % 4] };
     });
     let last = performance.now(), age = 0, frame = 0;
     const draw = (now: number) => {
@@ -210,9 +282,12 @@ function Confetti({ party }: { party: number }) {
         g.save();
         g.translate(b.x * w, b.y * h);
         g.rotate(Math.round(b.r * 3) / 3);
+        const cw = w * 0.018, ch = w * 0.025;
+        g.fillStyle = "#fffdf8";
+        g.fillRect(-cw / 2, -ch / 2, cw, ch);
+        g.strokeRect(-cw / 2, -ch / 2, cw, ch);
         g.fillStyle = b.c;
-        g.fillRect(-w * 0.006, -w * 0.008, w * 0.012, w * 0.016);
-        g.strokeRect(-w * 0.006, -w * 0.008, w * 0.012, w * 0.016);
+        g.fillRect(-cw * 0.36, -ch * 0.38, cw * 0.72, ch * 0.76);
         g.restore();
       }
       frame = requestAnimationFrame(draw);
@@ -253,14 +328,14 @@ function useParkClock(eventId: string, initialTimes: ParkTimes | null) {
 function useLost(offline: boolean) {
   const [lost, setLost] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => setLost(offline), offline ? OFFLINE_GRACE : 0);
+    const timer = setTimeout(() => setLost(offline), offline ? PARK_GRACE * 1000 : 0);
     return () => clearTimeout(timer);
   }, [offline]);
   return lost;
 }
 
 /** Ton und Konfetti beim Wechsel der Bilder */
-function useShow(scene: ParkScene | null) {
+function useShow(scene: ParkScene | null, called: number) {
   const sound = useRef<ParkSound | null>(null);
   const before = useRef<ParkScene | null>(null);
   const [party, setParty] = useState(0);
@@ -298,6 +373,12 @@ function useShow(scene: ParkScene | null) {
     return () => clearTimeout(timer);
   }, [kind, phase]);
   useEffect(() => { if (left) sound.current?.beep(left); }, [left]);
+  // Neue Nummern aufgerufen: kurzer Zweiklang, aber nicht beim ersten Laden
+  const lastCall = useRef(called);
+  useEffect(() => {
+    if (called > lastCall.current) sound.current?.gong();
+    lastCall.current = called;
+  }, [called]);
 
   const toggleSound = useCallback(() => {
     if (soundOn) sound.current?.stop(); else sound.current?.start();

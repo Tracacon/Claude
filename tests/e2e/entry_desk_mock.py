@@ -1,6 +1,7 @@
 """Tiny entry fixture for browser wiring; state rules are tested against SQL separately."""
 import sys
 import threading
+from datetime import datetime, timedelta, timezone
 from http.server import ThreadingHTTPServer
 
 from mock_supabase import Handler, is_team, now_iso
@@ -32,7 +33,8 @@ class EntryHandler(Handler):
         with self.lock:
             queue = self.queues.setdefault(key, dict(closed=False, calledThrough=2 if desk else 0,
                                                     lastCallFrom=1 if desk else 0, revision=1,
-                                                    completed=set(), missing=set(), replacements=0))
+                                                    completed=set(), missing=set(), replacements=0,
+                                                    issued=4 if desk else 0, stop=None, minutes=0, delta=0))
             if name == "entry_ticket_ready":
                 number = data["p_number"]
                 return self.send(200, 1 <= number <= queue["calledThrough"] and not queue["closed"]
@@ -52,14 +54,22 @@ class EntryHandler(Handler):
                     queue["hold"] = action == "hold"
                 elif action == "close":
                     queue["closed"] = True
+                elif action == "stop":
+                    queue.update(stop=datetime.now(timezone.utc) + timedelta(minutes=number), minutes=number, delta=0)
+                elif action == "adjust":
+                    queue.update(stop=queue["stop"] + timedelta(minutes=number), minutes=queue["minutes"] + number, delta=number)
+                elif action == "open":
+                    queue.update(stop=None, closed=False)
+                elif action == "issue":
+                    queue["issued"] += 1
                 else:
                     return self.send(200, {"error": "invalid"})
                 queue["revision"] += 1
             state = {k: queue[k] for k in ("closed", "calledThrough", "lastCallFrom", "revision")} | dict(
-                serverNow=now_iso(), stopUntil="9999-12-31T00:00:00Z" if queue.get("hold") else None, capacityHold=queue.get("hold", False), initialSeconds=0, adjustmentMinutes=0,
-                hasQueue=desk and not queue["closed"])
+                serverNow=now_iso(), stopUntil="9999-12-31T00:00:00Z" if queue.get("hold") else queue["stop"] and queue["stop"].isoformat(), capacityHold=queue.get("hold", False), initialSeconds=queue["minutes"] * 60, adjustmentMinutes=queue["delta"],
+                hasQueue=not queue["closed"] and queue["issued"] > len(queue["completed"]) + len(queue["missing"]))
             if team_view or name == "entry_command_v3":
-                state |= dict(issued=4 if desk else 0, firstBatch=0, admitted=len(queue["completed"]),
+                state |= dict(issued=queue["issued"], firstBatch=0, admitted=len(queue["completed"]),
                               missed=len(queue["missing"]), replacementSlots=len(queue["missing"]) - queue["replacements"],
                               waitingAtDoor=sorted(set(range(1, queue["calledThrough"] + 1)) - queue["completed"] - queue["missing"]))
             return self.send(200, {"state": state} if name == "entry_command_v3" else state)

@@ -139,7 +139,7 @@
     "tryBefore": "10 minutes before start",
     "tryOpen": "Opening {phase}",
     "tryEnd": "End of the fair",
-    "tryNow": "Real time",
+    "tryNow": "Reset",
     "practice": "REHEARSAL",
     "clock": "",
     "end": "End",
@@ -147,9 +147,6 @@
     "cardNext": "{phase} in",
     "cardAt": "at {time}",
     "cardEnds": "Open until",
-    "cardPause": "Back in about",
-    "cardGuess": "estimated",
-    "askTeam": "Please follow the team at the door.",
     "phase": {
       "early": "Early Access",
       "regular": "Regular Entry",
@@ -157,53 +154,60 @@
     },
     "head": {
       "early": "Step right in!",
-      "regular": "The gates are open!",
+      "regular": "Binders open, let’s go!",
       "late": "All aboard for the last round!",
       "before": "Welcome!",
       "soon": "Coming soon",
       "pause": "The hall is full right now",
       "closed": "Closed for today",
       "over": "That’s all for today",
-      "unset": "Welcome!"
+      "unset": "Welcome!",
+      "open": "Step right in!",
+      "stop": "Entry paused",
+      "check": "One moment please"
     },
     "title": {
       "before": "Starting soon",
       "soon": "See you!",
-      "pause": "Short break",
+      "pause": "Booster break",
       "closed": "No more entry",
       "over": "See you soon!",
-      "unset": "Great to have you"
+      "unset": "Great to have you",
+      "open": "Entrance open",
+      "check": "Please listen to our team"
     },
     "sub": {
       "early": "The gate is open for everyone with an Early Access ticket.",
-      "regular": "Tickets out and enjoy the ride!",
+      "regular": "Tickets out and off to the cards!",
       "late": "Your Late Access ticket is now valid too.",
       "before": "Have your ticket ready.",
       "soon": "See you on {day}",
-      "pause": "Your ticket stays valid. We’ll continue shortly!",
+      "pause": "Your ticket and number stay valid. We’ll be right back!",
       "closed": "Thanks for coming. See you next time!",
       "over": "Lovely to have had you here!",
-      "unset": "Entry times will follow shortly."
+      "unset": "Entry times will follow shortly.",
+      "open": "Have your ticket ready.",
+      "check": "The team at the door will tell you what’s next."
     },
     "bubble": {
       "before": [
-        "I’ll open the gate soon!",
+        "I’m about to rip the pack open!",
         "Got your ticket ready?",
-        "Little cards, big adventures!",
-        "Who’s excited?"
+        "Small cards, big adventures!",
+        "What’s on your want list?"
       ],
       "open": [
         "Great to see you!",
-        "Show your ticket and go!",
-        "Who finds their dream card today?",
+        "Who pulls the dream card today?",
         "Trading makes friends!",
-        "All aboard!",
+        "Did you bring your binder?",
+        "Don’t forget sleeves!",
         "Today we collect!"
       ],
       "pause": [
         "Take a deep breath!",
-        "You’re up next!",
-        "Let me count for a moment."
+        "Time to sort your binder!",
+        "Just shuffling the cards."
       ],
       "over": [
         "Get home safely!",
@@ -211,8 +215,8 @@
         "See you next time!"
       ]
     },
-    "setup": "Entry times and theme park monitor",
-    "setupHelp": "The monitor follows these times on its own. “Hall full” and a stopped entry automatically show “Short break” there. The existing monitor with queue numbers stays the same.",
+    "setup": "Entry times for the monitor",
+    "setupHelp": "The monitor follows these times on its own. You control pauses, “hall full” and called numbers on this page; they appear on the same monitor and always come first.",
     "withEarly": "With Early Access",
     "withLate": "With Late Access",
     "fromEarly": "Early Access from",
@@ -221,8 +225,6 @@
     "until": "Fair ends at",
     "save": "Save times",
     "saved": "Saved. Open monitors pick up the times within about half a minute.",
-    "saveFirst": "Save the times first, then you can open the monitor.",
-    "openScreen": "Open theme park monitor",
     "openTry": "Try it (rehearsal)",
     "errors": {
       "order": "The times must follow one another.",
@@ -230,7 +232,19 @@
       "inactive": "This event is not published.",
       "unavailable": "That didn’t work. Please try again shortly.",
       "missing": "The times can’t be reached right now. If this persists, the SQL file “20261224160000_einlasszeiten.sql” is still missing."
-    }
+    },
+    "tryEntry": "Try the entrance:",
+    "tryStop": "Pause for 15 min",
+    "tryShorter": "5 min shorter",
+    "tryLonger": "5 min longer",
+    "tryFull": "Hall full",
+    "tryIssue": "Issue 5 numbers",
+    "tryResume": "Open entrance",
+    "tryCall": "Call next 5",
+    "numbersTitle": "Entry by number",
+    "numberOne": "Number {number}",
+    "numberRange": "Numbers {from}–{to}",
+    "numbersGo": "Please come to the entrance!"
   },
   "Entry": {
     "deskSingleCall": "Customer {number}: Please come to the ticket desk",

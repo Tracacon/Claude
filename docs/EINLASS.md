@@ -2,18 +2,25 @@
 
 **Profil → Team → Einlasssteuerung → Event.** Zuerst „Probe starten“. Die Probe hat eigene Nummern und ist nur für Team/Admin sichtbar. „Echter Einlass“ läuft erst im Zeitraum vier Stunden vor dem Event bis vier Stunden nach dem veröffentlichten Ende. Beide verwenden dieselbe App und denselben Bildschirmablauf.
 
-## Freizeitpark-Monitor
+## Monitor am Eingang
 
-Zweiter Bildschirm für den Eingang, läuft nach den Einlasszeiten von allein. Der Monitor mit Wartenummern bleibt daneben bestehen.
+Ein Monitor für alles: Einlasszeiten, Einlassstopp mit Uhr, „Halle voll“ und Wartenummern. Gesteuert wird er auf der Einlassseite unter **Profil → Team → Einlasssteuerung → Event**.
 
-1. **Profil → Team → Einlasssteuerung → Event → Einlasszeiten und Freizeitpark-Monitor** aufklappen. Early Access und Late Access an- oder abwählen, Zeiten eintragen, **Zeiten speichern**. Offene Monitore übernehmen Änderungen in etwa einer halben Minute.
-2. **Ausprobieren (Probe)** zeigt Knöpfe für jede Öffnung. Nur für Team und Admins.
-3. **Freizeitpark-Monitor öffnen**, einmal **Ton an** drücken, dann Vollbild. Nach jedem Neuladen muss der Ton neu angeschaltet werden (Vorgabe der Browser).
+1. **Einlasszeiten für den Monitor** aufklappen. Early Access und Late Access an- oder abwählen, Zeiten eintragen, **Zeiten speichern**. Offene Monitore übernehmen Änderungen in etwa einer halben Minute. Ohne Zeiten zeigt der Monitor nur den Stand des Teams.
+2. **Monitoransicht öffnen**, einmal **Ton an** drücken, dann Vollbild. Nach jedem Neuladen muss der Ton neu angeschaltet werden (Vorgabe der Browser).
+3. **Ausprobieren (Probe)** öffnet denselben Monitor mit Knöpfen für jede Öffnung, Einlassstopp, „Halle voll“ und Wartenummern. Das wirkt nur auf die Probe und ist nur für Team und Admins.
 4. **Eigene Musik wählen** speichert die Datei nur auf diesem Gerät. Sie läuft in Schleife und wird bei Ansagen leiser.
 
-„Halle voll“ und der Einlassstopp mit Timer zeigen automatisch „Kurze Pause“, „Einlass schließen“ zeigt „Kein Einlass mehr“. Das gilt immer vor den Zeiten. Ist der Monitor länger als etwa 45 Sekunden ohne Verbindung, steht auf der Tafel „Bitte achte auf das Team an der Tür.“ Die Zeiten sind ein Fahrplan, keine Kapazitätsentscheidung.
+Das Team geht immer vor den Zeiten:
 
-Vor dem Merge `20261224160000_einlasszeiten.sql` anwenden. Bilder und Töne liegen in `public/park`, die Rechnung in `src/lib/park-monitor.ts`.
+- **Einlassstopp mit Timer:** „Booster-Pause“ mit großer Uhr, Hinweis auf Wartenummern und QR-Code fürs Handy. Korrekturen laufen sichtbar auf der Uhr mit.
+- **Halle voll:** „Booster-Pause“ ohne Uhr bis zur Freigabe.
+- **Wartenummern:** Sobald Nummern vergeben sind, zeigt die Tafel „Einlass nach Nummern“ und beim Aufruf groß die aufgerufenen Nummern, mit kurzem Gong.
+- **Einlass schließen:** „Kein Einlass mehr“.
+
+Fehlt die Verbindung länger als etwa 45 Sekunden, steht auf der Tafel nur noch „Bitte auf das Team achten“. Rund um eine Öffnung passiert das sofort, damit der Monitor nie ohne bestätigten Teamstand eine Öffnung ankündigt. Ein Einlassstopp bleibt auch nach dem eingetragenen Messe-Ende stehen. Die Zeiten sind ein Fahrplan, keine Kapazitätsentscheidung. Die Tageskasse behält ihre eigene Monitoransicht.
+
+Bilder und Töne liegen in `public/park`, die Rechnung in `src/lib/park-monitor.ts`. Pikachu und Gengar stammen vom Messeplakat, gezeichnet von CB-Art. Braucht die Datenbank-Datei `20261224160000_einlasszeiten.sql`.
 
 ## Volle Halle
 
