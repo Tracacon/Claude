@@ -25,7 +25,7 @@ Das Team geht immer vor den Zeiten:
 
 Fehlt die Verbindung länger als etwa 45 Sekunden, steht auf der Tafel nur noch „Bitte auf das Team achten“. Rund um eine Öffnung passiert das sofort, damit der Monitor nie ohne bestätigten Teamstand eine Öffnung ankündigt. Ein Einlassstopp bleibt auch nach dem eingetragenen Messe-Ende stehen. Die Zeiten sind ein Fahrplan, keine Kapazitätsentscheidung. Die Tageskasse behält ihre eigene Monitoransicht.
 
-Bilder und Töne liegen in `public/park`, die Rechnung in `src/lib/park-monitor.ts`. Pikachu und Gengar stammen vom Messeplakat, gezeichnet von CB-Art. Braucht die Datenbank-Datei `20261224160000_einlasszeiten.sql`.
+Bilder und Töne liegen in `public/park`, die Rechnung in `src/lib/park-monitor.ts`. Die Gestaltung folgt den Instagram-Beiträgen (Kritzelwand, Montserrat kursiv, Pinselstreifen, Comicfiguren). Nichts bewegt sich dauerhaft. Pikachu an der Pausenuhr stammt vom Messeplakat, gezeichnet von CB-Art. Braucht die Datenbank-Datei `20261224160000_einlasszeiten.sql`.
 
 ## Volle Halle
 
@@ -44,7 +44,7 @@ Die Einlassleitung gleicht Ein- und Ausgänge, offene Ticketansprüche und Wiede
 Nach der Grundmigration `20261217100000_einlass_warteschlange.sql` das Update `20261217110000_einlass_erste_gruppe.sql` vor dem Merge anwenden. Keine Änderung an bestehenden Gewinnspiel-, Händler- oder Ticketdaten.
 
 ### Tageskasse und Abhaken
-Der Kassenmonitor hat dieselbe Kulisse wie der Eingang, aber Rosa statt Türkis und oben „Tageskasse“. Er zeigt offen, die gerufene Nummer, Warten, Pause und geschlossen (`src/components/entry/desk-stage.tsx`). Sind alle gerufenen Nummern bedient, steht dort wieder „Tageskasse offen“.
+Der Kassenmonitor ist aufgebaut wie der am Eingang, oben rechts steht „Tageskasse“. Er zeigt offen, die gerufene Nummer, Warten, Pause und geschlossen (`src/components/entry/desk-stage.tsx`). Sind alle gerufenen Nummern bedient, steht dort wieder „Tageskasse offen“.
 
 Unter **Profil → Team → Einlasssteuerung → Event** wählt ihr oben **Einlass** oder **Tageskasse**. Beide starten bei Nummer 1, haben getrennte Proben, QR-Codes, Timer, Kontingente und Beameransichten. Ein Kauf oder der tatsächliche Einlass wird erst am Schalter bestätigt. Den Tageskassen-QR nicht als Einlass-QR aushängen.
 

@@ -96,7 +96,7 @@ with sync_playwright() as pw:
         assert guest.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
         state.update(stopUntil="9999-12-31T00:00:00Z", capacityHold=True, revision=6)
-        expect(screen.get_by_text("Die Halle ist gerade voll")).to_be_visible(timeout=12000)
+        expect(screen.get_by_text("Halle gerade voll")).to_be_visible(timeout=12000)
         expect(timer).to_be_hidden()
         expect(track).to_be_hidden()
         expect(screen.get_by_role("heading", name="Booster-Pause")).to_be_visible()
