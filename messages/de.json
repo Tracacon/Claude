@@ -1603,8 +1603,7 @@
     "binderLike": "<b>{nickname}</b> gefällt dein Binder „{name}“.",
     "kasseRequest": "<b>{nickname}</b> möchte an die Tageskasse ({event}).",
     "kasseDenied": "<b>{nickname}</b> hat deinen Zugang zur Tageskasse ({event}) abgelehnt.",
-    "kasseCode": "Tageskasse {event}: Dein Einmal-Passwort ist <b>{code}</b> · gültig bis {until} Uhr. Antippen öffnet die Tageskasse.",
-    "kasseUsed": "<b>{nickname}</b> hat deinen Zugang zur Tageskasse ({event}) freigegeben."
+    "kasseUsed": "<b>{nickname}</b> hat dich für die Tageskasse ({event}) freigegeben. Antippen öffnet sie."
   },
   "Push": {
     "title": "Tracacon App",
@@ -1634,7 +1633,7 @@
     "cardLike": "{nickname} gefällt deine Karte „{title}“.",
     "binderLike": "{nickname} gefällt dein Binder „{name}“.",
     "kasseRequest": "{nickname} möchte an die Tageskasse ({event}). Zum Freigeben antippen.",
-    "kasseApproved": "Tageskasse {event}: freigegeben. Dein Einmal-Passwort steht in der App.",
+    "kasseApproved": "Tageskasse {event}: freigegeben. Die Tageskasse ist jetzt offen.",
     "kasseDenied": "Tageskasse {event}: Zugang abgelehnt."
   },
   "Install": {
@@ -3487,7 +3486,8 @@
       "access_request": "Zugang zur Tageskasse angefragt",
       "access_approve": "Tageskasse für {name} freigegeben",
       "access_deny": "Tageskasse für {name} abgelehnt",
-      "access_unlock": "Tageskasse mit Einmal-Passwort freigeschaltet"
+      "access_unlock": "Tageskasse mit Einmal-Passwort freigeschaltet",
+      "access_end": "Tageskasse verlassen"
     }
   },
   "Hall": {
@@ -3569,32 +3569,28 @@
   },
   "KasseAccess": {
     "title": "Zugang zur Tageskasse",
-    "intro": "Für die echte Tageskasse brauchst du eine Freigabe. Frag an, ein Admin gibt frei, dann bekommst du ein Einmal-Passwort in deine Benachrichtigungen.",
+    "intro": "Für die echte Tageskasse brauchst du eine Freigabe. Frag an, ein Admin bestätigt in seinen Benachrichtigungen, dann öffnet sich die Tageskasse von selbst. Admin-Rechte bekommst du dadurch nicht.",
     "request": "Zugang anfragen",
     "again": "Noch einmal anfragen",
-    "waiting": "Anfrage gesendet. Warte auf die Freigabe durch einen Admin …",
+    "waiting": "Anfrage gesendet. Warte auf die Bestätigung durch einen Admin … Die Tageskasse öffnet sich dann von selbst.",
     "denied": "Deine Anfrage wurde abgelehnt. Sprich mit der Einlassleitung.",
-    "approved": "Freigegeben! Dein Einmal-Passwort steht in deinen <link>Benachrichtigungen</link>.",
-    "code": "Einmal-Passwort (6 Ziffern)",
-    "unlock": "Tageskasse freischalten",
     "practice": "Zum Üben brauchst du kein Passwort: <link>Probe der Tageskasse</link>.",
     "approve": "Freigeben",
     "deny": "Ablehnen",
     "already": "Hat schon ein anderer Admin entschieden.",
-    "approvedWith": "Freigegeben · Passwort {code}",
     "statusApproved": "Freigegeben",
     "statusDenied": "Abgelehnt",
-    "statusUnlocked": "Freigegeben und freigeschaltet",
     "statusExpired": "Abgelaufen",
     "errors": {
-      "wrong": "Falsches Passwort. Noch {left, plural, one {# Versuch} other {# Versuche}}.",
-      "too_many": "Zu viele falsche Versuche. Bitte neu anfragen.",
-      "no_code": "Kein gültiges Passwort mehr. Bitte neu anfragen.",
       "inactive": "Dieses Event ist vorbei.",
       "forbidden": "Nur für das Team.",
       "missing": "Die Freigabe fehlt noch in der Datenbank (SQL-Datei 20261226090000_kasse_zugang.sql).",
       "invalid": "Ungültige Eingabe.",
       "unavailable": "Verbindung unterbrochen. Bitte noch einmal tippen."
-    }
+    },
+    "opening": "Freigegeben. Die Tageskasse öffnet sich …",
+    "unlocked": "Freigegeben für die Tageskasse. Gilt, bis du sie verlässt oder dich abmeldest.",
+    "leave": "Tageskasse verlassen",
+    "statusEnded": "Freigegeben, inzwischen beendet"
   }
 }

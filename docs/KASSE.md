@@ -31,14 +31,14 @@ Die früheren Blockaufrufe für bezahlte Gruppen sind seit `20261225220000_einla
 
 ## Zugang zur echten Tageskasse
 
-Seit `20261226090000_kasse_zugang.sql` brauchen Teammitglieder für die **echte** Tageskasse eine Freigabe. Die Probe bleibt frei, Admins brauchen nie ein Passwort.
+Seit `20261226090000_kasse_zugang.sql` und `20261226120000_kasse_zugang_ohne_passwort.sql` brauchen Teammitglieder für die **echte** Tageskasse eine Freigabe. Ein Passwort gibt es nicht. Die Probe bleibt frei, Admins brauchen keine Freigabe.
 
 1. Das Teammitglied öffnet mit dem eigenen Konto **Team → Tageskasse → Echte Tageskasse** und tippt „Zugang anfragen“.
 2. Alle Admins bekommen eine Benachrichtigung (in der App unter Aktivität, mit Handy-Mitteilung, wenn eingerichtet) mit **Freigeben** und **Ablehnen**.
-3. Bei Freigabe bekommt das Teammitglied ein **Einmal-Passwort** (6 Ziffern) in seine Benachrichtigungen. Der Admin sieht es nach dem Freigeben auch, falls er es weitergeben muss. Es gilt 12 Stunden, nach 5 falschen Versuchen ist es gesperrt.
-4. Mit dem Passwort ist die echte Tageskasse dieses Events für dieses Konto offen, bis 4 Stunden nach Ende. Für das nächste Event wird neu angefragt.
+3. Nach dem Freigeben öffnet sich die Tageskasse beim Teammitglied von selbst. Admin-Rechte bekommt es dadurch nicht, nur diese Tageskasse.
+4. Die Freigabe gilt, bis das Teammitglied **„Tageskasse verlassen“** tippt oder sich abmeldet, höchstens bis 4 Stunden nach Ende des Events. Danach wird neu angefragt.
 
-Ohne Freigabe lehnt die Datenbank echte Verkäufe ab. Anfrage, Freigabe, Ablehnung und Freischalten stehen im Protokoll.
+Ohne Freigabe lehnt die Datenbank echte Verkäufe ab. Anfrage, Freigabe, Ablehnung und Verlassen stehen im Protokoll.
 
 ## Wer war an der Kasse?
 

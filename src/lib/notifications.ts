@@ -25,7 +25,7 @@ export type AppNotification = {
   binder_name?: string | null;
   binder_owner_nickname?: string | null;
   /** Zugang zur Tageskasse (nur bei kasse_request und kasse_answer). code sieht nur das Teammitglied selbst. */
-  kasse?: { id: string; event_id: string; event_name: string; status: "pending" | "approved" | "denied" | "unlocked" | "expired"; code: string | null; code_until: string | null } | null;
+  kasse?: { id: string; event_id: string; event_name: string; status: "pending" | "approved" | "denied" | "unlocked" | "expired" | "ended"; code: string | null; code_until: string | null } | null;
   my_follow: "pending" | "accepted" | null;
   request_open: boolean;
 };

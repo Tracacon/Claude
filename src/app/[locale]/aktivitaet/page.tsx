@@ -47,8 +47,6 @@ export default async function ActivityPage({ params }: PageProps<"/[locale]/akti
       case "search_match": return t.rich("searchMatch", { nickname, b, title: n.listing_title ?? "", query: n.search_query ?? "" });
       case "kasse_request": return t.rich("kasseRequest", { nickname, b, event: n.kasse?.event_name ?? "" });
       case "kasse_answer": return n.kasse?.status === "denied" ? t.rich("kasseDenied", { nickname, b, event: n.kasse.event_name })
-        : n.kasse?.code ? t.rich("kasseCode", { b, event: n.kasse.event_name, code: n.kasse.code,
-          until: n.kasse.code_until ? format.dateTime(new Date(n.kasse.code_until), { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" }) : "" })
         : t.rich("kasseUsed", { nickname, b, event: n.kasse?.event_name ?? "" });
     }
   };
