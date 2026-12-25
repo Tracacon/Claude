@@ -7,7 +7,7 @@ const read = (path: string) => readFileSync(new URL(`../../supabase/${path}`, im
 const bundle = read("nachholen/tageskasse-komplett.sql");
 const files = [...bundle.matchAll(/^-- ===== (.+\.sql) =====$/gm)].map((m) => m[1]);
 /** Späteres, das auf den Kassen-Tabellen aufsetzt: läuft wie in echt erst nach der Sammeldatei. */
-const later = ["20261225200000_mitarbeiter_protokoll.sql", "20261225220000_einlass_ordnen.sql", "20261225230000_hallenzaehler_stationen.sql"];
+const later = ["20261225200000_mitarbeiter_protokoll.sql", "20261225220000_einlass_ordnen.sql", "20261225230000_hallenzaehler_stationen.sql", "20261226090000_kasse_zugang.sql"];
 type Db = Awaited<ReturnType<typeof createDb>>["db"];
 
 /** Alles, was die Dateien festlegen: Funktionen mit Rechten, Spalten, Bedingungen, Auslöser, Tabellenrechte */

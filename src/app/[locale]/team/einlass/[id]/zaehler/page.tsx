@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { HallCounter } from "@/components/entry/hall-counter";
 import { requireRole } from "@/lib/auth";
 import { getEvent } from "@/lib/events";
+import { entryControllable } from "@/lib/monitor-days";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -20,7 +21,7 @@ export default async function HallCount({ params, searchParams }: PageProps<"/[l
   const here = `/team/einlass/${id}/zaehler`;
   return <div className="mx-auto max-w-xl space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-x-3">
-      <Link href="/team/einlass" className="link inline-flex min-h-11 items-center gap-2 text-sm"><span aria-hidden>←</span>{entry("backTeamEvents")}</Link>
+      <Link href="/team/hallenzaehler" className="link inline-flex min-h-11 items-center gap-2 text-sm"><span aria-hidden>←</span>{t("backEvents")}</Link>
       <Link className="link inline-flex min-h-11 items-center text-sm" href={rehearsal ? here : `${here}?probe=1`}>{entry(rehearsal ? "toLive" : "toPractice")}</Link>
     </div>
     <header className="rounded-xl border border-line bg-night-2 px-4 py-2">
@@ -28,6 +29,10 @@ export default async function HallCount({ params, searchParams }: PageProps<"/[l
       <h1 className="text-2xl font-extrabold">{t("page")} <span className="text-sm font-bold text-cream/75">· {event.name}</span></h1>
       <p className="text-sm text-cream/75">{t("pageHelp")}</p>
     </header>
+    {!rehearsal && !entryControllable(event, await requestTime()) && <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 px-4 py-3 text-sm font-semibold" data-testid="hall-too-early">
+      {t.rich("tooEarly", { link: (c) => <Link className="link" href={`${here}?probe=1`}>{c}</Link> })}</p>}
     <HallCounter key={String(rehearsal)} event={id} rehearsal={rehearsal} admin={role === "admin"} station />
   </div>;
 }
+
+async function requestTime() { return Date.now(); }

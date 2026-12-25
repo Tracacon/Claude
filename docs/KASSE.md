@@ -29,6 +29,17 @@ Die früheren Blockaufrufe für bezahlte Gruppen sind seit `20261225220000_einla
 - **Probe neu starten** (nur in der Probe, im Kopf der Seite) setzt Verkäufe, Tickets, Wartenummern und Einlass dieser Probe auf 0, auf allen Geräten. Preise bleiben. Echte Verkäufe kann die Funktion nicht löschen.
 - Dafür nach der Block-Migration auch `20261218120000_kasse_direktverkauf.sql` in der Probe anwenden. Mit gemischter Gruppe, geschlossenem Einlass, Wiederöffnung und wiederholter Ticketnummer proben. Eine echte Geräteprobe bleibt nötig.
 
+## Zugang zur echten Tageskasse
+
+Seit `20261226090000_kasse_zugang.sql` brauchen Teammitglieder für die **echte** Tageskasse eine Freigabe. Die Probe bleibt frei, Admins brauchen nie ein Passwort.
+
+1. Das Teammitglied öffnet mit dem eigenen Konto **Team → Tageskasse → Echte Tageskasse** und tippt „Zugang anfragen“.
+2. Alle Admins bekommen eine Benachrichtigung (in der App unter Aktivität, mit Handy-Mitteilung, wenn eingerichtet) mit **Freigeben** und **Ablehnen**.
+3. Bei Freigabe bekommt das Teammitglied ein **Einmal-Passwort** (6 Ziffern) in seine Benachrichtigungen. Der Admin sieht es nach dem Freigeben auch, falls er es weitergeben muss. Es gilt 12 Stunden, nach 5 falschen Versuchen ist es gesperrt.
+4. Mit dem Passwort ist die echte Tageskasse dieses Events für dieses Konto offen, bis 4 Stunden nach Ende. Für das nächste Event wird neu angefragt.
+
+Ohne Freigabe lehnt die Datenbank echte Verkäufe ab. Anfrage, Freigabe, Ablehnung und Freischalten stehen im Protokoll.
+
 ## Wer war an der Kasse?
 
 Jede Handlung an Tageskasse und Einlass wird mit Konto und Uhrzeit festgehalten (`20261225200000_mitarbeiter_protokoll.sql`). Admins öffnen **Einlasssteuerung → Event → Protokoll**. Oben stehen die tätigen Konten mit Zeitraum, Verkäufen und Summe, darunter jeder einzelne Schritt. Einträge lassen sich nicht ändern. An der Kasse steht „Angemeldet als …“. Das Protokoll stimmt nur, wenn jede Person ihr eigenes Konto benutzt und sich beim Wechsel ab- und anmeldet. Das Team vorher über das Protokoll informieren.

@@ -4,7 +4,9 @@ import threading
 from datetime import datetime, timezone, timedelta
 from http.server import ThreadingHTTPServer
 from entry_desk_mock import EntryHandler
-from mock_supabase import is_team, now_iso, profiles
+import random
+import uuid
+from mock_supabase import events, is_team, kasse_access, notes, now_iso, profiles
 
 
 class KasseHandler(EntryHandler):
@@ -27,7 +29,49 @@ class KasseHandler(EntryHandler):
     entry_issued=0
     issued_for={}
 
+    def access_rpc(self,name,data):
+        """Zugang zur Tageskasse wie 20261226090000_kasse_zugang.sql"""
+        user=self.me()
+        if not user or not is_team(user["id"]):
+            return self.send(403,{"code":"42501","message":"forbidden"})
+        uid=user["id"]; admin=profiles[uid]["role"]=="admin"
+        def status(ev):
+            if admin: return {"state":"admin"}
+            mine=[k for k in kasse_access.values() if k["user_id"]==uid and k["event_id"]==ev]
+            if any(k["status"]=="unlocked" for k in mine): return {"state":"unlocked"}
+            open_=[k for k in mine if k["status"] in ("pending","approved","denied")]
+            return {"state":open_[-1]["status"]} if open_ else {"state":"none"}
+        if name=="kasse_access_status": return self.send(200,status(data["p_event"]))
+        if name=="kasse_access_request":
+            ev=data["p_event"]
+            if status(ev)["state"] in ("none","denied"):
+                k=dict(id=str(uuid.uuid4()),event_id=ev,event_name=events[ev]["name"] if ev in events else "Event",user_id=uid,status="pending",code=None,code_until=None,tries=0)
+                kasse_access[k["id"]]=k
+                for p in profiles.values():
+                    if p["role"]=="admin":
+                        notes.append({"id":str(uuid.uuid4()),"kind":"kasse_request","user_id":p["id"],"actor_id":uid,"listing_id":None,"created_at":now_iso(),"read":False,"kasse_id":k["id"]})
+            return self.send(200,status(ev))
+        if name=="kasse_access_decide":
+            if not admin: return self.send(403,{"code":"42501","message":"forbidden"})
+            k=kasse_access[data["p_id"]]
+            if k["status"]!="pending": return self.send(200,{"status":k["status"],"code":None,"nickname":profiles[k["user_id"]]["nickname"],"already":True})
+            if data["p_approve"]:
+                k.update(status="approved",code=f"{random.randint(0,999999):06d}",code_until=(datetime.now(timezone.utc)+timedelta(hours=12)).isoformat())
+            else: k["status"]="denied"
+            notes.append({"id":str(uuid.uuid4()),"kind":"kasse_answer","user_id":k["user_id"],"actor_id":uid,"listing_id":None,"created_at":now_iso(),"read":False,"kasse_id":k["id"]})
+            return self.send(200,{"status":k["status"],"code":k["code"],"nickname":profiles[k["user_id"]]["nickname"],"user":k["user_id"]})
+        if name=="kasse_access_unlock":
+            k=next((k for k in kasse_access.values() if k["user_id"]==uid and k["event_id"]==data["p_event"] and k["status"]=="approved"),None)
+            if not k: return self.send(200,{"error":"no_code"})
+            if data["p_code"].replace(" ","")!=k["code"]:
+                k["tries"]+=1
+                return self.send(200,{"error":"wrong","left":max(0,5-k["tries"])})
+            k.update(status="unlocked",code=None)
+            return self.send(200,status(data["p_event"]))
+
     def rpc_inner(self,name,data):
+        if name.startswith("kasse_access_"):
+            return self.access_rpc(name,data)
         if name not in ("pos_state","pos_desk_action","pos_sell","entry_command_v3","entry_status_v3","entry_status_v4","pos_entry_blocks","pos_entry_block_action","pos_direct_ticket",
                         "pos_reset_rehearsal","staff_log_read","pos_sale_tickets","pos_ticket_check","pos_tickets_admitted","entry_issue_many"):
             return super().rpc_inner(name,data)
@@ -132,6 +176,9 @@ class KasseHandler(EntryHandler):
                     tier={"key":"regular","label":"Regulär","from":"11:00"},nextTier=None,recent=[],
                     items=[dict(key="adult",label="Erwachsene",age="ab 18",cents=1490),dict(key="youth",label="Jugendliche",age="12–17",cents=490),dict(key="kid",label="Kinder",age="bis 11",cents=100)]))
             if name=="pos_sell":
+                if not data["p_rehearsal"] and profiles[user["id"]]["role"]!="admin" and not any(
+                        k["user_id"]==user["id"] and k["event_id"]==data["p_event"] and k["status"]=="unlocked" for k in kasse_access.values()):
+                    return self.send(403,{"code":"42501","message":"kasse_locked"})
                 n=data["p_number"]
                 assert x.counter_open and (n==0 or x.current==n)
                 x.receipt+=1

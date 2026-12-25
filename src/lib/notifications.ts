@@ -2,7 +2,7 @@ import "server-only";
 import { isSupabaseConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
-export type NotificationKind = "follow" | "follow_request" | "follow_accepted" | "like" | "comment" | "trade_interest" | "search_match" | "card_like" | "binder_like";
+export type NotificationKind = "follow" | "follow_request" | "follow_accepted" | "like" | "comment" | "trade_interest" | "search_match" | "card_like" | "binder_like" | "kasse_request" | "kasse_answer";
 
 export type AppNotification = {
   id: string;
@@ -24,6 +24,8 @@ export type AppNotification = {
   binder_id?: string | null;
   binder_name?: string | null;
   binder_owner_nickname?: string | null;
+  /** Zugang zur Tageskasse (nur bei kasse_request und kasse_answer). code sieht nur das Teammitglied selbst. */
+  kasse?: { id: string; event_id: string; event_name: string; status: "pending" | "approved" | "denied" | "unlocked" | "expired"; code: string | null; code_until: string | null } | null;
   my_follow: "pending" | "accepted" | null;
   request_open: boolean;
 };
