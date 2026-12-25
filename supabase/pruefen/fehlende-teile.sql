@@ -347,7 +347,9 @@ from (values
 ('20261224150000','r','pos_reset_rehearsal(uuid)',''),
 ('20261224160000','t','entry_times',''),
 ('20261224160000','r','entry_times_get(uuid)',''),
-('20261224160000','r','entry_times_save(uuid,time without time zone,time without time zone,time without time zone,time without time zone)','')
+('20261224160000','r','entry_times_save(uuid,time without time zone,time without time zone,time without time zone,time without time zone)',''),
+('20261225200000','t','staff_log',''),
+('20261225200000','r','staff_log_read(uuid,boolean,text,uuid,bigint)','')
 ) as x(m, k, o, c)
 where case k
   when 't' then to_regclass('public.' || o) is null

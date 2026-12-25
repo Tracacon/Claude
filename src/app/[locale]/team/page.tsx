@@ -15,14 +15,17 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/team">):
 export default async function TeamPage({ params }: PageProps<"/[locale]/team">) {
   const { locale } = await params;
   setRequestLocale(locale);
-  await requireRole("team", "admin");
+  const { role } = await requireRole("team", "admin");
   const t = await getTranslations("Nav");
   const entry = await getTranslations("Entry");
   const { reports, feedback } = await getUserMenu();
 
   const ui = await getTranslations("AreaUX");
   const desk: AreaLink[] = [
-    { href: "/team/einlass", icon: "door", label: entry("title"), hint: ui("entryHint") },
+    // Den Einlass steuern nur Admins. Das Team erreicht über denselben Weg allein die Tageskasse.
+    role === "admin"
+      ? { href: "/team/einlass", icon: "door", label: entry("title"), hint: ui("entryHint") }
+      : { href: "/team/einlass", icon: "ticket", label: entry("desk"), hint: ui("deskHint") },
     { href: "/team/termine", icon: "calendar", label: t("teamEvents") },
     { href: "/team/stationen", icon: "pin", label: t("teamStations") },
     { href: "/team/preis-qr", icon: "scan", label: ui("priceQr"), hint: ui("priceQrHint") },

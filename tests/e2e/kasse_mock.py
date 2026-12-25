@@ -4,7 +4,7 @@ import threading
 from datetime import datetime, timezone, timedelta
 from http.server import ThreadingHTTPServer
 from entry_desk_mock import EntryHandler
-from mock_supabase import is_team, now_iso
+from mock_supabase import is_team, now_iso, profiles
 
 
 class KasseHandler(EntryHandler):
@@ -20,15 +20,26 @@ class KasseHandler(EntryHandler):
     block=0
     stop_until=None
     revision=0
+    log=[]
 
     def rpc_inner(self,name,data):
-        if name not in ("pos_state","pos_desk_action","pos_sell","entry_command_v3","entry_status_v3","pos_entry_blocks","pos_entry_block_action","pos_direct_ticket","pos_reset_rehearsal"):
+        if name not in ("pos_state","pos_desk_action","pos_sell","entry_command_v3","entry_status_v3","pos_entry_blocks","pos_entry_block_action","pos_direct_ticket","pos_reset_rehearsal","staff_log_read"):
             return super().rpc_inner(name,data)
         user=self.me()
         if not user or not is_team(user["id"]):
             return self.send(403,{"code":"42501","message":"forbidden"})
         x=type(self)
         with x.mutex:
+            def note(area,action,number=None,**detail):
+                x.log.append(dict(id=len(x.log)+1,area=area,action=action,number=number,detail=detail,name=profiles[user["id"]]["nickname"],at=now_iso(),user=user["id"]))
+            if name=="staff_log_read":
+                if profiles[user["id"]]["role"]!="admin": return self.send(403,{"code":"42501","message":"forbidden"})
+                rows=[e for e in x.log if data["p_rehearsal"] and data["p_area"] in (None,e["area"])]
+                people=[]
+                for uid in dict.fromkeys(e["user"] for e in rows):
+                    own=[e for e in rows if e["user"]==uid]; sold=[e["detail"]["cents"] for e in own if e["action"]=="sale"]
+                    people.append(dict(id=uid,name=own[0]["name"],first=own[0]["at"],last=own[-1]["at"],actions=len(own),sales=len(sold),cents=sum(sold)))
+                return self.send(200,dict(people=people,entries=[e for e in reversed(rows) if data["p_user"] in (None,e["user"])]))
             def door_state():
                 return dict(serverNow=now_iso(),capacityHold=getattr(x,"hold",False),stopUntil=x.stop_until,closed=False,revision=x.revision,
                     initialSeconds=600 if x.stop_until else 0,adjustmentMinutes=0,hasQueue=False,calledThrough=0,lastCallFrom=0,
@@ -45,6 +56,7 @@ class KasseHandler(EntryHandler):
                 x.door_open=data["p_action"] in ("open","release")
                 x.stop_until=None if x.door_open else (datetime.now(timezone.utc)+timedelta(minutes=10)).isoformat()
                 x.revision+=1
+                note("einlass",data["p_action"] if data["p_action"] in ("open","release","hold","stop") else "adjust",minutes=10)
                 return self.send(200,{"state":door_state()})
             if name=="pos_entry_blocks":
                 return self.send(200,dict(serverNow=now_iso(),current=x.block or None,nextAfter=None,
@@ -90,6 +102,7 @@ class KasseHandler(EntryHandler):
                 x.receipt+=1
                 persons=sum(i["qty"] for i in data["p_lines"])
                 total=sum(i["qty"]*i["cents"] for i in data["p_lines"])
+                note("kasse","sale",x.receipt,cents=total,method=data["p_method"],persons=persons)
                 if n==0:
                     code=f"TK-130126-1542-{persons:02d}-{x.receipt:012X}"
                     x.tickets[code]=dict(ticketCode=code,persons=persons,admitted=False)
@@ -107,6 +120,7 @@ class KasseHandler(EntryHandler):
             elif a=="paid_defer": x.groups[n].update(called=False,deferred=True)
             elif a=="paid_recall": x.groups[n].update(called=True,deferred=False)
             elif a=="paid_admit": x.groups[n]["admitted"]=True
+            if a in ("open","close","issue"): note("kasse",a,n)
             return self.send(200,{"ok":True,"number":n})
 
 

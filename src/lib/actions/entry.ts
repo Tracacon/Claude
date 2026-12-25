@@ -17,11 +17,12 @@ const inputSchema = z.object({
   firstBatch: z.number().int().min(0).max(ENTRY_MAX_CALL).nullable().optional(),
 });
 
+/** Einlass steuern: nur Admins (Entscheidung Daniel, 25.12.2026). Das Team arbeitet an der Tageskasse. */
 export async function entryCommand(input: z.input<typeof inputSchema>): Promise<EntryResult> {
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success) return { error: "invalid" };
   const profile = await getMyProfile();
-  if (profile?.role !== "team" && profile?.role !== "admin") return { error: "forbidden" };
+  if (profile?.role !== "admin") return { error: "forbidden" };
   const { event, rehearsal, desk, action, value, revision, request, firstBatch } = parsed.data;
   const db = await createClient();
   const { data, error } = await db.rpc("entry_command_v3", {
@@ -39,7 +40,7 @@ export async function entryTimesSave(input: z.input<typeof timesSchema>): Promis
   const parsed = timesSchema.safeParse(input);
   if (!parsed.success || !parkTimesValid(parsed.data)) return { error: "order" };
   const profile = await getMyProfile();
-  if (profile?.role !== "team" && profile?.role !== "admin") return { error: "forbidden" };
+  if (profile?.role !== "admin") return { error: "forbidden" };
   const { event, early, regular, late, ends } = parsed.data;
   const { data, error } = await (await createClient()).rpc("entry_times_save", { p_event: event, p_early: early, p_regular: regular, p_late: late, p_ends: ends });
   return error || !data ? { error: "unavailable" } : data as { error: string } | { times: ParkTimes };

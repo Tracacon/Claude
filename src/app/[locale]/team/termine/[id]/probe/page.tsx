@@ -34,7 +34,7 @@ async function passSummary(id: string) {
 export default async function ReviewPage({params}: PageProps<"/[locale]/team/termine/[id]/probe">) {
   const {locale,id} = await params;
   setRequestLocale(locale);
-  await requireRole("team", "admin");
+  const { role } = await requireRole("team", "admin");
   const e = await getEvent(id);
   if (!e?.published) notFound();
   const t = await getTranslations("ShowCheck");
@@ -66,7 +66,7 @@ export default async function ReviewPage({params}: PageProps<"/[locale]/team/ter
         {links.tables && <a href={links.tables} target="_blank" rel="noopener noreferrer" className="btn-ghost">{t("tables")}</a>}
         {links.ticket ? <a href={links.ticket} target="_blank" rel="noopener noreferrer" className="btn-ghost">{t("ticket")}</a> : <span>{e.ticket_url ? t("reviewTicket") : t("noTicket")}</span>}
         {plan && process.env.RUNDGANG_TEST === "1" && <Link className="btn-ghost" href={`/termine/${id}/rundgang`}>{t("tour")}</Link>}
-        <Link className="btn-ghost" href="/team/einlass">{t("door")}</Link>
+        <Link className="btn-ghost" href="/team/einlass">{t(role === "admin" ? "door" : "desk")}</Link>
       </div>
     </div>
     {plan && <>

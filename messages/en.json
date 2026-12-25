@@ -148,7 +148,9 @@
       "not_paid": "This number has not paid or has not been called to admission.",
       "current_customer": "The current number is still being served.",
       "legacy_queue": "End the old ticket-desk pause before switching."
-    }
+    },
+    "signedInAs": "Signed in as {name}",
+    "soldBy": "sold by {name}"
   },
   "Park": {
     "soundOn": "Sound on",
@@ -376,7 +378,11 @@
     "allCalled": "All issued numbers have been called.",
     "toPractice": "Go to rehearsal",
     "toLive": "Go to live entrance",
-    "tooEarly": "The live entrance can only be controlled from 4 hours before the fair starts. To try things out, use “Go to rehearsal” above."
+    "tooEarly": "The live entrance can only be controlled from 4 hours before the fair starts. To try things out, use “Go to rehearsal” above.",
+    "liveDesk": "Live ticket desk",
+    "toLiveDesk": "Go to the live ticket desk",
+    "backTeamEvents": "All events",
+    "staffLog": "Log: who did what?"
   },
   "Meta": {
     "title": "Tracacon App",
@@ -1260,6 +1266,7 @@
     "noTicket": "No ticket link",
     "tour": "3D tour",
     "door": "Box office and admission",
+    "desk": "Ticket desk",
     "pass": "Event pass",
     "unavailable": "Data unavailable. Check connection and configuration.",
     "notLinked": "The pass is not linked to this event.",
@@ -3172,7 +3179,8 @@
     "priceQr": "QR code for the price check",
     "priceQrHint": "Print a poster: check 10 cards for free, no account needed.",
     "monitorFigures": "Figures on the monitor",
-    "monitorFiguresHint": "Review and approve guests’ own figures."
+    "monitorFiguresHint": "Review and approve guests’ own figures.",
+    "deskHint": "Sell tickets on site and hand out queue numbers."
   },
   "CommunityActions": {
     "back": "Back to options",
@@ -3323,5 +3331,53 @@
     "approve": "Approve",
     "reject": "Decline",
     "remove": "Take down"
+  },
+  "StaffLog": {
+    "title": "Log",
+    "back": "Back",
+    "intro": "Every action at the ticket desk and admission with account and time. Nobody can change entries. Only admins see this page.",
+    "practice": "Practice",
+    "live": "Live",
+    "people": "Who was active?",
+    "person": "{from} to {to}",
+    "personSales": "{sales, plural, =0 {no sales} one {# sale, {total}} other {# sales, {total}}}",
+    "personActions": "{count, plural, one {# entry} other {# entries}}",
+    "all": "Everything",
+    "kasse": "Ticket desk",
+    "einlass": "Admission",
+    "everyone": "All accounts",
+    "entries": "What happened?",
+    "empty": "No entries yet.",
+    "automatic": "automatic",
+    "older": "Older entries",
+    "newest": "Latest entries",
+    "missing": "The log is not set up yet or cannot be reached right now. The file 20261225200000_mitarbeiter_protokoll.sql has to be run once in Supabase.",
+    "filterArea": "Choose area",
+    "actions": {
+      "open": "Opened",
+      "close": "Closed",
+      "issue": "Queue number {number} issued",
+      "call": "Number {number} called",
+      "callRange": "Numbers {from} to {number} called",
+      "miss": "Number {number} skipped",
+      "unmiss": "Number {number} brought back",
+      "admit": "Number {number} admitted",
+      "sale": "Sale #{number}: {persons, plural, one {# person} other {# people}}, {total}, {method}",
+      "void": "Sale #{number} voided ({total}): {reason}",
+      "ticket_admit": "Desk ticket for sale #{number} admitted",
+      "paid_call": "Paid group {number} called",
+      "paid_defer": "Paid group {number} deferred",
+      "hold": "Hall full shown",
+      "release": "Admission opened",
+      "stop": "Admission paused for {minutes} minutes",
+      "adjust": "Admission pause adjusted: {minutes} minutes",
+      "plan": "Next group planned: {count}",
+      "prices": "Prices changed",
+      "prices_confirm": "Prices confirmed",
+      "control_on": "Desk enabled",
+      "control_off": "Desk disabled",
+      "times": "Admission times changed",
+      "reset": "Practice restarted"
+    }
   }
 }

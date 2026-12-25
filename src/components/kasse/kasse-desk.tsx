@@ -11,7 +11,7 @@ import { euro, type KasseState } from "@/lib/kasse";
 type Method = "bar" | "karte";
 
 /** Tageskasse: große Nummer, Preisknöpfe, Zahlart, Bestätigen. Nichts wird getippt; Preise rechnet die Datenbank. */
-export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: string; rehearsal: boolean; initial: KasseState; desk: boolean }) {
+export function KasseDesk({ eventId, rehearsal, initial, desk, user }: { eventId: string; rehearsal: boolean; initial: KasseState; desk: boolean; user: string | null }) {
   const t = useTranslations("Kasse");
   const entryText = useTranslations("Entry");
   const locale = useLocale();
@@ -128,6 +128,7 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
           <div className="min-w-0">
             <h2 className="text-lg font-bold">{saleNumber ? `${t("customer")} ${saleNumber}` : t("directMode")}</h2>
             <p className="text-xs">{state.tier?.label ?? t("noPrices")} · {state.berlinTime} · {t(state.deskOpen ? "deskOpen" : "deskClosed")}</p>
+            {user && <p className="text-xs" data-testid="kasse-user">{t("signedInAs", { name: user })}</p>}
           </div>
           <button type="button" className={state.deskOpen ? "btn-ghost min-h-11" : "btn-primary min-h-11"} disabled={!canOpen}
             onClick={()=>changeDesk(state.deskOpen ? "close" : "open")}>{t(state.deskOpen ? "closeDesk" : "openDesk")}</button>
@@ -196,6 +197,7 @@ export function KasseDesk({ eventId, rehearsal, initial, desk }: { eventId: stri
         <ul className="grid gap-2">
           {state.recent.map(s=><li key={s.number} className={`border-b border-cream/20 pb-2 text-sm ${s.voided?"opacity-60":""}`}>
             <strong>{s.queueNumber===null ? `#${s.number}` : `${t("customer")} ${s.queueNumber}`}</strong> · {euro(s.totalCents,locale)} · {t(`methods.${s.method}`)}
+            {s.cashier && <span> · {t("soldBy", { name: s.cashier })}</span>}
             {s.admitted && s.queueNumber!==null && <span> · {entryText("admittedNumber",{number:s.queueNumber})}</span>}
             {s.voided && <span> · {t("voided")}</span>}
             {s.ticketCode && !s.voided && <div className="flex flex-wrap items-center gap-x-2">
