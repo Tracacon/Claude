@@ -4,7 +4,6 @@ import threading
 from datetime import datetime, timezone, timedelta
 from http.server import ThreadingHTTPServer
 from entry_desk_mock import EntryHandler
-import random
 import uuid
 from mock_supabase import events, is_team, kasse_access, notes, now_iso, profiles
 
@@ -39,8 +38,8 @@ class KasseHandler(EntryHandler):
             if admin: return {"state":"admin"}
             mine=[k for k in kasse_access.values() if k["user_id"]==uid and k["event_id"]==ev]
             if any(k["status"]=="unlocked" for k in mine): return {"state":"unlocked"}
-            open_=[k for k in mine if k["status"] in ("pending","approved","denied")]
-            return {"state":open_[-1]["status"]} if open_ else {"state":"none"}
+            last=mine[-1]["status"] if mine else None
+            return {"state":last} if last in ("pending","denied") else {"state":"none"}
         if name=="kasse_access_status": return self.send(200,status(data["p_event"]))
         if name=="kasse_access_request":
             ev=data["p_event"]
@@ -56,18 +55,16 @@ class KasseHandler(EntryHandler):
             k=kasse_access[data["p_id"]]
             if k["status"]!="pending": return self.send(200,{"status":k["status"],"code":None,"nickname":profiles[k["user_id"]]["nickname"],"already":True})
             if data["p_approve"]:
-                k.update(status="approved",code=f"{random.randint(0,999999):06d}",code_until=(datetime.now(timezone.utc)+timedelta(hours=12)).isoformat())
+                for o in kasse_access.values():
+                    if o["user_id"]==k["user_id"] and o["event_id"]==k["event_id"] and o["status"]=="unlocked": o["status"]="ended"
+                k["status"]="unlocked"
             else: k["status"]="denied"
             notes.append({"id":str(uuid.uuid4()),"kind":"kasse_answer","user_id":k["user_id"],"actor_id":uid,"listing_id":None,"created_at":now_iso(),"read":False,"kasse_id":k["id"]})
-            return self.send(200,{"status":k["status"],"code":k["code"],"nickname":profiles[k["user_id"]]["nickname"],"user":k["user_id"]})
-        if name=="kasse_access_unlock":
-            k=next((k for k in kasse_access.values() if k["user_id"]==uid and k["event_id"]==data["p_event"] and k["status"]=="approved"),None)
-            if not k: return self.send(200,{"error":"no_code"})
-            if data["p_code"].replace(" ","")!=k["code"]:
-                k["tries"]+=1
-                return self.send(200,{"error":"wrong","left":max(0,5-k["tries"])})
-            k.update(status="unlocked",code=None)
-            return self.send(200,status(data["p_event"]))
+            return self.send(200,{"status":k["status"],"code":None,"nickname":profiles[k["user_id"]]["nickname"],"user":k["user_id"]})
+        if name=="kasse_access_leave":
+            for k in kasse_access.values():
+                if k["user_id"]==uid and k["status"] in ("unlocked","pending") and data["p_event"] in (None,k["event_id"]): k["status"]="ended"
+            return self.send(200,{"state":"none"})
 
     def rpc_inner(self,name,data):
         if name.startswith("kasse_access_"):

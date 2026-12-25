@@ -22,14 +22,14 @@ export function KasseDecide({ id, status }: { id: string; status: string }) {
   const shown = done?.status ?? status;
   if (shown !== "pending") return <p className="text-xs font-bold" data-testid="kasse-decided">
     {done?.already && <span className="block text-cream/75">{t("already")}</span>}
-    {shown === "approved" ? done?.code ? t("approvedWith", { code: done.code }) : t("statusApproved")
-      : shown === "denied" ? t("statusDenied") : shown === "unlocked" ? t("statusUnlocked") : t("statusExpired")}
+    {shown === "approved" || shown === "unlocked" ? t("statusApproved")
+      : shown === "denied" ? t("statusDenied") : shown === "ended" ? t("statusEnded") : t("statusExpired")}
   </p>;
   return <div className="flex shrink-0 flex-col gap-1">
     <div className="flex gap-2">
       <button type="button" className="btn-primary px-3 py-1.5" disabled={pending} onClick={() => decide(true)}>{t("approve")}</button>
       <button type="button" className="btn-ghost px-3 py-1.5" disabled={pending} onClick={() => decide(false)}>{t("deny")}</button>
     </div>
-    {error && <p role="alert" className="text-xs text-danger">{t.has(`errors.${error}`) ? t(`errors.${error}`, { left: 0 }) : t("errors.unavailable")}</p>}
+    {error && <p role="alert" className="text-xs text-danger">{t.has(`errors.${error}`) ? t(`errors.${error}`) : t("errors.unavailable")}</p>}
   </div>;
 }

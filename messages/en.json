@@ -1603,8 +1603,7 @@
     "binderLike": "<b>{nickname}</b> likes your binder “{name}”.",
     "kasseRequest": "<b>{nickname}</b> wants access to the box office ({event}).",
     "kasseDenied": "<b>{nickname}</b> declined your box office access ({event}).",
-    "kasseCode": "Box office {event}: your one-time password is <b>{code}</b> · valid until {until}. Tap to open the box office.",
-    "kasseUsed": "<b>{nickname}</b> approved your box office access ({event})."
+    "kasseUsed": "<b>{nickname}</b> approved you for the box office ({event}). Tap to open it."
   },
   "Push": {
     "title": "Tracacon App",
@@ -1634,7 +1633,7 @@
     "cardLike": "{nickname} likes your card “{title}”.",
     "binderLike": "{nickname} likes your binder “{name}”.",
     "kasseRequest": "{nickname} wants access to the box office ({event}). Tap to approve.",
-    "kasseApproved": "Box office {event}: approved. Your one-time password is in the app.",
+    "kasseApproved": "Box office {event}: approved. The box office is open now.",
     "kasseDenied": "Box office {event}: access declined."
   },
   "Install": {
@@ -3487,7 +3486,8 @@
       "access_request": "Requested box office access",
       "access_approve": "Box office approved for {name}",
       "access_deny": "Box office declined for {name}",
-      "access_unlock": "Box office unlocked with one-time password"
+      "access_unlock": "Box office unlocked with one-time password",
+      "access_end": "Left the box office"
     }
   },
   "Hall": {
@@ -3569,32 +3569,28 @@
   },
   "KasseAccess": {
     "title": "Access to the box office",
-    "intro": "The real box office needs approval. Request it, an admin approves, then you get a one-time password in your notifications.",
+    "intro": "The real box office needs approval. Request it, an admin confirms in their notifications, then the box office opens by itself. This gives you no admin rights.",
     "request": "Request access",
     "again": "Request again",
-    "waiting": "Request sent. Waiting for an admin to approve …",
+    "waiting": "Request sent. Waiting for an admin to confirm … The box office then opens by itself.",
     "denied": "Your request was declined. Talk to the entry lead.",
-    "approved": "Approved! Your one-time password is in your <link>notifications</link>.",
-    "code": "One-time password (6 digits)",
-    "unlock": "Unlock box office",
     "practice": "Practising needs no password: <link>box office rehearsal</link>.",
     "approve": "Approve",
     "deny": "Decline",
     "already": "Another admin already decided.",
-    "approvedWith": "Approved · password {code}",
     "statusApproved": "Approved",
     "statusDenied": "Declined",
-    "statusUnlocked": "Approved and unlocked",
     "statusExpired": "Expired",
     "errors": {
-      "wrong": "Wrong password. {left, plural, one {# try} other {# tries}} left.",
-      "too_many": "Too many wrong tries. Please request again.",
-      "no_code": "No valid password any more. Please request again.",
       "inactive": "This event is over.",
       "forbidden": "Team only.",
       "missing": "Approval is still missing in the database (SQL file 20261226090000_kasse_zugang.sql).",
       "invalid": "Invalid input.",
       "unavailable": "Connection lost. Please tap again."
-    }
+    },
+    "opening": "Approved. Opening the box office …",
+    "unlocked": "Approved for the box office. Valid until you leave it or sign out.",
+    "leave": "Leave box office",
+    "statusEnded": "Approved, since ended"
   }
 }

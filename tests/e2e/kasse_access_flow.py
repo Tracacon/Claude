@@ -1,4 +1,4 @@
-"""Tageskasse nur mit Freigabe: Teammitglied fragt an, Admin gibt über die Benachrichtigung frei, Einmal-Passwort. Dazu der Menüpunkt Hallenzähler. Start mit kasse_mock.py."""
+"""Tageskasse nur mit Freigabe: Teammitglied fragt an, Admin gibt über die Benachrichtigung frei, ohne Passwort. Dazu der Menüpunkt Hallenzähler. Start mit kasse_mock.py."""
 import os
 import re
 import sys
@@ -63,7 +63,7 @@ with sync_playwright() as pw:
         expect(gate).to_have_attribute("data-state", "none")
         expect(anna.get_by_test_id("kasse-controls")).to_have_count(0)
         gate.get_by_role("button", name="Zugang anfragen").click()
-        expect(gate.get_by_role("status")).to_contain_text("Warte auf die Freigabe")
+        expect(gate.get_by_role("status")).to_contain_text("Warte auf die Bestätigung")
         shot(anna, "kasse-anfrage")
 
         # Admin: Benachrichtigung mit Freigeben/Ablehnen
@@ -72,35 +72,30 @@ with sync_playwright() as pw:
         expect(note).to_contain_text("Anna möchte an die Tageskasse (Messe Kornwestheim).")
         shot(admin, "kasse-freigeben")
         note.get_by_role("button", name="Freigeben").click()
-        decided = note.get_by_test_id("kasse-decided")
-        expect(decided).to_contain_text(re.compile(r"Freigegeben · Passwort \d{6}"))
-        code = re.search(r"\d{6}", decided.inner_text()).group(0)
+        expect(note.get_by_test_id("kasse-decided")).to_have_text("Freigegeben")
 
-        # Anna: Freigabe erscheint von selbst, Passwort steht in den Benachrichtigungen
-        expect(gate).to_have_attribute("data-state", "approved", timeout=12000)
-        here = anna.url
-        anna.goto(base + "/de/aktivitaet", wait_until="domcontentloaded")
-        expect(anna.locator("li", has_text="Einmal-Passwort")).to_contain_text(f"Dein Einmal-Passwort ist {code}")
-        shot(anna, "kasse-passwort")
-        anna.goto(here, wait_until="domcontentloaded")
-        expect(gate).to_have_attribute("data-state", "approved")
-        wrong = "000000" if code != "000000" else "111111"
-        gate.get_by_label("Einmal-Passwort (6 Ziffern)").fill(wrong)
-        gate.get_by_role("button", name="Tageskasse freischalten").click()
-        expect(gate.get_by_role("alert")).to_have_text("Falsches Passwort. Noch 4 Versuche.")
-        shot(anna, "kasse-passwort-eingeben")
-        gate.get_by_label("Einmal-Passwort (6 Ziffern)").fill(code)
-        gate.get_by_role("button", name="Tageskasse freischalten").click()
-        expect(anna.get_by_test_id("kasse-controls")).to_be_visible()
-        expect(anna.get_by_test_id("kasse-gate")).to_have_count(0)
+        # Anna: ohne Passwort öffnet sich die Tageskasse von selbst, ohne Admin-Rechte
+        expect(anna.get_by_test_id("kasse-controls")).to_be_visible(timeout=15000)
+        expect(anna.get_by_test_id("kasse-leave")).to_contain_text("Gilt, bis du sie verlässt")
+        shot(anna, "kasse-offen")
         anna.reload(wait_until="domcontentloaded")
         expect(anna.get_by_test_id("kasse-controls")).to_be_visible()
+        here = anna.url
+        anna.goto(base + "/de/aktivitaet", wait_until="domcontentloaded")
+        expect(anna.locator("li", has_text="freigegeben")).to_contain_text("Chef hat dich für die Tageskasse (Messe Kornwestheim) freigegeben.")
+        anna.goto(base + "/de/team", wait_until="domcontentloaded")
+        expect(anna.get_by_text("Einlasssteuerung")).to_have_count(0)
+        anna.goto(here, wait_until="domcontentloaded")
+        # Verlassen: danach braucht es eine neue Anfrage
+        anna.get_by_role("button", name="Tageskasse verlassen").click()
+        expect(gate).to_have_attribute("data-state", "none")
+        expect(anna.get_by_test_id("kasse-controls")).to_have_count(0)
 
         # Admin sieht die erledigte Anfrage ohne Knöpfe
         admin.reload(wait_until="domcontentloaded")
         expect(note.get_by_role("button", name="Freigeben")).to_have_count(0)
-        expect(note.get_by_test_id("kasse-decided")).to_have_text("Freigegeben und freigeschaltet")
+        expect(note.get_by_test_id("kasse-decided")).to_have_text("Freigegeben, inzwischen beendet")
         # Admins brauchen nie ein Passwort
         admin.goto(f"{base}/de/team/einlass/{event}?tageskasse=1", wait_until="domcontentloaded")
         expect(admin.get_by_test_id("kasse-controls")).to_be_visible()
-print("Tageskasse: Menüpunkte, Probe frei, Anfrage, Freigabe über Benachrichtigung, Einmal-Passwort, Admin ohne Passwort geprüft.")
+print("Tageskasse: Menüpunkte, Probe frei, Anfrage, Freigabe über Benachrichtigung ohne Passwort, Verlassen, Admin ohne Passwort geprüft.")

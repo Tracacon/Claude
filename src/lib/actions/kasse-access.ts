@@ -30,7 +30,7 @@ export async function kasseAccessRequest(event: string): Promise<KasseAccess | F
   return data as KasseAccess;
 }
 
-export type KasseDecision = { status: "approved" | "denied" | "pending" | "unlocked" | "expired"; code: string | null; nickname: string; already?: boolean };
+export type KasseDecision = { status: "approved" | "denied" | "pending" | "unlocked" | "expired" | "ended"; code: string | null; nickname: string; already?: boolean };
 
 /** Admin gibt frei (Einmal-Passwort) oder lehnt ab */
 export async function kasseAccessDecide(input: { id: string; approve: boolean }): Promise<KasseDecision | Fail> {
@@ -45,10 +45,9 @@ export async function kasseAccessDecide(input: { id: string; approve: boolean })
   return { status: res.status, code: res.code ?? null, nickname: res.nickname, already: res.already };
 }
 
-/** Einmal-Passwort eingeben */
-export async function kasseAccessUnlock(input: { event: string; code: string }): Promise<KasseAccess | (Fail & { left?: number })> {
-  const p = z.object({ event: z.uuid(), code: z.string().trim().max(20) }).safeParse(input);
-  if (!p.success) return { error: "wrong" };
-  const { data, error } = await (await createClient()).rpc("kasse_access_unlock", { p_event: p.data.event, p_code: p.data.code });
-  return error || !data ? fail(error) : data as KasseAccess | (Fail & { left?: number });
+/** Tageskasse verlassen: Die Freigabe endet, für die nächste Schicht braucht es eine neue Anfrage */
+export async function kasseAccessLeave(event: string): Promise<KasseAccess | Fail> {
+  if (!z.uuid().safeParse(event).success) return { error: "invalid" };
+  const { data, error } = await (await createClient()).rpc("kasse_access_leave", { p_event: event });
+  return error || !data ? fail(error) : data as KasseAccess;
 }

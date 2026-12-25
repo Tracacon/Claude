@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import { Link, redirect } from "@/i18n/navigation";
 import { RehearsalReset } from "@/components/kasse/rehearsal-reset";
 import { KasseDesk } from "@/components/kasse/kasse-desk";
-import { KasseGate } from "@/components/kasse/kasse-gate";
+import { KasseGate, KasseLeave } from "@/components/kasse/kasse-gate";
 import { kasseAccessStatus } from "@/lib/actions/kasse-access";
 import { kasseState } from "@/lib/actions/kasse";
 import { ParkTimesForm } from "@/components/entry/park-times-form";
@@ -59,6 +59,7 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
     className={`${active ? "btn-primary" : "btn-ghost"} min-h-11 text-center`} href={`${here}${params.length ? `?${params.join("&")}` : ""}`}>{t(key)}</Link>;
   const probe = rehearsal ? ["probe=1"] : [];
   const gate = locked && <KasseGate event={id} initial={access && "state" in access ? access : { state: "none" }} practiceHref={`${here}?probe=1&tageskasse=1`} />;
+  const leave = access && "state" in access && access.state === "unlocked" && <KasseLeave event={id} />;
   const kasseDesk = gate || !("error" in kasse) && <KasseDesk key={desk ? "kasse-desk" : "kasse-entry"} eventId={id} rehearsal={rehearsal} initial={kasse} desk={desk} user={nickname}/>;
 
   const switchLink = <Link className="link inline-flex min-h-11 items-center text-sm" href={`${here}${rehearsal ? desk ? "?tageskasse=1" : "" : `?probe=1${desk ? "&tageskasse=1" : ""}`}`}>{t(rehearsal ? admin ? "toLive" : "toLiveDesk" : "toPractice")}</Link>;
@@ -93,7 +94,7 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
       {kasseDesk}
     </EntryConsole>}
     {desk && <div className="grid items-start gap-2 lg:grid-cols-2 lg:gap-4">
-      <div className="min-w-0">{kasseDesk || <p className="card border-danger" role="alert">{(await getTranslations("Kasse"))("errors.unavailable")}</p>}</div>
+      <div className="min-w-0 space-y-2">{leave}{kasseDesk || <p className="card border-danger" role="alert">{(await getTranslations("Kasse"))("errors.unavailable")}</p>}</div>
       <DeskMonitor key={`desk-${rehearsal}`} url={screenUrl} setup={{ eventId: id, eventName: event.name, rehearsal, guestQr }} initial={state}
         statusUrl={rehearsal ? `${base}/status?probe=1&tageskasse=1` : entryApiUrl(id, true)} />
     </div>}

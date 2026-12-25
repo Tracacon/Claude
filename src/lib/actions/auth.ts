@@ -229,6 +229,8 @@ export async function saveNewPassword(_prev: ResetState, formData: FormData): Pr
 
 export async function signOut() {
   const supabase = await createClient();
+  // Freigaben für die Tageskasse enden beim Abmelden (20261226120000_kasse_zugang_ohne_passwort.sql; fehlt sie, passiert nichts)
+  await supabase.rpc("kasse_access_leave", { p_event: null }).then(() => null, () => null);
   await supabase.auth.signOut();
   (await cookies()).delete(VIEW_COOKIE);
   const locale = await getLocale();
