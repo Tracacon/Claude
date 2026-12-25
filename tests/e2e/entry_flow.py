@@ -96,14 +96,14 @@ with sync_playwright() as pw:
         assert guest.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
         state.update(stopUntil="9999-12-31T00:00:00Z", capacityHold=True, revision=6)
-        expect(screen.get_by_text("Die Halle ist gerade voll")).to_be_visible(timeout=12000)
+        expect(screen.get_by_text("Halle gerade voll")).to_be_visible(timeout=12000)
         expect(timer).to_be_hidden()
         expect(track).to_be_hidden()
         expect(screen.get_by_role("heading", name="Booster-Pause")).to_be_visible()
         state.update(capacityHold=False, stopUntil=iso(time.time() + 2.8), adjustmentMinutes=0, revision=7)
         expect(screen.get_by_role("heading", name="Einlass nach Nummern")).to_be_visible(timeout=12000)
         expect(timer).to_be_hidden()
-        expect(screen.get_by_text("Bitte auf den Aufruf deiner Nummer warten.")).to_be_visible()
+        expect(screen.get_by_text("Wir rufen deine Nummer hier auf.")).to_be_visible()
         expect(guest.get_by_role("dialog")).to_be_hidden()
 
         state.update(calledThrough=60, lastCallFrom=31, revision=7)
