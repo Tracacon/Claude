@@ -213,7 +213,7 @@
   function faceStage(station){
     if(isWalking()&&(station?.id==="stage"||station?.dealer||station?.stand)){
       game.look.yaw=station.id==="stage"&&DasK.surfaceHeight(game.position.x,game.position.z)>1.35
-        ?Math.PI+(DasK.stage.angle??0)*Math.PI/180:pointOfView(station.actor??station.stand?.sign??DasK.stage);
+        ?Math.PI+(DasK.stage.angle??0)*Math.PI/180:pointOfView(station.actor??station.tableSign??station.stand?.sign??DasK.stage);
       game.look.pitch=defaultLook.pitch;
     }
   }
@@ -785,7 +785,7 @@
       }else{
         moveVelX=0;moveVelZ=0;
       }
-      const close=stations.filter(station=>distance(station,game.position)<=1.05&&(!station.stand||navigation().clearLine(game.position,station)))
+      const close=(Staende.interactionStations??stations).filter(station=>distance(station,game.position)<=1.05&&(!station.stand||navigation().clearLine(game.position,station)))
         .sort((a,b)=>distance(a,game.position)-distance(b,game.position))[0];
       if(close!==near){
         near=close;

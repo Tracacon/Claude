@@ -54,15 +54,13 @@ window.Staende = (() => {
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.lineWidth = 2; ctx.strokeStyle = ring; ctx.stroke();
   }
-  /** Rundes Schild am Stand: Logo, sonst Charakter, sonst die Standnummer. */
+  /** Händlerlogo und Charakter sind getrennte Identitäten. Ohne Logo bleibt die Standnummer. */
   function marker(ctx, station, x, y, r, active, plain = false) {
     const stand = station.stand;
     const ring = active ? "#ffb93e" : "#233e37";
     const sign = plain ? null : logo(stand);
     const entry = challengeByStand.get(stand.number);
-    const figure = plain ? null : image(entry?.portraits[0]?.src);
     if (sign) disc(ctx, sign, x, y, r, ring, false);
-    else if (figure) disc(ctx, figure, x, y, r, ring, true);
     else {
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fillStyle = active ? "#ffdb8d" : entry ? "#deb2ee" : stand.shop ? "#bfe9dc" : "#eae5c3"; ctx.fill();
@@ -71,9 +69,73 @@ window.Staende = (() => {
       ctx.font = "850 " + Math.round(r * .95) + "px system-ui";
       ctx.fillStyle = "#233e37"; ctx.fillText(String(label(stand.number)), x, y + .5);
     }
-    if (sign && figure) disc(ctx, figure, x + r * .78, y + r * .62, r * .58, ring, true);
   }
 
+  // Generische, abgestimmte Tischdekoration je Händler (kein behauptetes Markenfarbschema).
+  const accents=["#327d83","#745781","#8a6040","#3a6762","#536c8a","#8b4e60","#586d45"];
+  function accent(number){return number===47?"#5ce5e9":accents[(number*13)%accents.length];}
+  function caption(station){
+    const stand=station.stand;
+    const n=stand.tische??stand.tables;
+    const size=n>1?` · ${n} ${sprache==="en"?"tables":"Tische"}`:"";
+    return `${stand.name?label(stand.number)+" · "+stand.name:(sprache==="en"?"Booth ":"Stand ")+label(stand.number)}${size}`;
+  }
+  // One far sign per stand, individual table signs nearby. World positions, not
+  // the single canonical interaction waypoint, determine their visibility.
+  function signCandidates(station, position, project, visible, scale, active=false, near=false){
+    const points=station.stand.signs??[station.stand.sign];
+    const candidates=[];
+    for(const pos of points){
+      const metres=Math.hypot(pos.x-position.x,pos.z-position.z)*scale;
+      if(metres>(active?27:10.2))continue;
+      const at=project(pos);
+      if(!at||!visible(pos))continue;
+      candidates.push({station,at,pos,metres,active,near});
+    }
+    candidates.sort((a,b)=>a.metres-b.metres);
+    return candidates.filter((c,i)=>i===0||c.metres<6.8).map((c,i)=>({...c,primary:i===0,
+      opacity:active||near?1:Math.max(0,Math.min(1,((i===0?10.2:6.8)-c.metres)/1.1))}));
+  }
+  // Reserve the entire circle, optional caption and click target. A farther
+  // marker is omitted rather than shifted away from the table it belongs to.
+  function layoutMarkers(candidates,width,height,reserved=[]){
+    const used=reserved.slice(),placed=[],named=new Set();
+    const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+    const fits=b=>b.left>=5&&b.right<=width-5&&b.top>=50&&b.bottom<=height-54&&!used.some(a=>overlaps(a,b));
+    const ordered=candidates.slice().sort((a,b)=>Number(b.active)-Number(a.active)||Number(b.near)-Number(a.near)
+      ||Number(b.primary)-Number(a.primary)||a.at.depth-b.at.depth||a.metres-b.metres);
+    for(const item of ordered){
+      const r=item.radius+4;
+      if(item.opacity!==undefined&&item.opacity<.12)continue;
+      const options=[item.at,...(item.primary?(item.alternatives??[]):[])];
+      const at=options.find(p=>fits({left:p.x-r,right:p.x+r,top:p.y-r,bottom:p.y+r}));
+      if(!at)continue;
+      const {x,y}=at,circle={left:x-r,right:x+r,top:y-r,bottom:y+r};
+      used.push(circle);placed.push({...item,at,title:null,requestedTitle:item.title});
+    }
+    // Logos take precedence over captions; names must not hide another table.
+    for(const item of placed){
+      const {x,y}=item.at;
+      const request=item.requestedTitle;
+      if(!request||named.has(item.station.id))continue;
+      const w=Math.min(width-14,request.width), h=request.height??23;
+      const tx=Math.max(w/2+6,Math.min(width-w/2-6,x));
+      for(const ty of [y-item.radius-h/2-8,y+item.radius+h/2+8]){
+        const bounds={left:tx-w/2,right:tx+w/2,top:ty-h/2,bottom:ty+h/2};
+        if(fits(bounds)){item.title={...request,x:tx,y:ty,width:w,height:h};used.push(bounds);named.add(item.station.id);break;}
+      }
+    }
+    return placed;
+  }
+  // Same real stand / same challenge ID for every table. The click leads to
+  // the public aisle beside that table, falling back to the original waypoint.
+  const tableStations=new WeakMap();
+  function tableStation(station,point){
+    if(!point?.approach)return station;
+    if(!tableStations.has(point))tableStations.set(point,Object.assign(Object.create(station),point.approach,{tableSign:point}));
+    return tableStations.get(point);
+  }
+  const interactionStations=DasK.stations.flatMap(s=>s.stand?[s,...(s.stand.signs??[]).filter(p=>p.approach&&(p.approach.x!==s.x||p.approach.z!==s.z)).map(p=>tableStation(s,p))]:[s]);
   function tables(stand) {
     return stand.tische ? (stand.tische === 1 ? "1 Tisch" : stand.tische + " Tische") : "";
   }
@@ -309,6 +371,6 @@ window.Staende = (() => {
     } catch { /* Ohne Verbindung zur App bleiben die Stände neutral. */ }
   }
   const ready=load();
-  return { stations, label, marker, tables, text, shopLink, pictures, actors, illustration, ready,
+  return { stations, label, marker, accent, caption, signCandidates, layoutMarkers, tableStation, interactionStations, tables, text, shopLink, pictures, actors, illustration, ready,
     challenge:()=>challenge, challengeStand:nr=>challengeByStand.get(nr), version:()=>version };
 })();

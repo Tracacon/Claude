@@ -26,7 +26,7 @@ describe("Händlerstände im 3D-Rundgang", () => {
       [shop({ odoo_partner_id: 260, shop_name: "Hooked Cards", logo: `${A}/${B}.jpg`, listings: 7 })],
     );
     expect(stand(list, 3)).toMatchObject({
-      logos: [`/api/rundgang/standbild?b=l.${A}.${B}`, "/api/rundgang/standbild?b=o0.100"],
+      logos: [`/api/rundgang/standbild?b=l.${A}.${B}`, "/api/rundgang/standbild?b=o0.100", "/hallenplan/das-k-2027/stand-3.webp"],
       figur: `/api/rundgang/standbild?b=f.${A}.${B}`,
       shop: { nickname: "Hooked", name: "Hooked Cards", angebote: 7 },
     });
