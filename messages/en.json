@@ -1,4 +1,27 @@
 {
+  "World": {
+    "enterWorld": "Enter the expo world",
+    "homeSubtitle": "Explore our virtual card shows.",
+    "worldLabel": "Your expo world",
+    "intro": "Explore our real venues in 3D and discover the next card show before it opens.",
+    "available": "Explore",
+    "planned": "Planned",
+    "archive": "Past event",
+    "section_available": "Explore now",
+    "section_planned": "More worlds planned",
+    "section_archive": "Past shows",
+    "plannedHint": "This map has not been released yet.",
+    "archiveHint": "This event has ended. Revisit its event information.",
+    "play": "Start 3D tour",
+    "eventInfo": "Event details",
+    "review": "View past event",
+    "backHome": "Back to home",
+    "backWorld": "Back to the expo world",
+    "previewAlt": "A view from the existing 3D tour at DAS K",
+    "emptyTitle": "New expo worlds are in the making",
+    "emptyHint": "No confirmed world is available right now. You can still browse upcoming events as usual.",
+    "events": "Browse events"
+  },
   "Kasse": {
     "directMode": "Direct sale",
     "queueEmergency": "Queue numbers · for busy periods only",
