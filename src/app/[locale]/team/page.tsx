@@ -18,6 +18,7 @@ export default async function TeamPage({ params }: PageProps<"/[locale]/team">) 
   const { role } = await requireRole("team", "admin");
   const t = await getTranslations("Nav");
   const entry = await getTranslations("Entry");
+  const hall = await getTranslations("Hall");
   const { reports, feedback } = await getUserMenu();
 
   const ui = await getTranslations("AreaUX");
@@ -26,6 +27,7 @@ export default async function TeamPage({ params }: PageProps<"/[locale]/team">) 
     role === "admin"
       ? { href: "/team/einlass", icon: "door", label: entry("title"), hint: ui("entryHint") }
       : { href: "/team/einlass", icon: "ticket", label: entry("desk"), hint: ui("deskHint") },
+    { href: "/team/hallenzaehler", icon: "counter", label: hall("page"), hint: hall("menuHint") },
     { href: "/team/termine", icon: "calendar", label: t("teamEvents") },
     { href: "/team/stationen", icon: "pin", label: t("teamStations") },
     { href: "/team/preis-qr", icon: "scan", label: ui("priceQr"), hint: ui("priceQrHint") },

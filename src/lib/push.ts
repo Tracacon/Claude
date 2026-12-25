@@ -12,7 +12,9 @@ import { hasServiceKey, serviceClient } from "@/lib/service";
 
 type Sub = { endpoint: string; p256dh: string; auth: string };
 type Item = {
-  kind: "follow" | "follow_request" | "follow_accepted" | "like" | "comment" | "trade_interest" | "search_match" | "card_like" | "binder_like";
+  kind: "follow" | "follow_request" | "follow_accepted" | "like" | "comment" | "trade_interest" | "search_match" | "card_like" | "binder_like" | "kasse_request" | "kasse_answer";
+  kasse_event?: string | null;
+  kasse_status?: string | null;
   actor: string;
   binder_id?: string | null;
   binder_name?: string | null;
@@ -69,7 +71,7 @@ async function messagesFor(items: Item[], locale: string): Promise<Message[]> {
       : (i.kind === "search_match" || i.kind === "card_like") && i.listing_id ? `/marktplatz/${i.listing_id}`
       : i.kind === "binder_like" && i.binder_id && i.binder_owner_nickname ? `/u/${i.binder_owner_nickname}/binder/${i.binder_id}`
       : i.post_id ? `/p/${i.post_id}${i.kind === "comment" ? "#kommentare" : ""}`
-      : i.kind === "follow_request" ? "/aktivitaet"
+      : i.kind === "follow_request" || i.kind === "kasse_request" || i.kind === "kasse_answer" ? "/aktivitaet"
       : `/u/${i.actor}`;
     const body =
       i.kind === "follow" ? t("follow", { nickname: i.actor })
@@ -79,6 +81,8 @@ async function messagesFor(items: Item[], locale: string): Promise<Message[]> {
       : i.kind === "trade_interest" ? t("tradeInterest", { nickname: i.actor, title: i.listing_title ?? "" })
       : i.kind === "card_like" ? t("cardLike", { nickname: i.actor, title: i.listing_title ?? "" })
       : i.kind === "binder_like" ? t("binderLike", { nickname: i.actor, name: i.binder_name ?? "" })
+      : i.kind === "kasse_request" ? t("kasseRequest", { nickname: i.actor, event: i.kasse_event ?? "" })
+      : i.kind === "kasse_answer" ? t(i.kasse_status === "denied" ? "kasseDenied" : "kasseApproved", { event: i.kasse_event ?? "" })
       : i.kind === "search_match" ? t("searchMatch", { nickname: i.actor, title: i.listing_title ?? "", query: i.search_query ?? "" })
       : t("comment", { nickname: i.actor, text: i.comment ?? "" });
     return { title: t("title"), body, url, tag: i.kind === "search_match" && i.listing_id ? `suche-${i.listing_id}` : `${i.kind}-${i.actor}` };

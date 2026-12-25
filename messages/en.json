@@ -1600,7 +1600,11 @@
     "newMembersCount": "{count, plural, =1 {1 new member} other {# new members}} in the last 14 days",
     "searchMatch": "New for your saved search “{query}”: “{title}” by <b>{nickname}</b>",
     "cardLike": "<b>{nickname}</b> likes your card “{title}”.",
-    "binderLike": "<b>{nickname}</b> likes your binder “{name}”."
+    "binderLike": "<b>{nickname}</b> likes your binder “{name}”.",
+    "kasseRequest": "<b>{nickname}</b> wants access to the box office ({event}).",
+    "kasseDenied": "<b>{nickname}</b> declined your box office access ({event}).",
+    "kasseCode": "Box office {event}: your one-time password is <b>{code}</b> · valid until {until}. Tap to open the box office.",
+    "kasseUsed": "<b>{nickname}</b> approved your box office access ({event})."
   },
   "Push": {
     "title": "Tracacon App",
@@ -1628,7 +1632,10 @@
     "hint": "Don't miss a thing: get notified on your phone when someone follows you or likes your posts.",
     "searchMatch": "New for your saved search “{query}”: “{title}” by {nickname}",
     "cardLike": "{nickname} likes your card “{title}”.",
-    "binderLike": "{nickname} likes your binder “{name}”."
+    "binderLike": "{nickname} likes your binder “{name}”.",
+    "kasseRequest": "{nickname} wants access to the box office ({event}). Tap to approve.",
+    "kasseApproved": "Box office {event}: approved. Your one-time password is in the app.",
+    "kasseDenied": "Box office {event}: access declined."
   },
   "Install": {
     "title": "Get the Tracacon App on your phone",
@@ -3476,7 +3483,11 @@
       "times": "Admission times changed",
       "reset": "Practice restarted",
       "hall_scan": "Ticket scanner number {number} entered",
-      "hall_fix": "Occupancy corrected to {number}"
+      "hall_fix": "Occupancy corrected to {number}",
+      "access_request": "Requested box office access",
+      "access_approve": "Box office approved for {name}",
+      "access_deny": "Box office declined for {name}",
+      "access_unlock": "Box office unlocked with one-time password"
     }
   },
   "Hall": {
@@ -3540,7 +3551,7 @@
       "missing": "The counting points are still missing in the database (SQL file 20261225230000_hallenzaehler_stationen.sql).",
       "invalid": "Please enter whole numbers.",
       "forbidden": "Team only.",
-      "inactive": "The event is not open right now.",
+      "inactive": "The real counter is open from 4 hours before the start. To practise tap “rehearsal” above.",
       "unavailable": "Connection lost. Please tap again.",
       "scan_old": "Enter a fresh scanner number first, then correct. The maximum alone can be changed if “Inside now” stays the same."
     },
@@ -3548,6 +3559,42 @@
     "estimateNone": "Estimate without scanner number",
     "releaseHint": "This number is an estimate, not exact to the person. Before re-opening entry: add up all scanners, enter the fresh total, then the entry lead decides.",
     "fixWait": "Correcting the number needs a fresh scanner number (under 10 min). Otherwise the correction would count twice at the next scanner number. The maximum can always be changed.",
-    "offline": "Occupancy uncertain: no connection for {seconds} s. The number is not current. Check the internet; the entry lead decides."
+    "offline": "Occupancy uncertain: no connection for {seconds} s. The number is not current. Check the internet; the entry lead decides.",
+    "menuHint": "Count entrance and exit live",
+    "menuIntro": "Pick an event. Use the rehearsal to practise; the real counter runs from 4 hours before the start.",
+    "liveCount": "Real fair day",
+    "liveLater": "The real counter opens 4 hours before the start. Until then only the rehearsal works.",
+    "backEvents": "All events",
+    "tooEarly": "The real counter opens 4 hours before the start. To practise: <link>open the rehearsal</link>."
+  },
+  "KasseAccess": {
+    "title": "Access to the box office",
+    "intro": "The real box office needs approval. Request it, an admin approves, then you get a one-time password in your notifications.",
+    "request": "Request access",
+    "again": "Request again",
+    "waiting": "Request sent. Waiting for an admin to approve …",
+    "denied": "Your request was declined. Talk to the entry lead.",
+    "approved": "Approved! Your one-time password is in your <link>notifications</link>.",
+    "code": "One-time password (6 digits)",
+    "unlock": "Unlock box office",
+    "practice": "Practising needs no password: <link>box office rehearsal</link>.",
+    "approve": "Approve",
+    "deny": "Decline",
+    "already": "Another admin already decided.",
+    "approvedWith": "Approved · password {code}",
+    "statusApproved": "Approved",
+    "statusDenied": "Declined",
+    "statusUnlocked": "Approved and unlocked",
+    "statusExpired": "Expired",
+    "errors": {
+      "wrong": "Wrong password. {left, plural, one {# try} other {# tries}} left.",
+      "too_many": "Too many wrong tries. Please request again.",
+      "no_code": "No valid password any more. Please request again.",
+      "inactive": "This event is over.",
+      "forbidden": "Team only.",
+      "missing": "Approval is still missing in the database (SQL file 20261226090000_kasse_zugang.sql).",
+      "invalid": "Invalid input.",
+      "unavailable": "Connection lost. Please tap again."
+    }
   }
 }

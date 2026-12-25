@@ -363,7 +363,12 @@ from (values
 ('20261225230000','c','entry_hall','correction'),
 ('20261225230000','r','entry_hall_join(uuid,boolean,text)',''),
 ('20261225230000','r','entry_hall_tick(uuid,boolean,text,integer)',''),
-('20261225230000','r','entry_hall_scan(uuid,boolean,integer)','')
+('20261225230000','r','entry_hall_scan(uuid,boolean,integer)',''),
+('20261226090000','t','kasse_access',''),
+('20261226090000','c','notifications','kasse_access_id'),
+('20261226090000','r','kasse_access_request(uuid)',''),
+('20261226090000','r','kasse_access_decide(uuid,boolean)',''),
+('20261226090000','r','kasse_access_unlock(uuid,text)','')
 ) as x(m, k, o, c)
 where case k
   when 't' then to_regclass('public.' || o) is null

@@ -47,7 +47,7 @@ export default async function StaffLogPage({ params, searchParams }: PageProps<"
     return t.has(`actions.${key}`) ? t(`actions.${key}`, {
       number: e.number ?? 0, from: from ?? 0, persons: e.detail?.persons ?? 0, total: euro(e.detail?.cents ?? 0, locale),
       method: kasse(e.detail?.method === "karte" ? "methods.karte" : "methods.bar"), reason: e.detail?.reason ?? "–",
-      minutes: e.detail?.minutes ?? 0, count: e.detail?.count ?? 0,
+      minutes: e.detail?.minutes ?? 0, count: e.detail?.count ?? 0, name: e.detail?.name ?? "?",
     }) : e.action;
   };
 

@@ -70,6 +70,7 @@ scan_binder_deleted = False  # Binder löschen (DELETE /rest/v1/binders)
 custom_binders: dict[str, dict] = {}
 cover_library: dict[tuple[str,str],str] = {}
 notes: list[dict] = []  # Benachrichtigungen "search_match" und "follow_request"
+kasse_access: dict[str, dict] = {}  # Zugang zur Tageskasse (wie public.kasse_access, 20261226090000_kasse_zugang.sql)
 
 
 def search_matches(l, s):
@@ -301,6 +302,13 @@ def unread_for(c, uid):
 
 def hidden_for(c, uid):
     return c["seller_hidden_at"] if c["seller_id"] == uid else c["buyer_hidden_at"]
+
+
+def kasse_view(k, uid):
+    if not k:
+        return None
+    return {"id": k["id"], "event_id": k["event_id"], "event_name": k["event_name"], "status": k["status"],
+            "code": k["code"] if k["user_id"] == uid and k["status"] == "approved" else None, "code_until": k.get("code_until")}
 
 
 def now_iso():
@@ -1236,7 +1244,8 @@ class Handler(BaseHTTPRequestHandler):
                             "listing_cover_id": (listing_photos(l["id"]) or [None])[0] if l else None,
                             "search_query": saved_searches[n["search_id"]]["query"] if n.get("search_id") else None,
                             "my_follow": follows.get((u["id"], a["id"])),
-                            "request_open": kind == "follow_request" and follows.get((a["id"], u["id"])) == "pending"})
+                            "request_open": kind == "follow_request" and follows.get((a["id"], u["id"])) == "pending",
+                            "kasse": kasse_view(kasse_access.get(n.get("kasse_id")), u["id"])})
             return self.send(200, out)
         if name == "unread_notification_count":
             return self.send(200, sum(1 for n in notes if n["user_id"] == u["id"] and not n["read"]))

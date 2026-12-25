@@ -5,6 +5,8 @@ import QRCode from "qrcode";
 import { Link, redirect } from "@/i18n/navigation";
 import { RehearsalReset } from "@/components/kasse/rehearsal-reset";
 import { KasseDesk } from "@/components/kasse/kasse-desk";
+import { KasseGate } from "@/components/kasse/kasse-gate";
+import { kasseAccessStatus } from "@/lib/actions/kasse-access";
 import { kasseState } from "@/lib/actions/kasse";
 import { ParkTimesForm } from "@/components/entry/park-times-form";
 import { DeskMonitor } from "@/components/entry/desk-monitor";
@@ -34,6 +36,10 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   const event = await getEvent(id);
   if (!event?.published) notFound();
   const t = await getTranslations("Entry");
+  // Echte Tageskasse: Teammitglieder brauchen eine Freigabe mit Einmal-Passwort (Probe und Admins nicht).
+  // Fehlt 20261226090000_kasse_zugang.sql noch, bleibt alles wie vorher.
+  const access = desk && !rehearsal && !admin ? await kasseAccessStatus(id).catch(() => null) : null;
+  const locked = access !== null && !("error" in access && access.error === "missing") && !("state" in access && access.state === "unlocked");
   const [state, kasse, park] = await Promise.all([
     readEntry(id, rehearsal, true, desk).catch(() => null),
     kasseState({event:id,rehearsal,at:rehearsal?"12:00":null}).catch(() => ({error:"unavailable"} as const)),
@@ -52,7 +58,8 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   const tab = (key: "admissionLane" | "desk", active: boolean, params: string[]) => <Link aria-current={active ? "page" : undefined}
     className={`${active ? "btn-primary" : "btn-ghost"} min-h-11 text-center`} href={`${here}${params.length ? `?${params.join("&")}` : ""}`}>{t(key)}</Link>;
   const probe = rehearsal ? ["probe=1"] : [];
-  const kasseDesk = !("error" in kasse) && <KasseDesk key={desk ? "kasse-desk" : "kasse-entry"} eventId={id} rehearsal={rehearsal} initial={kasse} desk={desk} user={nickname}/>;
+  const gate = locked && <KasseGate event={id} initial={access && "state" in access ? access : { state: "none" }} practiceHref={`${here}?probe=1&tageskasse=1`} />;
+  const kasseDesk = gate || !("error" in kasse) && <KasseDesk key={desk ? "kasse-desk" : "kasse-entry"} eventId={id} rehearsal={rehearsal} initial={kasse} desk={desk} user={nickname}/>;
 
   const switchLink = <Link className="link inline-flex min-h-11 items-center text-sm" href={`${here}${rehearsal ? desk ? "?tageskasse=1" : "" : `?probe=1${desk ? "&tageskasse=1" : ""}`}`}>{t(rehearsal ? admin ? "toLive" : "toLiveDesk" : "toPractice")}</Link>;
   const logLink = admin && <Link className="link inline-flex min-h-11 items-center text-sm" href={`${here}/protokoll${rehearsal ? "?probe=1" : ""}`}>{t("staffLog")}</Link>;
