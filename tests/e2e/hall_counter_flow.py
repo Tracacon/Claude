@@ -56,12 +56,24 @@ with sync_playwright() as pw:
 
         # Zentrale Übersicht in der Einlasssteuerung: Höchstzahl setzen, noch niemand zählt, Scannerstand fehlt
         card = admin.get_by_test_id("hall-counter")
-        expect(card.get_by_test_id("hall-scan-old")).to_contain_text("Noch kein Stand vom Ticketscanner")
+        expect(card.get_by_test_id("hall-scan-old")).to_contain_text("Belegung unsicher: Es fehlt noch der Stand vom Ticketscanner")
+        expect(card.get_by_test_id("hall-estimate")).to_have_text("Schätzung ohne Scannerstand")
+        expect(card.get_by_test_id("hall-release")).to_contain_text("Vor jeder Freigabe des Einlasses")
         card.get_by_role("button", name="Zahl korrigieren oder Höchstzahl setzen").click()
         card.get_by_label("Höchstzahl").fill("20")
         card.get_by_role("button", name="Speichern").click()
         expect(card.get_by_test_id("hall-inside")).to_have_text("0 / 20")
         expect(card.get_by_text("Noch niemand an einer Zählstelle.")).to_be_visible()
+        if shots:
+            card.screenshot(path=f"{shots}/zaehler-unsicher.png")
+        # Ohne Scannerstand: Zahl korrigieren abgelehnt (würde später doppelt zählen)
+        card.get_by_role("button", name="Zahl korrigieren oder Höchstzahl setzen").click()
+        expect(card.get_by_test_id("hall-fix-wait")).to_be_visible()
+        card.get_by_label("Jetzt drinnen").fill("5")
+        card.get_by_role("button", name="Speichern").click()
+        expect(card.get_by_role("alert")).to_contain_text("Erst einen frischen Scannerstand nachtragen")
+        card.get_by_role("button", name="Abbrechen").click()
+        expect(card.get_by_test_id("hall-inside")).to_have_text("0 / 20")
 
         # Anna zählt Bändchen, Ben steht am Ausgang: jeder wählt selbst
         counter = f"{base}/de/team/einlass/{event}/zaehler?probe=1"
@@ -117,6 +129,7 @@ with sync_playwright() as pw:
         expect(people.locator("li", has_text="Anna")).to_contain_text(re.compile(r"Eingang · Bändchen.*\+2"))
         expect(people.locator("li", has_text="Ben")).to_contain_text("−1")
         expect(card.get_by_test_id("hall-scan-old")).to_have_count(0)
+        expect(card.get_by_test_id("hall-estimate")).to_have_text(re.compile(r"^Schätzung · Scannerstand von \d\d:\d\d Uhr$"))
         card.scroll_into_view_if_needed()
         if shots:
             admin.wait_for_timeout(400)

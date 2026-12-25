@@ -1,14 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { hallJoin, hallScan, hallSet, hallState, hallTick } from "@/lib/actions/kasse";
 import type { HallStation, KasseHall } from "@/lib/kasse";
-
-/** Ab diesem Anteil der Höchstzahl warnt der Zähler */
-export const HALL_WARN = 0.9;
-/** So alt darf der Stand des Ticketscanners werden, dann erinnert die Übersicht ans Nachtragen */
-export const HALL_SCAN_OLD_MINUTES = 20;
+import { hallStatus } from "@/lib/hall";
 
 type Place = HallStation | "scan";
 type Fail = { error: string };
@@ -22,8 +18,10 @@ function useHall(event: string, rehearsal: boolean, station: HallStation | null)
   const [hall, setHall] = useState<KasseHall | null>(null);
   const [error, setError] = useState("");
   const open = useRef(0);
-  const take = useCallback((res: KasseHall | Fail) => {
-    if ("error" in res) setError(res.error); else { setHall(res); setError(""); }
+  // Fehler einer Aktion (z. B. Korrektur abgelehnt) bleibt stehen, bis die nächste Aktion kommt; das Nachladen löscht ihn nicht.
+  const sticky = useRef(false);
+  const take = useCallback((res: KasseHall | Fail, action = false) => {
+    if ("error" in res) { setError(res.error); sticky.current = action; } else { setHall(res); if (action || !sticky.current) setError(""); }
   }, []);
   const load = useCallback(async () => {
     if (open.current) return;
@@ -40,7 +38,7 @@ function useHall(event: string, rehearsal: boolean, station: HallStation | null)
     open.current++;
     const res = await job().catch(() => ({ error: "unavailable" }));
     open.current--;
-    if (!open.current || "error" in res) take(res);
+    if (!open.current || "error" in res) take(res, true);
     if ("error" in res) await load();
     return res;
   }, [load, take]);
@@ -57,9 +55,9 @@ function Overview({ event, rehearsal, hall, admin, big, run, setError }: {
   const t = useTranslations("Hall");
   const [edit, setEdit] = useState<{ inside: string; capacity: string } | null>(null);
   const [pending, start] = useTransition();
-  const share = hall.capacity ? hall.inside / hall.capacity : 0;
-  const level = !hall.capacity ? "none" : share >= 1 ? "full" : share >= HALL_WARN ? "warn" : "ok";
-  const age = minutesAgo(hall.scannedAt, hall.serverNow);
+  const locale = useLocale();
+  const { level, share, age, sure } = hallStatus(hall);
+  const clock = hall.scannedAt && new Date(hall.scannedAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
   const people = hall.people ?? [];
   const live = people.filter((p) => p.active).length;
 
@@ -76,11 +74,13 @@ function Overview({ event, rehearsal, hall, admin, big, run, setError }: {
   return <div className="space-y-3" data-testid="hall-overview">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <p className="label">{t("now")}</p>
-      <p className={`${big ? "text-6xl" : "text-4xl"} font-black tabular-nums`} data-testid="hall-inside" data-level={level}>
+      <p className={`${big ? "text-6xl" : "text-4xl"} font-black tabular-nums`} data-testid="hall-inside" data-level={level} data-sure={sure}>
         {hall.inside}{hall.capacity ? <span className="text-cream/60"> / {hall.capacity}</span> : null}</p>
     </div>
+    {hall.people && <p className={`-mt-2 text-sm font-bold ${sure ? "text-cream/75" : "text-danger"}`} data-testid="hall-estimate">
+      {clock ? t("estimate", { time: clock }) : t("estimateNone")}</p>}
     {hall.capacity ? <div className="h-3 overflow-hidden rounded-full bg-night-2" aria-hidden>
-      <i className={`block h-full ${level === "ok" ? "bg-ok" : level === "warn" ? "bg-sun" : "bg-danger"}`} style={{ width: `${Math.min(100, share * 100)}%` }} /></div> : null}
+      <i className={`block h-full ${level === "full" ? "bg-danger" : level === "warn" ? "bg-sun" : sure || !hall.people ? "bg-ok" : "bg-cream/40"}`} style={{ width: `${Math.min(100, share * 100)}%` }} /></div> : null}
     {level === "warn" && <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 px-3 py-2 font-bold">{t("warn", { left: hall.capacity! - hall.inside })}</p>}
     {level === "full" && <p role="alert" className="rounded-xl border-2 border-danger bg-danger/15 px-3 py-2 font-bold">{t("full")}</p>}
 
@@ -93,8 +93,9 @@ function Overview({ event, rehearsal, hall, admin, big, run, setError }: {
         {!!hall.correction && <><dt>{t("sumCorrection")}</dt><dd className="text-right font-extrabold">{hall.correction > 0 ? `+${hall.correction}` : `−${-hall.correction}`}</dd></>}
         <dt className="border-t border-line pt-1 font-bold">{t("sumTotal")}</dt><dd className="border-t border-line pt-1 text-right font-black">{hall.inside}</dd>
       </dl>
-      {(hall.scanned == null || (age ?? 0) >= HALL_SCAN_OLD_MINUTES) && <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 px-3 py-2 text-sm font-bold" data-testid="hall-scan-old">
+      {!sure && <p role="status" className="rounded-xl border-2 border-danger bg-danger/10 px-3 py-2 text-sm font-bold" data-testid="hall-scan-old">
         {hall.scanned == null ? t("scanMissing") : t("scanOld", { minutes: age ?? 0 })}</p>}
+      <p className="text-sm text-cream/75" data-testid="hall-release">{t("releaseHint")}</p>
       {!!hall.sold && <p className="text-sm text-cream/75">{t("sold", { count: hall.sold })}</p>}
       <div>
         <p className="label">{t("liveTitle", { count: live })}</p>
@@ -107,11 +108,12 @@ function Overview({ event, rehearsal, hall, admin, big, run, setError }: {
       </div>
     </> : <p className="text-sm font-bold text-danger">{t("errors.missing")}</p>}
 
+    {admin && edit && !sure && hall.people && <p className="text-sm font-bold" data-testid="hall-fix-wait">{t("fixWait")}</p>}
     {admin && (edit ? <div className="flex flex-wrap items-end gap-2">
       <label className="w-28"><span className="label">{t("inside")}</span><input className="input" type="number" min={0} value={edit.inside} onChange={(e) => setEdit({ ...edit, inside: e.target.value })} /></label>
       <label className="w-28"><span className="label">{t("capacity")}</span><input className="input" type="number" min={1} value={edit.capacity} onChange={(e) => setEdit({ ...edit, capacity: e.target.value })} /></label>
       <button type="button" className="btn-primary min-h-11" disabled={pending} onClick={save}>{t("save")}</button>
-      <button type="button" className="btn-ghost min-h-11" onClick={() => setEdit(null)}>{t("cancel")}</button>
+      <button type="button" className="btn-ghost min-h-11" onClick={() => { setEdit(null); setError(""); }}>{t("cancel")}</button>
     </div> : <button type="button" className="btn-ghost min-h-11" onClick={() => setEdit({ inside: String(hall.inside), capacity: hall.capacity ? String(hall.capacity) : "" })}>{t("edit")}</button>)}
   </div>;
 }

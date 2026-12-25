@@ -155,6 +155,7 @@ end;
 $$;
 
 -- Admins: Belegung auf eine Zahl setzen (über die Korrektur) und Höchstzahl. p_capacity null = keine Höchstzahl.
+-- Eine automatische Freigabe des Einlasses gibt es nicht: Die Zahl ist eine Schätzung, freigeben entscheidet ein Mensch.
 create or replace function public.entry_hall_set(p_event uuid, p_rehearsal boolean, p_inside integer, p_capacity integer)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_now integer; v_fix integer;
@@ -170,6 +171,14 @@ begin
   select coalesce((select scanned from public.entry_hall_scans where event_id = p_event and rehearsal = p_rehearsal order by id desc limit 1), 0)
     + coalesce((select sum(case station when 'band' then delta else -delta end) from public.entry_hall_ticks where event_id = p_event and rehearsal = p_rehearsal), 0)
     into v_now;
+  -- Zahl ändern nur mit frischem Scannerstand (unter 10 Minuten). Sonst würde eine Korrektur noch nicht erfasste Scans
+  -- ausgleichen, und beim nächsten Nachtragen zählten sie doppelt. Nur die Höchstzahl ändern geht immer.
+  select correction into v_fix from public.entry_hall where event_id = p_event and rehearsal = p_rehearsal;
+  if p_inside <> greatest(0, v_now + v_fix) and not exists (select 1 from public.entry_hall_scans
+      where event_id = p_event and rehearsal = p_rehearsal and at > clock_timestamp() - interval '10 minutes') then
+    return jsonb_build_object('error', 'scan_old');
+  end if;
+  if p_inside = greatest(0, v_now + v_fix) then p_inside := v_now + v_fix; end if;
   v_fix := p_inside - v_now;
   update public.entry_hall set correction = v_fix, capacity = p_capacity, updated_at = clock_timestamp()
     where event_id = p_event and rehearsal = p_rehearsal;

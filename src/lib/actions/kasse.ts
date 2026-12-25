@@ -102,7 +102,8 @@ const hallTickSchema = z.object({ ...base, station, delta: z.number().int().min(
 const hallScanSchema = z.object({ ...base, scanned: z.number().int().min(0).max(100000) });
 const hallSetSchema = z.object({ ...base, inside: z.number().int().min(0).max(100000), capacity: z.number().int().min(1).max(100000).nullable() });
 const hallResult = (data: unknown, error: { code?: string } | null): KasseHall | Fail =>
-  error || !data ? { error: error?.code === "PGRST202" ? "missing" : error?.code === "42501" ? "forbidden" : "unavailable" } : data as KasseHall;
+  error || !data ? { error: error?.code === "PGRST202" ? "missing" : error?.code === "42501" ? "forbidden" : "unavailable" }
+    : typeof (data as Fail).error === "string" ? { error: (data as Fail).error } : data as KasseHall;
 
 /** Hallenzähler lesen: Belegung, Zählstellen, Scannerstand. Team und Admins. */
 export async function hallState(input: { event: string; rehearsal: boolean }): Promise<KasseHall | Fail> {

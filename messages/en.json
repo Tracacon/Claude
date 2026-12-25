@@ -3470,8 +3470,8 @@
     "sumOut": "Out at the exit",
     "sumCorrection": "Correction",
     "sumTotal": "Occupancy",
-    "scanMissing": "No ticket scanner number yet. Please enter the number of scanned tickets.",
-    "scanOld": "The ticket scanner number is {minutes} min old. Please update it.",
+    "scanMissing": "Occupancy uncertain: the ticket scanner number is missing. Advance tickets already scanned are not in this number.",
+    "scanOld": "Occupancy uncertain: the scanner number is {minutes} min old. During busy entry hundreds of tickets may have been scanned since. Please enter a new total.",
     "sold": "Sold at the box office: {count, plural, one {# person} other {# people}}. They enter with a wristband and are counted at the wristband counter.",
     "liveTitle": "Counting now: {count}",
     "nobody": "Nobody at a counting point yet.",
@@ -3491,7 +3491,7 @@
     "placeHelp": {
       "band": "Every person entering with a wristband (box office, re-entry): +1. Don't tap scanned tickets, they come from the scanner.",
       "out": "Every person leaving the hall: +1.",
-      "scan": "Regularly enter the total number of scanned tickets from the scanner, ideally every 15 minutes."
+      "scan": "One responsible person (plus a stand-in) adds up the total of all scanners and enters it regularly, every 5 to 10 minutes during busy entry."
     },
     "leave": "Change counting point",
     "tickIn": "One person in with wristband",
@@ -3514,7 +3514,12 @@
       "invalid": "Please enter whole numbers.",
       "forbidden": "Team only.",
       "inactive": "The event is not open right now.",
-      "unavailable": "Connection lost. Please tap again."
-    }
+      "unavailable": "Connection lost. Please tap again.",
+      "scan_old": "Enter a fresh scanner number first, then correct. The maximum alone can be changed if “Inside now” stays the same."
+    },
+    "estimate": "Estimate · scanner number from {time}",
+    "estimateNone": "Estimate without scanner number",
+    "releaseHint": "This number is an estimate, not exact to the person. Before re-opening entry: add up all scanners, enter the fresh total, then the entry lead decides.",
+    "fixWait": "Correcting the number needs a fresh scanner number (under 10 min). Otherwise the correction would count twice at the next scanner number. The maximum can always be changed."
   }
 }

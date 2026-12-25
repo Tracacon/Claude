@@ -3470,8 +3470,8 @@
     "sumOut": "Raus am Ausgang",
     "sumCorrection": "Korrektur",
     "sumTotal": "Belegung",
-    "scanMissing": "Noch kein Stand vom Ticketscanner. Bitte die Zahl der gescannten Tickets nachtragen.",
-    "scanOld": "Der Stand vom Ticketscanner ist {minutes} Min. alt. Bitte neu nachtragen.",
+    "scanMissing": "Belegung unsicher: Es fehlt noch der Stand vom Ticketscanner. Vorverkaufs-Tickets, die schon gescannt sind, fehlen in der Zahl.",
+    "scanOld": "Belegung unsicher: Der Scannerstand ist {minutes} Min. alt. Bei vollem Einlass können seitdem Hunderte Tickets gescannt worden sein. Bitte neuen Gesamtstand nachtragen.",
     "sold": "An der Tageskasse verkauft: {count, plural, one {# Person} other {# Personen}}. Sie kommen mit Bändchen rein und zählen am Bändchen-Zähler.",
     "liveTitle": "Zählt gerade: {count}",
     "nobody": "Noch niemand an einer Zählstelle.",
@@ -3491,7 +3491,7 @@
     "placeHelp": {
       "band": "Jede Person, die mit Bändchen reinkommt (Tageskasse, Wiedereinlass): +1. Gescannte Tickets nicht tippen, die kommen vom Scanner.",
       "out": "Jede Person, die die Halle verlässt: +1.",
-      "scan": "Regelmäßig die Gesamtzahl der gescannten Tickets vom Scanner nachtragen, am besten alle 15 Minuten."
+      "scan": "Eine verantwortliche Person (plus Vertretung) zählt die Gesamtzahl aller Scanner zusammen und trägt sie regelmäßig nach, bei vollem Einlass alle 5 bis 10 Minuten."
     },
     "leave": "Zählstelle wechseln",
     "tickIn": "Eine Person mit Bändchen rein",
@@ -3514,7 +3514,12 @@
       "invalid": "Bitte ganze Zahlen eingeben.",
       "forbidden": "Nur für das Team.",
       "inactive": "Das Event ist gerade nicht geöffnet.",
-      "unavailable": "Verbindung unterbrochen. Bitte gleich noch einmal tippen."
-    }
+      "unavailable": "Verbindung unterbrochen. Bitte gleich noch einmal tippen.",
+      "scan_old": "Erst einen frischen Scannerstand nachtragen, dann die Zahl korrigieren. Die Höchstzahl allein lässt sich ändern, wenn „Jetzt drinnen“ gleich bleibt."
+    },
+    "estimate": "Schätzung · Scannerstand von {time} Uhr",
+    "estimateNone": "Schätzung ohne Scannerstand",
+    "releaseHint": "Die Zahl ist eine Schätzung, nicht auf die Person genau. Vor jeder Freigabe des Einlasses: Stand aller Scanner zusammenzählen, frisch nachtragen, dann entscheidet die Einlassleitung.",
+    "fixWait": "Zahl korrigieren geht erst mit frischem Scannerstand (jünger als 10 Min.). Sonst würde die Korrektur beim nächsten Scannerstand doppelt zählen. Die Höchstzahl lässt sich immer ändern."
   }
 }

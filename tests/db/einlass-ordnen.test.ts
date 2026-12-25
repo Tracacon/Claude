@@ -96,6 +96,8 @@ it("zählt die Halle und merkt sich den Grund der Pause", async () => {
   expect(await rpc(anna, "entry_hall_get($1,true)", [event])).toMatchObject({ inside: 0, capacity: null });
   await rpc(anna, "entry_hall_change($1,true,5)", [event]);
   expect(await rpc(anna, "entry_hall_change($1,true,-8)", [event])).toMatchObject({ inside: 0 });
+  // Zahl korrigieren geht nur mit frischem Scannerstand (seit 20261225230000_hallenzaehler_stationen.sql)
+  await rpc(anna, "entry_hall_scan($1,true,0)", [event]);
   expect(await rpc(admin, "entry_hall_set($1,true,780,900)", [event])).toMatchObject({ inside: 780, capacity: 900 });
   expect(await rpc(anna, "entry_hall_change($1,true,1)", [event])).toMatchObject({ inside: 781, capacity: 900 });
   await expect(rpc(guest, "entry_hall_change($1,true,1)", [event])).rejects.toThrow();

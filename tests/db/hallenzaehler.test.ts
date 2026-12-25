@@ -64,6 +64,27 @@ it("lässt Admins die Belegung korrigieren und prüft die Rechte", async () => {
   expect(log.rows[0].n).toBe(3);
 });
 
+it("rechnet mit veraltetem Scannerstand weiter und korrigiert erst nach frischem Stand", async () => {
+  const ev = uid(1296);
+  await t.db.query("insert into public.events(id,odoo_id,name,starts_at,ends_at,published) values ($1,1296,'Alt',now()-interval '1 hour',now()+interval '5 hours',true)", [ev]);
+  const call = (who: string, sql: string, args: unknown[] = []) => rpc(who, sql, [ev, ...args]);
+  // Scannerstand von vor 20 Minuten, seitdem Bändchen rein und Leute raus
+  await call(anna, "entry_hall_scan($1,true,300)");
+  await t.db.query("update public.entry_hall_scans set at = now() - interval '20 minutes' where event_id=$1", [ev]);
+  await call(anna, "entry_hall_tick($1,true,'band',10)");
+  await call(ben, "entry_hall_tick($1,true,'out',4)");
+  expect(await call(anna, "entry_hall_get($1,true)")).toMatchObject({ inside: 306, scanned: 300 });
+  // Korrektur mit altem Stand: abgelehnt, Höchstzahl allein geht
+  expect(await call(admin, "entry_hall_set($1,true,350,900)")).toEqual({ error: "scan_old" });
+  expect(await call(admin, "entry_hall_set($1,true,306,900)")).toMatchObject({ inside: 306, capacity: 900, correction: 0 });
+  // Frischer Stand: 400 Scans mehr seit dem letzten Nachtragen
+  expect(await call(ben, "entry_hall_scan($1,true,700)")).toMatchObject({ inside: 706 });
+  // Jetzt korrigieren: Abweichung nach Abgleich der Türzählung
+  expect(await call(admin, "entry_hall_set($1,true,700,900)")).toMatchObject({ inside: 700, correction: -6 });
+  // Nächster Scannerstand: die Korrektur zählt nicht doppelt, nur der Zuwachs kommt dazu
+  expect(await call(ben, "entry_hall_scan($1,true,750)")).toMatchObject({ inside: 750, correction: -6 });
+});
+
 it("schreibt den Einlass einzelner Kassentickets ins Protokoll", async () => {
   await rpc(admin, "pos_set_prices($1,$2::jsonb)", [event, JSON.stringify([{ key: "regular", label: "Regulär", from: "09:00", items: [{ key: "adult", label: "Erwachsene", age: "18+", cents: 1490 }] }])]);
   await rpc(anna, "pos_desk_action($1,true,'open',null,$2)", [event, crypto.randomUUID()]);
