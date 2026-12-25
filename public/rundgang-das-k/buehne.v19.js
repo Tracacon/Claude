@@ -323,15 +323,40 @@ window.PaperStage = (() => {
         }
         break;
       }
-      case "trade-chair": {
-        const dark=["#33383b","#23292c","#1a2023"];
+      case "trade-chair":
+      case "cafe-chair": {
+        const dark=kind==="trade-chair"?["#33383b","#23292c","#1a2023"]:["#a74b55","#7c343e","#572c33"];
         for(const dx of [-.08,.08])for(const dz of [-.08,.08])
           prism(ctx,x+dx-.009,z+dz-.009,.018,.018,.43,["#bdc0c2","#8a969a","#677278"]);
         prism(ctx,x-.105,z-.105,.21,.21,.045,dark,.43,true);
-        const right=p.angle===90;
-        prism(ctx,x+(right?.08:-.105),z-.105,.025,.21,.38,dark,.475,true);
+        const angle=((p.angle??0)+360)%360;
+        if(angle>=45&&angle<135)prism(ctx,x+.08,z-.105,.025,.21,.38,dark,.475,true);
+        else if(angle>=225&&angle<315)prism(ctx,x-.105,z-.105,.025,.21,.38,dark,.475,true);
+        else prism(ctx,x-.105,z+(angle>=135&&angle<225?.08:-.105),.21,.025,.38,dark,.475,true);
         break;
       }
+      case "cafe-table": {
+        const oak=["#b8824f","#98683d","#805333"];
+        if(p.round){
+          prism(ctx,x-.035,z-.035,.07,.07,.74,["#515758","#353b3c","#282e30"]);
+          polygon(ctx,Array.from({length:24},(_,i)=>project(x+Math.cos(i*Math.PI/12)*w/2,z+Math.sin(i*Math.PI/12)*d/2,.78)),oak[0],oak[2]);
+        }else{
+          for(const dx of [-.35,.35])for(const dz of [-.35,.35])prism(ctx,x+w*dx-.012,z+d*dz-.012,.024,.024,.74,["#515758","#353b3c","#282e30"]);
+          prism(ctx,left,north,w,d,.048,oak,.74,true);
+        }
+        ellipse(ctx,x,z,3,1.6,"#efebe4",.79);
+        break;
+      }
+      case "cafe-bench": {
+        const red=["#a74b55","#7c343e","#572c33"];
+        prism(ctx,left,north,w,d,.43,red,0,true);
+        prism(ctx,left,p.double?z-.025:north,w,.05,.44,red,.43,true);
+        break;
+      }
+      case "cafe-counter-return":
+        prism(ctx,left,north,w,d,.895,["#3b3d3f","#27292a","#202222"],0,true);
+        prism(ctx,left-.018,north-.018,w+.036,d+.036,.075,["#bd8a56","#9a653d","#754e34"],.895,true);
+        break;
       case "door":
       case "timber":
       case "window": {
@@ -901,9 +926,11 @@ window.PaperStage = (() => {
     }
     for(const p of props){
       if(!p.solid) continue;
-      ctx.fillStyle=p.kind==="regie"?"#303536":p.tint?cloth[p.tint][0]:"#b0a994";
+      ctx.fillStyle=p.kind==="regie"?"#303536":p.kind==="trade-chair"?"#30383a":p.kind==="trade"?"#d3d5d4":p.kind==="cafe-chair"||p.kind==="cafe-bench"?"#994c56":p.kind==="cafe-table"?"#bd9568":p.tint?cloth[p.tint][0]:"#b0a994";
       const [x,z]=coordinate(p.x-p.w/2,p.z-p.d/2);
-      ctx.fillRect(x,z,p.w*scale,p.d*scale);
+      if(p.kind==="cafe-table"&&p.round){
+        ctx.beginPath();ctx.ellipse(x+p.w*scale/2,z+p.d*scale/2,p.w*scale/2,p.d*scale/2,0,0,Math.PI*2);ctx.fill();
+      }else ctx.fillRect(x,z,p.w*scale,p.d*scale);
       if(p.kind==="booth"){
         ctx.strokeStyle="#202829a0";ctx.lineWidth=1;
         ctx.strokeRect(x,z,p.w*scale,p.d*scale);
@@ -911,7 +938,7 @@ window.PaperStage = (() => {
     }
     label(ctx,...coordinate(stageDeck.x+stageDeck.w/2,stageDeck.z+stageDeck.d/2),"BÜHNE",
       {size:16,pad:8,bg:"#584538",fg:"#fff3d4",border:"#d9ad71"});
-    for(const [x,z,name] of [[11,.9,"FOYER · HÄNDLERGÄNGE"],[29.45,5.32,"FESTSAAL"],[18.75,20.56,"RESTAURANT"],[3.2,21.82,"VORPLATZ"]]){
+    for(const [x,z,name] of [[11,.9,"FOYER · HÄNDLERGÄNGE"],[29.45,5.32,"FESTSAAL"],[19.75,19.65,"RESTAURANT"],[3.2,21.82,"VORPLATZ"]]){
       label(ctx,...coordinate(x,z),name,{size:17,pad:9,bg:"#243d41",fg:"#eae9d5",border:"#99b8b34f"});
     }
     const marks=[];

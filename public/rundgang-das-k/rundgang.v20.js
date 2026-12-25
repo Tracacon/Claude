@@ -260,8 +260,8 @@ window.DasKRundgang = (() => {
     const segments=p.tables??Math.max(1,Math.round(length/.96));
     for(let i=0;i<segments;i++){
       const slotW=wide?p.w/segments:p.w,slotD=wide?p.d:p.d/segments;
-      const w=wide?Math.min(slotW-unit(.045),unit(1.95)):Math.min(slotW,unit(.76));
-      const d=wide?Math.min(slotD,unit(.76)):Math.min(slotD-unit(.045),unit(1.95));
+      const w=p.kind==="trade"?slotW-unit(.025):wide?Math.min(slotW-unit(.045),unit(1.95)):Math.min(slotW,unit(.76));
+      const d=p.kind==="trade"?slotD-unit(.025):wide?Math.min(slotD,unit(.76)):Math.min(slotD-unit(.045),unit(1.95));
       const x=p.x-p.w/2+(wide?i*slotW:0)+(slotW-w)/2;
       const z=p.z-p.d/2+(wide?0:i*slotD)+(slotD-d)/2;
       const y=p.kind==="counter"?.91:.73;
@@ -504,13 +504,14 @@ window.DasKRundgang = (() => {
       quad(mesh,[pt(t,b,.018,footX,footZ),pt(u,b,.018,footX,footZ),pt(u,a,.445,cx,cz),pt(t,a,.445,cx,cz)],mat,.02,.43,.77+.20*Math.cos(t));
     }
   }
-  function cafeChair(mesh,x,z,angle,mat,trade=false){
+  function cafeChair(mesh,x,z,angle,mat,trade=false,compact=false){
     const start=mesh.length,rx=unit(trade?.195:.215),rz=unit(trade?.192:.215);
     for(const dx of [-.155,.155])for(const dz of [-.15,.15])chairLeg(mesh,x,z,dx,dz,trade?bistro.metal:bistro.dark);
-    loft(mesh,x,z,[[rx*.91,rz*.9,.415],[rx,rz,.456],[rx*.91,rz*.90,.508]],mat,14);
+    loft(mesh,x,z,[[rx*.91,rz*.9,.415],[rx,rz,.456],[rx*.91,rz*.90,.508]],mat,compact?10:14);
     const r=rx*1.03,rb=rx*.85;
-    for(let k=0;k<12;k++){
-      const a=Math.PI*.10+k*Math.PI*.80/12,b=Math.PI*.10+(k+1)*Math.PI*.80/12;
+    const panels=compact?8:12;
+    for(let k=0;k<panels;k++){
+      const a=Math.PI*.10+k*Math.PI*.80/panels,b=Math.PI*.10+(k+1)*Math.PI*.80/panels;
       const height=t=>.78+.12*Math.sin(t);
       const pt=(t,radius,y)=>[x+Math.cos(t)*radius,y,z-Math.sin(t)*radius];
       quad(mesh,[pt(a,r,.49),pt(b,r,.49),pt(b,r,height(b)),pt(a,r,height(a))],mat,.04,.45,.83+.14*Math.sin((a+b)/2));
@@ -527,6 +528,43 @@ window.DasKRundgang = (() => {
     // Folded neutral napkin and slender cutlery, no claims about real menu.
     box(mesh,x-unit(.135),z-unit(.04),unit(.048),unit(.087),y+.003,.007,["#ded6ca",-4]);
     box(mesh,x-unit(.149),z-unit(.04),unit(.006),unit(.09),y+.009,.006,bistro.metal);
+  }
+  function diningTable(mesh,p){
+    const {x,z,w,d}=p,top=.74,leg=unit(.043);
+    if(p.round){
+      const rx=w/2,rz=d/2;
+      loft(mesh,x,z,[[rx*.46,rz*.46,.015],[rx*.48,rz*.48,.045],[rx*.42,rz*.42,.065]],bistro.dark,16);
+      loft(mesh,x,z,[[unit(.055),unit(.055),.065],[unit(.048),unit(.048),top]],bistro.dark,12);
+      loft(mesh,x,z,[[rx*.98,rz*.98,top],[rx,rz,top+.035],[rx*.98,rz*.98,top+.064]],bistro.oak,24);
+    }else{
+      for(const dx of [-.36,.36])for(const dz of [-.36,.36])
+        box(mesh,x+dx*w-leg/2,z+dz*d-leg/2,leg,leg,.016,top-.026,bistro.dark);
+      roundedBox(mesh,x-w/2,z-d/2,w,d,top-.025,.025,unit(.025),bistro.oakEdge);
+      roundedBox(mesh,x-w/2,z-d/2,w,d,top,.038,unit(.027),bistro.oak);
+    }
+    // A compact, neutral table setting; no menu/stock claims.
+    const y=top+(p.round?.065:.04);
+    cafeCup(mesh,x,z,y,.038,.075);
+    box(mesh,x+unit(.075),z-unit(.059),unit(.077),unit(.087),y+.008,.005,bistro.cream);
+  }
+  function diningBench(mesh,p){
+    const {x,z,w,d}=p,left=x-w/2,north=z-d/2;
+    roundedBox(mesh,left,north,w,d,.06,.36,unit(.035),bistro.booth);
+    roundedBox(mesh,left,north,w,d,.39,.09,unit(.035),bistro.red);
+    const back=unit(.11),backZ=p.double?z-back/2:north;
+    roundedBox(mesh,left,backZ,w,back,.45,.51,unit(.035),bistro.red);
+    for(let i=1;i<Math.round(w*scale/.54);i++){
+      const n=Math.max(2,Math.round(w*scale/.54));
+      box(mesh,left+w*i/n-unit(.003),backZ+back-unit(.004),unit(.006),unit(.008),.49,.42,["#76323d",-5]);
+    }
+  }
+  function barReturn(mesh,p){
+    const {x,z,w,d}=p,left=x-w/2,north=z-d/2;
+    roundedBox(mesh,left,north,w,d,.035,.86,unit(.018),bistro.case);
+    roundedBox(mesh,left-unit(.014),north-unit(.014),w+unit(.028),d+unit(.028),.895,.075,unit(.024),bistro.oak);
+    // Cabinet seams follow the long return of the actual footprint.
+    for(let z0=north+unit(.14);z0<north+d-unit(.12);z0+=unit(.43))
+      box(mesh,left+w-unit(.009),z0,unit(.010),unit(.014),.11,.65,bistro.trim);
   }
   function diningGroup(mesh,p){
     const {x,z,w}=p;
@@ -899,10 +937,23 @@ window.DasKRundgang = (() => {
           }
           break;
         case "trade-chair": {
-          cafeChair(mesh,p.x,p.z,0,["#31393d",-3],true);
+          cafeChair(mesh,p.x,p.z,0,["#31393d",-3],true,true);
           contact(p.x,p.z,p.w+.13,p.d+.13);
           break;
         }
+        case "cafe-chair":
+          cafeChair(mesh,p.x,p.z,0,Math.round(p.x*19+p.z*11)%4===0?bistro.gray:bistro.red,false,true);
+          contact(p.x,p.z,p.w+.08,p.d+.08);
+          break;
+        case "cafe-table":
+          diningTable(mesh,p);contact(p.x,p.z,p.w+.08,p.d+.08);
+          break;
+        case "cafe-bench":
+          diningBench(mesh,p);contact(p.x,p.z,p.w+.08,p.d+.08);
+          break;
+        case "cafe-counter-return":
+          barReturn(mesh,p);contact(p.x,p.z,p.w+.08,p.d+.08);
+          break;
         case "cafe-return":
           glassCase(mesh,panes,p);contact(p.x,p.z,p.w+.10,p.d+.10);
           break;
