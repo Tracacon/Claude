@@ -1732,6 +1732,13 @@
         ]
       },
       {
+        "h": "Eigene Figur auf den Messe-Monitoren",
+        "p": [
+          "Wenn du im 3D-Rundgang das Häkchen „Meine Figur auf den Messe-Monitoren zeigen“ setzt, speichern wir das Bild deiner Figur zusammen mit deinem Nickname für diese Messe. Unser Team prüft beides. Nach der Freigabe sind Figur und Nickname auf den Monitoren der Messe für alle Gäste sichtbar und über das Internet abrufbar. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO).",
+          "Das ist freiwillig. Entfernst du das Häkchen, löschen wir den Eintrag samt Bild; auf den Monitoren verschwindet die Figur nach kurzer Zeit. Spätestens gut eine Woche nach der Messe werden alle Einträge gelöscht."
+        ]
+      },
+      {
         "h": "Deine Rechte",
         "p": [
           "Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit sowie das Recht, der Verarbeitung zu widersprechen und erteilte Einwilligungen zu widerrufen. Schreib uns dafür an die Adresse im Impressum.",
@@ -3163,7 +3170,9 @@
     "numberDraw": "Zufallsgenerator",
     "numberDrawHint": "Losfarben, Nummern und Gewinne festlegen, auf der Bühne ziehen.",
     "priceQr": "QR-Code für den Preis-Check",
-    "priceQrHint": "Aushang drucken: 10 Karten gratis prüfen, ohne Konto."
+    "priceQrHint": "Aushang drucken: 10 Karten gratis prüfen, ohne Konto.",
+    "monitorFigures": "Figuren auf dem Monitor",
+    "monitorFiguresHint": "Eigene Figuren der Gäste prüfen und freigeben."
   },
   "CommunityActions": {
     "back": "Zurück zu den Optionen",
@@ -3300,5 +3309,19 @@
       "openQueue": "Mit Wartenummer? Wir rufen dich auf."
     },
     "stripPause": "Danke für deine Geduld"
+  },
+  "MonitorFigures": {
+    "title": "Figuren auf dem Monitor",
+    "back": "Zurück zur Teamübersicht",
+    "intro": "Gäste können ihre eigene Figur freiwillig für die Messe-Monitore anmelden. Gezeigt werden Figur und Nickname, aber erst nach eurer Freigabe. Gib nur Figuren frei, die zur Messe passen: keine fremden Logos oder bekannten Charaktere, nichts Anstößiges, keine normalen Fotos.",
+    "missing": "Die Figuren sind gerade nicht erreichbar. Falls das so bleibt, fehlt noch die SQL-Datei „20261225180000_monitorfiguren.sql“.",
+    "empty": "Noch keine Figuren angemeldet. Gäste setzen das Häkchen im 3D-Rundgang unter „Meine Figur“.",
+    "figureOf": "Figur von {name}",
+    "status_pending": "Wartet auf Freigabe",
+    "status_approved": "Läuft auf dem Monitor",
+    "status_rejected": "Nicht freigegeben",
+    "approve": "Freigeben",
+    "reject": "Ablehnen",
+    "remove": "Herunternehmen"
   }
 }

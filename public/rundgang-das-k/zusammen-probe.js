@@ -341,7 +341,7 @@ window.ZusammenProbe=(()=>{
     notice.textContent="";reuseButton.hidden=!signedIn;removePicture.hidden=!draftPicture;
     shareHint.hidden=true;saveStatus.textContent="";
     byId("avatar-manual").open=false;photoAvailable=false;photoConsent.checked=false;photoNote("Foto-Funktion wird geladen …",false,"busy");enablePhotos();
-    dialog.showModal();dialog.scrollTop=0;
+    dialog.showModal();dialog.scrollTop=0;void TourMonitor.open();
     const current=++photoSupport;
     fetch("/api/rundgang/figur",{cache:"no-store"}).then(async response=>{
       if(current!==photoSupport||!dialog.open)return;
@@ -400,7 +400,7 @@ window.ZusammenProbe=(()=>{
     if(confirm.disabled||!dialog.open)return;
     const newArt=typeof pictureAction==="string"&&pictureAction!=="keep";
     const showAvatar=!!draftPicture;
-    let failCode="", fehler="";
+    let failCode="", fehler="", monitorFehler=false;
     if(signedIn||newArt){
       ++accountRevision;
       saving=photoBusy=true;enablePhotos();
@@ -434,8 +434,13 @@ window.ZusammenProbe=(()=>{
     }
     try{localStorage.setItem(storageKey,JSON.stringify(avatar));}catch{/* optional */}
     paintOpenLabel();
+    if(signedIn&&!fehler){
+      saving=photoBusy=true;enablePhotos();
+      try{fehler=await TourMonitor.save(showAvatar?draftPicture:null,avatar);}finally{saving=photoBusy=false;enablePhotos();}
+      monitorFehler=!!fehler;
+    }
     dialog.close();
-    window.dispatchEvent(new CustomEvent("rundgang-gemeinsam-starten",{detail:{showAvatar:showAvatar&&(!fehler||!!localPicture),fehler}}));
+    window.dispatchEvent(new CustomEvent("rundgang-gemeinsam-starten",{detail:{showAvatar:showAvatar&&(!fehler||monitorFehler||!!localPicture),fehler}}));
   };
   dialog.addEventListener("cancel",e=>{if(saving)e.preventDefault();else stopCamera();});
   cancel.onclick=()=>{if(!saving){stopCamera();dialog.close();}};

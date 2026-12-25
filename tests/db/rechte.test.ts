@@ -36,6 +36,8 @@ const PUBLIC_DEFINER_FUNCTIONS = [
   "list_follows",
   "listing_interest_state",
   "listing_like_state",
+  "monitor_figure_picture", // Bild einer vom Team freigegebenen Figur auf dem Messe-Monitor
+  "monitor_figures_shown", // Freigegebene Figuren (Bildkennung und Nickname) für den Messe-Monitor
   "new_members",
   "post_binder_previews", // Nur bereits sichtbare Binder-Beiträge, nach Post-ID begrenzt
   "post_comments",

@@ -25,7 +25,7 @@ export function ParkMonitor({ setup, initial, statusUrl }: { setup: ParkSetup; i
   // Ein Klick auf den Monitor reicht für Vollbild und, falls im Menü eingeschaltet, für den Ton.
   return <div className="tc-park-page" onPointerDown={retry}>
     <div className="tc-park" ref={stage} onClick={() => { if (!full) void fullscreen(); }}>
-      {scene && <ParkStage scene={scene} times={times} eventName={setup.eventName} dayLabel={setup.dayLabel} rehearsal={setup.rehearsal}
+      {scene && <ParkStage eventId={setup.eventId} scene={scene} times={times} eventName={setup.eventName} dayLabel={setup.dayLabel} rehearsal={setup.rehearsal}
         state={live.state} time={live.time} guestQr={setup.guestQr} party={party} />}
     </div>
     <MonitorBar fullscreen={fullscreen}>

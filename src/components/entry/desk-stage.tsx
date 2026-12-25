@@ -60,7 +60,7 @@ export function DeskStage({ setup, live: { state, offline, time } }: { setup: De
       </div>
     </div>
     {qr && <div className="tc-park-qr"><img src={qr} alt={entry("guestQr")} /><span>{entry("guestScan")}</span></div>}
-    <ParkFriends />
+    <ParkFriends eventId={setup.eventId} />
     <p className="tc-park-strip">{t(open || mode === "before" ? "strip" : "stripPause")}</p>
   </div>;
 }

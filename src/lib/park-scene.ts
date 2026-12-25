@@ -24,10 +24,10 @@ type Guest = { friend: Friend; picture: Texture; label?: Texture; way: Way; t: n
 /** Wo die Figur und ein freier Streifen daneben liegen */
 export type ParkRoom = { figure: { x: number; y: number; w: number; h: number }; lane: number; qr?: { x: number; top: number } };
 
-export type ParkSceneOptions = { canvas: HTMLCanvasElement; room: () => ParkRoom | null; friends?: Friend[]; onReady: () => void; onLost: () => void };
+export type ParkSceneOptions = { canvas: HTMLCanvasElement; room: () => ParkRoom | null; friends?: Friend[]; /** Freigegebene Figuren der Gäste, darf sich laufend ändern */ guestFigures?: () => Friend[]; onReady: () => void; onLost: () => void };
 
 /** Startet die Szene und gibt eine Funktion zum Beenden zurück. Ohne WebGL2 bleibt das stehende Bild. */
-export function startParkScene({ canvas, room, friends = PARK_FRIENDS, onReady, onLost }: ParkSceneOptions): () => void {
+export function startParkScene({ canvas, room, friends = PARK_FRIENDS, guestFigures = () => [], onReady, onLost }: ParkSceneOptions): () => void {
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true });
   if (!gl) return () => {};
   let running = true;
@@ -68,6 +68,16 @@ export function startParkScene({ canvas, room, friends = PARK_FRIENDS, onReady, 
     }
     return found;
   }
+  /** Figuren der Gäste bekommen denselben weißen Papierrand und werden nach dem Auftritt wieder freigegeben. */
+  function guestPicture(src: string): Promise<Texture> {
+    const image = new Image();
+    image.src = src;
+    return image.decode().then(() => { const edged = paperEdge(image); return upload(edged, edged.width, edged.height); });
+  }
+  function release(guest: Guest) {
+    if (guest.label) gl!.deleteTexture(guest.label.tex);
+    if (guest.friend.guest) gl!.deleteTexture(guest.picture.tex);
+  }
   function pen(kind: string, ink: number): Texture[] {
     const key = `${kind}${ink}`;
     let found = pens.get(key);
@@ -107,15 +117,18 @@ export function startParkScene({ canvas, room, friends = PARK_FRIENDS, onReady, 
   const sparks: Doodle[] = [];
 
   const nextFriend = loosePick(friends);
+  const nextGuestFigure = loosePick(guestFigures, Math.random, (f) => f.src);
+  // Je mehr Gäste mitmachen, desto öfter sind sie dran, höchstens jedes zweite Mal.
+  const chooseFriend = () => { const count = guestFigures().length; return count && Math.random() < Math.min(0.5, 0.2 + count * 0.03) ? nextGuestFigure() : nextFriend(); };
   const guests: Guest[] = [];
   let waiting = false, pause = rand(0.8, 3);
   async function invite() {
     if (!friends.length) return;
     waiting = true;
-    const friend = nextFriend();
+    const friend = chooseFriend();
     try {
-      const image = await picture(friend.src);
-      if (!running) return;
+      const image = await (friend.guest ? guestPicture(friend.src) : picture(friend.src));
+      if (!running) { if (friend.guest) gl!.deleteTexture(image.tex); return; }
       const chance = Math.random();
       const way: Way = friend.art === "aufkleber" ? "frei" : friend.art === "pikachu" ? "ballon" : friend.art === "gengar" ? (chance < 0.5 ? "besuch" : "guck")
         : chance < 0.36 ? "ballon" : chance < 0.68 ? "karte" : chance < 0.86 ? "besuch" : "guck";
@@ -130,7 +143,7 @@ export function startParkScene({ canvas, room, friends = PARK_FRIENDS, onReady, 
 
   function drawGuest(g: Guest, d: number, area: ParkRoom): { x: number; y: number } | null {
     g.t += d;
-    const tall = g.friend.art === "gengar" ? 17 : 19;
+    const tall = g.friend.art === "gengar" ? 17 : g.friend.guest ? Math.min(19, 15 * g.picture.h / g.picture.w) : 19;
     // x/y ist die Mitte der Füße
     const figure = (x: number, y: number, turn: number) => put(g.picture, { x, y, ax: g.picture.w / 2, ay: g.picture.h, scale: tall / g.picture.h, turn });
     // Steht der QR-Code da, kommen alle dahinter hervor, damit nichts unter der Schrift liegt.
@@ -198,9 +211,12 @@ export function startParkScene({ canvas, room, friends = PARK_FRIENDS, onReady, 
     const scale = Math.min(f.w / 1360, f.h / 1540), feet: Point = [f.x + f.w / 2, f.y + f.h];
     let near = 0, side = 0;
     for (let i = guests.length - 1; i >= 0; i--) {
-      const guest = guests[i], seen = drawGuest(guest, d, area);
+      const guest = guests[i];
+      // Zurückgezogen oder heruntergenommen: verschwindet auch mitten im Auftritt
+      const removed = guest.friend.guest && !guestFigures().some((f) => f.src === guest.friend.src);
+      const seen = removed ? null : drawGuest(guest, d, area);
       if (!seen) {
-        if (guest.label) gl!.deleteTexture(guest.label.tex);
+        release(guest);
         guests.splice(i, 1);
         continue;
       }
@@ -272,7 +288,7 @@ export function startParkScene({ canvas, room, friends = PARK_FRIENDS, onReady, 
     for (const list of pens.values()) for (const p of list) gl.deleteTexture(p.tex);
     for (const p of pictures.values()) void p.then((t) => gl.deleteTexture(t.tex), () => {});
     for (const p of [frameCard, board, string]) gl.deleteTexture(p.tex);
-    for (const g of guests) if (g.label) gl.deleteTexture(g.label.tex);
+    guests.forEach(release);
     for (const b of [points, coords]) gl.deleteBuffer(b);
     gl.deleteProgram(program);
   };
@@ -330,6 +346,18 @@ function ribbon(name: string): [HTMLCanvasElement, number, number] {
   g.font = font; g.fillStyle = "#050808"; g.textBaseline = "middle"; g.textAlign = "center";
   g.fillText(name, w / 2, h / 2 + 2);
   return [canvas, w, h];
+}
+
+/** Weißer Papierrand rund um eine freigestellte Figur */
+function paperEdge(image: HTMLImageElement): HTMLCanvasElement {
+  const w = image.naturalWidth, h = image.naturalHeight, edge = Math.max(3, Math.round(h * 0.014));
+  const [white, p] = surface(w, h);
+  p.drawImage(image, 0, 0);
+  p.globalCompositeOperation = "source-in"; p.fillStyle = "#fdfbf6"; p.fillRect(0, 0, w, h);
+  const [canvas, g] = surface(w + edge * 2, h + edge * 2);
+  for (let i = 0; i < 20; i++) g.drawImage(white, edge + Math.cos(i * Math.PI / 10) * edge, edge + Math.sin(i * Math.PI / 10) * edge);
+  g.drawImage(image, edge, edge);
+  return canvas;
 }
 
 function paperCard(): HTMLCanvasElement {

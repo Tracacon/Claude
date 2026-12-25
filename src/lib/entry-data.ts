@@ -34,3 +34,18 @@ export async function readParkTimes(event: string): Promise<ParkTimes | null> {
   if (result.error) throw Error("entry times unavailable");
   return result.data as ParkTimes | null;
 }
+
+export type MonitorFigure = { id: string; name: string };
+/** Vom Team freigegebene Figuren der Gäste */
+export async function readMonitorFigures(event: string): Promise<MonitorFigure[]> {
+  const result = await publicDb().rpc("monitor_figures_shown", { p_event: event });
+  if (result.error) throw Error("monitor figures unavailable");
+  return (result.data as MonitorFigure[] | null) ?? [];
+}
+
+/** Bild einer Figur als Base64; `team` erlaubt angemeldeten Teammitgliedern auch ungeprüfte */
+export async function readMonitorFigurePicture(figure: string, team: boolean): Promise<string | null> {
+  const result = await (team ? await createClient() : publicDb()).rpc("monitor_figure_picture", { p_figure: figure });
+  if (result.error) throw Error("monitor figure unavailable");
+  return result.data as string | null;
+}
