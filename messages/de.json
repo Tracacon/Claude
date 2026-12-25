@@ -3289,5 +3289,56 @@
     "startFull": "Vollbild starten",
     "barHint": "Ein Klick auf das Bild startet das Vollbild. Gesteuert wird im Team-Menü. Beenden mit Esc.",
     "fullFailed": "Vollbild ging nicht. Drück die Taste F11."
+  },
+  "DeskScreen": {
+    "strip": "Tickets für heute gibt es genau hier",
+    "head": {
+      "check": "Einen Moment bitte",
+      "before": "Willkommen!",
+      "closed": "Gerade geschlossen",
+      "stop": "Kasse macht Pause",
+      "open": "Noch kein Ticket?",
+      "customer": "Du bist dran!",
+      "call": "Ihr seid dran!",
+      "wait": "Gleich bist du dran"
+    },
+    "title": {
+      "check": "Bitte auf das Team achten",
+      "before": "Gleich geht’s los",
+      "closed": "Kasse geschlossen",
+      "stop": "Booster-Pause",
+      "open": "Tageskasse offen",
+      "customer": "Nummer {number}",
+      "wait": "Nummer abwarten"
+    },
+    "sub": {
+      "check": "Das Team an der Kasse sagt dir, wie es weitergeht.",
+      "before": "Die Tageskasse öffnet in Kürze.",
+      "closed": "Bitte achte auf die Ansage vom Team.",
+      "closedQueue": "Nummern gibt es beim Team.",
+      "open": "Bar oder mit Karte zahlen.",
+      "customer": "Bitte komm zur Tageskasse.",
+      "call": "Bitte kommt zur Tageskasse.",
+      "wait": "Wir rufen deine Nummer hier auf.",
+      "stop": "Hol dir eine Wartenummer an der Kasse.",
+      "openQueue": "Mit Wartenummer? Wir rufen dich auf."
+    },
+    "bubble": {
+      "open": [
+        "Schön, dass\ndu da bist!",
+        "Ticket holen,\nKarten jagen!"
+      ],
+      "stop": [
+        "Ich misch kurz\ndie Karten.",
+        "Zeit zum\nBinder sortieren!"
+      ],
+      "before": [
+        "Freust du dich\nauch schon?"
+      ],
+      "closed": [
+        "Schön, dass\ndu da bist!"
+      ]
+    },
+    "stripPause": "Danke für deine Geduld"
   }
 }

@@ -107,6 +107,15 @@
 @keyframes tc-park-rattle{0%{transform:rotate(-1deg)}50%{transform:rotate(1deg) translateY(-2%)}}
 @keyframes tc-park-in{from{transform:scale(.5) rotate(-4deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes tc-park-tick{from{transform:scale(1.35) rotate(-3deg)}to{transform:none}}
+/* Tageskasse: gleiche Kulisse, Rosa statt Türkis und ein Band statt der Zeitleiste */
+.tc-desk .tc-park-bar{border-color:#ff5f9e}
+.tc-desk .tc-park-bar b{color:#ff9ec4;text-transform:uppercase}
+.tc-desk .tc-park-head{background:#ffdc62}
+.tc-desk[data-wide=true] h1{font-size:9cqw}
+.tc-desk[data-qr=true][data-stop=false] h1{font-size:7.4cqw}
+.tc-desk[data-mode=customer][data-wide=true] h1{font-size:13cqw}
+.tc-desk[data-mode=customer][data-qr=true] h1{font-size:9cqw}
+.tc-park-stage .tc-desk-strip{inset:auto 0 0;z-index:1;display:grid;place-items:center;height:8.4cqw;padding:0 3cqw;background:#120d17;border-top:.5cqw solid #ff5f9e;color:#fff;font:italic 800 3.2cqw/1 var(--font-display);text-transform:uppercase;letter-spacing:.03em}
 /* Leiste am Monitorfenster: nur beim Öffnen und bei Mausbewegung, im Vollbild nie */
 .tc-monitor-bar{position:fixed;inset:auto 0 0;z-index:110;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.6rem 1rem;padding:.7rem 1rem;background:#fbf8f3;color:#120d17;border-top:4px solid #5ce5e9;font-weight:700;transition:transform .25s,opacity .25s,visibility .25s}
 .tc-monitor-bar[data-show=false]:not(:focus-within){transform:translateY(100%);opacity:0;visibility:hidden}
@@ -115,6 +124,4 @@
 .tc-monitor-button:focus-visible{outline:3px solid #f6c430;outline-offset:2px}
 /* Vorschau im Team-Menü */
 .tc-park-preview{aspect-ratio:16/9;container-type:size;display:grid;place-items:center;overflow:hidden;background:#120d17;color:#120d17}
-.tc-mini{position:relative;aspect-ratio:16/9;overflow:hidden;isolation:isolate;background:#171021}
-.tc-mini>div{position:absolute;top:0;left:0;width:1280px;height:720px;transform-origin:0 0;--vmin:7.2px;--vw:12.8px;--vh:7.2px}
 @media(prefers-reduced-motion:reduce){.tc-park-stage *,.tc-park-stage *::before{animation:none!important;transition:none!important}}

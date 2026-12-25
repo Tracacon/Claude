@@ -1,25 +1,19 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element -- Maskottchen und QR sind lokale Assets */
-import { useRef, useState, type RefObject } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { EntryState } from "@/lib/entry-state";
 import { EntryClock, EntryTrack, useStopTimer } from "./entry-timer";
-import { MonitorBar } from "./monitor-bar";
 import { useEntryState } from "./use-entry-state";
-import { useMonitorHost } from "./use-monitor";
 import { activateEntrySound, rememberEntryNumber, useEntryWatch } from "./entry-alert";
 
-export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, eventName, eventHref, guestQr, desk, preview = false }: {
-  initial: EntryState | null; statusUrl: string; screen: boolean; rehearsal: boolean;
-  desk: boolean; eventId: string; eventName: string; eventHref: string; guestQr?: string | null;
-  /** Vorschau im Team-Menü: gleiches Bild, aber nicht der Monitor selbst */
-  preview?: boolean;
+export function EntryDisplay({ initial, statusUrl, rehearsal, eventId, eventName, eventHref, desk }: {
+  initial: EntryState | null; statusUrl: string; rehearsal: boolean;
+  desk: boolean; eventId: string; eventName: string; eventHref: string;
 }) {
   const t = useTranslations("Entry");
-  const { state, offline, time } = useEntryState(initial, statusUrl, screen ? 2300 : 6500, screen && !preview);
-  const stage = useRef<HTMLElement>(null);
+  const { state, offline, time } = useEntryState(initial, statusUrl, 6500);
   const watch = useEntryWatch();
   const [number, setNumber] = useState<string | null>(null);
   const [message, setMessage] = useState("");
@@ -42,7 +36,7 @@ export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, e
     ? time.stopped ? t("waitPaused") : own <= state.calledThrough ? t(desk ? "deskYourTurn" : "yourTurn") : t("yourWait")
     : null;
 
-  const section = <section ref={stage} onClick={screen && !preview ? () => { if (!document.fullscreenElement) void stage.current?.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); } : undefined} className={screen ? "tc-stage tc-entry tc-entry-screen" : "tc-entry tc-entry-mobile card"} data-mode={mode}>
+  return <section className="tc-entry tc-entry-mobile card" data-mode={mode}>
     <p className="tc-entry-brand">TRACACON{rehearsal && ` · ${t("practiceBadge")}`}</p>
     <p className="tc-entry-event">{eventName}{desk && ` · ${t("desk")}`}</p>
     <h1 className="tc-entry-status" key={mode} aria-live="polite">{t(desk && (mode === "open" || mode === "byNumber" || mode === "stop") ? `deskMode.${mode}` : mode)}</h1>
@@ -61,9 +55,7 @@ export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, e
       {t("calledThrough", { number: state.calledThrough })}
     </p>}
     {offline && <p className="tc-entry-caption">{t("askTeam")}</p>}
-    {screen && urgent && <p className="tc-entry-caption">{t(desk ? "deskNumberDesk" : "numberDesk")}</p>}
-    {screen && guestQr && <div className="tc-entry-qr"><img src={guestQr} width={110} height={110} alt={t("guestQr")} /><span>{t("guestScan")}</span></div>}
-    {!screen && !offline && state && (!state.closed || desk && state.cashManaged) && (urgent || state.cashManaged || state.hasQueue || called) && <div className="space-y-2 text-center">
+    {!offline && state && (!state.closed || desk && state.cashManaged) && (urgent || state.cashManaged || state.hasQueue || called) && <div className="space-y-2 text-center">
       <label className="block"><span className="label">{t("myNumber")}</span>
         <input className="input mx-auto max-w-44 text-center" type="text" inputMode="numeric" maxLength={9}
           value={input} onChange={(e) => { setNumber(e.target.value.replace(/\D/g, "")); setMessage(""); }} />
@@ -78,12 +70,6 @@ export function EntryDisplay({ initial, statusUrl, screen, rehearsal, eventId, e
       {guestHint && <p role="status" className="font-bold">{guestHint}</p>}
       <p className="text-sm">{t(desk ? "deskGuestHelp" : "guestHelp")}</p>
     </div>}
-    {!screen && <Link className="btn-ghost inline-flex" href={eventHref}>{t("eventLink")}</Link>}
+    <Link className="btn-ghost inline-flex" href={eventHref}>{t("eventLink")}</Link>
   </section>;
-  return screen && !preview ? <>{section}<DeskHost event={eventId} probe={rehearsal} offline={offline} stage={stage} /></> : section;
-}
-
-function DeskHost({ event, probe, offline, stage }: { event: string; probe: boolean; offline: boolean; stage: RefObject<HTMLElement | null> }) {
-  const { fullscreen } = useMonitorHost("kasse", () => stage.current, { event, probe, offline, sound: "off" });
-  return <MonitorBar fullscreen={fullscreen} />;
 }

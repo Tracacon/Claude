@@ -7,7 +7,7 @@ import { saveMonitorSettings } from "@/lib/monitor-link";
 import { parkSounds, type ParkKind, type ParkScene } from "@/lib/park-monitor";
 import { loadOwnMusic, ParkSound } from "@/lib/park-sound";
 import { MonitorBar } from "./monitor-bar";
-import { ParkStage, useParkScene, type ParkSetup } from "./park-stage";
+import { ParkStage, useParkScene, useWakeLock, type ParkSetup } from "./park-stage";
 import { useEntryState } from "./use-entry-state";
 import { useMonitorHost, useMonitorSettings } from "./use-monitor";
 
@@ -96,22 +96,4 @@ function useShow(scene: ParkScene | null, called: number, { soundOn, volume, mus
     lastCall.current = called;
   }, [called]);
   return { party, sound, retry };
-}
-
-/** Bildschirm wach halten, soweit das Gerät es erlaubt */
-function useWakeLock() {
-  useEffect(() => {
-    let lock: WakeLockSentinel | null = null;
-    let running = true;
-    async function hold() {
-      if (document.hidden || !("wakeLock" in navigator)) return;
-      try {
-        const next = await navigator.wakeLock.request("screen");
-        if (running) lock = next; else void next.release();
-      } catch { /* zum Beispiel im Energiesparmodus */ }
-    }
-    void hold();
-    document.addEventListener("visibilitychange", hold);
-    return () => { running = false; document.removeEventListener("visibilitychange", hold); void lock?.release().catch(() => {}); };
-  }, []);
 }

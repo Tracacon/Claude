@@ -27,7 +27,7 @@ with sync_playwright() as pw:
         event.get_by_role("link", name="Probe starten").click()
         team.get_by_role("link", name="Tageskasse", exact=True).click()
         # Vorschau des Kassenmonitors im Menü, kein Weg mehr hinaus auf die Gästeseite
-        expect(team.locator(".tc-mini .tc-entry-status")).to_have_count(1)
+        expect(team.locator(".tc-park-preview .tc-desk h1")).to_have_count(1)
         assert team.get_by_text("Tageskasse live").count() == 0
         team.get_by_text("Wartenummern · nur bei Andrang",exact=True).click()
         team.get_by_role("button", name="Wartenummer ausgeben").click()
@@ -37,6 +37,7 @@ with sync_playwright() as pw:
         team.get_by_role("button", name="Tageskasse öffnen").click()
         team.get_by_role("button", name="Nächste Nummer rufen").click()
         expect(team.get_by_test_id("kasse-next")).to_have_text("1")
+        expect(team.locator(".tc-park-preview .tc-desk h1")).to_have_text("Nummer 1", timeout=12000)
         team.get_by_role("button", name=re.compile("Erwachsene")).first.click()
         team.get_by_role("button", name=re.compile("Kinder")).first.click()
         team.get_by_role("button", name="Bar", exact=True).click()
