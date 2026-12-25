@@ -1,12 +1,12 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element -- Figuren, Kulisse und QR sind lokale Bilder */
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+/* eslint-disable @next/next/no-img-element -- Figuren und QR sind lokale Bilder */
+import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import type { EntryState } from "@/lib/entry-state";
 import { EntryClock, EntryTrack, useStopTimer } from "./entry-timer";
 import { MonitorBar } from "./monitor-bar";
-import { Bulbs, Mascot, ParkBackdrop, useLost, useWakeLock } from "./park-stage";
+import { Figure, useLost, useWakeLock, type FigureName } from "./park-stage";
 import { useEntryState } from "./use-entry-state";
 import { useMonitorHost } from "./use-monitor";
 
@@ -25,18 +25,12 @@ export function DeskScreen({ setup, initial, statusUrl }: { setup: DeskSetup; in
   </div>;
 }
 
-/** Das Bild selbst, gleich für Monitor und Vorschau: Kulisse wie am Eingang, Texte und Farbe der Kasse. */
+/** Das Bild selbst, gleich für Monitor und Vorschau: Aufbau wie am Eingang, Texte und Figuren der Kasse. */
 export function DeskStage({ setup, live: { state, offline, time } }: { setup: DeskSetup; live: Live }) {
   const t = useTranslations("DeskScreen");
   const entry = useTranslations("Entry");
   const park = useTranslations("Park");
   const lost = useLost(offline);
-  const [talk, setTalk] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => setTalk((n) => n + 1), 8000);
-    return () => clearInterval(timer);
-  }, []);
-
   // Eine Nummer gilt erst nach dem Einlass als erledigt. Wurde schon aufgerufen und steht niemand an, ist die Kasse frei.
   const mode = lost ? "check" : !state ? "before" : state.closed ? "closed" : time.stopped ? "stop"
     : state.cashManaged ? state.cashCurrent ? "customer" : state.hasQueue && !state.calledThrough ? "wait" : "open"
@@ -49,15 +43,13 @@ export function DeskStage({ setup, live: { state, offline, time } }: { setup: De
     : t(`title.${mode}`);
   const sub = mode === "closed" && state?.cashManaged ? t("sub.closedQueue") : mode === "open" && state?.hasQueue ? t("sub.openQueue") : t(`sub.${mode}`);
   const qr = setup.guestQr && (mode === "stop" || open && state?.hasQueue) ? setup.guestQr : null;
-  const pose = mode === "stop" || mode === "check" ? "stop" : mode === "before" || mode === "closed" ? "wave" : mode === "customer" || mode === "call" || talk % 3 === 2 ? "joy" : "cards";
-  const lines = t.raw(`bubble.${open ? "open" : mode === "stop" || mode === "check" ? "stop" : mode}`) as string[];
+  const figure: FigureName = mode === "customer" || mode === "call" ? "comic-zeigt" : mode === "open" ? "comic-ticket" : mode === "wait" ? "axo-handy"
+    : mode === "stop" ? "comic-kaffee" : mode === "check" ? "comic-uhr" : "axo-winkt";
   const clock = mode === "stop" && !time.manual;
 
-  return <div className="tc-park-stage tc-desk" data-kind={kind} data-mode={mode} data-curtain={!open} data-wide={!qr} data-stop={clock} data-qr={!!qr} style={{ "--wall": "#ff9ec4" } as CSSProperties}>
-    <ParkBackdrop />
+  return <div className="tc-park-stage tc-desk" data-kind={kind} data-mode={mode} data-stop={clock} data-qr={!!qr}>
     <div className="tc-park-bar"><img src="/tracacon-wortmarke.webp" alt="Tracacon" /><span>{setup.rehearsal ? park("practice") : setup.eventName}</span><b>{entry("desk")}</b></div>
     <div className="tc-park-board">
-      <Bulbs />
       <div key={`${mode}${title}`} aria-live={clock ? "off" : "polite"}>
         <p className="tc-park-head">{t(`head.${mode}`)}</p><h1>{title}</h1>
         {clock && <>
@@ -69,10 +61,7 @@ export function DeskStage({ setup, live: { state, offline, time } }: { setup: De
       </div>
     </div>
     {qr && <div className="tc-park-qr"><img src={qr} alt={entry("guestQr")} /><span>{entry("guestScan")}</span></div>}
-    {pose !== "cards" && <div className="tc-park-bubble">{lines[talk % lines.length]}</div>}
-    <img className="tc-park-gengar" src="/park/gengar.webp" alt="" data-on={mode === "stop"} />
-    {!qr && <img className="tc-park-pika" src="/park/pika.webp" alt="" />}
-    <Mascot pose={pose} />
-    <p className="tc-desk-strip">{t(open || mode === "before" ? "strip" : "stripPause")}</p>
+    <Figure name={figure} />
+    <p className="tc-park-strip">{t(open || mode === "before" ? "strip" : "stripPause")}</p>
   </div>;
 }

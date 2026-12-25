@@ -181,7 +181,7 @@
       "late": "All aboard for the last round!",
       "before": "Welcome!",
       "soon": "Coming soon",
-      "pause": "The hall is full right now",
+      "pause": "Hall is full right now",
       "closed": "Closed for today",
       "over": "That’s all for today",
       "unset": "Welcome!",
@@ -200,43 +200,18 @@
       "check": "Please listen to our team"
     },
     "sub": {
-      "early": "The gate is open for everyone with an Early Access ticket.",
-      "regular": "Tickets out and off to the cards!",
-      "late": "Your Late Access ticket is now valid too.",
+      "early": "Come in with your Early Access ticket!",
+      "regular": "Tickets out and in you go!",
+      "late": "Your Late Access ticket is valid now.",
       "before": "Have your ticket ready.",
       "soon": "See you on {day}",
-      "pause": "Your ticket and number stay valid. We’ll be right back!",
-      "closed": "Thanks for coming. See you next time!",
+      "pause": "Your ticket and number stay valid.",
+      "closed": "Thanks for coming!",
       "over": "Lovely to have had you here!",
       "unset": "Entry times will follow shortly.",
       "open": "Have your ticket ready.",
-      "check": "The team at the door will tell you what’s next."
-    },
-    "bubble": {
-      "before": [
-        "I’m about to rip the pack open!",
-        "Got your ticket ready?",
-        "Small cards, big adventures!",
-        "What’s on your want list?"
-      ],
-      "open": [
-        "Great to see you!",
-        "Who pulls the dream card today?",
-        "Trading makes friends!",
-        "Did you bring your binder?",
-        "Don’t forget sleeves!",
-        "Today we collect!"
-      ],
-      "pause": [
-        "Take a deep breath!",
-        "Time to sort your binder!",
-        "Just shuffling the cards."
-      ],
-      "over": [
-        "Get home safely!",
-        "So, what did you find?",
-        "See you next time!"
-      ]
+      "check": "Our team will help you.",
+      "stop": "Get a queue number from our team."
     },
     "setup": "Entry times for the monitor",
     "setupHelp": "The monitor follows these times on its own. Pauses, “hall full” and called numbers always come first.",
@@ -258,7 +233,8 @@
     "numbersTitle": "Entry by number",
     "numberOne": "Number {number}",
     "numberRange": "Numbers {from}–{to}",
-    "numbersGo": "Please come to the entrance!"
+    "numbersGo": "Please come to the entrance!",
+    "numbersWait": "We’ll call your number here."
   },
   "Entry": {
     "deskSingleCall": "Customer {number}: Please come to the ticket desk",
@@ -3312,7 +3288,7 @@
       "wait": "Wait for your number"
     },
     "sub": {
-      "check": "The team at the desk will tell you what’s next.",
+      "check": "Our team will help you.",
       "before": "The ticket desk opens shortly.",
       "closed": "Please listen for the team’s announcement.",
       "closedQueue": "Our team has queue numbers.",
@@ -3322,22 +3298,6 @@
       "wait": "We’ll call your number here.",
       "stop": "Get a queue number at the desk.",
       "openQueue": "Got a queue number? We’ll call you."
-    },
-    "bubble": {
-      "open": [
-        "Great to\nhave you!",
-        "Get a ticket,\nhunt some cards!"
-      ],
-      "stop": [
-        "Just shuffling\nthe cards.",
-        "Time to sort\nyour binder!"
-      ],
-      "before": [
-        "Excited\ntoo?"
-      ],
-      "closed": [
-        "Great to\nhave you!"
-      ]
     },
     "stripPause": "Thanks for your patience"
   }

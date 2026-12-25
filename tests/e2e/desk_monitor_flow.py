@@ -46,7 +46,7 @@ with sync_playwright() as pw:
                 if lang == "de":
                     expect(page.locator(".tc-desk h1")).to_have_text(title, timeout=8000)
                 page.wait_for_timeout(3300)
-                over = page.evaluate("[...document.querySelectorAll('.tc-park-board>div,.tc-desk h1,.tc-desk-strip')].filter(e=>e.scrollWidth>e.clientWidth+2||e.matches('div')&&e.scrollHeight>e.clientHeight+3).map(e=>e.className+e.textContent)")
+                over = page.evaluate("[...document.querySelectorAll('.tc-park-board>div,.tc-desk h1,.tc-park-strip')].filter(e=>e.scrollWidth>e.clientWidth+2||e.matches('div')&&e.scrollHeight>e.clientHeight+3).map(e=>e.className+e.textContent)")
                 errors.extend(f"{lang} {name}: {text}" for text in over)
                 if shots and lang == "de":
                     page.mouse.move(5, 5)

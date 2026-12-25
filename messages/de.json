@@ -181,7 +181,7 @@
       "late": "Auf zur letzten Runde!",
       "before": "Willkommen!",
       "soon": "Bald ist es so weit",
-      "pause": "Die Halle ist gerade voll",
+      "pause": "Halle gerade voll",
       "closed": "Für heute geschlossen",
       "over": "Das war’s für heute",
       "unset": "Willkommen!",
@@ -200,43 +200,18 @@
       "check": "Bitte auf das Team achten"
     },
     "sub": {
-      "early": "Das Tor ist offen für alle mit Early‑Access‑Ticket.",
-      "regular": "Tickets raus und rein ins Kartenglück!",
-      "late": "Ab jetzt gilt auch dein Late‑Access‑Ticket.",
+      "early": "Mit Early‑Access‑Ticket rein!",
+      "regular": "Tickets raus und rein!",
+      "late": "Jetzt gilt dein Late‑Access‑Ticket.",
       "before": "Halte dein Ticket schon bereit.",
       "soon": "Wir sehen uns: {day}",
-      "pause": "Dein Ticket und deine Nummer bleiben gültig. Gleich geht’s weiter!",
-      "closed": "Danke für euren Besuch. Bis zum nächsten Mal!",
+      "pause": "Ticket und Nummer bleiben gültig.",
+      "closed": "Danke für deinen Besuch!",
       "over": "Schön, dass du da warst!",
       "unset": "Die Einlasszeiten folgen gleich.",
       "open": "Halte dein Ticket bereit.",
-      "check": "Das Team an der Tür sagt dir, wie es weitergeht."
-    },
-    "bubble": {
-      "before": [
-        "Ich reiß gleich das Booster auf!",
-        "Ticket schon in der Hand?",
-        "Kleine Karten, große Abenteuer!",
-        "Was steht auf deiner Suchliste?"
-      ],
-      "open": [
-        "Schön, dass du da bist!",
-        "Wer zieht heute die Traumkarte?",
-        "Tauschen macht Freunde!",
-        "Hast du deinen Binder dabei?",
-        "Sleeves nicht vergessen!",
-        "Heute wird gesammelt!"
-      ],
-      "pause": [
-        "Einmal tief durchatmen!",
-        "Zeit zum Binder sortieren!",
-        "Ich misch kurz die Karten."
-      ],
-      "over": [
-        "Kommt gut nach Hause!",
-        "Na, was habt ihr gefunden?",
-        "Bis zum nächsten Mal!"
-      ]
+      "check": "Das Team hilft dir weiter.",
+      "stop": "Hol dir eine Wartenummer beim Team."
     },
     "setup": "Einlasszeiten für den Monitor",
     "setupHelp": "Der Monitor läuft nach diesen Zeiten von allein. Einlassstopp, „Halle voll“ und aufgerufene Nummern gehen immer vor.",
@@ -258,7 +233,8 @@
     "numbersTitle": "Einlass nach Nummern",
     "numberOne": "Nummer {number}",
     "numberRange": "Nummern {from}–{to}",
-    "numbersGo": "Bitte zum Eingang kommen!"
+    "numbersGo": "Bitte zum Eingang kommen!",
+    "numbersWait": "Wir rufen deine Nummer hier auf."
   },
   "Entry": {
     "deskSingleCall": "Kunde {number}: Bitte zur Tageskasse",
@@ -3312,7 +3288,7 @@
       "wait": "Nummer abwarten"
     },
     "sub": {
-      "check": "Das Team an der Kasse sagt dir, wie es weitergeht.",
+      "check": "Das Team hilft dir weiter.",
       "before": "Die Tageskasse öffnet in Kürze.",
       "closed": "Bitte achte auf die Ansage vom Team.",
       "closedQueue": "Nummern gibt es beim Team.",
@@ -3322,22 +3298,6 @@
       "wait": "Wir rufen deine Nummer hier auf.",
       "stop": "Hol dir eine Wartenummer an der Kasse.",
       "openQueue": "Mit Wartenummer? Wir rufen dich auf."
-    },
-    "bubble": {
-      "open": [
-        "Schön, dass\ndu da bist!",
-        "Ticket holen,\nKarten jagen!"
-      ],
-      "stop": [
-        "Ich misch kurz\ndie Karten.",
-        "Zeit zum\nBinder sortieren!"
-      ],
-      "before": [
-        "Freust du dich\nauch schon?"
-      ],
-      "closed": [
-        "Schön, dass\ndu da bist!"
-      ]
     },
     "stripPause": "Danke für deine Geduld"
   }

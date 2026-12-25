@@ -1,25 +1,19 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- Figuren und Kulisse sind lokale Dateien in fester Größe */
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { EntryState } from "@/lib/entry-state";
+import "@fontsource-variable/montserrat/wght-italic.css";
 import { activeShift, monitorChannel, saveMonitorSettings, type MonitorMessage } from "@/lib/monitor-link";
-import { parkClock, parkConfirmed, parkCountdown, PARK_GRACE, parkNumbers, parkScene, parkSeconds, parkSteps, type ParkPhase, type ParkScene, type ParkTimes } from "@/lib/park-monitor";
+import { parkClock, parkConfirmed, parkCountdown, PARK_GRACE, parkNumbers, parkScene, parkSeconds, parkSteps, type ParkScene, type ParkTimes } from "@/lib/park-monitor";
 import { EntryClock, EntryTrack, useStopTimer } from "./entry-timer";
 import type { useEntryState } from "./use-entry-state";
 import { useMonitorSettings } from "./use-monitor";
 
-const COLORS: Record<ParkPhase, string> = { early: "#f6c430", regular: "#5ce5e9", late: "#ff9ec4" };
-const CARDS = ["#f6c430", "#ff5f9e", "#5ce5e9", "#a98be8"];
-const POSES = {
-  wave: ["axo-winken", "axo-winken2", "axo-winken", "axo-winken2", "axo-winken3"],
-  cards: ["axo-karten", "axo-karten", "axo-karten2"],
-  joy: ["axo-jubel"],
-  stop: ["axo-stopp", "axo-stopp", "axo-stopp2"],
-  bye: ["axo-tschuess", "axo-tschuess", "axo-tschuess2"],
-};
-const IMAGES = [...new Set(Object.values(POSES).flat())];
+/** Die Figuren aus den Instagram-Beiträgen */
+const FIGURES = ["axo-winkt", "axo-handy", "comic-arme", "comic-ticket", "comic-zeigt", "comic-uhr", "comic-kaffee"] as const;
+export type FigureName = typeof FIGURES[number];
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export type ParkSetup = {
@@ -57,14 +51,10 @@ export function ParkStage({ scene, times, eventName, dayLabel, rehearsal, state,
   const t = useTranslations("Park");
   const entry = useTranslations("Entry");
   const { kind, phase, next } = scene;
-  const talk = Math.floor(scene.seconds / 8);
-  const opening = kind === "open" && scene.since < 7;
-  const pose = kind === "over" || kind === "closed" ? "bye" : kind === "pause" || kind === "check" ? "stop" : opening || (kind === "open" && talk % 3 === 2) ? "joy" : kind === "open" ? "cards" : "wave";
+  const figure: FigureName = kind === "pause" || kind === "check" ? "comic-uhr" : kind !== "open" ? "axo-winkt"
+    : phase === "early" ? "comic-arme" : phase === "late" ? "comic-ticket" : "axo-handy";
   const counting = kind === "countdown";
-  const curtain = kind !== "open";
-  const wall = phase ? COLORS[phase] : "#5ce5e9";
   const clock = parkClockText(scene.seconds);
-  const lines = t.raw(`bubble.${kind === "open" ? kind : kind === "pause" || kind === "check" ? "pause" : pose === "bye" ? "over" : "before"}`) as string[];
 
   // Wartenummern und Einlassstopp vom Team
   const numbers = kind === "open" ? parkNumbers(state) : null;
@@ -80,14 +70,14 @@ export function ParkStage({ scene, times, eventName, dayLabel, rehearsal, state,
       head = phase ? t(`phase.${phase}`) : t("title.open");
       title = numbers === "wait" ? t("numbersTitle") : state.lastCallFrom === state.calledThrough
         ? t("numberOne", { number: state.calledThrough }) : t("numberRange", { from: state.lastCallFrom, to: state.calledThrough });
-      sub = numbers === "wait" ? entry("waitCall") : t("numbersGo");
+      sub = numbers === "wait" ? t("numbersWait") : t("numbersGo");
     }
     if (state?.paidCalling?.length) extra = entry("paidCalling", { numbers: state.paidCalling.join(", ") });
     else if (!numbers && state && state.calledThrough > 0) extra = entry("calledThrough", { number: state.calledThrough });
   } else {
     head = t(`head.${stop ? "stop" : kind}`);
     title = t(`title.${kind}`);
-    sub = kind === "soon" ? t("sub.soon", { day: dayLabel }) : stop ? entry("numberDesk") : t(`sub.${kind}`);
+    sub = kind === "soon" ? t("sub.soon", { day: dayLabel }) : t(`sub.${stop ? "stop" : kind}`);
   }
 
   // Karte rechts: nächste Öffnung oder Schluss des Tages, darunter der QR-Code für die eigene Wartenummer
@@ -96,15 +86,13 @@ export function ParkStage({ scene, times, eventName, dayLabel, rehearsal, state,
     : times ? [t("cardEnds"), times.ends, t("clock")] : null;
   const qr = guestQr && (kind === "pause" || kind === "open" && state?.hasQueue) ? guestQr : null;
 
-  return <div className="tc-park-stage" data-kind={kind} data-curtain={curtain} data-wide={!card && !qr} data-stop={stop} data-qr={!!qr} style={{ "--wall": wall } as CSSProperties}>
-    <ParkBackdrop />
+  return <div className="tc-park-stage" data-kind={kind} data-card={!!card} data-stop={stop} data-qr={!!qr}>
     <div className="tc-park-bar"><img src="/tracacon-wortmarke.webp" alt="Tracacon" /><span>{rehearsal ? t("practice") : eventName}</span><b data-testid="park-clock">{clock} {t("clock")}</b></div>
 
     {counting && next ? <div className="tc-park-last" role="timer">
       <p>{t("opensIn", { phase: t(`phase.${next.key}`) })}</p><b key={scene.left}>{scene.left}</b>
     </div> : <>
       <div className="tc-park-board">
-        <Bulbs />
         <div key={`${kind}${phase}${numbers ?? ""}${numbers ? state?.calledThrough : ""}`} aria-live={stop ? "off" : "polite"}>
           <p className="tc-park-head">{head}</p><h1 data-long={numbers === "wait" || !!extra}>{title}</h1>
           {stop && <>
@@ -118,25 +106,11 @@ export function ParkStage({ scene, times, eventName, dayLabel, rehearsal, state,
       </div>
       {card && <div className="tc-park-card"><span>{card[0]}</span><b data-long={card[1].length > 7 ? "2" : card[1].length > 5 ? "1" : undefined}>{card[1]}</b><i>{card[2]}</i></div>}
       {qr && <div className="tc-park-qr"><img src={qr} alt={entry("guestQr")} /><span>{entry("guestScan")}</span></div>}
-      {pose !== "cards" && <div className="tc-park-bubble">{lines[(kind === "open" ? Math.floor(talk / 3) : talk) % lines.length]}</div>}
     </>}
-    <img className="tc-park-gengar" src="/park/gengar.webp" alt="" data-on={kind === "pause" || kind === "closed"} />
-    {!qr && kind !== "pause" && kind !== "check" && !counting && <img className="tc-park-pika" src="/park/pika.webp" alt="" />}
-    <Mascot pose={pose} />
-    {times && <ParkTrack times={times} scene={scene} />}
+    <Figure name={figure} />
+    {times ? <ParkTrack times={times} scene={scene} /> : <p className="tc-park-strip">Trade · Card · Convention</p>}
     {kind === "open" && <Confetti key={party} party={party} />}
   </div>;
-}
-
-/** Kulisse und Boosterpack-Vorhang, gemeinsam für Eingang und Tageskasse */
-export function ParkBackdrop() {
-  return <>
-    <div className="tc-park-sun" /><div className="tc-park-doodle" />
-    <img className="tc-park-wheel" src="/park/riesenrad.webp" alt="" />
-    <img className="tc-park-skyline" src="/park/park.webp" alt="" />
-    <div className="tc-park-curtain tc-park-left" /><div className="tc-park-curtain tc-park-right" />
-    <div className="tc-park-flags" aria-hidden="true">{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ background: CARDS[i % 4], animationDelay: `-${(i % 4) * 0.3}s` }} />)}</div>
-  </>;
 }
 
 const parkClockText = (seconds: number) => {
@@ -144,7 +118,7 @@ const parkClockText = (seconds: number) => {
   return `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}`;
 };
 
-/** Der Achterbahnzug fährt vom ersten Einlass bis zum Ende. */
+/** Tagesablauf: Der Balken wächst vom ersten Einlass bis zum Ende. */
 function ParkTrack({ times, scene }: { times: ParkTimes; scene: ParkScene }) {
   const t = useTranslations("Park");
   const steps = parkSteps(times);
@@ -154,39 +128,18 @@ function ParkTrack({ times, scene }: { times: ParkTimes; scene: ParkScene }) {
   // Liegen zwei Zeiten eng beieinander, rücken die Beschriftungen auseinander.
   const labels: number[] = [];
   for (const s of steps) labels.push(Math.max(place(s.at), labels.length ? labels[labels.length - 1] + 14 : 0));
-  return <>
-    <div className="tc-park-train" style={{ left: `${4 + 92 * scene.day}%`, transform: `translateX(${-25 - 57 * Math.min(1, scene.day * 6)}%)` }}><img src="/park/zug.webp" alt="" /></div>
-    <div className="tc-park-track">
-      <div className="tc-park-rail">{steps.map((s, i) => <i key={s.key} data-on={i <= reached} style={{ width: `${place(steps[i + 1]?.at ?? end) - place(s.at)}%`, background: COLORS[s.key] }} />)}</div>
-      <div className="tc-park-sleepers" />
-      <div className="tc-park-labels">
-        {steps.map((s, i) => <div key={s.key} style={{ left: `${labels[i]}%` }}><b>{parkClockText(s.at)}</b>{t(`phase.${s.key}`)}</div>)}
-        <div className="tc-park-end"><b>{times.ends}</b>{t("end")}</div>
-      </div>
+  return <div className="tc-park-track">
+    <div className="tc-park-rail"><i style={{ width: `${100 * scene.day}%` }} />{steps.slice(1).map((s) => <b key={s.key} style={{ left: `${place(s.at)}%` }} />)}</div>
+    <div className="tc-park-labels">
+      {steps.map((s, i) => <div key={s.key} data-on={scene.kind !== "over" && i === reached} style={{ left: `${labels[i]}%` }}><b>{parkClockText(s.at)}</b>{t(`phase.${s.key}`)}</div>)}
+      <div className="tc-park-end"><b>{times.ends}</b>{t("end")}</div>
     </div>
-  </>;
-}
-
-const BULBS = [
-  ...Array.from({ length: 16 }, (_, i) => [1.05 + i * 2.65, 1.05]), ...Array.from({ length: 11 }, (_, i) => [43.45, 1.05 + i * 2.72]),
-  ...Array.from({ length: 16 }, (_, i) => [43.45 - i * 2.65, 30.95]), ...Array.from({ length: 11 }, (_, i) => [1.05, 30.95 - i * 2.72]),
-];
-export function Bulbs() {
-  return <svg viewBox="0 0 44.5 32" preserveAspectRatio="none" aria-hidden="true">{BULBS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r=".55" />)}</svg>;
-}
-
-/** Legetrick: wenige Papierbilder im Wechsel, ruckelig wie von Hand geschoben. */
-export function Mascot({ pose }: { pose: keyof typeof POSES }) {
-  const [frame, setFrame] = useState(0);
-  useEffect(() => {
-    if (reduced()) return;
-    const timer = setInterval(() => setFrame((f) => (f + 1) % 60), 340);
-    return () => clearInterval(timer);
-  }, []);
-  const shown = POSES[pose][frame % POSES[pose].length];
-  return <div className="tc-park-mascot" data-pose={pose}>
-    <div>{IMAGES.map((name) => <img key={name} src={`/park/${name}.webp`} alt="" data-on={name === shown} />)}</div>
   </div>;
+}
+
+/** Eine ruhig stehende Figur. Alle Bilder liegen bereit, damit der Wechsel nicht flackert. */
+export function Figure({ name }: { name: FigureName }) {
+  return <div className="tc-park-figure">{FIGURES.map((f) => <img key={f} src={`/park/${f}.webp`} alt="" data-on={f === name} />)}</div>;
 }
 
 function Confetti({ party }: { party: number }) {
@@ -197,7 +150,7 @@ function Confetti({ party }: { party: number }) {
     if (!party || !el || !g || reduced()) return;
     const w = el.width = el.clientWidth;
     const h = el.height = el.clientHeight;
-    const colors = ["#f6c430", "#ff6fa5", "#5ce5e9", "#a98be8"];
+    const colors = ["#5ce5e9", "#5ce5e9", "#ff8fb8", "#f6c430"];
     const bits = Array.from({ length: 110 }, (_, i) => {
       const side = i % 2 ? 1 : -1;
       return { x: side > 0 ? 0 : 1, y: 0.75, u: side * (0.12 + Math.random() * 0.6), v: -0.5 - Math.random() * 0.85, r: Math.random() * 6, spin: Math.random() * 8 - 4, c: colors[i % 4] };
