@@ -58,10 +58,10 @@
     "issue": "Wartenummer ausgeben",
     "callNext": "Nächste Nummer rufen",
     "skip": "Nicht erschienen",
-    "issued": "Wartenummer {number}",
+    "issued": "Wartenummer K {number}",
     "paidAdmission": "Bezahlte Tageskassen-Gruppen",
     "noPaidWaiting": "Keine bezahlte Gruppe wartet auf Einlass.",
-    "paidGroup": "Kunde {number} · {persons, plural, one {# Person} other {# Personen}}",
+    "paidGroup": "Kunde K {number} · {persons, plural, one {# Person} other {# Personen}}",
     "wholeGroup": "Einlass erst bestätigen, wenn die ganze Gruppe eingetreten ist. Fehlt jemand, bleibt die Zahlung beim Zurückstellen erhalten.",
     "queueUpdate": "Die Aufrufsteuerung fehlt noch in der Datenbank. Bitte das Team informieren.",
     "activeCalls": "{count} von {limit} Aufrufen aktiv",
@@ -83,7 +83,7 @@
     "deskWaiting": "Tageskasse geschlossen oder noch keine Preisstufe verfügbar.",
     "closedHours": "Der Echtbetrieb ist jetzt nicht freigegeben.",
     "pricesUnconfirmed": "Ein Admin muss erst die Preise bestätigen.",
-    "done": "Kunde {number}: {total} erfasst.",
+    "done": "Kunde K {number}: {total} erfasst.",
     "prices": "Ticketkategorien",
     "less": "Eine Position weniger: {name}",
     "method": "Zahlart",
@@ -94,9 +94,9 @@
     "nothingChosen": "Noch keine Tickets ausgewählt.",
     "confirm": "Buchung prüfen",
     "confirmTitle": "Buchung bestätigen",
-    "confirmText": "Kunde {number}: {persons, plural, one {# Person} other {# Personen}}, {total}, {method}",
+    "confirmText": "Kunde K {number}: {persons, plural, one {# Person} other {# Personen}}, {total}, {method}",
     "confirmHint": "Nur bestätigen, wenn die Zahlung tatsächlich erfolgt ist.",
-    "confirmYes": "Kunde {number} verbindlich bestätigen",
+    "confirmYes": "Kunde K {number} verbindlich bestätigen",
     "back": "Zurück",
     "reset": "Auswahl leeren",
     "recent": "Letzte Buchungen",
@@ -125,9 +125,9 @@
     "resetPracticeFailed": "Die Probe konnte nicht neu gestartet werden. Bitte noch einmal versuchen.",
     "errors": {
       "queue_waiting": "Es sind Wartenummern offen. Bitte zuerst die nächste Nummer aufrufen.",
-      "ticket_invalid": "Ticketcode nicht gefunden. Prüfe den Code und die Veranstaltung.",
+      "ticket_invalid": "Ticketnummer nicht gefunden. Bitte noch einmal genau abtippen.",
       "ticket_void": "Dieses Ticket wurde storniert.",
-      "ticket_used": "Mit diesem Ticket wurde der Einlass bereits bestätigt.",
+      "ticket_used": "Mit diesem Ticket ist schon jemand eingelassen.",
       "copyFailed": "Der Code konnte nicht kopiert werden. Du kannst ihn markieren oder abfotografieren.",
       "block_wait": "Der aktuelle Aufruf läuft noch.",
       "block_priority": "Zuerst den aktuellen Block abarbeiten. Nachzügler nur bei freier Kapazität einlassen.",
@@ -147,10 +147,28 @@
       "entry_closed": "Der Einlass ist noch nicht offen.",
       "not_paid": "Diese Nummer ist nicht bezahlt oder wurde noch nicht zum Einlass gerufen.",
       "current_customer": "Die aktuelle Nummer ist noch dran.",
-      "legacy_queue": "Beende den alten Tageskassenstopp, bevor du wechselst."
+      "legacy_queue": "Beende den alten Tageskassenstopp, bevor du wechselst.",
+      "missing": "Die Ticketprüfung fehlt noch in der Datenbank (SQL-Datei 20261225220000_einlass_ordnen.sql)."
     },
     "signedInAs": "Angemeldet als {name}",
-    "soldBy": "verkauft von {name}"
+    "soldBy": "verkauft von {name}",
+    "ticketCheck": "Ticket der Tageskasse prüfen",
+    "ticketCheckHelp": "Jede Person hat ihre eigene Ticketnummer. Eintippen, prüfen, einlassen. EVENTIM-Tickets wie gewohnt extra scannen.",
+    "ticketNumber": "Ticketnummer",
+    "admittedNow": "{count, plural, one {# Person eingelassen} other {# Personen eingelassen}}",
+    "ticketSale": "Kauf: {tier} · {persons, plural, one {# Person} other {# Personen}}",
+    "ticketValid": "gültig",
+    "ticketUsedShort": "schon eingelassen",
+    "ticketAll": "Alle Tickets dieses Kaufs · {open} von {persons} noch offen",
+    "admitOne": "Diese Person einlassen",
+    "admitAll": "{count, plural, one {Letzte Person einlassen} other {Alle # einlassen}}",
+    "ticketsToShow": "{persons, plural, one {Ticketnummer zum Vorzeigen} other {# Ticketnummern zum Vorzeigen, eine pro Person}}",
+    "entryPauseFor": "Einlass gerade pausiert, noch etwa {minutes} Min.",
+    "entryPauseHold": "Einlass gerade pausiert, bis Platz in der Halle ist.",
+    "entryPauseHint": "Bitte vor dem Bezahlen sagen. Käufer bekommen automatisch Einlass-Nummern.",
+    "entryClosedHint": "Der Einlass ist für heute geschlossen. Bitte keine Tickets mehr verkaufen.",
+    "entryNumbersGive": "Einlass-Nummer mitgeben: {numbers}",
+    "admittedShort": "eingelassen"
   },
   "Park": {
     "soundOn": "Ton an",
@@ -233,8 +251,8 @@
       "missing": "Die Zeiten sind gerade nicht erreichbar. Falls das so bleibt, fehlt noch die SQL-Datei „20261224160000_einlasszeiten.sql“."
     },
     "numbersTitle": "Einlass nach Nummern",
-    "numberOne": "Nummer {number}",
-    "numberRange": "Nummern {from}–{to}",
+    "numberOne": "Nummer E {number}",
+    "numberRange": "Nummern E {from}–{to}",
     "numbersGo": "Bitte zum Eingang kommen!",
     "numbersWait": "Wir rufen deine Nummer hier auf.",
     "desk": {
@@ -242,10 +260,35 @@
       "openSub": "Hol dir jetzt dein Ticket.",
       "closed": "Tageskasse geschlossen",
       "closedSub": "Dein Ticket bleibt gültig."
-    }
+    },
+    "reason": {
+      "spread": {
+        "head": "Kurz durchatmen!",
+        "sub": "Die Halle verteilt sich gerade. Gleich geht’s weiter, dein Ticket bleibt gültig."
+      },
+      "wardrobe": {
+        "head": "Kurzer Stau!",
+        "sub": "An der Garderobe staut es sich kurz. Gleich geht’s weiter, dein Ticket bleibt gültig."
+      },
+      "full": {
+        "head": "Halle gerade voll",
+        "sub": "Sobald Platz ist, geht es weiter. Dein Ticket bleibt gültig."
+      },
+      "short": {
+        "head": "Gleich geht’s weiter!",
+        "sub": "Nur eine kurze Pause, versprochen. Dein Ticket bleibt gültig."
+      }
+    },
+    "soonHead": "Gleich geht’s los!",
+    "tipsTitle": "Bis dahin:",
+    "tips": {
+      "early": "Early Access zuerst, danach der reguläre Einlass.",
+      "app": "Hol dir die Tracacon App: Messepass, Gewinnspiel und Kartenscanner."
+    },
+    "tryHour": "1 Stunde vor Beginn"
   },
   "Entry": {
-    "deskSingleCall": "Kunde {number}: Bitte zur Tageskasse",
+    "deskSingleCall": "Kunde K {number}: Bitte zur Tageskasse",
     "deskQueueWhileClosed": "Tageskasse geschlossen. Wartenummern gibt es weiter beim Team.",
     "paidCalling": "Einlass für bezahlte Tageskassen-Nummern: {numbers}",
     "title": "Einlasssteuerung",
@@ -278,16 +321,16 @@
       "byNumber": "Tageskasse nach Nummern",
       "stop": "Kurze Pause an der Tageskasse"
     },
-    "deskActiveCall": "Nummern {from}–{to}: Bitte zur Tageskasse",
+    "deskActiveCall": "Nummern K {from}–{to}: Bitte zur Tageskasse",
     "deskYourTurn": "Deine Nummer wurde aufgerufen. Bitte melde dich an der Tageskasse.",
     "deskAlertCopy": "Bitte komm zur Tageskasse. Deine Wartenummer ist kein Ticket.",
     "deskNumberDesk": "Hol deine Wartenummer beim Team an der Tageskasse. Du musst nicht in der Schlange bleiben.",
     "deskGuestHelp": "Die Nummer bekommst du beim Team an der Tageskasse. Der QR-Code zeigt den Live-Stand und verkauft keine Tickets.",
     "waitingAtDoor": "Noch offen: {count}",
     "markMissing": "Nicht erschienen",
-    "missedNumber": "Nummer {number} als nicht erschienen markiert.",
-    "undoMissing": "Nr. {number}: „Nicht erschienen“ zurücknehmen",
-    "unmissedNumber": "Nummer {number} ist wieder offen.",
+    "missedNumber": "Nummer E {number} als nicht erschienen markiert.",
+    "undoMissing": "Nr. E {number}: „Nicht erschienen“ zurücknehmen",
+    "unmissedNumber": "Nummer E {number} ist wieder offen.",
     "replacementSlots": "{count, plural, one {Ein Platz kann nachbesetzt werden.} other {# Plätze können nachbesetzt werden.}}",
     "useReplacementSlots": "Anzahl fürs Nachrücken übernehmen",
     "adjustment": "Zeit ändern (Minuten)",
@@ -305,15 +348,15 @@
     "automatic": "Bei 0:00 geht der Einlass von allein auf und ruft die eingetragene Anzahl Nummern auf. Mit 0 wird nichts aufgerufen.",
     "queue": "Wartenummern",
     "counts": "{issued} vergeben · bis {called} aufgerufen · {admitted} eingelassen · {missed} nicht erschienen",
-    "lastNumber": "Nr. {number}",
+    "lastNumber": "Nr. E {number}",
     "issue": "Nächste Nummer ausgeben",
     "issueHint": "Nummern gibt es nur in der Einlasspause. Pro Person eine Nummer, zum Beispiel auf einem Zettel.",
-    "numberIssued": "Nummer {number} vergeben.",
-    "admittedNumber": "Nummer {number} als eingelassen markiert.",
+    "numberIssued": "Nummer E {number} vergeben.",
+    "admittedNumber": "Nummer E {number} als eingelassen markiert.",
     "batchSize": "Wie viele als Nächstes? ({count} warten)",
     "call": "Weitere Nummern freigeben",
-    "previewCall": "Nummern {from}–{to} aufrufen",
-    "confirmCall": "Ja, {from}–{to} auf dem Monitor zeigen",
+    "previewCall": "Nummern E {from}–{to} aufrufen",
+    "confirmCall": "Ja, E {from}–{to} auf dem Monitor zeigen",
     "cancel": "Abbrechen",
     "admitNumber": "Aufgerufene Nummer",
     "admit": "Als eingelassen markieren",
@@ -327,7 +370,7 @@
     "min": "Min.",
     "offline": "Live-Verbindung unterbrochen",
     "askTeam": "Bitte auf die Ansage des Teams achten.",
-    "activeCall": "Nummern {from}–{to}: Bitte zum Eingang",
+    "activeCall": "Nummern E {from}–{to}: Bitte zum Eingang",
     "waitCall": "Bitte auf den Aufruf deiner Nummer warten.",
     "myNumber": "Meine Wartenummer",
     "waitPaused": "Der Einlass ist pausiert. Deine Nummer bleibt gültig.",
@@ -343,8 +386,8 @@
     "alertTitle": "Nummer {number}, du bist dran!",
     "alertCopy": "Bitte komm zum Einlass und halte dein Ticket bereit.",
     "alertDismiss": "Verstanden",
-    "previousBatch": "Zuletzt aufgerufen: {from}–{to}",
-    "calledThrough": "Aufgerufen bis einschließlich {number}",
+    "previousBatch": "Zuletzt aufgerufen: E {from}–{to}",
+    "calledThrough": "Aufgerufen bis einschließlich E {number}",
     "errors": {
       "already_missed": "Diese Nummer wurde als nicht erschienen markiert.",
       "already_resolved": "Diese Nummer ist schon abgehakt.",
@@ -388,7 +431,26 @@
     "liveDesk": "Echte Tageskasse",
     "toLiveDesk": "Zur echten Tageskasse",
     "backTeamEvents": "Alle Termine",
-    "staffLog": "Protokoll: Wer hat was gemacht?"
+    "staffLog": "Protokoll: Wer hat was gemacht?",
+    "stateChoice": "Einlass: offen, Pause oder geschlossen",
+    "stateOpen": "Offen",
+    "statePause": "Pause",
+    "stateClosed": "Geschlossen",
+    "pauseWhy": "Grund für den Monitor",
+    "pauseHow": "Wie lange?",
+    "untilRelease": "Bis zur Freigabe",
+    "minutesShort": "{count} Min.",
+    "moreOptions": "Mehr: eigene Dauer, beim Öffnen automatisch aufrufen",
+    "startHold": "Pause starten · bis zur Freigabe",
+    "toHold": "Doch länger: Pause bis zur Freigabe",
+    "pauseHelp": "Gäste sehen den Grund auf dem Monitor und am Handy. Wer jetzt ankommt, bekommt bei Bedarf eine Einlass-Nummer, Käufer an der Tageskasse automatisch.",
+    "closeHelp": "Für heute kein Einlass mehr. Der Monitor verabschiedet die Gäste. Laufende Aufrufe enden.",
+    "reason": {
+      "spread": "Halle verteilt sich",
+      "wardrobe": "Stau an der Garderobe",
+      "full": "Halle voll",
+      "short": "Kurze Pause"
+    }
   },
   "Meta": {
     "title": "Tracacon App",
@@ -3307,7 +3369,7 @@
       "closed": "Kasse geschlossen",
       "stop": "Booster-Pause",
       "open": "Tageskasse offen",
-      "customer": "Nummer {number}",
+      "customer": "Nummer K {number}",
       "wait": "Nummer abwarten"
     },
     "sub": {
@@ -3322,7 +3384,9 @@
       "stop": "Hol dir eine Wartenummer an der Kasse.",
       "openQueue": "Mit Wartenummer? Wir rufen dich auf."
     },
-    "stripPause": "Danke für deine Geduld"
+    "stripPause": "Danke für deine Geduld",
+    "numberOne": "Nummer K {number}",
+    "numberRange": "Nummern K {from}–{to}"
   },
   "MonitorFigures": {
     "title": "Figuren auf dem Monitor",
@@ -3373,7 +3437,7 @@
       "ticket_admit": "Kassenticket zu Verkauf #{number} eingelassen",
       "paid_call": "Bezahlte Gruppe {number} aufgerufen",
       "paid_defer": "Bezahlte Gruppe {number} zurückgestellt",
-      "hold": "Halle voll angezeigt",
+      "hold": "Pause bis zur Freigabe",
       "release": "Einlass geöffnet",
       "stop": "Einlasspause für {minutes} Minuten",
       "adjust": "Einlasspause angepasst: {minutes} Minuten",
@@ -3384,6 +3448,28 @@
       "control_off": "Tageskasse gesperrt",
       "times": "Einlasszeiten geändert",
       "reset": "Probe neu gestartet"
+    }
+  },
+  "Hall": {
+    "title": "Hallenzähler",
+    "in": "{count, plural, one {Eine Person rein} other {# Personen rein}}",
+    "out": "{count, plural, one {Eine Person raus} other {# Personen raus}}",
+    "help": "Am Eingang jede Person mit +1 zählen, auch mit Armband oder EVENTIM-Ticket. Am Ausgang −1. Alle Geräte sehen denselben Stand.",
+    "warn": "Fast voll: noch {left, plural, one {# Platz} other {# Plätze}}. Einlasspause vorbereiten.",
+    "full": "Halle voll. Jetzt eine Einlasspause machen.",
+    "inside": "Jetzt drinnen",
+    "capacity": "Höchstzahl",
+    "edit": "Zahl korrigieren oder Höchstzahl setzen",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "page": "Hallenzähler",
+    "pageHelp": "Für die Leute an Eingang und Ausgang. Das Handy einfach offen lassen.",
+    "errors": {
+      "missing": "Der Zähler fehlt noch in der Datenbank (SQL-Datei 20261225220000_einlass_ordnen.sql).",
+      "invalid": "Bitte ganze Zahlen eingeben.",
+      "forbidden": "Nur für das Team.",
+      "inactive": "Das Event ist gerade nicht geöffnet.",
+      "unavailable": "Verbindung unterbrochen. Bitte gleich noch einmal tippen."
     }
   }
 }

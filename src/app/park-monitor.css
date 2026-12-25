@@ -57,6 +57,14 @@ clip-path:polygon(2.2cqw 0,calc(100% - .9cqw) 0,calc(100% - 1.6cqw) 14%,calc(100
 .tc-park-last{left:4.6cqw;top:9.6cqw;bottom:10.6cqw;display:grid;align-content:center;text-transform:uppercase}
 .tc-park-stage .tc-park-last p{color:var(--tc-cyan);font-weight:900;font-size:3.9cqw;line-height:1.1;text-shadow:.25cqw .25cqw 0 #000}
 .tc-park-last b{font-weight:900;font-size:25cqw;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-shadow:.8cqw .8cqw 0 #000}
+/* Letzte zehn Minuten vor der ersten Öffnung: Minuten und Sekunden */
+.tc-park-last[data-long=true] b{font-size:21cqw}
+/* Eine Stunde vor der ersten Öffnung: große Uhr auf der Tafel, darunter feste Hinweise */
+.tc-park-stage[data-soon=true] h1{font-size:4.2cqw}
+.tc-park-board .tc-park-soon{display:block;margin-top:.4cqw;font-weight:900;font-size:11cqw;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;text-shadow:.5cqw .5cqw 0 #000}
+.tc-park-stage[data-soon=true] .tc-park-sub{margin-top:1cqw}
+.tc-park-stage .tc-park-tips{margin:1cqw 0 0;padding:0 0 0 2.4cqw;font-weight:800;font-size:1.75cqw;line-height:1.35;font-style:normal;text-shadow:.15cqw .15cqw 0 #000}
+.tc-park-tips li::marker{color:var(--tc-cyan)}
 /* Fuß: Tagesablauf oder ein Satz */
 .tc-park-track,.tc-park-stage .tc-park-strip{inset:auto 0 0;z-index:1;height:9.7cqw;background:#000;border-top:.3cqw solid var(--tc-cyan)}
 .tc-park-track::before,.tc-park-strip::before{content:"";position:absolute;inset:-1cqw 0 auto;height:.15cqw;background:var(--tc-cyan)}

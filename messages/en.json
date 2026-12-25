@@ -58,10 +58,10 @@
     "issue": "Issue waiting number",
     "callNext": "Call next number",
     "skip": "No-show",
-    "issued": "Waiting number {number}",
+    "issued": "Waiting number K {number}",
     "paidAdmission": "Paid groups from the ticket desk",
     "noPaidWaiting": "No paid group is waiting for admission.",
-    "paidGroup": "Customer {number} · {persons, plural, one {# person} other {# people}}",
+    "paidGroup": "Customer K {number} · {persons, plural, one {# person} other {# people}}",
     "wholeGroup": "Confirm admission only once the entire group has entered. Setting a group aside keeps its payment.",
     "queueUpdate": "The database update for admission calls is missing. Please tell the team.",
     "activeCalls": "{count} of {limit} calls active",
@@ -83,7 +83,7 @@
     "deskWaiting": "The ticket desk is closed or no price tier is active.",
     "closedHours": "Live counting is not available now.",
     "pricesUnconfirmed": "An admin has to confirm prices first.",
-    "done": "Customer {number}: {total} recorded.",
+    "done": "Customer K {number}: {total} recorded.",
     "prices": "Ticket categories",
     "less": "Remove one: {name}",
     "method": "Payment method",
@@ -94,9 +94,9 @@
     "nothingChosen": "No tickets selected.",
     "confirm": "Review booking",
     "confirmTitle": "Confirm booking",
-    "confirmText": "Customer {number}: {persons, plural, one {# person} other {# people}}, {total}, {method}",
+    "confirmText": "Customer K {number}: {persons, plural, one {# person} other {# people}}, {total}, {method}",
     "confirmHint": "Confirm only after payment has been received.",
-    "confirmYes": "Confirm booking for customer {number}",
+    "confirmYes": "Confirm booking for customer K {number}",
     "back": "Back",
     "reset": "Clear selection",
     "recent": "Recent bookings",
@@ -147,10 +147,28 @@
       "entry_closed": "Admission is not open yet.",
       "not_paid": "This number has not paid or has not been called to admission.",
       "current_customer": "The current number is still being served.",
-      "legacy_queue": "End the old ticket-desk pause before switching."
+      "legacy_queue": "End the old ticket-desk pause before switching.",
+      "missing": "Ticket check is still missing in the database (SQL file 20261225220000_einlass_ordnen.sql)."
     },
     "signedInAs": "Signed in as {name}",
-    "soldBy": "sold by {name}"
+    "soldBy": "sold by {name}",
+    "ticketCheck": "Check box-office ticket",
+    "ticketCheckHelp": "Every person has their own ticket number. Type it in, check, admit. Scan EVENTIM tickets separately as usual.",
+    "ticketNumber": "Ticket number",
+    "admittedNow": "{count, plural, one {# person admitted} other {# people admitted}}",
+    "ticketSale": "Purchase: {tier} · {persons, plural, one {# person} other {# people}}",
+    "ticketValid": "valid",
+    "ticketUsedShort": "already admitted",
+    "ticketAll": "All tickets of this purchase · {open} of {persons} still open",
+    "admitOne": "Admit this person",
+    "admitAll": "{count, plural, one {Admit last person} other {Admit all #}}",
+    "ticketsToShow": "{persons, plural, one {Ticket number to show} other {# ticket numbers to show, one per person}}",
+    "entryPauseFor": "Entry is paused, about {minutes} min left.",
+    "entryPauseHold": "Entry is paused until there is room in the hall.",
+    "entryPauseHint": "Tell buyers before they pay. They get entry numbers automatically.",
+    "entryClosedHint": "Entry is closed for today. Please stop selling tickets.",
+    "entryNumbersGive": "Hand out entry number: {numbers}",
+    "admittedShort": "admitted"
   },
   "Park": {
     "soundOn": "Sound on",
@@ -233,8 +251,8 @@
       "missing": "The times can’t be reached right now. If this persists, the SQL file “20261224160000_einlasszeiten.sql” is still missing."
     },
     "numbersTitle": "Entry by number",
-    "numberOne": "Number {number}",
-    "numberRange": "Numbers {from}–{to}",
+    "numberOne": "Number E {number}",
+    "numberRange": "Numbers E {from}–{to}",
     "numbersGo": "Please come to the entrance!",
     "numbersWait": "We’ll call your number here.",
     "desk": {
@@ -242,10 +260,35 @@
       "openSub": "Get your ticket now.",
       "closed": "Ticket desk closed",
       "closedSub": "Your ticket stays valid."
-    }
+    },
+    "reason": {
+      "spread": {
+        "head": "Take a breath!",
+        "sub": "The hall is spreading out. We continue shortly, your ticket stays valid."
+      },
+      "wardrobe": {
+        "head": "Short queue!",
+        "sub": "There is a short queue at the cloakroom. We continue shortly, your ticket stays valid."
+      },
+      "full": {
+        "head": "Hall full right now",
+        "sub": "As soon as there is room, we continue. Your ticket stays valid."
+      },
+      "short": {
+        "head": "Back in a moment!",
+        "sub": "Just a short pause, promised. Your ticket stays valid."
+      }
+    },
+    "soonHead": "Almost time!",
+    "tipsTitle": "Until then:",
+    "tips": {
+      "early": "Early Access first, then regular entry.",
+      "app": "Get the Tracacon App: event pass, raffle and card scanner."
+    },
+    "tryHour": "1 hour before start"
   },
   "Entry": {
-    "deskSingleCall": "Customer {number}: Please come to the ticket desk",
+    "deskSingleCall": "Customer K {number}: Please come to the ticket desk",
     "deskQueueWhileClosed": "Ticket desk closed. Ask staff for a waiting number.",
     "paidCalling": "Paid ticket-desk numbers called to admission: {numbers}",
     "title": "Admission control",
@@ -278,16 +321,16 @@
       "byNumber": "Ticket desk calling numbers",
       "stop": "Ticket desk paused"
     },
-    "deskActiveCall": "Numbers {from}–{to}: Please come to the ticket desk",
+    "deskActiveCall": "Numbers K {from}–{to}: Please come to the ticket desk",
     "deskYourTurn": "Your number was called. Please go to the ticket desk.",
     "deskAlertCopy": "Please come to the ticket desk. Your waiting number is not a ticket.",
     "deskNumberDesk": "Pick up your waiting number at the ticket desk. You do not have to stay in line.",
     "deskGuestHelp": "Get your number from the ticket desk staff. The QR code shows live status and does not sell tickets.",
     "waitingAtDoor": "Still open: {count}",
     "markMissing": "No-show",
-    "missedNumber": "Number {number} marked as a no-show.",
-    "undoMissing": "Undo no-show for {number}",
-    "unmissedNumber": "Number {number} is open again.",
+    "missedNumber": "Number E {number} marked as a no-show.",
+    "undoMissing": "Undo no-show for E {number}",
+    "unmissedNumber": "Number E {number} is open again.",
     "replacementSlots": "{count, plural, one {One place is available for a replacement.} other {# places are available for replacements.}}",
     "useReplacementSlots": "Use this number for the next group",
     "adjustment": "Change time (minutes)",
@@ -305,15 +348,15 @@
     "automatic": "At 0:00 the entrance opens on its own and calls the number of tickets entered here. With 0 nothing is called.",
     "queue": "Queue numbers",
     "counts": "{issued} issued · up to {called} called · {admitted} admitted · {missed} no-shows",
-    "lastNumber": "No. {number}",
+    "lastNumber": "No. E {number}",
     "issue": "Issue next number",
     "issueHint": "Issue numbers only during the pause. Give one number per visitor, for example on paper.",
-    "numberIssued": "Number {number} issued.",
-    "admittedNumber": "Number {number} marked as admitted.",
+    "numberIssued": "Number E {number} issued.",
+    "admittedNumber": "Number E {number} marked as admitted.",
     "batchSize": "How many next? ({count} waiting)",
     "call": "Release more numbers",
-    "previewCall": "Call numbers {from}–{to}",
-    "confirmCall": "Yes, show {from}–{to} on the monitor",
+    "previewCall": "Call numbers E {from}–{to}",
+    "confirmCall": "Yes, show E {from}–{to} on the monitor",
     "cancel": "Cancel",
     "admitNumber": "Called number",
     "admit": "Mark as admitted",
@@ -327,7 +370,7 @@
     "min": "min",
     "offline": "Live connection interrupted",
     "askTeam": "Please follow the team’s announcements.",
-    "activeCall": "Numbers {from}–{to}: Please come to the entrance",
+    "activeCall": "Numbers E {from}–{to}: Please come to the entrance",
     "waitCall": "Please wait for your number to be called.",
     "myNumber": "My queue number",
     "waitPaused": "Admission is paused. Your number stays valid.",
@@ -343,8 +386,8 @@
     "alertTitle": "Number {number}, it’s your turn!",
     "alertCopy": "Please come to the entrance and have your ticket ready.",
     "alertDismiss": "Got it",
-    "previousBatch": "Last called: {from}–{to}",
-    "calledThrough": "Called up to and including {number}",
+    "previousBatch": "Last called: E {from}–{to}",
+    "calledThrough": "Called up to and including E {number}",
     "errors": {
       "already_missed": "This number was marked as a no-show.",
       "already_resolved": "This number has already been checked off.",
@@ -388,7 +431,26 @@
     "liveDesk": "Live ticket desk",
     "toLiveDesk": "Go to the live ticket desk",
     "backTeamEvents": "All events",
-    "staffLog": "Log: who did what?"
+    "staffLog": "Log: who did what?",
+    "stateChoice": "Entry: open, pause or closed",
+    "stateOpen": "Open",
+    "statePause": "Pause",
+    "stateClosed": "Closed",
+    "pauseWhy": "Reason for the monitor",
+    "pauseHow": "How long?",
+    "untilRelease": "Until released",
+    "minutesShort": "{count} min",
+    "moreOptions": "More: own duration, call numbers automatically on opening",
+    "startHold": "Start pause · until released",
+    "toHold": "Longer after all: pause until released",
+    "pauseHelp": "Guests see the reason on the monitor and on their phones. Anyone arriving now gets an entry number if needed, box-office buyers automatically.",
+    "closeHelp": "No more entry today. The monitor says goodbye. Running calls end.",
+    "reason": {
+      "spread": "Hall is spreading out",
+      "wardrobe": "Queue at the cloakroom",
+      "full": "Hall full",
+      "short": "Short pause"
+    }
   },
   "Meta": {
     "title": "Tracacon App",
@@ -3307,7 +3369,7 @@
       "closed": "Ticket desk closed",
       "stop": "Booster break",
       "open": "Ticket desk open",
-      "customer": "Number {number}",
+      "customer": "Number K {number}",
       "wait": "Wait for your number"
     },
     "sub": {
@@ -3322,7 +3384,9 @@
       "stop": "Get a queue number at the desk.",
       "openQueue": "Got a queue number? We’ll call you."
     },
-    "stripPause": "Thanks for your patience"
+    "stripPause": "Thanks for your patience",
+    "numberOne": "Number K {number}",
+    "numberRange": "Numbers K {from}–{to}"
   },
   "MonitorFigures": {
     "title": "Figures on the monitor",
@@ -3373,7 +3437,7 @@
       "ticket_admit": "Desk ticket for sale #{number} admitted",
       "paid_call": "Paid group {number} called",
       "paid_defer": "Paid group {number} deferred",
-      "hold": "Hall full shown",
+      "hold": "Pause until release",
       "release": "Admission opened",
       "stop": "Admission paused for {minutes} minutes",
       "adjust": "Admission pause adjusted: {minutes} minutes",
@@ -3384,6 +3448,28 @@
       "control_off": "Desk disabled",
       "times": "Admission times changed",
       "reset": "Practice restarted"
+    }
+  },
+  "Hall": {
+    "title": "Hall counter",
+    "in": "{count, plural, one {One person in} other {# people in}}",
+    "out": "{count, plural, one {One person out} other {# people out}}",
+    "help": "At the entrance count every person with +1, also with wristband or EVENTIM ticket. At the exit −1. All devices see the same number.",
+    "warn": "Almost full: {left, plural, one {# place} other {# places}} left. Prepare an entry pause.",
+    "full": "Hall full. Start an entry pause now.",
+    "inside": "Inside now",
+    "capacity": "Maximum",
+    "edit": "Correct number or set maximum",
+    "save": "Save",
+    "cancel": "Cancel",
+    "page": "Hall counter",
+    "pageHelp": "For the people at entrance and exit. Just keep the phone open.",
+    "errors": {
+      "missing": "The counter is still missing in the database (SQL file 20261225220000_einlass_ordnen.sql).",
+      "invalid": "Please enter whole numbers.",
+      "forbidden": "Team only.",
+      "inactive": "The event is not open right now.",
+      "unavailable": "Connection lost. Please tap again."
     }
   }
 }

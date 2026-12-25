@@ -29,11 +29,11 @@ with sync_playwright() as pw:
                    body=json.dumps({"state": state and dict(state, serverNow=iso(time.time()))})))
         cases = [
             ("offen", {}, "Tageskasse offen"),
-            ("kunde", dict(cashCurrent=128, hasQueue=True, calledThrough=128), "Nummer 128"),
-            ("letzter", dict(cashCurrent=7, calledThrough=7), "Nummer 7"),
+            ("kunde", dict(cashCurrent=128, hasQueue=True, calledThrough=128), "Nummer K 128"),
+            ("letzter", dict(cashCurrent=7, calledThrough=7), "Nummer K 7"),
             ("bedient", dict(hasQueue=True, calledThrough=12), "Tageskasse offen"),
             ("warten", dict(hasQueue=True), "Nummer abwarten"),
-            ("block", dict(cashManaged=False, hasQueue=True, calledThrough=120, lastCallFrom=101), "Nummern 101–120"),
+            ("block", dict(cashManaged=False, hasQueue=True, calledThrough=120, lastCallFrom=101), "Nummern K 101–120"),
             ("stopp", dict(cashManaged=False, stopUntil=iso(time.time() + 900), initialSeconds=900, hasQueue=True), "Booster-Pause"),
             ("zu", dict(closed=True), "Kasse geschlossen"),
             ("zu-nummern", dict(closed=True, cashManaged=False), "Kasse geschlossen"),

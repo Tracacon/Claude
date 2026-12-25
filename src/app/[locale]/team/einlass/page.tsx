@@ -12,7 +12,7 @@ export default async function EntryEvents({ params }: PageProps<"/[locale]/team/
   setRequestLocale(locale);
   const admin = (await requireRole("team", "admin")).role === "admin";
   const desk = admin ? "" : "tageskasse=1";
-  const [t, events] = await Promise.all([getTranslations("Entry"), getEvents()]);
+  const [t, hall, events] = await Promise.all([getTranslations("Entry"), getTranslations("Hall"), getEvents()]);
   return <div className="mx-auto max-w-3xl space-y-5">
     <Link className="link inline-flex min-h-11 items-center gap-2 text-sm" href="/team"><span aria-hidden>←</span>{t("backTeam")}</Link>
     <AreaHeader title={t(admin ? "title" : "desk")} intro={t("selectEvent")} />
@@ -24,6 +24,7 @@ export default async function EntryEvents({ params }: PageProps<"/[locale]/team/
         <div className="grid gap-2 sm:flex">
           <Link className="btn-ghost min-h-11" href={`/team/einlass/${e.id}?probe=1${desk && `&${desk}`}`}>{t("rehearsal")}</Link>
           <Link className="btn-ghost min-h-11 border-brand-ink/60" href={`/team/einlass/${e.id}${desk && `?${desk}`}`}>{t(admin ? "live" : "liveDesk")}</Link>
+          <Link className="btn-ghost min-h-11" href={`/team/einlass/${e.id}/zaehler`}>{hall("page")}</Link>
         </div>
       </li>)}
     </ul>

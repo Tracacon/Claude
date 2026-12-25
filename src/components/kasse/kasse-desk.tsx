@@ -3,23 +3,22 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { kasseDeskAction, kasseSell, kasseState } from "@/lib/actions/kasse";
-import { DirectTicket } from "./direct-ticket";
-import { PaidBlocks } from "./paid-blocks";
+import { TicketCheck } from "./ticket-check";
 import { KasseAdmin } from "./kasse-admin";
-import { euro, type KasseState } from "@/lib/kasse";
+import { deskNumber, entryNumbers, euro, ticketText, type KasseState, type KasseTicket } from "@/lib/kasse";
+import type { KasseSold } from "@/lib/actions/kasse";
 
 type Method = "bar" | "karte";
 
 /** Tageskasse: große Nummer, Preisknöpfe, Zahlart, Bestätigen. Nichts wird getippt; Preise rechnet die Datenbank. */
 export function KasseDesk({ eventId, rehearsal, initial, desk, user }: { eventId: string; rehearsal: boolean; initial: KasseState; desk: boolean; user: string | null }) {
   const t = useTranslations("Kasse");
-  const entryText = useTranslations("Entry");
   const locale = useLocale();
   const [state, setState] = useState(initial);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [method, setMethod] = useState<Method>("bar");
   const [confirming, setConfirming] = useState(false);
-  const [done, setDone] = useState<{ number: number; totalCents: number; ticketCode?:string|null; persons:number } | null>(null);
+  const [done, setDone] = useState<KasseSold | null>(null);
   const [error, setError] = useState("");
   const [testTime, setTestTime] = useState(rehearsal ? "12:00" : "");
   const [issued, setIssued] = useState<number | null>(null);
@@ -116,17 +115,21 @@ export function KasseDesk({ eventId, rehearsal, initial, desk, user }: { eventId
   async function copyTicket(code:string) {
     try { await navigator.clipboard.writeText(code); } catch { setError("copyFailed"); }
   }
+  const pauseLeft = state.entryPause?.until ? Math.max(1, Math.ceil((Date.parse(state.entryPause.until) - Date.parse(state.serverNow)) / 60000)) : null;
+  const ticketList = (list: KasseTicket[], large: boolean) => <ul className={`grid gap-x-3 gap-y-1 ${large ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2 sm:grid-cols-4"}`} data-testid={large ? "kasse-tickets" : undefined}>
+    {list.map((x) => <li key={x.code} className={x.admitted ? "line-through opacity-60" : ""}>
+      <code className={`${large ? "text-xl" : ""} font-black tracking-wider select-all`}>{ticketText(x.code)}</code> <small className="block">{x.label}</small></li>)}
+  </ul>;
 
   return <div className="space-y-4">
     {!desk ? <>
-      {state.directReady && <DirectTicket event={eventId} rehearsal={rehearsal} entryOpen={state.entryOpen && connected} afterAdmit={refresh}/>}
-      <PaidBlocks event={eventId} rehearsal={rehearsal} entryOpen={state.entryOpen && connected} limit={state.paidCallLimit ?? 0}/>
+      <TicketCheck event={eventId} rehearsal={rehearsal} entryOpen={state.entryOpen && connected} afterAdmit={refresh}/>
       <p className="text-sm">{t("figures", {issued:state.issued,called:state.called,paid:state.paid,admitted:state.admittedPersons})}</p>
     </> : <>
       <section className="card space-y-2" aria-label={t("prices")} data-testid="kasse-controls">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
-            <h2 className="text-lg font-bold">{saleNumber ? `${t("customer")} ${saleNumber}` : t("directMode")}</h2>
+            <h2 className="text-lg font-bold">{saleNumber ? `${t("customer")} ${deskNumber(saleNumber)}` : t("directMode")}</h2>
             <p className="text-xs">{state.tier?.label ?? t("noPrices")} · {state.berlinTime} · {t(state.deskOpen ? "deskOpen" : "deskClosed")}</p>
             {user && <p className="text-xs" data-testid="kasse-user">{t("signedInAs", { name: user })}</p>}
           </div>
@@ -135,11 +138,14 @@ export function KasseDesk({ eventId, rehearsal, initial, desk, user }: { eventId
         </div>
         {state.next !== null && <span className="sr-only" data-testid="kasse-next">{state.next}</span>}
         {errorBox}
+        {state.entryPause && <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 px-2 py-1 text-sm font-bold" data-testid="kasse-entry-pause">
+          {pauseLeft ? t("entryPauseFor", { minutes: pauseLeft }) : t("entryPauseHold")} {t("entryPauseHint")}</p>}
+        {state.entryClosed && <p role="status" className="rounded-xl border-2 border-danger bg-danger/15 px-2 py-1 text-sm font-bold">{t("entryClosedHint")}</p>}
         {!state.open && state.deskOpen && <p className="text-xs">{t(rehearsal ? "deskWaiting" : state.pricesConfirmed ? "closedHours" : "pricesUnconfirmed")}</p>}
         {state.next!==null && state.directReady && <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={t("saleFor")}>
           {[false,true].map(number=><button type="button" key={String(number)} aria-pressed={withNumber===number} disabled={pending}
             className={withNumber===number ? "btn-primary min-h-11" : "btn-ghost min-h-11"} onClick={()=>chooseMode(number)}>
-            {number ? `${t("customer")} ${state.next}` : t("withoutNumber")}</button>)}
+            {number ? `${t("customer")} ${deskNumber(state.next!)}` : t("withoutNumber")}</button>)}
         </div>}
         <ul className="grid gap-1">
           {state.items.map(i=><li key={i.key} className="flex items-stretch gap-1">
@@ -168,8 +174,13 @@ export function KasseDesk({ eventId, rehearsal, initial, desk, user }: { eventId
               <button type="button" className="btn-ghost min-h-11" disabled={pending} onClick={()=>setConfirming(false)}>{t("back")}</button>
             </div>
           </div>}
-        {done && <div className="rounded-xl border-2 border-ok bg-ok/15 px-2 py-1 text-sm" role="status">
-          {done.ticketCode ? <>
+        {done && <div className="space-y-1 rounded-xl border-2 border-ok bg-ok/15 px-2 py-1 text-sm" role="status">
+          {done.entryNumbers && <p className="rounded-lg bg-sun/25 px-2 py-1 text-base font-extrabold" data-testid="kasse-entry-numbers">
+            {t("entryNumbersGive", { numbers: entryNumbers(done.entryNumbers.from, done.entryNumbers.to) })}</p>}
+          {done.tickets?.length ? <>
+            <strong>{t("ticketsToShow", { persons: done.tickets.length })}</strong>
+            {ticketList(done.tickets, true)}
+          </> : done.ticketCode ? <>
             <strong>{t("ticketToShow",{persons:done.persons})}</strong>
             <div className="flex flex-wrap items-center justify-between gap-x-2">
               <code className="break-all font-bold select-all">{done.ticketCode}</code>
@@ -196,11 +207,11 @@ export function KasseDesk({ eventId, rehearsal, initial, desk, user }: { eventId
         {!state.recent.length && <p className="text-sm">{t("noneYet")}</p>}
         <ul className="grid gap-2">
           {state.recent.map(s=><li key={s.number} className={`border-b border-cream/20 pb-2 text-sm ${s.voided?"opacity-60":""}`}>
-            <strong>{s.queueNumber===null ? `#${s.number}` : `${t("customer")} ${s.queueNumber}`}</strong> · {euro(s.totalCents,locale)} · {t(`methods.${s.method}`)}
+            <strong>{s.queueNumber===null ? `#${s.number}` : `${t("customer")} ${deskNumber(s.queueNumber)}`}</strong> · {euro(s.totalCents,locale)} · {t(`methods.${s.method}`)}
             {s.cashier && <span> · {t("soldBy", { name: s.cashier })}</span>}
-            {s.admitted && s.queueNumber!==null && <span> · {entryText("admittedNumber",{number:s.queueNumber})}</span>}
+            {s.admitted && s.queueNumber!==null && <span> · {t("admittedShort")}</span>}
             {s.voided && <span> · {t("voided")}</span>}
-            {s.ticketCode && !s.voided && <div className="flex flex-wrap items-center gap-x-2">
+            {!s.voided && state.tickets?.[String(s.number)] ? ticketList(state.tickets[String(s.number)], false) : s.ticketCode && !s.voided && <div className="flex flex-wrap items-center gap-x-2">
               <code className="break-all select-all">{s.ticketCode}</code>
               <button type="button" className="btn-ghost min-h-11" onClick={()=>void copyTicket(s.ticketCode!)}>{t("copyTicket")}</button>
             </div>}

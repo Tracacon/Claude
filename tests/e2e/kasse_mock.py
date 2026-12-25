@@ -21,9 +21,12 @@ class KasseHandler(EntryHandler):
     stop_until=None
     revision=0
     log=[]
+    entry_issued=0
+    issued_for={}
 
     def rpc_inner(self,name,data):
-        if name not in ("pos_state","pos_desk_action","pos_sell","entry_command_v3","entry_status_v3","pos_entry_blocks","pos_entry_block_action","pos_direct_ticket","pos_reset_rehearsal","staff_log_read"):
+        if name not in ("pos_state","pos_desk_action","pos_sell","entry_command_v3","entry_status_v3","entry_status_v4","pos_entry_blocks","pos_entry_block_action","pos_direct_ticket",
+                        "pos_reset_rehearsal","staff_log_read","pos_sale_tickets","pos_ticket_check","pos_tickets_admitted","entry_issue_many"):
             return super().rpc_inner(name,data)
         user=self.me()
         if not user or not is_team(user["id"]):
@@ -44,8 +47,10 @@ class KasseHandler(EntryHandler):
                 return dict(serverNow=now_iso(),capacityHold=getattr(x,"hold",False),stopUntil=x.stop_until,closed=False,revision=x.revision,
                     initialSeconds=600 if x.stop_until else 0,adjustmentMinutes=0,hasQueue=False,calledThrough=0,lastCallFrom=0,
                     paidCalling=[n for n,g in x.groups.items() if g["called"] and not g["admitted"]])
-            if name=="entry_status_v3":
+            if name in ("entry_status_v3","entry_status_v4"):
                 if x.revision==0 and not data["p_desk"]: return self.send(200,None)
+                if name=="entry_status_v4" and not data["p_desk"]:
+                    return self.send(200,dict(door_state(),pauseReason=x.reasons.get((data["p_event"],data["p_rehearsal"]))))
                 if data["p_desk"]:
                     # Wie entry_status_v3: die Kasse ruft einzeln, geschlossen steht keine Nummer da
                     return self.send(200,dict(door_state(),paidCalling=[],stopUntil=None,initialSeconds=0,capacityHold=False,closed=not x.counter_open,
@@ -71,8 +76,35 @@ class KasseHandler(EntryHandler):
                     for g in candidates[:n]: g.update(block=x.block,called=True)
                 elif a=="admit": x.groups[n].update(admitted=True)
                 return self.send(200,{"ok":True,"number":n})
+            def ticket_list(sale):
+                return [dict(code=c,label=t["label"],admitted=t["admitted"]) for c,t in x.tickets.items() if t["sale"]==sale]
+            if name=="pos_sale_tickets":
+                return self.send(200,{str(n):ticket_list(n) for n in data["p_numbers"] if ticket_list(n)})
+            if name=="pos_tickets_admitted":
+                return self.send(200,sum(t["admitted"] for t in x.tickets.values()))
+            if name=="entry_issue_many":
+                if not (x.stop_until or getattr(x,"hold",False)): return self.send(200,{"error":"not_stopped"})
+                got=x.issued_for.get(data["p_request"])
+                if not got:
+                    got=dict(**{"from":x.entry_issued+1,"to":x.entry_issued+data["p_count"]}); x.entry_issued+=data["p_count"]; x.issued_for[data["p_request"]]=got
+                return self.send(200,got)
+            if name=="pos_ticket_check":
+                code="".join(ch for ch in data["p_code"].upper() if ch.isalnum())
+                if code not in x.tickets: return self.send(200,{"error":"ticket_invalid"})
+                t=x.tickets[code]; mine=[v for v in x.tickets.values() if v["sale"]==t["sale"]]
+                count=0
+                if data["p_admit"]:
+                    if not x.door_open: return self.send(200,{"error":"entry_closed"})
+                    todo=[t] if data["p_admit"]=="one" else mine
+                    todo=[v for v in todo if not v["admitted"]]
+                    if not todo: return self.send(200,{"error":"ticket_used"})
+                    for v in todo: v["admitted"]=True
+                    count=len(todo)
+                    note("einlass","ticket_admit",t["sale"],ticket=code)
+                return self.send(200,dict(code=code,sale=t["sale"],tier="Regulär",persons=len(mine),admittedNow=count,tickets=ticket_list(t["sale"])))
             if name=="pos_reset_rehearsal":
-                x.issued=x.called=x.receipt=x.block=x.revision=0
+                x.issued=x.called=x.receipt=x.block=x.revision=x.entry_issued=0
+                x.issued_for={}; x.reasons.clear(); x.halls.clear()
                 x.current=x.stop_until=None
                 x.counter_open=x.door_open=x.hold=False
                 x.groups={}; x.tickets={}
@@ -90,7 +122,7 @@ class KasseHandler(EntryHandler):
                 return self.send(200,dict(serverNow=now_iso(),berlinTime="12:00",rehearsal=True,isAdmin=True,
                     pricesConfirmed=True,open=x.counter_open,deskOpen=x.counter_open,entryOpen=x.door_open,controlEnabled=False,
                     issued=x.issued,called=x.called,paid=len(x.groups)+len(x.tickets),admitted=sum(g["admitted"] for g in x.groups.values()),
-                    admittedPersons=sum(g["persons"] for g in [*x.groups.values(),*x.tickets.values()] if g["admitted"]),next=x.current,
+                    admittedPersons=sum(g["persons"] for g in x.groups.values() if g["admitted"]),next=x.current,
                     directReady=True,cashWaiting=max(0,x.issued-len(x.groups)),
                     paidCallLimit=20,
                     paidWaiting=[dict(number=n,persons=g["persons"],called=g["called"],deferred=g.get("deferred",False)) for n,g in x.groups.items() if not g["admitted"]],
@@ -103,9 +135,15 @@ class KasseHandler(EntryHandler):
                 persons=sum(i["qty"] for i in data["p_lines"])
                 total=sum(i["qty"]*i["cents"] for i in data["p_lines"])
                 note("kasse","sale",x.receipt,cents=total,method=data["p_method"],persons=persons)
+                # Wie der Auslöser in der Datenbank: ein Ticket pro Person
+                for line in data["p_lines"]:
+                    label={"adult":"Erwachsene","youth":"Jugendliche","kid":"Kinder"}[line["key"]]
+                    for _ in range(line["qty"]):
+                        k=len(x.tickets)*7919+104729; code=""
+                        for _ in range(6): code+="ACDEFGHJKMNPQRTUVWXY34679"[k%25]; k//=25
+                        x.tickets[code]=dict(sale=x.receipt,label=label,admitted=False)
                 if n==0:
                     code=f"TK-130126-1542-{persons:02d}-{x.receipt:012X}"
-                    x.tickets[code]=dict(ticketCode=code,persons=persons,admitted=False)
                     return self.send(200,{"sale":dict(number=0,receipt=x.receipt,persons=persons,totalCents=total,ticketCode=code),"next":x.current})
                 x.groups[n]=dict(persons=persons,called=False,admitted=False)
                 x.current=n+1 if n<x.issued else None

@@ -52,7 +52,7 @@ with sync_playwright() as pw:
         team.get_by_role("button", name="Buchung prüfen").click()
         expect(team.get_by_role("alertdialog")).to_contain_text("Bar")
         team.get_by_role("alertdialog").get_by_role("button").first.click()
-        expect(team.get_by_text(re.compile("TK-"))).to_be_visible()
+        expect(team.get_by_test_id("kasse-tickets")).to_be_visible()
         expect(team.get_by_role("button", name="Bar", exact=True)).to_have_attribute("aria-pressed", "true")
 
         team.get_by_role("button", name="Tageskasse schließen").click()

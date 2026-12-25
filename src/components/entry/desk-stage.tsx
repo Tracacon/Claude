@@ -40,7 +40,7 @@ export function DeskStage({ setup, live: { state, offline, time } }: { setup: De
   const open = mode === "open" || mode === "customer" || mode === "wait" || mode === "call";
   const kind = open ? "open" : mode === "stop" ? "pause" : mode;
   const title = mode === "customer" ? t("title.customer", { number: state!.cashCurrent! })
-    : mode === "call" ? state!.lastCallFrom === state!.calledThrough ? park("numberOne", { number: state!.calledThrough }) : park("numberRange", { from: state!.lastCallFrom, to: state!.calledThrough })
+    : mode === "call" ? state!.lastCallFrom === state!.calledThrough ? t("numberOne", { number: state!.calledThrough }) : t("numberRange", { from: state!.lastCallFrom, to: state!.calledThrough })
     : t(`title.${mode}`);
   const sub = mode === "closed" && state?.cashManaged ? t("sub.closedQueue") : mode === "open" && state?.hasQueue ? t("sub.openQueue") : t(`sub.${mode}`);
   const qr = setup.guestQr && (mode === "stop" || open && state?.hasQueue) ? setup.guestQr : null;

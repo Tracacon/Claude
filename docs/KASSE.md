@@ -2,9 +2,7 @@
 
 Unter **Profil → Team → Tageskasse → Event** (Admins: **Einlasssteuerung → Event → Tab Tageskasse**) öffnet ihr zuerst eine **Probe**. Der Tab Tageskasse vergibt Nummern, auch wenn der Schalter geschlossen ist. Nummern antippen oder eingeben ist an der Kasse nicht nötig: **Nächste Nummer rufen**, Ticketkategorien und Zahlart wählen und erst nach erfolgter Zahlung bestätigen. Danach erscheint die nächste wartende Nummer. Wartenummern und interne Buchungsnummern sind getrennt und laufen jeweils fortlaufend.
 
-Im Tab **Einlass** seht ihr die bezahlten Gruppen. Bei geschlossenem Einlass könnt ihr weiter Tickets verkaufen; die Einlassknöpfe funktionieren trotzdem erst, wenn der Einlass wieder offen ist. Erst bestätigen, wenn die ganze Gruppe eingetreten ist. Die Zahlen zu Verkauf und Zutritt zeigen nicht die aktuelle Belegung der Halle. „Einlass“ bleibt für den normalen Ticketfluss, der Bereich „Bezahlte Tageskassen-Gruppen“ betrifft nur die hier erfassten Tickets. Die App scannt kein EVENTIM-Ticket und bucht keine Kartenzahlung.
-
-**Nur abhaken** blendet die Aufrufknöpfe am Gerät des zweiten Teammitglieds aus. Es zeigt getrennt, wie viele Gruppen und wie viele Personen im aktuellen Block noch fehlen. Der Modus dient der Übersicht. Die Teamrechte bleiben unverändert. Spätestens beim Blockwechsel die offenen Personen mit der Einlassleitung abgleichen. Nachzügler bleiben unter dem früheren Block, bis die aktuelle Gruppe vollständig ist oder zurückgestellt wurde.
+Jede verkaufte Person bekommt eine eigene Ticketnummer (sechs Zeichen, z. B. „FTW HAA“). Nach dem Bezahlen stehen alle Nummern groß im grünen Kasten: abschreiben oder abfotografieren lassen. Sie sind **kein Kassenbeleg**. Im Tab **Einlass** prüft ein Admin sie unter **Ticket der Tageskasse prüfen** und lässt eine Person oder den ganzen Kauf ein, aber nur bei offenem Einlass. Die Tageskasse verkauft auch während einer Einlasspause weiter: Oben steht dann ein gelber Hinweis („Bitte vor dem Bezahlen sagen“), und Käufer bekommen automatisch Einlass-Nummern („E 1–3“), die im grünen Kasten stehen. Kassennummern heißen „K 12“. Die App scannt kein EVENTIM-Ticket und bucht keine Kartenzahlung. Die Belegung der Halle zeigt nur der [Hallenzähler](EINLASS.md).
 
 Bei voller Halle die [manuelle Sperre](EINLASS.md) einsetzen. Das Ende eines Zeitfensters allein ist keine Kapazitätsentscheidung.
 
@@ -19,26 +17,17 @@ Fehlen in der Datenbank Kassen-Dateien, holt [tageskasse-komplett.sql](../supaba
 1. Prüfen, ob die Einlass-Reparatur aus #197 bereits vorliegt. Eine ältere Reparatur nach der Kopplung nicht erneut ausführen.
 2. Zuerst [Kasse und Kopplung](../supabase/migrations/20261218090000_kasse.sql), danach [Aufrufe und Rückkehr](../supabase/migrations/20261218100000_kasse_aufrufe.sql) im Testsystem anwenden. Beide Dateien sind für eine erneute Ausführung in dieser Reihenfolge ausgelegt.
 3. [Prüfabfrage](../supabase/pruefen/fehlende-teile.sql) ausführen. Sie prüft vorhandene Tabellen, Spalten und Funktionsnamen. Die Abläufe zusätzlich mit Testdaten prüfen.
-4. Einen Block mit einer fehlenden Gruppe proben. Vor Ablauf der fünf Minuten bleibt der nächste Block gesperrt. Danach zunächst die aktuelle Runde und erst anschließend die frühere Gruppe bearbeiten. Die Tests vor dem Einsatz mit zwei Teamgeräten und dem Besucherbildschirm wiederholen.
+4. Einen Verkauf mit mehreren Personen proben, eine Nummer einzeln und den Rest mit „Alle … einlassen“ einlassen, dann eine Einlasspause starten und einen weiteren Verkauf machen (Einlass-Nummern im grünen Kasten). Die Tests vor dem Einsatz mit zwei Teamgeräten und dem Besucherbildschirm wiederholen.
 
-### Blockaufruf am Einlass
-
-Die Tageskasse und der Einlass bleiben getrennte Steuerungen. Am Einlass steht **Einlass / Einlassstopp** zuerst. Eine erste Gruppe für die Einlass-Warteschlange ist optional; mit 0 kann der Stopp sofort gestartet werden. Darunter sind bezahlte Tageskassen-Gruppen:
-
-1. Eine Anzahl Gruppen wählen und **Nächsten Block aufrufen** drücken. Nur bezahlte, nicht stornierte Gruppen werden in Reihenfolge aufgerufen; der Besuchermonitor zeigt die offenen Nummern des aktuellen Aufrufs.
-2. **Einlass bestätigen** hakt die ganze Gruppe ab. Die Nummer verschwindet aus der Abhakliste. Mehrere Personen pro Nummer werden nicht einzeln eingelassen.
-3. Sobald alle da sind oder fünf Minuten verstrichen sind, kann das Team den nächsten Block aufrufen. Offene Nummern des alten Blocks bleiben unter **Voriger Block** erreichbar; die Buchung bleibt unverändert.
-4. Nachzügler erst nach Erledigung des aktuellen Blocks und nur bei freier Kapazität abhaken, bevor ein weiterer Block gestartet wird. Die Gruppenzahl ist kein Hallenbelegungszähler. Einlassstopp sperrt Aufruf und Bestätigung.
-
-Für die reine Probe keine echten Buchungen oder Tickets verwenden. Die Migration für Blockaufrufe setzt Kasse (#200) und Aufrufkorrektur (#201) voraus. EVENTIM bleibt getrennt.
+Die früheren Blockaufrufe für bezahlte Gruppen sind seit `20261225220000_einlass_ordnen.sql` aus der Oberfläche entfernt. Alle Wartenden stehen in einer Schlange; Käufer während einer Pause bekommen Einlass-Nummern.
 
 ### Direktverkauf (Normalbetrieb)
 
-- Tageskasse öffnen. Artikel antippen, Zahlart wählen und erst nach extern bestätigter Zahlung buchen. Keine Wartenummer nötig. Den Ticketcode zum Vorzeigen weitergeben, etwa abschreiben oder abfotografieren lassen. Er ist **kein Kassenbeleg**. Die jüngsten Codes bleiben im Team unter „Letzte Buchungen“ abrufbar.
-- Am Einlass „Direktticket prüfen“ öffnen, den vollständigen Code eingeben und bei offener Tür die Gruppe bestätigen. Ein zweiter Einlass mit demselben Code wird abgelehnt. EVENTIM unverändert separat prüfen.
+- Tageskasse öffnen. Artikel antippen, Zahlart wählen und erst nach extern bestätigter Zahlung buchen. Keine Wartenummer nötig. Die Ticketnummern (eine pro Person) zum Vorzeigen weitergeben. Die jüngsten bleiben im Team unter „Letzte Buchungen“ abrufbar.
+- Am Einlass „Ticket der Tageskasse prüfen“: eine Nummer eintippen, Leerzeichen und Kleinbuchstaben sind egal. Ein zweiter Einlass mit derselben Nummer wird abgelehnt. EVENTIM unverändert separat prüfen.
 - Wartenummern sind freiwillig. Bei Andrang „Wartenummern · nur bei Andrang“ öffnen, Nummern ausgeben und aufrufen. Der Verkauf ohne Nummer geht trotzdem immer weiter (seit `20261224150000_kasse_direkt_und_probe_neustart.sql`). Ist eine Nummer aufgerufen, wählt das Team oben „Ohne Nummer“ oder „Kunde N“. Ein Verkauf ohne Nummer verändert die Warteschlange nicht.
 - **Probe neu starten** (nur in der Probe, im Kopf der Seite) setzt Verkäufe, Tickets, Wartenummern und Einlass dieser Probe auf 0, auf allen Geräten. Preise bleiben. Echte Verkäufe kann die Funktion nicht löschen.
-- Dafür nach der Block-Migration auch `20261218120000_kasse_direktverkauf.sql` in der Probe anwenden. Mit gemischter Gruppe, geschlossenem Einlass, Wiederöffnung und wiederholtem Ticketcode proben. Eine echte Geräteprobe bleibt nötig.
+- Dafür nach der Block-Migration auch `20261218120000_kasse_direktverkauf.sql` in der Probe anwenden. Mit gemischter Gruppe, geschlossenem Einlass, Wiederöffnung und wiederholter Ticketnummer proben. Eine echte Geräteprobe bleibt nötig.
 
 ## Wer war an der Kasse?
 

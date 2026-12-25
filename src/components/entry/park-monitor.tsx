@@ -18,7 +18,7 @@ export function ParkMonitor({ setup, initial, statusUrl, deskUrl }: { setup: Par
   const live = useEntryState(initial, statusUrl, 2300, true);
   const { scene, times, shift } = useParkScene(setup, live);
   const { sound: soundOn, volume, music } = useMonitorSettings();
-  const { party, sound, retry, player } = useShow(scene, live.state?.calledThrough ?? 0, { soundOn, volume, music, shift });
+  const { party, sound, retry, player } = useShow(scene, live.state?.calledThrough ?? 0, { soundOn, volume, music, shift }, live.state?.pauseReason ?? null);
   const desk = useDeskNotice(deskUrl, scene?.kind === "countdown", player);
   const { full, fullscreen } = useMonitorHost("einlass", () => stage.current, { event: setup.eventId, probe: setup.rehearsal, sound, offline: live.offline });
   useWakeLock();
@@ -36,7 +36,7 @@ export function ParkMonitor({ setup, initial, statusUrl, deskUrl }: { setup: Par
 }
 
 /** Ton und Konfetti beim Wechsel der Bilder */
-function useShow(scene: ParkScene | null, called: number, { soundOn, volume, music, shift }: { soundOn: boolean; volume: number; music: number; shift: number | null }) {
+function useShow(scene: ParkScene | null, called: number, { soundOn, volume, music, shift }: { soundOn: boolean; volume: number; music: number; shift: number | null }, reason: string | null = null) {
   const player = useRef<ParkSound | null>(null);
   const ready = useRef<Promise<void>>(Promise.resolve());
   const before = useRef<ParkScene | null>(null);
@@ -75,11 +75,13 @@ function useShow(scene: ParkScene | null, called: number, { soundOn, volume, mus
   const phase = scene?.phase;
   const left = kind === "countdown" ? scene!.left : 0;
   const latest = useRef(scene);
-  useEffect(() => { latest.current = scene; });
+  const latestReason = useRef(reason);
+  useEffect(() => { latest.current = scene; latestReason.current = reason; });
   useEffect(() => {
     const now = latest.current;
     if (!now) return;
-    const files = parkSounds(before.current, now);
+    // Die Pausen-Ansage spricht von der vollen Halle. Bei einem anderen Grund bleibt es beim Bild.
+    const files = parkSounds(before.current, now).filter((f) => f !== "pause" || !latestReason.current || latestReason.current === "full");
     before.current = now;
     if (player.current) {
       player.current.quiet = now.kind === "countdown";

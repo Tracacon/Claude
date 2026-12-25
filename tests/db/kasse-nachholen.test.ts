@@ -7,7 +7,7 @@ const read = (path: string) => readFileSync(new URL(`../../supabase/${path}`, im
 const bundle = read("nachholen/tageskasse-komplett.sql");
 const files = [...bundle.matchAll(/^-- ===== (.+\.sql) =====$/gm)].map((m) => m[1]);
 /** Späteres, das auf den Kassen-Tabellen aufsetzt: läuft wie in echt erst nach der Sammeldatei. */
-const later = "20261225200000_mitarbeiter_protokoll.sql";
+const later = ["20261225200000_mitarbeiter_protokoll.sql", "20261225220000_einlass_ordnen.sql"];
 type Db = Awaited<ReturnType<typeof createDb>>["db"];
 
 /** Alles, was die Dateien festlegen: Funktionen mit Rechten, Spalten, Bedingungen, Auslöser, Tabellenrechte */
@@ -32,7 +32,7 @@ it("bringt jeden Zwischenstand auf den vollen Stand und lässt Verkäufe, Nummer
   const full = await shape((await createDb()).db);
   // done = so viele der sechs Dateien liefen schon
   for (let done = 0; done <= files.length; done++) {
-    const t = await createDb([...files.slice(done), later]);
+    const t = await createDb([...files.slice(done), ...later]);
     const admin = uid(1), event = uid(2);
     const run = async (sql: string, args: unknown[]) => (await t.as<{ r: Record<string, unknown> }>(admin, `select public.${sql} as r`, args)).rows[0].r;
     if (done > 0) {
@@ -60,7 +60,7 @@ it("bringt jeden Zwischenstand auf den vollen Stand und lässt Verkäufe, Nummer
     };
     const before = await data();
     await t.db.exec(bundle);
-    await t.db.exec(read(`migrations/${later}`));
+    for (const file of later) await t.db.exec(read(`migrations/${file}`));
     expect(await shape(t.db), `Stand ${done}`).toEqual(full);
     await t.db.exec(bundle);
     expect(await shape(t.db), `Stand ${done}, zweimal`).toEqual(full);

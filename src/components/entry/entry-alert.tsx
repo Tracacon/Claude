@@ -132,7 +132,7 @@ function EntryCall({ event, number, desk = false }: Watch) {
 
   return <dialog ref={dialog} className="tc-entry-alert" aria-labelledby="entry-alert-title" onCancel={(e) => { e.preventDefault(); dismiss(); }}>
     <p className="tc-entry-brand">TRACACON</p>
-    <h2 id="entry-alert-title">{t("alertTitle", { number })}</h2>
+    <h2 id="entry-alert-title">{t("alertTitle", { number: `${desk ? "K" : "E"} ${number}` })}</h2>
     <p>{t(desk ? "deskAlertCopy" : "alertCopy")}</p>
     <div className="flex flex-wrap justify-center gap-2">
       <button type="button" className="btn-primary" onClick={dismiss}>{t("alertDismiss")}</button>

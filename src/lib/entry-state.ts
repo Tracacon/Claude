@@ -19,7 +19,12 @@ export type EntryState = {
   waitingAtDoor?: number[];
   issued?: number;
   admitted?: number;
+  /** Grund der Einlasspause für den Monitor */
+  pauseReason?: PauseReason | null;
 };
+
+export const pauseReasons = ["spread", "wardrobe", "full", "short"] as const;
+export type PauseReason = typeof pauseReasons[number];
 
 export const entryActions = ["hold", "release", "stop", "open", "adjust", "issue", "call", "admit", "plan", "close", "miss", "unmiss"] as const;
 export type EntryAction = typeof entryActions[number];
