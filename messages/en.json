@@ -147,7 +147,6 @@
     "cardNext": "{phase} in",
     "cardAt": "at {time}",
     "cardEnds": "Open until",
-    "askTeam": "Please follow the team at the door.",
     "phase": {
       "early": "Early Access",
       "regular": "Regular Entry",
@@ -164,7 +163,8 @@
       "over": "That’s all for today",
       "unset": "Welcome!",
       "open": "Step right in!",
-      "stop": "Entry paused"
+      "stop": "Entry paused",
+      "check": "One moment please"
     },
     "title": {
       "before": "Starting soon",
@@ -173,7 +173,8 @@
       "closed": "No more entry",
       "over": "See you soon!",
       "unset": "Great to have you",
-      "open": "Entrance open"
+      "open": "Entrance open",
+      "check": "Please listen to our team"
     },
     "sub": {
       "early": "The gate is open for everyone with an Early Access ticket.",
@@ -185,7 +186,8 @@
       "closed": "Thanks for coming. See you next time!",
       "over": "Lovely to have had you here!",
       "unset": "Entry times will follow shortly.",
-      "open": "Have your ticket ready."
+      "open": "Have your ticket ready.",
+      "check": "The team at the door will tell you what’s next."
     },
     "bubble": {
       "before": [

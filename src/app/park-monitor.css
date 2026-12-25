@@ -42,6 +42,7 @@
 [data-wide=true] h1{font-size:10cqw}
 [data-wide=true] .tc-park-sub{font-size:2.6cqw}
 .tc-park-stage h1[data-long=true]{font-size:6.8cqw}
+.tc-park-stage[data-kind=check] h1{font-size:7.4cqw}
 /* Einlassstopp mit Uhr */
 [data-stop=true] .tc-park-board{top:12cqw;height:34cqw}
 [data-stop=true] h1{font-size:4.8cqw}

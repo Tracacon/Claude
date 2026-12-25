@@ -147,7 +147,6 @@
     "cardNext": "{phase} in",
     "cardAt": "um {time} Uhr",
     "cardEnds": "Geöffnet bis",
-    "askTeam": "Bitte achte auf das Team an der Tür.",
     "phase": {
       "early": "Early Access",
       "regular": "Regulärer Einlass",
@@ -164,7 +163,8 @@
       "over": "Das war’s für heute",
       "unset": "Willkommen!",
       "open": "Hereinspaziert!",
-      "stop": "Einlassstopp"
+      "stop": "Einlassstopp",
+      "check": "Einen Moment bitte"
     },
     "title": {
       "before": "Gleich geht’s los",
@@ -173,7 +173,8 @@
       "closed": "Kein Einlass mehr",
       "over": "Bis bald!",
       "unset": "Schön, dass du da bist",
-      "open": "Einlass geöffnet"
+      "open": "Einlass geöffnet",
+      "check": "Bitte auf das Team achten"
     },
     "sub": {
       "early": "Das Tor ist offen für alle mit Early‑Access‑Ticket.",
@@ -185,7 +186,8 @@
       "closed": "Danke für euren Besuch. Bis zum nächsten Mal!",
       "over": "Schön, dass du da warst!",
       "unset": "Die Einlasszeiten folgen gleich.",
-      "open": "Halte dein Ticket bereit."
+      "open": "Halte dein Ticket bereit.",
+      "check": "Das Team an der Tür sagt dir, wie es weitergeht."
     },
     "bubble": {
       "before": [

@@ -117,7 +117,32 @@ with sync_playwright() as pw:
         monitor.get_by_role("button", name="Öffnung Late Access").click()
         expect(monitor.get_by_text("Late Access", exact=True).first).to_be_visible(timeout=20000)
         fits(); shot("late", 4600)
+
+        # Verbindung weg kurz vor der Öffnung: nichts ankündigen. Danach gilt sofort die Sperre des Teams.
+        monitor.get_by_role("button", name="Öffnung Regulärer Einlass").click()
+        monitor.get_by_role("button", name="Zurücksetzen").click()
+        status = re.compile(r"/status\?")
+        monitor.route(status, lambda route: route.abort())
+        monitor.wait_for_timeout(3000)
+        before = monitor.evaluate("ton.length")
+        monitor.get_by_role("button", name="Öffnung Regulärer Einlass").click()
+        expect(monitor.get_by_role("heading", name="Bitte auf das Team achten")).to_be_visible(timeout=5000)
+        fits(); shot("verbindung")
+        expect(monitor.get_by_test_id("park-clock")).to_have_text("11:00 Uhr", timeout=15000)
+        expect(monitor.get_by_role("heading", name="Bitte auf das Team achten")).to_be_visible()
+        assert monitor.get_by_text("öffnet in").count() == 0 and monitor.evaluate("ton.length") == before
+        team.bring_to_front()
+        team.get_by_role("button", name="Halle voll", exact=False).click()
+        expect(team.get_by_role("button", name="Freigabe prüfen")).to_be_visible(timeout=10000)
+        monitor.bring_to_front()
+        monitor.unroute(status)
+        expect(monitor.get_by_role("heading", name="Booster-Pause")).to_be_visible(timeout=10000)
+        assert "fanfare.mp3" not in monitor.evaluate(f"ton.slice({before})")
+        # Eine Sperre bleibt auch nach dem geplanten Ende stehen
         monitor.get_by_role("button", name="Messe-Ende").click()
+        expect(monitor.get_by_test_id("park-clock")).to_have_text("17:00 Uhr", timeout=10000)
+        expect(monitor.get_by_role("heading", name="Booster-Pause")).to_be_visible()
+        monitor.get_by_role("button", name="Einlass öffnen").click()
         expect(monitor.get_by_role("heading", name="Bis bald!")).to_be_visible(timeout=10000)
         fits(); shot("ende")
         assert not errors, errors

@@ -18,7 +18,7 @@ Das Team geht immer vor den Zeiten:
 - **Wartenummern:** Sobald Nummern vergeben sind, zeigt die Tafel „Einlass nach Nummern“ und beim Aufruf groß die aufgerufenen Nummern, mit kurzem Gong.
 - **Einlass schließen:** „Kein Einlass mehr“.
 
-Ist der Monitor länger als etwa 45 Sekunden ohne Verbindung, verschwinden Uhr und Nummern und auf der Tafel steht „Bitte achte auf das Team an der Tür.“ Die Zeiten sind ein Fahrplan, keine Kapazitätsentscheidung. Die Tageskasse behält ihre eigene Monitoransicht.
+Fehlt die Verbindung länger als etwa 45 Sekunden, steht auf der Tafel nur noch „Bitte auf das Team achten“. Rund um eine Öffnung passiert das sofort, damit der Monitor nie ohne bestätigten Teamstand eine Öffnung ankündigt. Ein Einlassstopp bleibt auch nach dem eingetragenen Messe-Ende stehen. Die Zeiten sind ein Fahrplan, keine Kapazitätsentscheidung. Die Tageskasse behält ihre eigene Monitoransicht.
 
 Bilder und Töne liegen in `public/park`, die Rechnung in `src/lib/park-monitor.ts`. Pikachu und Gengar stammen vom Messeplakat, gezeichnet von CB-Art. Braucht die Datenbank-Datei `20261224160000_einlasszeiten.sql`.
 

@@ -7,7 +7,7 @@ export type ParkPhase = "early" | "regular" | "late";
 export type ParkStep = { key: ParkPhase; at: number };
 /** live = das Einlass-Team steuert gerade; ohne Einlasszeiten gilt dann allein sein Stand. */
 export type ParkGate = { hold: boolean; closed: boolean; live?: boolean; numbers?: "wait" | "call" | null };
-export type ParkKind = "unset" | "soon" | "before" | "countdown" | "open" | "pause" | "closed" | "over";
+export type ParkKind = "unset" | "soon" | "before" | "countdown" | "open" | "pause" | "closed" | "over" | "check";
 export type ParkScene = {
   kind: ParkKind; phase: ParkPhase | null; next: ParkStep | null;
   /** Sekunden bis zur nächsten Öffnung */
@@ -48,7 +48,8 @@ export function parkClock(now: number, timeZone: string) {
 
 /**
  * @param dayOffset -1 = Event beginnt erst an einem späteren Tag, 0 = heute, 1 = vorbei
- * Sperren vom Einlass-Team gehen immer vor, auch vor der ersten Öffnung. Nur nach dem Ende gilt die Verabschiedung.
+ * Sperren vom Einlass-Team gehen immer vor, auch vor der ersten Öffnung. Ein Einlassstopp gilt
+ * auch nach dem geplanten Ende weiter: Der Zeitplan gibt nie Plätze frei. Ist der Einlass geschlossen, folgt die Verabschiedung.
  */
 export function parkScene(times: ParkTimes | null, now: number, gate: ParkGate, dayOffset: -1 | 0 | 1 = 0): ParkScene {
   const empty = { phase: null, next: null, left: 0, since: 0, day: 0 };
@@ -65,12 +66,25 @@ export function parkScene(times: ParkTimes | null, now: number, gate: ParkGate, 
     phase: current?.key ?? null, next, left, since: current ? now - current.at : 0,
     day: Math.min(1, Math.max(0, (now - steps[0].at) / (end - steps[0].at))),
   };
-  if (now >= end) return { ...scene, kind: "over", next: null, left: 0 };
+  if (now >= end && block !== "pause") return { ...scene, kind: "over", next: null, left: 0 };
   if (block) return { ...scene, kind: block };
   // Ruft das Team schon vor der ersten Öffnung Nummern auf, zeigt der Monitor sie.
   if (!current && gate.numbers === "call") return { ...scene, kind: "open" };
   if (next && left <= PARK_COUNTDOWN) return { ...scene, kind: "countdown" };
   return { ...scene, kind: current ? "open" : "before" };
+}
+
+/** So lange darf die Verbindung fehlen, bevor der Monitor nur noch aufs Team verweist */
+export const PARK_GRACE = 45;
+
+/**
+ * Ohne bestätigten Teamstand keine Öffnung ankündigen: im Countdown und direkt nach einer Öffnung sofort,
+ * sonst nach der Schonfrist (lost). Damit ist jede Öffnung abgedeckt, die in die Unterbrechung fällt.
+ */
+export function parkConfirmed<T extends ParkScene>(scene: T, offline: boolean, lost: boolean): T {
+  if (scene.kind === "over" || scene.kind === "soon") return scene;
+  const opening = scene.kind === "countdown" || (scene.kind === "open" && scene.phase !== null && scene.since < PARK_GRACE);
+  return lost || (offline && opening) ? { ...scene, kind: "check" } : scene;
 }
 
 /** Welcher Ton gehört zum Wechsel zwischen zwei Bildern? Nur beim Wechsel, nicht beim Einschalten. */
