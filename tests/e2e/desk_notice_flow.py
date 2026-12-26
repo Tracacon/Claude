@@ -36,7 +36,7 @@ with sync_playwright() as pw:
         monitor.wait_for_timeout(5000)
         expect(notice).to_have_count(0)  # beim Einschalten keine Durchsage
 
-        team.goto(f"{base}/de/team/einlass/{event}?probe=1&tageskasse=1", wait_until="domcontentloaded")
+        team.goto(f"{base}/de/team/einlass/{event}?probe=1&tageskasse=steuerung", wait_until="domcontentloaded")
         team.get_by_role("button", name="Tageskasse öffnen").click()
         expect(notice).to_contain_text("Tageskasse geöffnet!")
         assert monitor.evaluate("ton").count("kasse-auf.mp3") == 1, monitor.evaluate("ton")
@@ -47,6 +47,7 @@ with sync_playwright() as pw:
             monitor.wait_for_timeout(700)
             monitor.screenshot(path=shots + "/durchsage-auf.png")
         # Bar steht schon bereit, die Buchung wird weiter zuerst geprüft
+        team.get_by_role("link", name="Kassensystem", exact=True).click()
         expect(team.get_by_role("button", name="Bar", exact=True)).to_have_attribute("aria-pressed", "true")
         team.get_by_role("button", name=re.compile("Erwachsene")).first.click()
         team.get_by_role("button", name="Buchung prüfen").click()
@@ -55,6 +56,7 @@ with sync_playwright() as pw:
         expect(team.get_by_test_id("kasse-tickets")).to_be_visible()
         expect(team.get_by_role("button", name="Bar", exact=True)).to_have_attribute("aria-pressed", "true")
 
+        team.get_by_role("link", name="Tageskassen-Steuerung", exact=True).click()
         team.get_by_role("button", name="Tageskasse schließen").click()
         expect(notice).to_contain_text("Tageskasse geschlossen")
         monitor.wait_for_function("ton.includes('kasse-zu.mp3')", timeout=15000)

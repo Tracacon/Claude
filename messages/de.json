@@ -168,7 +168,11 @@
     "entryPauseHint": "Bitte vor dem Bezahlen sagen. Käufer bekommen automatisch Einlass-Nummern.",
     "entryClosedHint": "Der Einlass ist für heute geschlossen. Bitte keine Tickets mehr verkaufen.",
     "entryNumbersGive": "Einlass-Nummer mitgeben: {numbers}",
-    "admittedShort": "eingelassen"
+    "admittedShort": "eingelassen",
+    "posClosed": "Tageskasse geschlossen. Sie wird an der Tageskassen-Steuerung geöffnet.",
+    "controlTitle": "Tageskassen-Steuerung",
+    "calledNow": "Aufgerufen: Kunde {number}. Das Kassensystem verkauft an diese Nummer.",
+    "controlHint": "Verkauft wird am Kassensystem, auf einem eigenen Gerät."
   },
   "Park": {
     "soundOn": "Ton an",
@@ -450,7 +454,11 @@
       "wardrobe": "Stau an der Garderobe",
       "full": "Halle voll",
       "short": "Kurze Pause"
-    }
+    },
+    "deskControl": "Tageskassen-Steuerung",
+    "deskPos": "Kassensystem",
+    "deviceChoice": "Gerät wählen",
+    "deskControlHelp": "Für ein eigenes Gerät: Kasse öffnen und schließen, Wartenummern ausgeben und aufrufen, Monitor der Tageskasse steuern. Verkauft wird am Kassensystem."
   },
   "Meta": {
     "title": "Tracacon App",

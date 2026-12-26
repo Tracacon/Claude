@@ -29,6 +29,14 @@ Die früheren Blockaufrufe für bezahlte Gruppen sind seit `20261225220000_einla
 - **Probe neu starten** (nur in der Probe, im Kopf der Seite) setzt Verkäufe, Tickets, Wartenummern und Einlass dieser Probe auf 0, auf allen Geräten. Preise bleiben. Echte Verkäufe kann die Funktion nicht löschen.
 - Dafür nach der Block-Migration auch `20261218120000_kasse_direktverkauf.sql` in der Probe anwenden. Mit gemischter Gruppe, geschlossenem Einlass, Wiederöffnung und wiederholter Ticketnummer proben. Eine echte Geräteprobe bleibt nötig.
 
+## Geräte: Steuerung und Kassensystem getrennt
+
+Jede Aufgabe läuft auf einem eigenen Gerät (Reiter oben auf der Seite eines Events):
+
+- **Einlass** (`/team/einlass/<id>`): Einlasssteuerung, nur Admins. Der Einlass-Monitor läuft auf einem eigenen Gerät über „Monitor öffnen“ oder seinen Link.
+- **Tageskassen-Steuerung** (`?tageskasse=steuerung`): Kasse öffnen und schließen, Wartenummern ausgeben, aufrufen, „Nicht erschienen“, Tageskassen-Monitor, Letzte Buchungen, Kasseneinstellungen. Im Echtbetrieb nur Admins, in der Probe auch das Team.
+- **Kassensystem** (`?tageskasse=1`): nur verkaufen. Ruft die Steuerung eine Nummer auf, steht hier von selbst „Kunde K …“. „Ohne Nummer“ bleibt wählbar; wer schon ohne Nummer Tickets im Korb hat, wird nicht unterbrochen.
+
 ## Zugang zur echten Tageskasse
 
 Seit `20261226090000_kasse_zugang.sql` und `20261226120000_kasse_zugang_ohne_passwort.sql` brauchen Teammitglieder für die **echte** Tageskasse eine Freigabe. Ein Passwort gibt es nicht. Die Probe bleibt frei, Admins brauchen keine Freigabe.
