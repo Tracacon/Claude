@@ -38,7 +38,6 @@ with sync_playwright() as pw:
         team.set_viewport_size({"width":390,"height":844})
         prices.get_by_role("button",name=re.compile("Erwachsene")).first.click()
         prices.get_by_role("button",name=re.compile("Kinder")).first.click()
-        prices.get_by_role("button",name="Karte",exact=True).click()
         prices.get_by_role("button",name="Buchung prüfen").click()
         expect(prices.get_by_role("alertdialog")).to_contain_text(re.compile("15,90"))
         prices.get_by_role("button",name="Zahlung bestätigen").click()
@@ -67,7 +66,6 @@ with sync_playwright() as pw:
 
         def sell(button):
             prices.get_by_role("button",name=re.compile("Kinder")).first.click()
-            prices.get_by_role("button",name="Bar",exact=True).click()
             prices.get_by_role("button",name="Buchung prüfen").click()
             prices.get_by_role("button",name=button).click()
         expect(team.get_by_role("heading",name="Direktverkauf")).to_be_visible()
@@ -94,6 +92,13 @@ with sync_playwright() as pw:
         if len(sys.argv)>2: team.screenshot(path=os.path.join(sys.argv[2],"kasse-neustart.png"))
         team.get_by_role("button",name="Zurück").last.click()
         expect(team.get_by_role("heading",name="Kunde K 2")).to_be_visible()
+        # Kunde zahlt bar an der offenen Kasse: Nummer abschließen, kein Betrag in der App
+        prices.get_by_role("button",name="Kunde K 2 zahlt bar (offene Kasse)").click()
+        expect(prices.get_by_role("alertdialog")).to_contain_text("hier wird kein Betrag gebucht")
+        prices.get_by_role("button",name="Ja, bar bezahlt").click()
+        expect(team.get_by_test_id("kasse-cash-done")).to_contain_text("Kunde K 2: bar an der offenen Kasse bezahlt")
+        expect(team.get_by_role("heading",name="Direktverkauf")).to_be_visible()
+        if len(sys.argv)>2: team.screenshot(path=os.path.join(sys.argv[2],"kasse-bar-offen.png"))
         team.get_by_role("button",name="Probe neu starten").click()
         team.get_by_role("button",name="Ja, alles auf 0").click()
         expect(team.get_by_test_id("kasse-pos-closed")).to_be_visible()

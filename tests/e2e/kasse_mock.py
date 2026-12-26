@@ -70,7 +70,7 @@ class KasseHandler(EntryHandler):
         if name.startswith("kasse_access_"):
             return self.access_rpc(name,data)
         if name not in ("pos_state","pos_desk_action","pos_sell","entry_command_v3","entry_status_v3","entry_status_v4","pos_entry_blocks","pos_entry_block_action","pos_direct_ticket",
-                        "pos_reset_rehearsal","staff_log_read","pos_sale_tickets","pos_ticket_check","pos_tickets_admitted","entry_issue_many"):
+                        "pos_reset_rehearsal","staff_log_read","pos_sale_tickets","pos_ticket_check","pos_tickets_admitted","entry_issue_many","pos_cash_open"):
             return super().rpc_inner(name,data)
         user=self.me()
         if not user or not is_team(user["id"]):
@@ -176,6 +176,8 @@ class KasseHandler(EntryHandler):
                 if not data["p_rehearsal"] and profiles[user["id"]]["role"]!="admin" and not any(
                         k["user_id"]==user["id"] and k["event_id"]==data["p_event"] and k["status"]=="unlocked" for k in kasse_access.values()):
                     return self.send(403,{"code":"42501","message":"kasse_locked"})
+                if not data["p_rehearsal"] and data["p_method"]=="bar":
+                    return self.send(403,{"code":"42501","message":"cash_off"})
                 n=data["p_number"]
                 assert x.counter_open and (n==0 or x.current==n)
                 x.receipt+=1
@@ -196,6 +198,13 @@ class KasseHandler(EntryHandler):
                 x.current=n+1 if n<x.issued else None
                 if x.current is not None: x.called=x.current
                 return self.send(200,{"sale":dict(number=n,receipt=x.receipt,persons=persons,totalCents=total),"next":x.current})
+            if name=="pos_cash_open":
+                n=data["p_number"]
+                if x.current!=n: return self.send(200,{"error":"stale","next":x.current})
+                note("kasse","cash_open",n)
+                x.current=n+1 if n<x.issued else None
+                if x.current is not None: x.called=x.current
+                return self.send(200,{"ok":True,"next":x.current})
             a,n=data["p_action"],data["p_number"]
             if a=="open": x.counter_open=True
             elif a=="close": x.counter_open=False

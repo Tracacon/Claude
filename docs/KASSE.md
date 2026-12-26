@@ -29,6 +29,17 @@ Die früheren Blockaufrufe für bezahlte Gruppen sind seit `20261225220000_einla
 - **Probe neu starten** (nur in der Probe, im Kopf der Seite) setzt Verkäufe, Tickets, Wartenummern und Einlass dieser Probe auf 0, auf allen Geräten. Preise bleiben. Echte Verkäufe kann die Funktion nicht löschen.
 - Dafür nach der Block-Migration auch `20261218120000_kasse_direktverkauf.sql` in der Probe anwenden. Mit gemischter Gruppe, geschlossenem Einlass, Wiederöffnung und wiederholter Ticketnummer proben. Eine echte Geräteprobe bleibt nötig.
 
+## Bargeld: offene Kasse, nicht in der App
+
+Seit `20261226140000_kasse_ohne_bar.sql` bucht die **echte** Tageskasse nur noch „Karte / PayPal“. Die Datenbank lehnt Bar-Buchungen im Echtbetrieb ab (`cash_off`). Grund: Eine App, die Barzahlungen erfasst, gilt als elektronische Kasse (§ 146a AO). Dafür bräuchte es ein zertifiziertes Sicherheitsmodul (TSE), Belege nach § 6 KassenSichV und eine Meldung über ELSTER. Entscheidung von Daniel am 26.12.2026: Bargeld läuft über eine offene Kasse. Ein Steuerberater soll das bestätigen.
+
+So läuft es an der Messe:
+- **Karte und PayPal:** am PayPal-Kartenleser kassieren, danach im Kassensystem die Tickets buchen („Zahlart: Karte / PayPal“). Der Gast bekommt seine Ticketnummern wie bisher.
+- **Bar:** an der offenen Kasse kassieren und eine durchnummerierte Eintrittskarte von der Rolle geben. Nichts in der App buchen. Ist der Gast mit Wartenummer aufgerufen, im Kassensystem „Kunde K … zahlt bar (offene Kasse)“ tippen. Die Nummer wird abgeschlossen, ohne Betrag, und die nächste ist dran (`pos_cash_open`, im Protokoll als „Bar an offener Kasse“).
+- **Kassenbericht am Abend:** Anfangsbestand, Endbestand (gezählt), erste und letzte Kartennummer der Rolle, Entnahmen. Mit Datum und Unterschrift aufbewahren.
+- Einlass für Bar-Gäste: mit der Eintrittskarte, am Hallenzähler als Bändchen zählen.
+- Die Probe darf weiter alles.
+
 ## Geräte: Steuerung und Kassensystem getrennt
 
 Jede Aufgabe läuft auf einem eigenen Gerät (Reiter oben auf der Seite eines Events):

@@ -370,7 +370,9 @@ from (values
 ('20261226090000','r','kasse_access_decide(uuid,boolean)',''),
 ('20261226090000','r','kasse_access_unlock(uuid,text)',''),
 ('20261226120000','c','kasse_access','ended_at'),
-('20261226120000','r','kasse_access_leave(uuid)','')
+('20261226120000','r','kasse_access_leave(uuid)',''),
+('20261226140000','c','entry_numbers','cash_open_at'),
+('20261226140000','r','pos_cash_open(uuid,boolean,integer)','')
 ) as x(m, k, o, c)
 where case k
   when 't' then to_regclass('public.' || o) is null
