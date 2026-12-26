@@ -7,7 +7,7 @@ const anna = uid(1301), ben = uid(1302), chef = uid(1303), boss = uid(1304), gue
 type R = Record<string, unknown>;
 const rpc = async (who: string | null, sql: string, args: unknown[] = []) => (await t.as<{ r: R }>(who, `select public.${sql} as r`, args)).rows[0].r;
 const status = (who = anna, ev = event) => rpc(who, "kasse_access_status($1)", [ev]);
-const sell = (who: string, rehearsal: boolean) => rpc(who, `pos_sell($1,${rehearsal},$2,0,$3,'bar',null,'regular')`,
+const sell = (who: string, rehearsal: boolean) => rpc(who, `pos_sell($1,${rehearsal},$2,0,$3,'karte',null,'regular')`,
   [event, crypto.randomUUID(), JSON.stringify([{ key: "adult", qty: 1, cents: 1490 }])]);
 const notes = async (who: string) => (await rpc(who, "my_notifications(50)")) as unknown as
   { kind: string; read: boolean; actor: { nickname: string }; kasse: { id: string; status: string; code: string | null; event_name: string } | null }[];

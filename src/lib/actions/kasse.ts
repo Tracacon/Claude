@@ -74,7 +74,7 @@ export async function kasseSell(input: z.input<typeof sellSchema>): Promise<{ sa
     p_event: event, p_rehearsal: rehearsal, p_request: request, p_number: p.data.number,
     p_lines: p.data.lines, p_method: p.data.method, p_at: p.data.at ?? null, p_tier: p.data.tier,
   });
-  if (error || !data) return { error: "unavailable" };
+  if (error || !data) return { error: error?.message?.includes("cash_off") ? "cash_off" : error?.message?.includes("kasse_locked") ? "kasse_locked" : "unavailable" };
   if ("error" in data || !data.sale?.receipt) return data;
   const sale = data.sale as KasseSold;
   sale.tickets = (await saleTickets(event, rehearsal, [sale.receipt!]))[String(sale.receipt)] ?? [];
@@ -186,6 +186,16 @@ export async function kasseSavePrices(input: { event: string; tiers: KasseTier[]
   }
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+const cashOpenSchema = z.object({ ...base, number: z.number().int().positive() });
+/** Aufgerufene Nummer hat bar an der offenen Kasse bezahlt: Nummer abschließen, ohne Betrag (20261226140000_kasse_ohne_bar.sql) */
+export async function kasseCashOpen(input: z.input<typeof cashOpenSchema>): Promise<{ ok: true; next: number | null } | Fail> {
+  const p = cashOpenSchema.safeParse(input);
+  if (!p.success || !(await role())) return { error: "invalid" };
+  const { data, error } = await (await createClient()).rpc("pos_cash_open", { p_event: p.data.event, p_rehearsal: p.data.rehearsal, p_number: p.data.number });
+  if (error || !data) return { error: error?.code === "PGRST202" ? "missing" : error?.message?.includes("kasse_locked") ? "kasse_locked" : "unavailable" };
+  return data;
 }
 
 const deskInput = z.object({ ...base, action: z.enum(["open","close","issue","next","miss","paid_call","paid_admit","paid_defer","paid_recall"]), number: z.number().int().positive().nullable(), request: z.uuid().nullable() });

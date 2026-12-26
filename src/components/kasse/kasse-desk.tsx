@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { kasseDeskAction, kasseSell, kasseState } from "@/lib/actions/kasse";
+import { kasseCashOpen, kasseDeskAction, kasseSell, kasseState } from "@/lib/actions/kasse";
 import { TicketCheck } from "./ticket-check";
 import { KasseAdmin } from "./kasse-admin";
 import { deskNumber, entryNumbers, euro, ticketText, type KasseState, type KasseTicket } from "@/lib/kasse";
 import type { KasseSold } from "@/lib/actions/kasse";
 
-type Method = "bar" | "karte";
+// Bargeld läuft über die offene Kasse (Kassenbericht), nicht durch die App. Gebucht wird nur Karte und PayPal.
+type Method = "karte";
 
 /** Was dieses Gerät zeigt: Ticketprüfung im Einlass, reines Kassensystem oder Tageskassen-Steuerung */
 export type KasseMode = "entry" | "pos" | "control";
@@ -24,12 +25,14 @@ export function KasseDesk({ eventId, rehearsal, initial, mode, user }: { eventId
   const locale = useLocale();
   const [state, setState] = useState(initial);
   const [counts, setCounts] = useState<Record<string, number>>({});
-  const [method, setMethod] = useState<Method>("bar");
+  const method: Method = "karte";
+  const [cashAsk, setCashAsk] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [done, setDone] = useState<KasseSold | null>(null);
   const [error, setError] = useState("");
   const [testTime, setTestTime] = useState(rehearsal ? "12:00" : "");
   const [issued, setIssued] = useState<number | null>(null);
+  const [cashDone, setCashDone] = useState<number | null>(null);
   const [connected, setConnected] = useState(true);
   const [cart, setCart] = useState("");
   // Ist eine Nummer aufgerufen, verkauft das Kassensystem an sie. Wer „Ohne Nummer“ wählt oder schon ohne Nummer
@@ -64,12 +67,12 @@ export function KasseDesk({ eventId, rehearsal, initial, mode, user }: { eventId
   const ready = lines.length > 0 && saleReady && !pending;
 
   function change(key: string, delta: number) {
-    setDone(null); setError(""); setConfirming(false); request.current = null;
+    setDone(null); setError(""); setConfirming(false); setCashAsk(false); setCashDone(null); request.current = null;
     if (saleNumber === 0) setDirect(true);
     setCart(quote);
     setCounts((c) => { const prev = cart === quote ? c : {}; return { ...prev, [key]: Math.max(0, Math.min(20, (prev[key] ?? 0) + delta)) }; });
   }
-  function reset() { setCounts({}); setMethod("bar"); setConfirming(false); request.current = null; setError(""); setDirect(false); }
+  function reset() { setCounts({}); setCashAsk(false); setConfirming(false); request.current = null; setError(""); setDirect(false); }
 
   function chooseMode(number: boolean) { reset(); setDone(null); setDirect(!number); }
 
@@ -89,7 +92,21 @@ export function KasseDesk({ eventId, rehearsal, initial, mode, user }: { eventId
           return;
         }
         setDone(res.sale);
-        setCounts({}); setMethod("bar"); setConfirming(false); request.current = null; setError(""); setDirect(false);
+        setCounts({}); setConfirming(false); request.current = null; setError(""); setDirect(false);
+        await refresh();
+      } catch {
+        setError("unavailable");
+      }
+    });
+  }
+
+  function cashOpen(number: number) {
+    setError(""); setDone(null);
+    start(async () => {
+      try {
+        const res = await kasseCashOpen({ event: eventId, rehearsal, number });
+        if ("error" in res) setError(res.error);
+        else { reset(); setCashDone(number); }
         await refresh();
       } catch {
         setError("unavailable");
@@ -167,13 +184,12 @@ export function KasseDesk({ eventId, rehearsal, initial, mode, user }: { eventId
         </ul>
         <div className="grid grid-cols-[1fr_auto_auto] items-center gap-1.5" role="group" aria-label={t("method")}>
           <div><strong className="text-xl tabular-nums">{euro(total,locale)}</strong><small className="block">{t("personCount",{persons})}</small></div>
-          {(["bar","karte"] as const).map(m=><button type="button" key={m} aria-pressed={method===m} disabled={!saleReady || pending}
-            className={method===m ? "btn-primary min-h-11" : "btn-ghost min-h-11"} onClick={()=>{setMethod(m);setConfirming(false);request.current=null;}}>{t(`methods.${m}`)}</button>)}
+          <p className="col-span-2 text-right text-sm font-bold" data-testid="kasse-method">{t("methodOnly")}</p>
         </div>
         {(!confirming || cart!==quote || saleNumber===null)
           ? <div className="flex gap-2">
             <button type="button" className="btn-primary min-h-11 flex-1 whitespace-nowrap px-2 py-1 text-sm leading-tight" disabled={!ready} onClick={()=>setConfirming(true)}>{t("confirm")}</button>
-            <button type="button" className="btn-ghost min-h-11 whitespace-nowrap px-2 py-1 text-sm leading-tight" disabled={pending || (!lines.length && method === "bar")} onClick={reset}>{t("reset")}</button>
+            <button type="button" className="btn-ghost min-h-11 whitespace-nowrap px-2 py-1 text-sm leading-tight" disabled={pending || !lines.length} onClick={reset}>{t("reset")}</button>
           </div>
           : <div className="space-y-1 rounded-xl border-2 border-brand p-2" role="alertdialog" aria-label={t("confirmTitle")}>
             <p className="text-sm font-bold">{t("bookingSummary",{persons,total:euro(total,locale),method:t(`methods.${method}`)})}</p>
@@ -182,6 +198,17 @@ export function KasseDesk({ eventId, rehearsal, initial, mode, user }: { eventId
               <button type="button" className="btn-ghost min-h-11" disabled={pending} onClick={()=>setConfirming(false)}>{t("back")}</button>
             </div>
           </div>}
+        <p className="text-xs text-cream/75" data-testid="kasse-cash-hint">{t("cashHint")}</p>
+        {saleNumber !== null && saleNumber > 0 && (!cashAsk
+          ? <button type="button" className="btn-ghost min-h-11 w-full" disabled={pending || !connected} onClick={() => { setCashAsk(true); setConfirming(false); }}>{t("cashOpen", { number: deskNumber(saleNumber) })}</button>
+          : <div className="space-y-1 rounded-xl border-2 border-sun p-2" role="alertdialog" aria-label={t("cashOpenTitle")}>
+            <p className="text-sm font-bold">{t("cashOpenAsk", { number: deskNumber(saleNumber) })}</p>
+            <div className="flex gap-2">
+              <button type="button" className="btn-primary min-h-11 flex-1" disabled={pending} onClick={() => cashOpen(saleNumber)}>{t("cashOpenYes")}</button>
+              <button type="button" className="btn-ghost min-h-11" disabled={pending} onClick={() => setCashAsk(false)}>{t("back")}</button>
+            </div>
+          </div>)}
+        {cashDone !== null && !done && <p className="rounded-xl border-2 border-ok bg-ok/15 px-2 py-1 text-sm font-bold" role="status" data-testid="kasse-cash-done">{t("cashOpenDone", { number: deskNumber(cashDone) })}</p>}
         {done && <div className="space-y-1 rounded-xl border-2 border-ok bg-ok/15 px-2 py-1 text-sm" role="status">
           {done.entryNumbers && <p className="rounded-lg bg-sun/25 px-2 py-1 text-base font-extrabold" data-testid="kasse-entry-numbers">
             {t("entryNumbersGive", { numbers: entryNumbers(done.entryNumbers.from, done.entryNumbers.to) })}</p>}

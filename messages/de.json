@@ -89,7 +89,7 @@
     "method": "Zahlart",
     "methods": {
       "bar": "Bar",
-      "karte": "Karte"
+      "karte": "Karte / PayPal"
     },
     "nothingChosen": "Noch keine Tickets ausgewählt.",
     "confirm": "Buchung prüfen",
@@ -148,7 +148,9 @@
       "not_paid": "Diese Nummer ist nicht bezahlt oder wurde noch nicht zum Einlass gerufen.",
       "current_customer": "Die aktuelle Nummer ist noch dran.",
       "legacy_queue": "Beende den alten Tageskassenstopp, bevor du wechselst.",
-      "missing": "Die Ticketprüfung fehlt noch in der Datenbank (SQL-Datei 20261225220000_einlass_ordnen.sql)."
+      "missing": "Die Ticketprüfung fehlt noch in der Datenbank (SQL-Datei 20261225220000_einlass_ordnen.sql).",
+      "cash_off": "Bar wird hier nicht gebucht. Bargeld läuft über die offene Kasse.",
+      "kasse_locked": "Für die echte Tageskasse fehlt die Freigabe."
     },
     "signedInAs": "Angemeldet als {name}",
     "soldBy": "verkauft von {name}",
@@ -172,7 +174,14 @@
     "posClosed": "Tageskasse geschlossen. Sie wird an der Tageskassen-Steuerung geöffnet.",
     "controlTitle": "Tageskassen-Steuerung",
     "calledNow": "Aufgerufen: Kunde {number}. Das Kassensystem verkauft an diese Nummer.",
-    "controlHint": "Verkauft wird am Kassensystem, auf einem eigenen Gerät."
+    "controlHint": "Verkauft wird am Kassensystem, auf einem eigenen Gerät.",
+    "methodOnly": "Zahlart: Karte / PayPal",
+    "cashHint": "Bargeld nur an der offenen Kasse: Eintrittskarte von der Rolle geben, nicht hier buchen.",
+    "cashOpen": "Kunde {number} zahlt bar (offene Kasse)",
+    "cashOpenTitle": "Bar an der offenen Kasse",
+    "cashOpenAsk": "Kunde {number} zahlt bar an der offenen Kasse? Die Nummer wird abgeschlossen, hier wird kein Betrag gebucht.",
+    "cashOpenYes": "Ja, bar bezahlt",
+    "cashOpenDone": "Kunde {number}: bar an der offenen Kasse bezahlt. Nächste Nummer ist dran."
   },
   "Park": {
     "soundOn": "Ton an",
@@ -3495,7 +3504,8 @@
       "access_approve": "Tageskasse für {name} freigegeben",
       "access_deny": "Tageskasse für {name} abgelehnt",
       "access_unlock": "Tageskasse mit Einmal-Passwort freigeschaltet",
-      "access_end": "Tageskasse verlassen"
+      "access_end": "Tageskasse verlassen",
+      "cash_open": "Bar an offener Kasse"
     }
   },
   "Hall": {

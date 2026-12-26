@@ -48,13 +48,13 @@ with sync_playwright() as pw:
             monitor.screenshot(path=shots + "/durchsage-auf.png")
         # Bar steht schon bereit, die Buchung wird weiter zuerst geprüft
         team.get_by_role("link", name="Kassensystem", exact=True).click()
-        expect(team.get_by_role("button", name="Bar", exact=True)).to_have_attribute("aria-pressed", "true")
+        expect(team.get_by_test_id("kasse-method")).to_have_text("Zahlart: Karte / PayPal")
+        expect(team.get_by_role("button", name="Bar", exact=True)).to_have_count(0)
         team.get_by_role("button", name=re.compile("Erwachsene")).first.click()
         team.get_by_role("button", name="Buchung prüfen").click()
-        expect(team.get_by_role("alertdialog")).to_contain_text("Bar")
+        expect(team.get_by_role("alertdialog")).to_contain_text("Karte / PayPal")
         team.get_by_role("alertdialog").get_by_role("button").first.click()
         expect(team.get_by_test_id("kasse-tickets")).to_be_visible()
-        expect(team.get_by_role("button", name="Bar", exact=True)).to_have_attribute("aria-pressed", "true")
 
         team.get_by_role("link", name="Tageskassen-Steuerung", exact=True).click()
         team.get_by_role("button", name="Tageskasse schließen").click()
@@ -67,4 +67,4 @@ with sync_playwright() as pw:
             monitor.wait_for_timeout(700)
             monitor.screenshot(path=shots + "/durchsage-zu.png")
         expect(notice).to_have_count(0, timeout=30000)
-print("Tageskasse: Durchsage und Meldung am Eingang, Bar vorgewählt: geprüft.")
+print("Tageskasse: Durchsage und Meldung am Eingang, nur Karte / PayPal: geprüft.")

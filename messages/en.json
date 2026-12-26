@@ -89,7 +89,7 @@
     "method": "Payment method",
     "methods": {
       "bar": "Cash",
-      "karte": "Card"
+      "karte": "Card / PayPal"
     },
     "nothingChosen": "No tickets selected.",
     "confirm": "Review booking",
@@ -148,7 +148,9 @@
       "not_paid": "This number has not paid or has not been called to admission.",
       "current_customer": "The current number is still being served.",
       "legacy_queue": "End the old ticket-desk pause before switching.",
-      "missing": "Ticket check is still missing in the database (SQL file 20261225220000_einlass_ordnen.sql)."
+      "missing": "Ticket check is still missing in the database (SQL file 20261225220000_einlass_ordnen.sql).",
+      "cash_off": "Cash is not booked here. Cash goes through the open cash box.",
+      "kasse_locked": "Approval for the real box office is missing."
     },
     "signedInAs": "Signed in as {name}",
     "soldBy": "sold by {name}",
@@ -172,7 +174,14 @@
     "posClosed": "Box office closed. It is opened at the box office control.",
     "controlTitle": "Box office control",
     "calledNow": "Called: customer {number}. The till sells to this number.",
-    "controlHint": "Sales happen at the till, on its own device."
+    "controlHint": "Sales happen at the till, on its own device.",
+    "methodOnly": "Payment: card / PayPal",
+    "cashHint": "Cash only at the open cash box: hand out a ticket from the roll, do not book it here.",
+    "cashOpen": "Customer {number} pays cash (open cash box)",
+    "cashOpenTitle": "Cash at the open cash box",
+    "cashOpenAsk": "Customer {number} pays cash at the open cash box? The number is closed, no amount is booked here.",
+    "cashOpenYes": "Yes, paid cash",
+    "cashOpenDone": "Customer {number}: paid cash at the open cash box. Next number is up."
   },
   "Park": {
     "soundOn": "Sound on",
@@ -3495,7 +3504,8 @@
       "access_approve": "Box office approved for {name}",
       "access_deny": "Box office declined for {name}",
       "access_unlock": "Box office unlocked with one-time password",
-      "access_end": "Left the box office"
+      "access_end": "Left the box office",
+      "cash_open": "Cash at open cash box"
     }
   },
   "Hall": {

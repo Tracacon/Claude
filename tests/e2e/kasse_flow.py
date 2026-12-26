@@ -45,7 +45,6 @@ with sync_playwright() as pw:
         expect(team.get_by_test_id("kasse-next")).to_have_text("1")
         team.get_by_role("button", name=re.compile("Erwachsene")).first.click()
         team.get_by_role("button", name=re.compile("Kinder")).first.click()
-        team.get_by_role("button", name="Bar", exact=True).click()
         team.get_by_role("button", name="Buchung prüfen").click()
         expect(team.get_by_role("alertdialog")).to_contain_text(re.compile("15,90"))
         team.get_by_role("button", name="Kunde K 1 verbindlich bestätigen").click()

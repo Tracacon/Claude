@@ -58,7 +58,6 @@ with sync_playwright() as pw:
         team.get_by_role("button", name="Tageskasse öffnen").click()
         team.get_by_role("link", name="Kassensystem", exact=True).click()
         team.get_by_role("button", name=re.compile("Erwachsene")).first.click()
-        team.get_by_role("button", name="Bar", exact=True).click()
         team.get_by_role("button", name="Buchung prüfen").click()
         team.get_by_role("alertdialog").get_by_role("button").first.click()
         expect(team.get_by_test_id("kasse-tickets")).to_be_visible()
