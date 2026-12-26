@@ -115,6 +115,11 @@ with sync_playwright() as pw:
         expect(rechner.get_by_role("button", name="Kunde K 1 hat bezahlt")).to_be_disabled()
         rechner.get_by_role("button", name="Leeren").click()
         expect(rechner.get_by_test_id("rechner-customer")).to_have_text("Kunde K 2 ist dran")
+        # Letztes Ticket mit − entfernt: Korb wieder frei, kein hängender Kunde
+        add_adult()
+        rechner.get_by_role("button", name="Erwachsene weniger").click()
+        expect(rechner.get_by_test_id("rechner-customer")).to_have_text("Kunde K 2 ist dran")
+        expect(rechner.get_by_test_id("rechner-total")).to_have_text("0,00 €")
         # c) K 2 regulär abschließen
         add_adult()
         rechner.get_by_role("button", name="Passend").click()

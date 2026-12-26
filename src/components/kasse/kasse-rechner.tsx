@@ -49,8 +49,12 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
 
   function add(key: string, delta: number) {
     setDone(null); setError("");
+    if (pending) return;
     if (ctx === null && delta > 0) setCtx(called ?? 0);
-    setCounts((c) => ({ ...c, [key]: Math.max(0, Math.min(50, (c[key] ?? 0) + delta)) }));
+    const next = { ...counts, [key]: Math.max(0, Math.min(50, (counts[key] ?? 0) + delta)) };
+    setCounts(next);
+    // Letztes Ticket entfernt: Korb ist leer, Kunde wieder frei
+    if (Object.values(next).every((n) => !n)) { setCtx(null); setGiven(null); }
   }
   function reset() { setCounts({}); setGiven(null); setError(""); setCtx(null); }
 
@@ -88,16 +92,16 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
     <div className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-night-2 p-1" role="group" aria-label={t("category")}>
       {tiers.map((x) => <button type="button" key={x.key} aria-pressed={x.key === tier.key}
         className={`${x.key === tier.key ? "btn-primary" : "btn-ghost"} min-h-12 px-1 text-sm leading-tight`}
-        onClick={() => { setTierKey(x.key); setGiven(null); setDone(null); }}>{x.label}</button>)}
+        disabled={pending} onClick={() => { setTierKey(x.key); setGiven(null); setDone(null); }}>{x.label}</button>)}
     </div>
 
     <ul className="grid gap-1">
       {tier.items.map((i) => <li key={i.key} className="flex items-stretch gap-1">
-        <button type="button" onClick={() => add(i.key, 1)} className="btn-ghost min-h-12 flex-1 justify-between px-2 text-left">
+        <button type="button" disabled={pending} onClick={() => add(i.key, 1)} className="btn-ghost min-h-12 flex-1 justify-between px-2 text-left">
           <span className="font-bold">{i.label} <small className="block font-normal">{i.age}</small></span><strong>{euro(i.cents, locale)}</strong>
         </button>
         <button type="button" className="btn-ghost min-h-12 min-w-12 px-2" aria-label={t("less", { name: i.label })}
-          disabled={!counts[i.key]} onClick={() => add(i.key, -1)}>−</button>
+          disabled={pending || !counts[i.key]} onClick={() => add(i.key, -1)}>−</button>
         <span className="w-7 self-center text-center text-lg font-bold tabular-nums" data-testid={`rechner-count-${i.key}`}>{counts[i.key] ?? 0}</span>
       </li>)}
     </ul>
@@ -108,18 +112,18 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
         <strong className="text-3xl tabular-nums" data-testid="rechner-total">{euro(total, locale)}</strong>
         <small className="block">{t("persons", { persons })}</small>
       </div>
-      <button type="button" className="btn-ghost min-h-11" disabled={!persons && given === null} onClick={reset}>{t("reset")}</button>
+      <button type="button" className="btn-ghost min-h-11" disabled={pending || (!persons && given === null && ctx === null)} onClick={reset}>{t("reset")}</button>
     </div>
 
     {persons > 0 && <div className="space-y-2" role="group" aria-label={t("given")}>
       <p className="text-sm font-bold">{t("given")}</p>
       <div className="grid grid-cols-3 gap-1 sm:grid-cols-6">
-        <button type="button" aria-pressed={given === total} className={`${given === total ? "btn-primary" : "btn-ghost"} min-h-11 px-1`} onClick={() => setGiven(total)}>{t("exact")}</button>
-        {GIVEN.map((c) => <button type="button" key={c} aria-pressed={given === c} className={`${given === c ? "btn-primary" : "btn-ghost"} min-h-11 px-1`}
+        <button type="button" aria-pressed={given === total} className={`${given === total ? "btn-primary" : "btn-ghost"} min-h-11 px-1`} disabled={pending} onClick={() => setGiven(total)}>{t("exact")}</button>
+        {GIVEN.map((c) => <button type="button" key={c} aria-pressed={given === c} className={`${given === c ? "btn-primary" : "btn-ghost"} min-h-11 px-1`} disabled={pending}
           onClick={() => setGiven(c)}>{euro(c, locale)}</button>)}
       </div>
       <label className="block text-sm">{t("givenOther")}
-        <input type="number" inputMode="decimal" min="0" step="0.01" className="input mt-1" value={given === null || GIVEN.includes(given) || given === total ? "" : String(given / 100)}
+        <input type="number" inputMode="decimal" disabled={pending} min="0" step="0.01" className="input mt-1" value={given === null || GIVEN.includes(given) || given === total ? "" : String(given / 100)}
           onChange={(e) => { const v = Math.round(parseFloat(e.target.value.replace(",", ".")) * 100); setGiven(Number.isFinite(v) && v >= 0 ? v : null); }} />
       </label>
       {change !== null && (change >= 0

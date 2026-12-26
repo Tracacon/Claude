@@ -33,7 +33,7 @@ Die früheren Blockaufrufe für bezahlte Gruppen sind seit `20261225220000_einla
 
 Entscheidung von Daniel am 26.12.2026: **keine Kartenzahlung, nur Bargeld.** Das Kassensystem (`?tageskasse=1`) ist ein Kassenrechner (`src/components/kasse/kasse-rechner.tsx`) und **speichert nichts**:
 
-- Oben die Kategorie wählen: Early Access, Regulär oder Late Access. Vorausgewählt ist die Kategorie, die gerade gilt. Die Preise kommen aus den gespeicherten Kassenpreisen, sonst aus den Preisen der Startseite.
+- Oben die Kategorie wählen: Early Access, Regulär oder Late Access. Vorausgewählt ist die Kategorie, die gerade gilt. Die Preise kommen aus den gespeicherten und bestätigten Tageskassenpreisen des Events. Die Preise der Startseite gibt es als Ersatz **nur in der Probe**; an der echten Tageskasse erscheint ohne bestätigte Preise kein Rechner.
 - Tickets antippen (Erwachsene, Jugendliche, Kinder), dann wird „Zu zahlen“ angezeigt.
 - „Gegeben“: Passend, 5, 10, 20, 50, 100 € oder ein anderer Betrag. Dann erscheint das Rückgeld groß.
 - Der Korb gehört fest zu dem Kunden, für den das erste Ticket angetippt wurde (Direktkunde oder Wartenummer). Ruft die Steuerung währenddessen auf, springt der Korb nicht um; ist die Nummer an der Steuerung schon erledigt, wird nichts abgeschlossen.
