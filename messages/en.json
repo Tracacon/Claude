@@ -1140,7 +1140,13 @@
     "resend": "Send code again",
     "resent": "A new code is on its way.",
     "showSignup": "Others may see that I'm new (the “New” bar). You can change this anytime in settings.",
-    "roleNote": "You choose your role (visitor, dealer, sponsor or creator) in the next step, after signing up."
+    "roleNote": "You choose your role (visitor, dealer, sponsor or creator) in the next step, after signing up.",
+    "linkTitle": "Confirm email",
+    "linkBusy": "Confirming your email address. The app opens in a moment …",
+    "linkInvalid": "This link has expired or was already used. If your account is already confirmed, just sign in. Otherwise register again.",
+    "linkRateLimited": "Too many attempts right now. Please wait a moment and open the link again.",
+    "linkToLogin": "Sign in",
+    "linkToRegister": "Register again"
   },
   "Reset": {
     "title": "Forgot password",

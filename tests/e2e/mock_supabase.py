@@ -607,6 +607,14 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/auth/v1/resend":
             sent_codes.append(data.get("email", ""))
             return self.send(200, {})
+        if url.path == "/auth/v1/verify" and data.get("token_hash"):
+            # Link aus der Registrierungsmail: Hash „link-<E-Mail>“, nur einmal gültig
+            email = data["token_hash"].removeprefix("link-").replace("_at_", "@").replace("_dot_", ".")
+            user = users.get(email)
+            if not user or user.get("confirmed", True) or data.get("type") != "email":
+                return self.send(403, {"error_code": "otp_expired", "code": "otp_expired", "msg": "Token has expired or is invalid"})
+            user["confirmed"] = True
+            return self.send(200, self.session(self.public_user(user)))
         if url.path == "/auth/v1/verify":
             user = users.get(data.get("email", "").lower())
             if not user or data.get("token") != CODE:

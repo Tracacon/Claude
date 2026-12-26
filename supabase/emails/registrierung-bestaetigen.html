@@ -1,0 +1,12 @@
+<h2>Willkommen bei Tracacon!</h2>
+<p>Fast geschafft. Tippe auf den Knopf, um deine E-Mail-Adresse zu bestätigen. Danach bist du direkt in der Tracacon App angemeldet.</p>
+<p>
+  <a href="https://tracacon-app.sm-f98.workers.dev/{{ if eq .Data.locale "en" }}en{{ else }}de{{ end }}/registrieren/bestaetigen?token_hash={{ .TokenHash }}"
+     style="display:inline-block;padding:14px 24px;background:#16131f;color:#ffffff;font-weight:bold;text-decoration:none;border-radius:10px">
+    E-Mail bestätigen
+  </a>
+</p>
+<p>Klappt der Knopf nicht? Dann gib diesen Code in der App ein: <strong style="font-size:20px;letter-spacing:4px">{{ .Token }}</strong></p>
+<p style="color:#666;font-size:13px">Du hast dich nicht registriert? Dann kannst du diese E-Mail einfach ignorieren.</p>
+<hr>
+<p style="color:#666;font-size:13px">Welcome to Tracacon! Tap the button above to confirm your email, or enter the code in the app.</p>
