@@ -10,8 +10,16 @@ import type { KasseSold } from "@/lib/actions/kasse";
 
 type Method = "bar" | "karte";
 
-/** Tageskasse: große Nummer, Preisknöpfe, Zahlart, Bestätigen. Nichts wird getippt; Preise rechnet die Datenbank. */
-export function KasseDesk({ eventId, rehearsal, initial, desk, user }: { eventId: string; rehearsal: boolean; initial: KasseState; desk: boolean; user: string | null }) {
+/** Was dieses Gerät zeigt: Ticketprüfung im Einlass, reines Kassensystem oder Tageskassen-Steuerung */
+export type KasseMode = "entry" | "pos" | "control";
+
+/**
+ * Tageskasse, auf zwei Geräte getrennt:
+ * - Kassensystem (pos): nur verkaufen. Ruft die Steuerung eine Nummer auf, steht hier von selbst „Kunde K12“.
+ * - Steuerung (control): Kasse öffnen und schließen, Wartenummern ausgeben und aufrufen, Übersicht.
+ * Nichts wird getippt; Preise rechnet die Datenbank.
+ */
+export function KasseDesk({ eventId, rehearsal, initial, mode, user }: { eventId: string; rehearsal: boolean; initial: KasseState; mode: KasseMode; user: string | null }) {
   const t = useTranslations("Kasse");
   const locale = useLocale();
   const [state, setState] = useState(initial);
@@ -24,14 +32,15 @@ export function KasseDesk({ eventId, rehearsal, initial, desk, user }: { eventId
   const [issued, setIssued] = useState<number | null>(null);
   const [connected, setConnected] = useState(true);
   const [cart, setCart] = useState("");
-  // Verkauft wird immer erst einmal ohne Nummer. Erst wer hier eine Nummer aufruft oder auswählt, kassiert sie.
-  const [withNumber, setWithNumber] = useState(false);
+  // Ist eine Nummer aufgerufen, verkauft das Kassensystem an sie. Wer „Ohne Nummer“ wählt oder schon ohne Nummer
+  // Tickets in den Korb gelegt hat, bleibt bis zum Abschluss beim Direktverkauf.
+  const [direct, setDirect] = useState(false);
   const latest = useRef(0);
   const [pending, start] = useTransition();
   const request = useRef<string | null>(null);
   const tier = state.tier?.key ?? "";
   const waiting = state.cashWaiting ?? 0;
-  const saleNumber = state.directReady && !(withNumber && state.next !== null) ? 0 : state.next;
+  const saleNumber = state.directReady && (direct || state.next === null) ? 0 : state.next;
   const quote = JSON.stringify([saleNumber, tier, state.items]);
   const saleReady = connected && state.open && saleNumber !== null;
   const refresh = useCallback(async (at = testTime) => {
@@ -40,7 +49,6 @@ export function KasseDesk({ eventId, rehearsal, initial, desk, user }: { eventId
     if (!("error" in next) && Date.parse(next.serverNow) >= latest.current) {
       latest.current = Date.parse(next.serverNow);
       setState(next);
-      if (next.next === null) setWithNumber(false);
     }
     return next;
   }, [eventId, rehearsal, testTime]);
@@ -57,12 +65,13 @@ export function KasseDesk({ eventId, rehearsal, initial, desk, user }: { eventId
 
   function change(key: string, delta: number) {
     setDone(null); setError(""); setConfirming(false); request.current = null;
+    if (saleNumber === 0) setDirect(true);
     setCart(quote);
     setCounts((c) => { const prev = cart === quote ? c : {}; return { ...prev, [key]: Math.max(0, Math.min(20, (prev[key] ?? 0) + delta)) }; });
   }
-  function reset() { setCounts({}); setMethod("bar"); setConfirming(false); request.current = null; setError(""); }
+  function reset() { setCounts({}); setMethod("bar"); setConfirming(false); request.current = null; setError(""); setDirect(false); }
 
-  function chooseMode(number: boolean) { reset(); setDone(null); setWithNumber(number); }
+  function chooseMode(number: boolean) { reset(); setDone(null); setDirect(!number); }
 
   function confirm() {
     if (!ready || saleNumber === null) return;
@@ -80,7 +89,7 @@ export function KasseDesk({ eventId, rehearsal, initial, desk, user }: { eventId
           return;
         }
         setDone(res.sale);
-        setCounts({}); setMethod("bar"); setConfirming(false); request.current = null; setError("");
+        setCounts({}); setMethod("bar"); setConfirming(false); request.current = null; setError(""); setDirect(false);
         await refresh();
       } catch {
         setError("unavailable");
@@ -100,7 +109,6 @@ export function KasseDesk({ eventId, rehearsal, initial, desk, user }: { eventId
         else if (action === "issue") setIssued(result.number);
         if (token && (!("error" in result) || result.error !== "unavailable")) sessionStorage.removeItem(key);
         await refresh();
-        if (action === "next" && !("error" in result)) { reset(); setDone(null); setWithNumber(true); }
       } catch {
         setError("unavailable");
       }
@@ -122,10 +130,11 @@ export function KasseDesk({ eventId, rehearsal, initial, desk, user }: { eventId
   </ul>;
 
   return <div className="space-y-4">
-    {!desk ? <>
+    {mode === "entry" && <>
       <TicketCheck event={eventId} rehearsal={rehearsal} entryOpen={state.entryOpen && connected} afterAdmit={refresh}/>
       <p className="text-sm">{t("figures", {issued:state.issued,called:state.called,paid:state.paid,admitted:state.admittedPersons})}</p>
-    </> : <>
+    </>}
+    {mode === "pos" && <>
       <section className="card space-y-2" aria-label={t("prices")} data-testid="kasse-controls">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
@@ -133,18 +142,17 @@ export function KasseDesk({ eventId, rehearsal, initial, desk, user }: { eventId
             <p className="text-xs">{state.tier?.label ?? t("noPrices")} · {state.berlinTime} · {t(state.deskOpen ? "deskOpen" : "deskClosed")}</p>
             {user && <p className="text-xs" data-testid="kasse-user">{t("signedInAs", { name: user })}</p>}
           </div>
-          <button type="button" className={state.deskOpen ? "btn-ghost min-h-11" : "btn-primary min-h-11"} disabled={!canOpen}
-            onClick={()=>changeDesk(state.deskOpen ? "close" : "open")}>{t(state.deskOpen ? "closeDesk" : "openDesk")}</button>
         </div>
         {state.next !== null && <span className="sr-only" data-testid="kasse-next">{state.next}</span>}
         {errorBox}
         {state.entryPause && <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 px-2 py-1 text-sm font-bold" data-testid="kasse-entry-pause">
           {pauseLeft ? t("entryPauseFor", { minutes: pauseLeft }) : t("entryPauseHold")} {t("entryPauseHint")}</p>}
         {state.entryClosed && <p role="status" className="rounded-xl border-2 border-danger bg-danger/15 px-2 py-1 text-sm font-bold">{t("entryClosedHint")}</p>}
+        {!state.deskOpen && <p role="status" className="rounded-xl border-2 border-line px-2 py-1 text-sm font-bold" data-testid="kasse-pos-closed">{t("posClosed")}</p>}
         {!state.open && state.deskOpen && <p className="text-xs">{t(rehearsal ? "deskWaiting" : state.pricesConfirmed ? "closedHours" : "pricesUnconfirmed")}</p>}
         {state.next!==null && state.directReady && <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={t("saleFor")}>
-          {[false,true].map(number=><button type="button" key={String(number)} aria-pressed={withNumber===number} disabled={pending}
-            className={withNumber===number ? "btn-primary min-h-11" : "btn-ghost min-h-11"} onClick={()=>chooseMode(number)}>
+          {[false,true].map(number=><button type="button" key={String(number)} aria-pressed={direct!==number} disabled={pending}
+            className={direct!==number ? "btn-primary min-h-11" : "btn-ghost min-h-11"} onClick={()=>chooseMode(number)}>
             {number ? `${t("customer")} ${deskNumber(state.next!)}` : t("withoutNumber")}</button>)}
         </div>}
         <ul className="grid gap-1">
@@ -190,7 +198,48 @@ export function KasseDesk({ eventId, rehearsal, initial, desk, user }: { eventId
         </div>}
       </section>
 
-      <details className="card space-y-2" open={waiting>0 || state.next!==null || issued!==null || undefined}>
+      <details className="card space-y-2">
+        <summary className="cursor-pointer font-bold">{t("recent")}</summary>
+        <p className="text-sm">{t("figures",{issued:state.issued,called:state.called,paid:state.paid,admitted:state.admittedPersons})}</p>
+        {!state.recent.length && <p className="text-sm">{t("noneYet")}</p>}
+        <ul className="grid gap-2">
+          {state.recent.map(s=><li key={s.number} className={`border-b border-cream/20 pb-2 text-sm ${s.voided?"opacity-60":""}`}>
+            <strong>{s.queueNumber===null ? `#${s.number}` : `${t("customer")} ${deskNumber(s.queueNumber)}`}</strong> · {euro(s.totalCents,locale)} · {t(`methods.${s.method}`)}
+            {s.cashier && <span> · {t("soldBy", { name: s.cashier })}</span>}
+            {s.admitted && s.queueNumber!==null && <span> · {t("admittedShort")}</span>}
+            {s.voided && <span> · {t("voided")}</span>}
+            {!s.voided && state.tickets?.[String(s.number)] ? ticketList(state.tickets[String(s.number)], false) : s.ticketCode && !s.voided && <div className="flex flex-wrap items-center gap-x-2">
+              <code className="break-all select-all">{s.ticketCode}</code>
+              <button type="button" className="btn-ghost min-h-11" onClick={()=>void copyTicket(s.ticketCode!)}>{t("copyTicket")}</button>
+            </div>}
+          </li>)}
+        </ul>
+        <p className="text-xs">{t("correctionHint")}</p>
+      </details>
+      {rehearsal && <details className="card space-y-2">
+        <summary className="cursor-pointer font-bold">{t("deskOptions")}</summary>
+        <label className="block text-sm">{t("testTime")}
+          <input type="time" className="input mt-1" value={testTime} onChange={(e)=>{setTestTime(e.target.value);void refresh(e.target.value).catch(()=>setConnected(false));}}/>
+        </label>
+      </details>}
+    </>}
+    {mode === "control" && <>
+      <section className="card space-y-2" aria-label={t("controlTitle")} data-testid="kasse-desk-control">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold">{t(state.deskOpen ? "deskOpen" : "deskClosed")}</h2>
+            <p className="text-xs">{state.tier?.label ?? t("noPrices")} · {state.berlinTime}</p>
+            {user && <p className="text-xs" data-testid="kasse-user">{t("signedInAs", { name: user })}</p>}
+          </div>
+          <button type="button" className={state.deskOpen ? "btn-ghost min-h-11" : "btn-primary min-h-11"} disabled={!canOpen}
+            onClick={()=>changeDesk(state.deskOpen ? "close" : "open")}>{t(state.deskOpen ? "closeDesk" : "openDesk")}</button>
+        </div>
+        {errorBox}
+        {state.next !== null && <p className="text-lg font-black" role="status" data-testid="kasse-called">{t("calledNow", { number: deskNumber(state.next) })}</p>}
+        {!state.open && state.deskOpen && <p className="text-xs">{t(rehearsal ? "deskWaiting" : state.pricesConfirmed ? "closedHours" : "pricesUnconfirmed")}</p>}
+        <p className="text-xs">{t("controlHint")}</p>
+      </section>
+      <details className="card space-y-2" open>
         <summary className="cursor-pointer font-bold">{t("queueEmergency")}</summary>
         <p className="text-xs">{t("queueOnly")}</p>
         <div className="flex flex-wrap gap-2">

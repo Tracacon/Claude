@@ -152,7 +152,7 @@ with sync_playwright() as pw:
 
         # Hin und her im Menü: Der Monitor läuft weiter und wird jedes Mal wiedergefunden
         monitor.evaluate("window.derselbe = true")
-        team.get_by_role("link", name="Tageskasse", exact=True).click()
+        team.get_by_role("link", name="Tageskassen-Steuerung", exact=True).click()
         expect(team.get_by_role("heading", name="Tageskassen-Monitor")).to_be_visible(timeout=15000)
         expect(status).to_have_text("Kein Monitor offen")
         with team.expect_popup() as popup:

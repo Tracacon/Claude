@@ -168,7 +168,11 @@
     "entryPauseHint": "Tell buyers before they pay. They get entry numbers automatically.",
     "entryClosedHint": "Entry is closed for today. Please stop selling tickets.",
     "entryNumbersGive": "Hand out entry number: {numbers}",
-    "admittedShort": "admitted"
+    "admittedShort": "admitted",
+    "posClosed": "Box office closed. It is opened at the box office control.",
+    "controlTitle": "Box office control",
+    "calledNow": "Called: customer {number}. The till sells to this number.",
+    "controlHint": "Sales happen at the till, on its own device."
   },
   "Park": {
     "soundOn": "Sound on",
@@ -450,7 +454,11 @@
       "wardrobe": "Queue at the cloakroom",
       "full": "Hall full",
       "short": "Short pause"
-    }
+    },
+    "deskControl": "Box office control",
+    "deskPos": "Till",
+    "deviceChoice": "Choose device",
+    "deskControlHelp": "For its own device: open and close the box office, issue and call queue numbers, control the box office screen. Sales happen at the till."
   },
   "Meta": {
     "title": "Tracacon App",

@@ -25,19 +25,24 @@ with sync_playwright() as pw:
         team.goto(base + "/de/team/einlass", wait_until="domcontentloaded")
         event = team.get_by_role("heading", name="Messe Kornwestheim").locator("..")
         event.get_by_role("link", name="Probe starten").click()
-        team.get_by_role("link", name="Tageskasse", exact=True).click()
+        team.get_by_role("link", name="Tageskassen-Steuerung", exact=True).click()
         # Vorschau des Kassenmonitors im Menü, kein Weg mehr hinaus auf die Gästeseite
         expect(team.locator(".tc-park-preview .tc-desk h1")).to_have_count(1)
         assert team.get_by_text("Tageskasse live").count() == 0
-        team.get_by_text("Wartenummern · nur bei Andrang",exact=True).click()
         team.get_by_role("button", name="Wartenummer ausgeben").click()
         expect(team.get_by_text("Wartenummer K 1", exact=True)).to_be_visible(timeout=12000)
         team.get_by_role("button", name="Wartenummer ausgeben").click()
         expect(team.get_by_text("Wartenummer K 2", exact=True)).to_be_visible()
         team.get_by_role("button", name="Tageskasse öffnen").click()
         team.get_by_role("button", name="Nächste Nummer rufen").click()
-        expect(team.get_by_test_id("kasse-next")).to_have_text("1")
+        expect(team.get_by_test_id("kasse-called")).to_contain_text("Kunde K 1")
         expect(team.locator(".tc-park-preview .tc-desk h1")).to_have_text("Nummer K 1", timeout=12000)
+        # Steuerung verkauft nicht; das Kassensystem zeigt den aufgerufenen Kunden von selbst
+        expect(team.get_by_role("button", name="Buchung prüfen")).to_have_count(0)
+        team.get_by_role("link", name="Kassensystem", exact=True).click()
+        expect(team.get_by_role("heading", name="Kunde K 1")).to_be_visible()
+        expect(team.get_by_role("button", name="Tageskasse schließen")).to_have_count(0)
+        expect(team.get_by_test_id("kasse-next")).to_have_text("1")
         team.get_by_role("button", name=re.compile("Erwachsene")).first.click()
         team.get_by_role("button", name=re.compile("Kinder")).first.click()
         team.get_by_role("button", name="Bar", exact=True).click()
@@ -83,7 +88,7 @@ with sync_playwright() as pw:
             team.screenshot(path=sys.argv[2] + "/menue-einlass-kasse.png", full_page=True)
         assert geometry["door"]>geometry["rail"] and geometry["door"]>geometry["mascot"],geometry
         # Während der Pause: Kasse zeigt den Hinweis, Käufer bekommen Einlass-Nummern
-        team.get_by_role("link", name="Tageskasse", exact=True).click()
+        team.get_by_role("link", name="Kassensystem", exact=True).click()
         expect(team.get_by_test_id("kasse-entry-pause")).to_be_visible(timeout=12000)
         team.get_by_role("button", name=re.compile("Erwachsene")).first.click()
         team.get_by_role("button", name="Buchung prüfen").click()

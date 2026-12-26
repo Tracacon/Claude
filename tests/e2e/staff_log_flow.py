@@ -53,7 +53,10 @@ with sync_playwright() as pw:
         expect(team.get_by_role("link", name="Einlass", exact=True)).to_have_count(0)
         expect(team.get_by_text("Protokoll", exact=False)).to_have_count(0)
         expect(team.get_by_test_id("kasse-user")).to_have_text("Angemeldet als KasseEins")
+        # In der Probe darf das Team die Steuerung bedienen (Kasse öffnen), verkauft wird am Kassensystem
+        team.get_by_role("link", name="Tageskassen-Steuerung", exact=True).click()
         team.get_by_role("button", name="Tageskasse öffnen").click()
+        team.get_by_role("link", name="Kassensystem", exact=True).click()
         team.get_by_role("button", name=re.compile("Erwachsene")).first.click()
         team.get_by_role("button", name="Bar", exact=True).click()
         team.get_by_role("button", name="Buchung prüfen").click()

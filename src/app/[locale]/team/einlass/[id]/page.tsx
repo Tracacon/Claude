@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import QRCode from "qrcode";
 import { Link, redirect } from "@/i18n/navigation";
 import { RehearsalReset } from "@/components/kasse/rehearsal-reset";
-import { KasseDesk } from "@/components/kasse/kasse-desk";
+import { KasseDesk, type KasseMode } from "@/components/kasse/kasse-desk";
 import { KasseGate, KasseLeave } from "@/components/kasse/kasse-gate";
 import { kasseAccessStatus } from "@/lib/actions/kasse-access";
 import { kasseState } from "@/lib/actions/kasse";
@@ -30,15 +30,17 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   const admin = role === "admin";
   const settings = await searchParams;
   const rehearsal = settings.probe === "1";
-  const desk = settings.tageskasse === "1";
-  // Einlasssteuerung nur für Admins; das Team landet immer an der Tageskasse
-  if (!admin && !desk) redirect({ href: `/team/einlass/${id}?${rehearsal ? "probe=1&" : ""}tageskasse=1`, locale });
+  // Jedes Gerät zeigt genau eine Aufgabe: Einlasssteuerung, Tageskassen-Steuerung oder Kassensystem
+  const view: KasseMode = settings.tageskasse === "steuerung" ? "control" : settings.tageskasse === "1" ? "pos" : "entry";
+  const desk = view !== "entry";
+  // Einlasssteuerung und echte Tageskassen-Steuerung nur für Admins; das Team landet immer am Kassensystem (in der Probe auch an der Steuerung)
+  if (!admin && (view === "entry" || view === "control" && !rehearsal)) redirect({ href: `/team/einlass/${id}?${rehearsal ? "probe=1&" : ""}tageskasse=1`, locale });
   const event = await getEvent(id);
   if (!event?.published) notFound();
   const t = await getTranslations("Entry");
-  // Echte Tageskasse: Teammitglieder brauchen eine Freigabe mit Einmal-Passwort (Probe und Admins nicht).
+  // Echte Tageskasse: Teammitglieder brauchen die Freigabe eines Admins (Probe und Admins nicht).
   // Fehlt 20261226090000_kasse_zugang.sql noch, bleibt alles wie vorher.
-  const access = desk && !rehearsal && !admin ? await kasseAccessStatus(id).catch(() => null) : null;
+  const access = view === "pos" && !rehearsal && !admin ? await kasseAccessStatus(id).catch(() => null) : null;
   const locked = access !== null && !("error" in access && access.error === "missing") && !("state" in access && access.state === "unlocked");
   const [state, kasse, park] = await Promise.all([
     readEntry(id, rehearsal, true, desk).catch(() => null),
@@ -55,14 +57,16 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   // Derselbe QR-Code wie auf dem Monitor, damit die Vorschau stimmt
   const guestQr = desk && rehearsal ? null : await QRCode.toDataURL(`https://tracacon-app.sm-f98.workers.dev${base}${query ? `?${query}` : ""}`, { margin: 2, width: 480 });
   const here = `/team/einlass/${id}`;
-  const tab = (key: "admissionLane" | "desk", active: boolean, params: string[]) => <Link aria-current={active ? "page" : undefined}
+  const tab = (key: "admissionLane" | "deskControl" | "deskPos", active: boolean, params: string[]) => <Link aria-current={active ? "page" : undefined}
     className={`${active ? "btn-primary" : "btn-ghost"} min-h-11 text-center`} href={`${here}${params.length ? `?${params.join("&")}` : ""}`}>{t(key)}</Link>;
   const probe = rehearsal ? ["probe=1"] : [];
   const gate = locked && <KasseGate event={id} initial={access && "state" in access ? access : { state: "none" }} practiceHref={`${here}?probe=1&tageskasse=1`} />;
   const leave = access && "state" in access && access.state === "unlocked" && <KasseLeave event={id} />;
-  const kasseDesk = gate || !("error" in kasse) && <KasseDesk key={desk ? "kasse-desk" : "kasse-entry"} eventId={id} rehearsal={rehearsal} initial={kasse} desk={desk} user={nickname}/>;
+  const kasseDesk = gate || !("error" in kasse) && <KasseDesk key={`kasse-${view}`} eventId={id} rehearsal={rehearsal} initial={kasse} mode={view} user={nickname}/>;
 
-  const switchLink = <Link className="link inline-flex min-h-11 items-center text-sm" href={`${here}${rehearsal ? desk ? "?tageskasse=1" : "" : `?probe=1${desk ? "&tageskasse=1" : ""}`}`}>{t(rehearsal ? admin ? "toLive" : "toLiveDesk" : "toPractice")}</Link>;
+  const deskParam = view === "control" ? "tageskasse=steuerung" : view === "pos" ? "tageskasse=1" : "";
+  const liveView = view === "control" && !admin ? "tageskasse=1" : deskParam;
+  const switchLink = <Link className="link inline-flex min-h-11 items-center text-sm" href={`${here}${rehearsal ? liveView ? `?${liveView}` : "" : `?probe=1${deskParam ? `&${deskParam}` : ""}`}`}>{t(rehearsal ? admin ? "toLive" : "toLiveDesk" : "toPractice")}</Link>;
   const logLink = admin && <Link className="link inline-flex min-h-11 items-center text-sm" href={`${here}/protokoll${rehearsal ? "?probe=1" : ""}`}>{t("staffLog")}</Link>;
 
   return <div className={desk ? "space-y-2" : "space-y-4"}>
@@ -75,17 +79,19 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
         {t(rehearsal ? "practiceBadge" : admin ? "live" : "liveDesk")}
       </p>
       {desk
-        ? <h1 className="text-xl font-extrabold">{t("desk")} <span className="text-sm font-bold text-cream/75">· {event.name}</span></h1>
+        ? <h1 className="text-xl font-extrabold">{t(view === "control" ? "deskControl" : "deskPos")} <span className="text-sm font-bold text-cream/75">· {event.name}</span></h1>
         : <><h1 className="text-2xl font-extrabold">{t("title")}</h1>
         <p className="text-sm font-bold">{event.name}</p>
         <p className="mt-0.5 text-sm text-cream/75">{t(rehearsal ? "practiceHelp" : "liveHelp")}</p></>}
       {rehearsal && <RehearsalReset event={id} />}
     </header>
     {!rehearsal && !entryControllable(event, await requestTime()) && <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 px-4 py-3 text-sm font-semibold">{t("tooEarly")}</p>}
-    {admin && <nav className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-night-2 p-1" aria-label={t("queueChoice")}>
-      {tab("admissionLane", !desk, probe)}
-      {tab("desk", desk, [...probe, "tageskasse=1"])}
+    {(admin || rehearsal) && <nav className={`grid ${admin ? "grid-cols-3" : "grid-cols-2"} gap-1 rounded-xl border border-line bg-night-2 p-1`} aria-label={t("deviceChoice")}>
+      {admin && tab("admissionLane", view === "entry", probe)}
+      {tab("deskControl", view === "control", [...probe, "tageskasse=steuerung"])}
+      {tab("deskPos", view === "pos", [...probe, "tageskasse=1"])}
     </nav>}
+    {view === "control" && <p className="text-xs text-cream/75">{t("deskControlHelp")}</p>}
     {!desk && logLink}
     {!desk && <EntryConsole key={`entry-${rehearsal}`} initial={state} statusUrl={`${base}/status?team=1${rehearsal ? "&probe=1" : ""}`} screenUrl={screenUrl}
       setup={{ ...monitorDays(event, locale), eventId: id, eventName: event.name, times: park?.times ?? null, rehearsal, guestQr }}
@@ -93,12 +99,13 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
       <HallCounter event={id} rehearsal={rehearsal} admin={admin} />
       {kasseDesk}
     </EntryConsole>}
-    {desk && <div className="grid items-start gap-2 lg:grid-cols-2 lg:gap-4">
-      <div className="min-w-0 space-y-2">{leave}{kasseDesk || <p className="card border-danger" role="alert">{(await getTranslations("Kasse"))("errors.unavailable")}</p>}</div>
+    {view === "pos" && <div className="mx-auto w-full max-w-2xl space-y-2">{leave}{kasseDesk || <p className="card border-danger" role="alert">{(await getTranslations("Kasse"))("errors.unavailable")}</p>}</div>}
+    {view === "control" && <div className="grid items-start gap-2 lg:grid-cols-2 lg:gap-4">
+      <div className="min-w-0 space-y-2">{kasseDesk || <p className="card border-danger" role="alert">{(await getTranslations("Kasse"))("errors.unavailable")}</p>}</div>
       <DeskMonitor key={`desk-${rehearsal}`} url={screenUrl} setup={{ eventId: id, eventName: event.name, rehearsal, guestQr }} initial={state}
         statusUrl={rehearsal ? `${base}/status?probe=1&tageskasse=1` : entryApiUrl(id, true)} />
     </div>}
-    {desk && logLink}
+    {view === "control" && logLink}
   </div>;
 }
 
