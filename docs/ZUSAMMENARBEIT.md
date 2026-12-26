@@ -30,7 +30,8 @@ Zwei KIs ändern nie gleichzeitig dieselben Dateien. Ist ein Bereich belegt: Dan
 | Tageskasse nur mit Freigabe und Einmal-Passwort, Menüpunkt Hallenzähler (`src/components/kasse/kasse-gate.tsx`, `src/components/kasse/kasse-decide.tsx`, `20261226090000_kasse_zugang.sql`) | Claude | #340 (übernommen) | Auftrag von Daniel am 25.12. |
 | Tageskasse ohne Passwort: Freigabe bis „Verlassen“ oder Abmelden (`src/components/kasse/kasse-gate.tsx`, `20261226120000_kasse_zugang_ohne_passwort.sql`) | Claude | #341 (übernommen) | Auftrag von Daniel am 26.12. |
 | Tageskasse auf getrennten Geräten: Steuerung und Kassensystem (`src/components/kasse/kasse-desk.tsx`, `src/app/[locale]/team/einlass/[id]/page.tsx`) | Claude | #342 (übernommen) | Auftrag von Daniel am 26.12. |
-| Echte Tageskasse ohne Bar, Bargeld über offene Kasse (`20261226140000_kasse_ohne_bar.sql`, `src/components/kasse/kasse-desk.tsx`) | Claude | dieser PR | Entscheidung von Daniel am 26.12. |
+| Echte Tageskasse ohne Bar, Bargeld über offene Kasse (`20261226140000_kasse_ohne_bar.sql`, `src/components/kasse/kasse-desk.tsx`) | Claude | #343 (übernommen) | Entscheidung von Daniel am 26.12. |
+| Kassensystem als Kassenrechner: nur Bargeld, Kategorie oben, Rückgeld, nichts gespeichert (`src/components/kasse/kasse-rechner.tsx`) | Claude | dieser PR | Entscheidung von Daniel am 26.12. |
 | Kartenscanner, Kartenkatalog (`src/lib/card-*`, `scripts/katalog`, `scripts/scanner-messung`, `src/components/scan`) | Claude | – | frei für Absprache |
 | DAS-K-Rundgang in der App | ChatGPT | #168, #169 (übernommen) | Gemeinsamer Besucherraum und bestehender 3D-Einstieg |
 | Händlerstände im DAS-K-Rundgang (`public/rundgang-das-k/staende.v1.js`, kleine Anschlüsse in Grundriss, Bühne, Rundgang, Spiel; `src/lib/tour-stands*`, `/api/rundgang/staende`, `/api/rundgang/standbild`) | Claude | #172 (übernommen) | Auftrag von Daniel; Tische und Probe-Challenge unverändert |

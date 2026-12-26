@@ -25,7 +25,7 @@ with sync_playwright() as pw:
         team.get_by_role("heading",name="Messe Kornwestheim").locator("..").get_by_role("link",name="Probe starten").click()
         team.get_by_role("link", name="Tageskassen-Steuerung", exact=True).click()
         team.get_by_role("button",name="Tageskasse öffnen").click()
-        team.get_by_role("link", name="Kassensystem", exact=True).click()
+        team.goto(re.sub(r"tageskasse=[a-z0-9]+", "tageskasse=verkauf", team.url) if "tageskasse=" in team.url else team.url + ("&" if "?" in team.url else "?") + "tageskasse=verkauf", wait_until="domcontentloaded")  # Verkauf mit Tickets: nur noch in der Probe
         expect(team.get_by_role("heading",name="Direktverkauf")).to_be_visible()
         expect(team.get_by_role("button",name="Wartenummer ausgeben")).to_be_hidden()
         prices=team.get_by_test_id("kasse-controls")
@@ -62,7 +62,7 @@ with sync_playwright() as pw:
         for n in (1,2):
             team.get_by_role("button",name="Wartenummer ausgeben").click()
             expect(team.get_by_text(f"Wartenummer K {n}",exact=True)).to_be_visible()
-        team.get_by_role("link", name="Kassensystem", exact=True).click()
+        team.goto(re.sub(r"tageskasse=[a-z0-9]+", "tageskasse=verkauf", team.url) if "tageskasse=" in team.url else team.url + ("&" if "?" in team.url else "?") + "tageskasse=verkauf", wait_until="domcontentloaded")  # Verkauf mit Tickets: nur noch in der Probe
 
         def sell(button):
             prices.get_by_role("button",name=re.compile("Kinder")).first.click()
@@ -74,7 +74,7 @@ with sync_playwright() as pw:
         team.get_by_role("link", name="Tageskassen-Steuerung", exact=True).click()
         team.get_by_role("button",name="Nächste Nummer rufen").click()
         expect(team.get_by_test_id("kasse-called")).to_contain_text("Kunde K 1")
-        team.get_by_role("link", name="Kassensystem", exact=True).click()
+        team.goto(re.sub(r"tageskasse=[a-z0-9]+", "tageskasse=verkauf", team.url) if "tageskasse=" in team.url else team.url + ("&" if "?" in team.url else "?") + "tageskasse=verkauf", wait_until="domcontentloaded")  # Verkauf mit Tickets: nur noch in der Probe
         # Aufgerufen: das Kassensystem verkauft von selbst an die Nummer, „Ohne Nummer“ bleibt wählbar
         expect(team.get_by_role("heading",name="Kunde K 1")).to_be_visible()
         if len(sys.argv)>2: team.screenshot(path=os.path.join(sys.argv[2],"kasse-wahl.png"))
@@ -107,7 +107,7 @@ with sync_playwright() as pw:
         expect(team.get_by_text("Nummern: 0 ausgegeben · bis 0 aufgerufen · 0 bezahlt. 0 Personen eingelassen.")).to_be_visible()
         team.get_by_role("link", name="Tageskassen-Steuerung", exact=True).click()
         team.get_by_role("button",name="Tageskasse öffnen").click()
-        team.get_by_role("link", name="Kassensystem", exact=True).click()
+        team.goto(re.sub(r"tageskasse=[a-z0-9]+", "tageskasse=verkauf", team.url) if "tageskasse=" in team.url else team.url + ("&" if "?" in team.url else "?") + "tageskasse=verkauf", wait_until="domcontentloaded")  # Verkauf mit Tickets: nur noch in der Probe
         sell("Zahlung bestätigen")
         expect(team.get_by_test_id("kasse-tickets")).to_be_visible()
         assert team.evaluate("document.documentElement.scrollWidth <= innerWidth")

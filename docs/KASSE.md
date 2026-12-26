@@ -6,7 +6,7 @@ Jede verkaufte Person bekommt eine eigene Ticketnummer (sechs Zeichen, z. B. „
 
 Bei voller Halle die [manuelle Sperre](EINLASS.md) einsetzen. Das Ende eines Zeitfensters allein ist keine Kapazitätsentscheidung.
 
-Admins können Zeiten und Preise je Event speichern. Die vorgeschlagenen Preise sind erst nach Prüfung zu übernehmen. Der Abschluss weist Buchungen nach Zahlart, Stufe und Kassenkraft aus und stellt verkaufte und eingelassene Personen gegenüber. Stornos bleiben mit Betrag, Begründung, Person und Zeit erhalten. Eine stornierte Buchung vor Einlass erhält keinen Zutritt; für eine neue Buchung wird eine neue Wartenummer vergeben.
+Admins können Zeiten und Preise je Event speichern. Die vorgeschlagenen Preise sind erst nach Prüfung zu übernehmen. Die echte Tageskasse zeigt den Kassenrechner nur mit gespeicherten und bestätigten Tageskassenpreisen des Events; die Beispielpreise der Startseite gibt es nur in der Probe (mit Hinweis). Der Abschluss weist Buchungen nach Zahlart, Stufe und Kassenkraft aus und stellt verkaufte und eingelassene Personen gegenüber. Stornos bleiben mit Betrag, Begründung, Person und Zeit erhalten. Eine stornierte Buchung vor Einlass erhält keinen Zutritt; für eine neue Buchung wird eine neue Wartenummer vergeben.
 
 Die Echtaufzeichnung bleibt gesperrt, bis ein Admin die Preise bestätigt und sie ausdrücklich freigibt. Eine Beschriftung als „Zählung und Kontrolle“ allein entscheidet nicht, welche TSE-, Aufzeichnungs- oder Belegpflichten gelten. Vor Verwendung deshalb das konkrete Verfahren steuerlich klären. Die App ersetzt keine offiziell eingesetzte Kasse und verarbeitet selbst kein Bargeld oder Kartenentgelt.
 
@@ -29,16 +29,29 @@ Die früheren Blockaufrufe für bezahlte Gruppen sind seit `20261225220000_einla
 - **Probe neu starten** (nur in der Probe, im Kopf der Seite) setzt Verkäufe, Tickets, Wartenummern und Einlass dieser Probe auf 0, auf allen Geräten. Preise bleiben. Echte Verkäufe kann die Funktion nicht löschen.
 - Dafür nach der Block-Migration auch `20261218120000_kasse_direktverkauf.sql` in der Probe anwenden. Mit gemischter Gruppe, geschlossenem Einlass, Wiederöffnung und wiederholter Ticketnummer proben. Eine echte Geräteprobe bleibt nötig.
 
+## Kassensystem = Kassenrechner (nur Bargeld)
+
+Entscheidung von Daniel am 26.12.2026: **keine Kartenzahlung, nur Bargeld.** Das Kassensystem (`?tageskasse=1`) ist ein Kassenrechner (`src/components/kasse/kasse-rechner.tsx`) und **speichert nichts**:
+
+- Oben die Kategorie wählen: Early Access, Regulär oder Late Access. Vorausgewählt ist die Kategorie, die gerade gilt. Die Preise kommen aus den gespeicherten und bestätigten Tageskassenpreisen des Events. Die Preise der Startseite gibt es als Ersatz **nur in der Probe**; an der echten Tageskasse erscheint ohne bestätigte Preise kein Rechner.
+- Tickets antippen (Erwachsene, Jugendliche, Kinder), dann wird „Zu zahlen“ angezeigt.
+- „Gegeben“: Passend, 5, 10, 20, 50, 100 € oder ein anderer Betrag. Dann erscheint das Rückgeld groß.
+- Der Korb gehört fest zu dem Kunden, für den das erste Ticket angetippt wurde (Direktkunde oder Wartenummer). Ruft die Steuerung währenddessen auf, springt der Korb nicht um; ist die Nummer an der Steuerung schon erledigt, wird nichts abgeschlossen.
+- Abschließen geht erst mit Tickets und genug „Gegeben“. Bei Wartenummer: „Kunde K … hat bezahlt“ (`pos_cash_open`, ohne Betrag), sonst „Bezahlt, nächster Kunde“.
+- Die Eintrittskarte kommt von der Rolle. Am Abend kommt alles in den Kassenbericht.
+
+Der Verkauf mit Ticketnummern pro Person (`KasseDesk`, Modus `pos`) bleibt für später mit Sicherheitsmodul erhalten, aber nur in der Probe unter `?probe=1&tageskasse=verkauf`. Er ist nicht verlinkt.
+
 ## Bargeld: offene Kasse, nicht in der App
 
-Seit `20261226140000_kasse_ohne_bar.sql` bucht die **echte** Tageskasse nur noch „Karte / PayPal“. Die Datenbank lehnt Bar-Buchungen im Echtbetrieb ab (`cash_off`). Grund: Eine App, die Barzahlungen erfasst, gilt als elektronische Kasse (§ 146a AO). Dafür bräuchte es ein zertifiziertes Sicherheitsmodul (TSE), Belege nach § 6 KassenSichV und eine Meldung über ELSTER. Entscheidung von Daniel am 26.12.2026: Bargeld läuft über eine offene Kasse. Ein Steuerberater soll das bestätigen.
+**Gültiger Ablauf an der Messe (seit 26.12.2026):** Es gibt nur Bargeld. Kartenzahlung, PayPal und Kartenleser gibt es nicht.
 
-So läuft es an der Messe:
-- **Karte und PayPal:** am PayPal-Kartenleser kassieren, danach im Kassensystem die Tickets buchen („Zahlart: Karte / PayPal“). Der Gast bekommt seine Ticketnummern wie bisher.
-- **Bar:** an der offenen Kasse kassieren und eine durchnummerierte Eintrittskarte von der Rolle geben. Nichts in der App buchen. Ist der Gast mit Wartenummer aufgerufen, im Kassensystem „Kunde K … zahlt bar (offene Kasse)“ tippen. Die Nummer wird abgeschlossen, ohne Betrag, und die nächste ist dran (`pos_cash_open`, im Protokoll als „Bar an offener Kasse“).
+- **Kassieren:** im Kassenrechner Kategorie und Tickets wählen, „Gegeben“ wählen, Rückgeld herausgeben. Das Geld kommt in die offene Kasse. Der Gast bekommt eine durchnummerierte Eintrittskarte von der Rolle. In der App wird kein Betrag und kein Verkauf gespeichert.
+- **Wartenummer:** Ist der Gast aufgerufen, schließt „Kunde K … hat bezahlt“ die Nummer ab (`pos_cash_open`, ohne Betrag, im Protokoll als „Bar an offener Kasse“). Danach ist die nächste Nummer dran.
 - **Kassenbericht am Abend:** Anfangsbestand, Endbestand (gezählt), erste und letzte Kartennummer der Rolle, Entnahmen. Mit Datum und Unterschrift aufbewahren.
-- Einlass für Bar-Gäste: mit der Eintrittskarte, am Hallenzähler als Bändchen zählen.
-- Die Probe darf weiter alles.
+- **Einlass:** mit der Eintrittskarte, am Hallenzähler als Bändchen zählen.
+
+Technisch lehnt die Datenbank Bar-Buchungen im Echtbetrieb weiter ab (`20261226140000_kasse_ohne_bar.sql`, Fehler `cash_off`), damit die App keine Barzahlungen aufzeichnet. Die alte Verkaufsversion mit Ticketnummern ist nur noch Probe bzw. Archiv (siehe oben). Diese Anleitung ist keine steuerliche Freigabe: Ob die offene Kasse für Eintrittsgelder passt, soll ein Steuerberater bestätigen.
 
 ## Geräte: Steuerung und Kassensystem getrennt
 

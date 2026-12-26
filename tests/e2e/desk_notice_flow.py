@@ -47,7 +47,7 @@ with sync_playwright() as pw:
             monitor.wait_for_timeout(700)
             monitor.screenshot(path=shots + "/durchsage-auf.png")
         # Bar steht schon bereit, die Buchung wird weiter zuerst geprüft
-        team.get_by_role("link", name="Kassensystem", exact=True).click()
+        team.goto(re.sub(r"tageskasse=[a-z0-9]+", "tageskasse=verkauf", team.url) if "tageskasse=" in team.url else team.url + ("&" if "?" in team.url else "?") + "tageskasse=verkauf", wait_until="domcontentloaded")  # Verkauf mit Tickets: nur noch in der Probe
         expect(team.get_by_test_id("kasse-method")).to_have_text("Zahlart: Karte / PayPal")
         expect(team.get_by_role("button", name="Bar", exact=True)).to_have_count(0)
         team.get_by_role("button", name=re.compile("Erwachsene")).first.click()

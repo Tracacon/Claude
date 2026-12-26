@@ -39,7 +39,7 @@ with sync_playwright() as pw:
         expect(team.locator(".tc-park-preview .tc-desk h1")).to_have_text("Nummer K 1", timeout=12000)
         # Steuerung verkauft nicht; das Kassensystem zeigt den aufgerufenen Kunden von selbst
         expect(team.get_by_role("button", name="Buchung prüfen")).to_have_count(0)
-        team.get_by_role("link", name="Kassensystem", exact=True).click()
+        team.goto(re.sub(r"tageskasse=[a-z0-9]+", "tageskasse=verkauf", team.url) if "tageskasse=" in team.url else team.url + ("&" if "?" in team.url else "?") + "tageskasse=verkauf", wait_until="domcontentloaded")  # Verkauf mit Tickets: nur noch in der Probe
         expect(team.get_by_role("heading", name="Kunde K 1")).to_be_visible()
         expect(team.get_by_role("button", name="Tageskasse schließen")).to_have_count(0)
         expect(team.get_by_test_id("kasse-next")).to_have_text("1")
@@ -87,7 +87,7 @@ with sync_playwright() as pw:
             team.screenshot(path=sys.argv[2] + "/menue-einlass-kasse.png", full_page=True)
         assert geometry["door"]>geometry["rail"] and geometry["door"]>geometry["mascot"],geometry
         # Während der Pause: Kasse zeigt den Hinweis, Käufer bekommen Einlass-Nummern
-        team.get_by_role("link", name="Kassensystem", exact=True).click()
+        team.goto(re.sub(r"tageskasse=[a-z0-9]+", "tageskasse=verkauf", team.url) if "tageskasse=" in team.url else team.url + ("&" if "?" in team.url else "?") + "tageskasse=verkauf", wait_until="domcontentloaded")  # Verkauf mit Tickets: nur noch in der Probe
         expect(team.get_by_test_id("kasse-entry-pause")).to_be_visible(timeout=12000)
         team.get_by_role("button", name=re.compile("Erwachsene")).first.click()
         team.get_by_role("button", name="Buchung prüfen").click()

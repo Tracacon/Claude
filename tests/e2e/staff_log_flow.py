@@ -52,11 +52,12 @@ with sync_playwright() as pw:
         expect(team).to_have_url(re.compile(r"probe=1&tageskasse=1$"))
         expect(team.get_by_role("link", name="Einlass", exact=True)).to_have_count(0)
         expect(team.get_by_text("Protokoll", exact=False)).to_have_count(0)
-        expect(team.get_by_test_id("kasse-user")).to_have_text("Angemeldet als KasseEins")
+        expect(team.get_by_test_id("kasse-rechner")).to_be_visible()
         # In der Probe darf das Team die Steuerung bedienen (Kasse öffnen), verkauft wird am Kassensystem
         team.get_by_role("link", name="Tageskassen-Steuerung", exact=True).click()
         team.get_by_role("button", name="Tageskasse öffnen").click()
-        team.get_by_role("link", name="Kassensystem", exact=True).click()
+        team.goto(re.sub(r"tageskasse=[a-z0-9]+", "tageskasse=verkauf", team.url) if "tageskasse=" in team.url else team.url + ("&" if "?" in team.url else "?") + "tageskasse=verkauf", wait_until="domcontentloaded")  # Verkauf mit Tickets: nur noch in der Probe
+        expect(team.get_by_test_id("kasse-user")).to_have_text("Angemeldet als KasseEins")
         team.get_by_role("button", name=re.compile("Erwachsene")).first.click()
         team.get_by_role("button", name="Buchung prüfen").click()
         team.get_by_role("alertdialog").get_by_role("button").first.click()
