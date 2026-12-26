@@ -1140,7 +1140,13 @@
     "resend": "Code erneut senden",
     "resent": "Neuer Code ist unterwegs.",
     "showSignup": "Andere dürfen sehen, dass ich neu dabei bin (Balken „Neu dabei“). Kannst du jederzeit in den Einstellungen ändern.",
-    "roleNote": "Deine Rolle (Besucher, Händler, Sponsor oder Creator) wählst du im nächsten Schritt, nach der Anmeldung."
+    "roleNote": "Deine Rolle (Besucher, Händler, Sponsor oder Creator) wählst du im nächsten Schritt, nach der Anmeldung.",
+    "linkTitle": "E-Mail bestätigen",
+    "linkBusy": "Deine E-Mail-Adresse wird bestätigt. Gleich geht es in der App weiter …",
+    "linkInvalid": "Dieser Link ist abgelaufen oder wurde schon benutzt. Ist dein Konto schon bestätigt, melde dich einfach an. Sonst registriere dich noch einmal.",
+    "linkRateLimited": "Gerade zu viele Versuche. Bitte warte kurz und öffne den Link noch einmal.",
+    "linkToLogin": "Zur Anmeldung",
+    "linkToRegister": "Neu registrieren"
   },
   "Reset": {
     "title": "Passwort vergessen",

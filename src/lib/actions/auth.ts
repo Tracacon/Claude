@@ -159,6 +159,16 @@ export async function confirmRegistration(_prev: RegisterState, formData: FormDa
   return finishRegistration(data.user.id, nickname);
 }
 
+/** Bestätigungslink aus der Registrierungsmail: ein Klick bestätigt die Adresse und meldet direkt an. */
+export async function confirmRegistrationLink(tokenHash: string): Promise<{ error: "link_invalid" | "rate_limited" }> {
+  const hash = tokenHash.trim();
+  if (!/^[A-Za-z0-9_-]{10,200}$/.test(hash)) return { error: "link_invalid" };
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.verifyOtp({ token_hash: hash, type: "email" });
+  if (error || !data.user) return { error: isRateLimited(error?.status, error?.code) ? "rate_limited" : "link_invalid" };
+  return finishRegistration(data.user.id, String(data.user.user_metadata?.nickname ?? ""));
+}
+
 export async function resendRegistration(_prev: RegisterState, formData: FormData): Promise<RegisterState> {
   const email = str(formData, "email");
   const nickname = str(formData, "nickname");
