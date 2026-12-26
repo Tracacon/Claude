@@ -328,7 +328,9 @@ window.Staende = (() => {
     // Nur eigens eingepflegte Legetrick-Figuren als Standfiguren. Echte Online-Spieler bleiben separat.
     const dealers=[];
     // Links neben dem Laufweg, beim Wegpunkt „Eingang & Ticket-Scan“. Kein echter Ticket-Scan.
-    if(dasKShow)dealers.push(
+    // Julian, Patrick und Micha sind auf Wunsch von Daniel (26.12.2026) ausgeblendet; zum Wiedereinblenden auf true setzen.
+    const showStaff=false;
+    if(dasKShow&&showStaff)dealers.push(
       {actor:"micha",x:.53,z:16.55,heading:Math.PI,name:sprache==="en"?"Micha · Ticket check":"Micha · Ticketkontrolle"},
       {actor:"patrick",x:1.97,z:16.55,heading:Math.PI,name:sprache==="en"?"Patrick · Ticket check":"Patrick · Ticketkontrolle"},
       {actor:"julian",x:2.10,z:15.2,heading:Math.PI,name:sprache==="en"?"Julian · Box office":"Julian · Tageskasse"},

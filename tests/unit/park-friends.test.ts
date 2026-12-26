@@ -46,4 +46,7 @@ describe("Figuren der Gäste", () => {
     expect(drawn).not.toContain("f3");
     expect(drawn.indexOf("neu")).toBeLessThan(15);
   });
+  it("blendet Julian, Patrick und Micha aus", () => {
+    for (const name of ["Julian", "Patrick", "Micha"]) expect(PARK_FRIENDS.some((f) => f.name === name)).toBe(false);
+  });
 });
