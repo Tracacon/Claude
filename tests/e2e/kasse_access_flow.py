@@ -56,12 +56,32 @@ with sync_playwright() as pw:
 
         # Probe der Tageskasse ohne Passwort, echte Tageskasse gesperrt
         anna.goto(f"{base}/de/team/einlass/{event}?probe=1&tageskasse=1", wait_until="domcontentloaded")
-        expect(anna.get_by_test_id("kasse-controls")).to_be_visible()
+        expect(anna.get_by_test_id("kasse-rechner")).to_be_visible()
         expect(anna.get_by_test_id("kasse-gate")).to_have_count(0)
+        # Kassenrechner: Kategorie oben wählen, nur Bargeld, Rückgeld, nichts wird gespeichert
+        rechner = anna.get_by_test_id("kasse-rechner")
+        expect(rechner.get_by_text("Nur Bargeld", exact=False)).to_be_visible()
+        expect(rechner.get_by_role("button", name="Karte", exact=False)).to_have_count(0)
+        rechner.get_by_role("button", name="Late Access").click()
+        expect(rechner.get_by_role("button", name="Late Access")).to_have_attribute("aria-pressed", "true")
+        rechner.get_by_role("button", name=re.compile("Erwachsene")).first.click()
+        rechner.get_by_role("button", name=re.compile("Erwachsene")).first.click()
+        rechner.get_by_role("button", name=re.compile("Kinder")).first.click()
+        expect(rechner.get_by_test_id("rechner-total")).to_have_text("16,80 €")
+        rechner.get_by_role("button", name="20,00 €").click()
+        expect(rechner.get_by_test_id("rechner-change")).to_have_text("Rückgeld: 3,20 €")
+        shot(anna, "kassenrechner")
+        if shots:
+            rechner.screenshot(path=f"{shots}/kassenrechner-ganz.png")
+        rechner.get_by_role("button", name="Early Access").click()
+        expect(rechner.get_by_test_id("rechner-total")).to_have_text("59,70 €")
+        rechner.get_by_role("button", name="Bezahlt, nächster Kunde").click()
+        expect(rechner.get_by_test_id("rechner-total")).to_have_text("0,00 €")
+        expect(rechner.get_by_test_id("rechner-done")).to_have_text("Erledigt. Nächster Kunde.")
         anna.goto(f"{base}/de/team/einlass/{event}?tageskasse=1", wait_until="domcontentloaded")
         gate = anna.get_by_test_id("kasse-gate")
         expect(gate).to_have_attribute("data-state", "none")
-        expect(anna.get_by_test_id("kasse-controls")).to_have_count(0)
+        expect(anna.get_by_test_id("kasse-rechner")).to_have_count(0)
         gate.get_by_role("button", name="Zugang anfragen").click()
         expect(gate.get_by_role("status")).to_contain_text("Warte auf die Bestätigung")
         shot(anna, "kasse-anfrage")
@@ -75,11 +95,11 @@ with sync_playwright() as pw:
         expect(note.get_by_test_id("kasse-decided")).to_have_text("Freigegeben")
 
         # Anna: ohne Passwort öffnet sich die Tageskasse von selbst, ohne Admin-Rechte
-        expect(anna.get_by_test_id("kasse-controls")).to_be_visible(timeout=15000)
+        expect(anna.get_by_test_id("kasse-rechner")).to_be_visible(timeout=15000)
         expect(anna.get_by_test_id("kasse-leave")).to_contain_text("Gilt, bis du sie verlässt")
         shot(anna, "kasse-offen")
         anna.reload(wait_until="domcontentloaded")
-        expect(anna.get_by_test_id("kasse-controls")).to_be_visible()
+        expect(anna.get_by_test_id("kasse-rechner")).to_be_visible()
         here = anna.url
         anna.goto(base + "/de/aktivitaet", wait_until="domcontentloaded")
         expect(anna.locator("li", has_text="freigegeben")).to_contain_text("Chef hat dich für die Tageskasse (Messe Kornwestheim) freigegeben.")
@@ -89,7 +109,7 @@ with sync_playwright() as pw:
         # Verlassen: danach braucht es eine neue Anfrage
         anna.get_by_role("button", name="Tageskasse verlassen").click()
         expect(gate).to_have_attribute("data-state", "none")
-        expect(anna.get_by_test_id("kasse-controls")).to_have_count(0)
+        expect(anna.get_by_test_id("kasse-rechner")).to_have_count(0)
 
         # Admin sieht die erledigte Anfrage ohne Knöpfe
         admin.reload(wait_until="domcontentloaded")
@@ -97,5 +117,5 @@ with sync_playwright() as pw:
         expect(note.get_by_test_id("kasse-decided")).to_have_text("Freigegeben, inzwischen beendet")
         # Admins brauchen nie ein Passwort
         admin.goto(f"{base}/de/team/einlass/{event}?tageskasse=1", wait_until="domcontentloaded")
-        expect(admin.get_by_test_id("kasse-controls")).to_be_visible()
+        expect(admin.get_by_test_id("kasse-rechner")).to_be_visible()
 print("Tageskasse: Menüpunkte, Probe frei, Anfrage, Freigabe über Benachrichtigung ohne Passwort, Verlassen, Admin ohne Passwort geprüft.")

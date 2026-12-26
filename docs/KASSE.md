@@ -29,6 +29,18 @@ Die früheren Blockaufrufe für bezahlte Gruppen sind seit `20261225220000_einla
 - **Probe neu starten** (nur in der Probe, im Kopf der Seite) setzt Verkäufe, Tickets, Wartenummern und Einlass dieser Probe auf 0, auf allen Geräten. Preise bleiben. Echte Verkäufe kann die Funktion nicht löschen.
 - Dafür nach der Block-Migration auch `20261218120000_kasse_direktverkauf.sql` in der Probe anwenden. Mit gemischter Gruppe, geschlossenem Einlass, Wiederöffnung und wiederholter Ticketnummer proben. Eine echte Geräteprobe bleibt nötig.
 
+## Kassensystem = Kassenrechner (nur Bargeld)
+
+Entscheidung von Daniel am 26.12.2026: **keine Kartenzahlung, nur Bargeld.** Das Kassensystem (`?tageskasse=1`) ist ein Kassenrechner (`src/components/kasse/kasse-rechner.tsx`) und **speichert nichts**:
+
+- Oben die Kategorie wählen: Early Access, Regulär oder Late Access. Vorausgewählt ist die Kategorie, die gerade gilt. Die Preise kommen aus den gespeicherten Kassenpreisen, sonst aus den Preisen der Startseite.
+- Tickets antippen (Erwachsene, Jugendliche, Kinder), dann wird „Zu zahlen“ angezeigt.
+- „Gegeben“: Passend, 5, 10, 20, 50, 100 € oder ein anderer Betrag. Dann erscheint das Rückgeld groß.
+- Ist an der Steuerung eine Wartenummer aufgerufen, schließt „Kunde K … hat bezahlt“ sie ab (`pos_cash_open`, ohne Betrag). Sonst setzt „Bezahlt, nächster Kunde“ den Rechner zurück.
+- Die Eintrittskarte kommt von der Rolle. Am Abend kommt alles in den Kassenbericht.
+
+Der Verkauf mit Ticketnummern pro Person (`KasseDesk`, Modus `pos`) bleibt für später mit Sicherheitsmodul erhalten, aber nur in der Probe unter `?probe=1&tageskasse=verkauf`. Er ist nicht verlinkt.
+
 ## Bargeld: offene Kasse, nicht in der App
 
 Seit `20261226140000_kasse_ohne_bar.sql` bucht die **echte** Tageskasse nur noch „Karte / PayPal“. Die Datenbank lehnt Bar-Buchungen im Echtbetrieb ab (`cash_off`). Grund: Eine App, die Barzahlungen erfasst, gilt als elektronische Kasse (§ 146a AO). Dafür bräuchte es ein zertifiziertes Sicherheitsmodul (TSE), Belege nach § 6 KassenSichV und eine Meldung über ELSTER. Entscheidung von Daniel am 26.12.2026: Bargeld läuft über eine offene Kasse. Ein Steuerberater soll das bestätigen.

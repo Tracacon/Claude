@@ -3610,5 +3610,36 @@
     "unlocked": "Approved for the box office. Valid until you leave it or sign out.",
     "leave": "Leave box office",
     "statusEnded": "Approved, since ended"
+  },
+  "Rechner": {
+    "title": "Cash calculator",
+    "walkIn": "Cash calculator",
+    "customer": "Customer {number} is up",
+    "cashOnly": "Cash only",
+    "deskOpen": "Box office open",
+    "deskClosed": "Box office closed",
+    "category": "Category",
+    "less": "{name} fewer",
+    "total": "To pay",
+    "persons": "{persons, plural, one {# person} other {# people}}",
+    "reset": "Clear",
+    "given": "Given",
+    "exact": "Exact",
+    "givenOther": "Other amount (€)",
+    "change": "Change: {amount}",
+    "missing": "Still missing {amount}",
+    "paidNumber": "Customer {number} has paid",
+    "paidDone": "Customer {number} has paid. Next number is up.",
+    "nextCustomer": "Paid, next customer",
+    "nextDone": "Done. Next customer.",
+    "hint": "Hand out a ticket from the roll. Nothing is stored here: everything goes into the cash report in the evening.",
+    "noPrices": "No prices yet.",
+    "errors": {
+      "unavailable": "No connection right now. Calculating still works, closing numbers does not.",
+      "stale": "This number is already done.",
+      "desk_closed": "The box office is closed.",
+      "kasse_locked": "Approval for the real box office is missing.",
+      "missing": "The SQL file 20261226140000_kasse_ohne_bar.sql is missing."
+    }
   }
 }
