@@ -12,7 +12,7 @@ const GIVEN = [500, 1000, 2000, 5000, 10000];
  * Oben die Kategorie (Early Access, Regulär, Late Access), dann Tickets antippen, Summe und Rückgeld.
  * Die Eintrittskarte kommt von der Rolle. Ist an der Steuerung eine Wartenummer aufgerufen, wird sie hier abgeschlossen.
  */
-export function KasseRechner({ eventId, rehearsal, tiers, initial }: { eventId: string; rehearsal: boolean; tiers: KasseTier[]; initial: KasseState }) {
+export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices = false }: { eventId: string; rehearsal: boolean; tiers: KasseTier[]; initial: KasseState; examplePrices?: boolean }) {
   const t = useTranslations("Rechner");
   const locale = useLocale();
   const [state, setState] = useState(initial);
@@ -20,6 +20,9 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial }: { eventId: 
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [given, setGiven] = useState<number | null>(null);
   const [done, setDone] = useState<number | null>(null);
+  // Kaufkontext: beim ersten Ticket festgelegt (0 = Direktkunde, sonst die Wartenummer) und erst nach Abschluss oder Leeren wieder frei.
+  // So springt ein Korb nie auf eine andere Nummer, wenn die Steuerung währenddessen aufruft.
+  const [ctx, setCtx] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [connected, setConnected] = useState(true);
   const [pending, start] = useTransition();
@@ -29,6 +32,9 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial }: { eventId: 
   const persons = lines.reduce((sum, l) => sum + l.qty, 0);
   const change = given === null ? null : given - total;
   const called = state.next;
+  const customer = ctx ?? called ?? 0;
+  const enough = persons > 0 && given !== null && given >= total;
+  const staleNumber = ctx !== null && ctx > 0 && called !== ctx;
 
   const refresh = useCallback(async () => {
     const next = await kasseState({ event: eventId, rehearsal, at: null });
@@ -43,9 +49,10 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial }: { eventId: 
 
   function add(key: string, delta: number) {
     setDone(null); setError("");
+    if (ctx === null && delta > 0) setCtx(called ?? 0);
     setCounts((c) => ({ ...c, [key]: Math.max(0, Math.min(50, (c[key] ?? 0) + delta)) }));
   }
-  function reset() { setCounts({}); setGiven(null); setError(""); }
+  function reset() { setCounts({}); setGiven(null); setError(""); setCtx(null); }
 
   // Kunde mit Wartenummer hat bar bezahlt: Nummer abschließen, ohne Betrag
   function paid(number: number) {
@@ -53,6 +60,7 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial }: { eventId: 
     start(async () => {
       try {
         const res = await kasseCashOpen({ event: eventId, rehearsal, number });
+        // Schon erledigt oder weitergeschaltet: nichts anderes abschließen, Korb bleibt stehen
         if ("error" in res) setError(res.error);
         else { reset(); setDone(number); }
         await refresh();
@@ -67,10 +75,13 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial }: { eventId: 
   return <section className="card space-y-3" aria-label={t("title")} data-testid="kasse-rechner">
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="min-w-0">
-        <h2 className="text-lg font-bold">{called !== null ? t("customer", { number: deskNumber(called) }) : t("walkIn")}</h2>
+        <h2 className="text-lg font-bold" data-testid="rechner-customer">{customer ? t("customer", { number: deskNumber(customer) }) : t("walkIn")}</h2>
         <p className="text-xs">{t("cashOnly")} · {t(state.deskOpen ? "deskOpen" : "deskClosed")}</p>
       </div>
     </div>
+    {examplePrices && <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 px-2 py-1 text-sm font-bold">{t("examplePrices")}</p>}
+    {ctx === 0 && called !== null && <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 px-2 py-1 text-sm font-bold" data-testid="rechner-waiting">{t("calledWhileDirect", { number: deskNumber(called) })}</p>}
+    {staleNumber && <p role="alert" className="rounded-xl border-2 border-danger bg-danger/10 px-2 py-1 text-sm font-bold" data-testid="rechner-stale">{t("staleNumber", { number: deskNumber(ctx!) })}</p>}
     {!connected && <p className="error">{t("errors.unavailable")}</p>}
     {error && <p className="error" role="alert">{t.has(`errors.${error}`) ? t(`errors.${error}`) : t("errors.unavailable")}</p>}
 
@@ -116,9 +127,9 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial }: { eventId: 
         : <p className="rounded-xl border-2 border-danger bg-danger/10 px-3 py-2 text-xl font-black" role="status" data-testid="rechner-change">{t("missing", { amount: euro(-change, locale) })}</p>)}
     </div>}
 
-    {called !== null
-      ? <button type="button" className="btn-primary min-h-12 w-full" disabled={pending || !connected} onClick={() => paid(called)}>{t("paidNumber", { number: deskNumber(called) })}</button>
-      : persons > 0 && <button type="button" className="btn-primary min-h-12 w-full" onClick={() => { reset(); setDone(0); }}>{t("nextCustomer")}</button>}
+    {persons > 0 && <button type="button" className="btn-primary min-h-12 w-full" disabled={!enough || pending || (customer > 0 && (!connected || staleNumber))}
+      onClick={() => customer > 0 ? paid(customer) : (reset(), setDone(0))}>{customer > 0 ? t("paidNumber", { number: deskNumber(customer) }) : t("nextCustomer")}</button>}
+    {persons > 0 && !enough && <p className="text-xs" data-testid="rechner-need-given">{t("needGiven")}</p>}
     {done !== null && <p className="rounded-xl border-2 border-ok bg-ok/15 px-3 py-2 text-sm font-bold" role="status" data-testid="rechner-done">
       {done ? t("paidDone", { number: deskNumber(done) }) : t("nextDone")}</p>}
     <p className="text-xs text-cream/75">{t("hint")}</p>

@@ -3640,6 +3640,11 @@
       "desk_closed": "The box office is closed.",
       "kasse_locked": "Approval for the real box office is missing.",
       "missing": "The SQL file 20261226140000_kasse_ohne_bar.sql is missing."
-    }
+    },
+    "examplePrices": "Rehearsal with the homepage example prices. For the fair, save and confirm the box office prices at the control.",
+    "calledWhileDirect": "Customer {number} is called. Finish this walk-in purchase first, then {number} is up.",
+    "staleNumber": "Customer {number} is already done or skipped at the control. Please clear and start again.",
+    "needGiven": "Choose “Given” first: you can finish once enough money is given.",
+    "pricesMissing": "No box office prices are approved for this event yet. An admin saves and confirms them at the box office control (settings)."
   }
 }

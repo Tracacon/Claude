@@ -3640,6 +3640,11 @@
       "desk_closed": "Die Tageskasse ist geschlossen.",
       "kasse_locked": "Für die echte Tageskasse fehlt die Freigabe.",
       "missing": "Die SQL-Datei 20261226140000_kasse_ohne_bar.sql fehlt noch."
-    }
+    },
+    "examplePrices": "Probe mit Beispielpreisen der Startseite. Für die Messe die Tageskassenpreise an der Steuerung speichern und bestätigen.",
+    "calledWhileDirect": "Kunde {number} ist aufgerufen. Erst diesen Direktkauf abschließen, dann ist {number} dran.",
+    "staleNumber": "Kunde {number} ist an der Steuerung schon erledigt oder weitergeschaltet. Bitte Korb leeren und neu beginnen.",
+    "needGiven": "Erst „Gegeben“ wählen: Abschließen geht, wenn genug Geld gegeben ist.",
+    "pricesMissing": "Für dieses Event sind noch keine Tageskassenpreise freigegeben. Ein Admin speichert und bestätigt sie an der Tageskassen-Steuerung (Kasseneinstellungen)."
   }
 }

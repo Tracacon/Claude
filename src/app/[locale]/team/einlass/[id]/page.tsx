@@ -67,8 +67,11 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   const probe = rehearsal ? ["probe=1"] : [];
   const gate = locked && <KasseGate event={id} initial={access && "state" in access ? access : { state: "none" }} practiceHref={`${here}?probe=1&tageskasse=1`} />;
   const leave = access && "state" in access && access.state === "unlocked" && <KasseLeave event={id} />;
-  const rechner = view === "pos" && !legacySale && !("error" in kasse) &&
-    <KasseRechner eventId={id} rehearsal={rehearsal} tiers={tiers.length ? tiers : HOMEPAGE_PRICES} initial={kasse} />;
+  // Echte Tageskasse nur mit den freigegebenen Tageskassenpreisen des Events; Beispielpreise der Startseite nur in der Probe
+  const livePrices = tiers.length > 0 && !("error" in kasse) && kasse.pricesConfirmed;
+  const rechner = view === "pos" && !legacySale && !("error" in kasse) && (rehearsal || livePrices
+    ? <KasseRechner eventId={id} rehearsal={rehearsal} tiers={tiers.length ? tiers : HOMEPAGE_PRICES} examplePrices={!tiers.length} initial={kasse} />
+    : <p className="card border-danger font-bold" role="alert" data-testid="rechner-no-prices">{(await getTranslations("Rechner"))("pricesMissing")}</p>);
   const kasseDesk = gate || rechner || !("error" in kasse) && <KasseDesk key={`kasse-${view}`} eventId={id} rehearsal={rehearsal} initial={kasse} mode={view} user={nickname}/>;
 
   const deskParam = view === "control" ? "tageskasse=steuerung" : view === "pos" ? "tageskasse=1" : "";
