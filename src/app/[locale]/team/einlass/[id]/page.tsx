@@ -5,9 +5,10 @@ import QRCode from "qrcode";
 import { Link, redirect } from "@/i18n/navigation";
 import { RehearsalReset } from "@/components/kasse/rehearsal-reset";
 import { KasseDesk, type KasseMode } from "@/components/kasse/kasse-desk";
+import { KasseRechner } from "@/components/kasse/kasse-rechner";
 import { KasseGate, KasseLeave } from "@/components/kasse/kasse-gate";
 import { kasseAccessStatus } from "@/lib/actions/kasse-access";
-import { kasseState } from "@/lib/actions/kasse";
+import { kasseState, kasseTierList } from "@/lib/actions/kasse";
 import { ParkTimesForm } from "@/components/entry/park-times-form";
 import { DeskMonitor } from "@/components/entry/desk-monitor";
 import { EntryConsole } from "@/components/entry/entry-console";
@@ -31,7 +32,10 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   const settings = await searchParams;
   const rehearsal = settings.probe === "1";
   // Jedes Gerät zeigt genau eine Aufgabe: Einlasssteuerung, Tageskassen-Steuerung oder Kassensystem
-  const view: KasseMode = settings.tageskasse === "steuerung" ? "control" : settings.tageskasse === "1" ? "pos" : "entry";
+  // „verkauf“: Verkauf mit Ticketnummern pro Person, nur noch in der Probe (für später mit Sicherheitsmodul).
+  // Das Kassensystem ist sonst ein Kassenrechner: nur Bargeld, nichts wird gespeichert.
+  const legacySale = settings.tageskasse === "verkauf" && rehearsal;
+  const view: KasseMode = settings.tageskasse === "steuerung" ? "control" : settings.tageskasse === "1" || legacySale ? "pos" : "entry";
   const desk = view !== "entry";
   // Einlasssteuerung und echte Tageskassen-Steuerung nur für Admins; das Team landet immer am Kassensystem (in der Probe auch an der Steuerung)
   if (!admin && (view === "entry" || view === "control" && !rehearsal)) redirect({ href: `/team/einlass/${id}?${rehearsal ? "probe=1&" : ""}tageskasse=1`, locale });
@@ -42,10 +46,11 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   // Fehlt 20261226090000_kasse_zugang.sql noch, bleibt alles wie vorher.
   const access = view === "pos" && !rehearsal && !admin ? await kasseAccessStatus(id).catch(() => null) : null;
   const locked = access !== null && !("error" in access && access.error === "missing") && !("state" in access && access.state === "unlocked");
-  const [state, kasse, park] = await Promise.all([
+  const [state, kasse, park, tiers] = await Promise.all([
     readEntry(id, rehearsal, true, desk).catch(() => null),
     kasseState({event:id,rehearsal,at:rehearsal?"12:00":null}).catch(() => ({error:"unavailable"} as const)),
     desk ? null : readParkTimes(id).then((times) => ({ times }), () => null),
+    view === "pos" && !legacySale ? kasseTierList(id).catch(() => []) : [],
   ]);
   const endSeconds = parkClock(Date.parse(event.ends_at), event.timezone || "Europe/Berlin").seconds;
   const from = (key: string) => HOMEPAGE_PRICES.find((tier) => tier.key === key)!.from;
@@ -62,7 +67,12 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   const probe = rehearsal ? ["probe=1"] : [];
   const gate = locked && <KasseGate event={id} initial={access && "state" in access ? access : { state: "none" }} practiceHref={`${here}?probe=1&tageskasse=1`} />;
   const leave = access && "state" in access && access.state === "unlocked" && <KasseLeave event={id} />;
-  const kasseDesk = gate || !("error" in kasse) && <KasseDesk key={`kasse-${view}`} eventId={id} rehearsal={rehearsal} initial={kasse} mode={view} user={nickname}/>;
+  // Echte Tageskasse nur mit den freigegebenen Tageskassenpreisen des Events; Beispielpreise der Startseite nur in der Probe
+  const livePrices = tiers.length > 0 && !("error" in kasse) && kasse.pricesConfirmed;
+  const rechner = view === "pos" && !legacySale && !("error" in kasse) && (rehearsal || livePrices
+    ? <KasseRechner eventId={id} rehearsal={rehearsal} tiers={tiers.length ? tiers : HOMEPAGE_PRICES} examplePrices={!tiers.length} initial={kasse} />
+    : <p className="card border-danger font-bold" role="alert" data-testid="rechner-no-prices">{(await getTranslations("Rechner"))("pricesMissing")}</p>);
+  const kasseDesk = gate || rechner || !("error" in kasse) && <KasseDesk key={`kasse-${view}`} eventId={id} rehearsal={rehearsal} initial={kasse} mode={view} user={nickname}/>;
 
   const deskParam = view === "control" ? "tageskasse=steuerung" : view === "pos" ? "tageskasse=1" : "";
   const liveView = view === "control" && !admin ? "tageskasse=1" : deskParam;

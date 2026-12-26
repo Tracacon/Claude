@@ -3610,5 +3610,41 @@
     "unlocked": "Freigegeben für die Tageskasse. Gilt, bis du sie verlässt oder dich abmeldest.",
     "leave": "Tageskasse verlassen",
     "statusEnded": "Freigegeben, inzwischen beendet"
+  },
+  "Rechner": {
+    "title": "Kassenrechner",
+    "walkIn": "Kassenrechner",
+    "customer": "Kunde {number} ist dran",
+    "cashOnly": "Nur Bargeld",
+    "deskOpen": "Tageskasse offen",
+    "deskClosed": "Tageskasse geschlossen",
+    "category": "Kategorie",
+    "less": "{name} weniger",
+    "total": "Zu zahlen",
+    "persons": "{persons, plural, one {# Person} other {# Personen}}",
+    "reset": "Leeren",
+    "given": "Gegeben",
+    "exact": "Passend",
+    "givenOther": "Anderer Betrag (€)",
+    "change": "Rückgeld: {amount}",
+    "missing": "Es fehlen noch {amount}",
+    "paidNumber": "Kunde {number} hat bezahlt",
+    "paidDone": "Kunde {number} hat bezahlt. Nächste Nummer ist dran.",
+    "nextCustomer": "Bezahlt, nächster Kunde",
+    "nextDone": "Erledigt. Nächster Kunde.",
+    "hint": "Eintrittskarte von der Rolle geben. Hier wird nichts gespeichert: Am Abend kommt alles in den Kassenbericht.",
+    "noPrices": "Noch keine Preise hinterlegt.",
+    "errors": {
+      "unavailable": "Gerade keine Verbindung. Rechnen geht weiter, Nummern abschließen nicht.",
+      "stale": "Diese Nummer ist schon erledigt.",
+      "desk_closed": "Die Tageskasse ist geschlossen.",
+      "kasse_locked": "Für die echte Tageskasse fehlt die Freigabe.",
+      "missing": "Die SQL-Datei 20261226140000_kasse_ohne_bar.sql fehlt noch."
+    },
+    "examplePrices": "Probe mit Beispielpreisen der Startseite. Für die Messe die Tageskassenpreise an der Steuerung speichern und bestätigen.",
+    "calledWhileDirect": "Kunde {number} ist aufgerufen. Erst diesen Direktkauf abschließen, dann ist {number} dran.",
+    "staleNumber": "Kunde {number} ist an der Steuerung schon erledigt oder weitergeschaltet. Bitte Korb leeren und neu beginnen.",
+    "needGiven": "Erst „Gegeben“ wählen: Abschließen geht, wenn genug Geld gegeben ist.",
+    "pricesMissing": "Für dieses Event sind noch keine Tageskassenpreise freigegeben. Ein Admin speichert und bestätigt sie an der Tageskassen-Steuerung (Kasseneinstellungen)."
   }
 }

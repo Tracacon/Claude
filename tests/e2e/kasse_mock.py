@@ -70,7 +70,7 @@ class KasseHandler(EntryHandler):
         if name.startswith("kasse_access_"):
             return self.access_rpc(name,data)
         if name not in ("pos_state","pos_desk_action","pos_sell","entry_command_v3","entry_status_v3","entry_status_v4","pos_entry_blocks","pos_entry_block_action","pos_direct_ticket",
-                        "pos_reset_rehearsal","staff_log_read","pos_sale_tickets","pos_ticket_check","pos_tickets_admitted","entry_issue_many","pos_cash_open"):
+                        "pos_reset_rehearsal","staff_log_read","pos_sale_tickets","pos_ticket_check","pos_tickets_admitted","entry_issue_many","pos_cash_open","pos_prices"):
             return super().rpc_inner(name,data)
         user=self.me()
         if not user or not is_team(user["id"]):
@@ -162,6 +162,10 @@ class KasseHandler(EntryHandler):
                     if t["admitted"]: return self.send(200,{"error":"ticket_used"})
                     t["admitted"]=True
                 return self.send(200,t)
+            if name=="pos_prices":
+                it=lambda a,y,k: [dict(key="adult",label="Erwachsene",age="ab 18",cents=a),dict(key="youth",label="Jugendliche",age="12–17",cents=y),dict(key="kid",label="Kinder",age="bis 11",cents=k)]
+                return self.send(200,dict(confirmedAt=now_iso(),tiers=[dict(key="early",label="Early Access",**{"from":"10:00"},items=it(2490,1490,990)),
+                    dict(key="regular",label="Regulär",**{"from":"11:00"},items=it(1490,490,100)),dict(key="late",label="Late Access",**{"from":"14:00"},items=it(790,490,100))]))
             if name=="pos_state":
                 return self.send(200,dict(serverNow=now_iso(),berlinTime="12:00",rehearsal=True,isAdmin=True,
                     pricesConfirmed=True,open=x.counter_open,deskOpen=x.counter_open,entryOpen=x.door_open,controlEnabled=False,
@@ -214,6 +218,9 @@ class KasseHandler(EntryHandler):
             elif a=="paid_defer": x.groups[n].update(called=False,deferred=True)
             elif a=="paid_recall": x.groups[n].update(called=True,deferred=False)
             elif a=="paid_admit": x.groups[n]["admitted"]=True
+            elif a=="miss":
+                x.current=n+1 if n<x.issued else None
+                if x.current is not None: x.called=x.current
             if a in ("open","close","issue"): note("kasse",a,n)
             return self.send(200,{"ok":True,"number":n})
 

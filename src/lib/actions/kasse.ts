@@ -208,6 +208,12 @@ export async function kasseDeskAction(input: z.input<typeof deskInput>): Promise
   const { data,error } = await (await createClient()).rpc("pos_desk_action", { p_event:p.event, p_rehearsal:p.rehearsal, p_action:p.action, p_number:p.number, p_request:p.request });
   return error || !data ? { error:"unavailable" } : data;
 }
+/** Preise aller Kategorien für den Kassenrechner (ganzes Team); leer, solange keine Preise gespeichert sind */
+export async function kasseTierList(event: string): Promise<KasseTier[]> {
+  if (!z.uuid().safeParse(event).success || !(await role())) return [];
+  const { data, error } = await (await createClient()).rpc("pos_prices", { p_event: event });
+  return error || !data?.tiers ? [] : (data.tiers as KasseTier[]).filter((x) => x.items.length > 0);
+}
 export async function kassePrices(input: {event: string}): Promise<{ tiers: KasseTier[]; confirmedAt: string | null } | Fail> {
   const p = z.object({event:z.uuid()}).safeParse(input);
   if (!p.success || (await role())!=="admin") return {error:"forbidden"};
