@@ -200,28 +200,10 @@ describe("Figuren für die New Year Cardshow", () => {
     expect(online.actors().some(a => a.stand !== undefined)).toBe(false);
   });
 
-  it("stellt Micha auf die begehbare Eingangsseite, nur bei diesem Event", async () => {
+  it("blendet Julian, Patrick und Micha am Eingang aus", async () => {
     const stands = await load();
-    const micha = stands.actors().find(a => a.actor === "micha")!;
-    expect(micha.name).toBe("Micha · Ticketkontrolle");
-    expect(stands.illustration(micha)?.src).toBe("/rundgang-das-k/assets/micha-ticketkontrolle.webp");
-    const map = hall();
-    expect(map.regionAt(micha.x, micha.z)?.id).toBe("entrance");
-    expect(map.canStand(micha.x, micha.z)).toBe(true);
-    expect(map.route(map.spawn, micha).length).toBeGreaterThan(0);
+    for (const name of ["micha", "patrick", "julian"]) expect(stands.actors().find(a => a.actor === name)).toBeUndefined();
     const other = await load("11111111-1111-4111-8111-111111111111");
-    expect(other.actors().find(a => a.actor === "micha")).toBeUndefined();
-    const julian = stands.actors().find(a => a.actor === "julian")!;
-    expect(julian.name).toBe("Julian · Tageskasse");
-    expect(stands.illustration(julian)?.src).toBe("/rundgang-das-k/assets/julian-tageskasse.webp");
-    expect(map.regionAt(julian.x, julian.z)?.id).toBe("entrance");
-    expect(map.canStand(julian.x, julian.z)).toBe(true);
-    expect(other.actors().find(a => a.actor === "julian")).toBeUndefined();
-    const patrick = stands.actors().find(a => a.actor === "patrick")!;
-    expect(patrick.name).toBe("Patrick · Ticketkontrolle");
-    expect(map.regionAt(patrick.x, patrick.z)?.id).toBe("entrance");
-    expect(map.canStand(patrick.x, patrick.z)).toBe(true);
-    expect(stands.illustration(patrick)?.src).toBe("/rundgang-das-k/assets/patrick-ticketkontrolle.webp");
     expect(other.actors().some(a => a.stand === 9)).toBe(false);
     expect(other.challenge()).toEqual([]);
   });

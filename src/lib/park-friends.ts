@@ -2,7 +2,9 @@
 export type Friend = { name: string; src: string; art?: "pikachu" | "gengar" | "aufkleber"; tall?: number; guest?: boolean };
 
 const paper = (name: string, file: string): Friend => ({ name, src: `/park/freunde/${file}.webp` });
-export const PARK_FRIENDS: Friend[] = [
+/** Ausgeblendet auf Wunsch von Daniel (26.12.2026): Julian, Patrick und Micha. Bilder bleiben, zum Wiedereinblenden hier entfernen. */
+export const HIDDEN_FRIENDS = new Set(["micha-ticketkontrolle", "patrick-ticketkontrolle", "julian-tageskasse"]);
+const ALL_FRIENDS: Friend[] = [
   paper("Barry · Game-Shop", "barry-game-shop"), paper("Marco · Game-Shop", "marco-game-shop"),
   paper("Schwaben TCG", "schwaben-tcg-legetrick"), paper("Reiskanzler", "reiskanzler-stand"),
   paper("Emre Er.", "emre-er-stand"), paper("Pokémago", "pokemago-stand"), paper("Chan · Doka Cards", "chan-doca-cards"),
@@ -18,6 +20,7 @@ export const PARK_FRIENDS: Friend[] = [
   { name: "", src: "/park/teile/kobra-collect.webp", art: "aufkleber", tall: 11 },
   { name: "", src: "/park/teile/zebi-art.webp", art: "aufkleber", tall: 14 },
 ];
+export const PARK_FRIENDS: Friend[] = ALL_FRIENDS.filter((f) => !HIDDEN_FRIENDS.has(f.src.replace(/^.*\/|\.webp$/g, "")));
 
 /** Papierschnipsel aus den Originalbildern von Zebi Art, die zwischen den Strichzeichnungen aufsteigen */
 export const SCRAPS = Array.from({ length: 15 }, (_, i) => `/park/teile/schnipsel-${i + 1}.webp`);
