@@ -990,6 +990,7 @@
       "avatar-share-hint":"Others will see your figure. Vendor figures stay at their stand even when offline.",
       "avatar-monitor-hint":"All guests see your figure and nickname. The team checks them first. Switching off deletes it again."}))ui[id].textContent=text;
     ui["avatar-photo-open"].lastElementChild.textContent="Selfie";ui["avatar-random"].lastElementChild.textContent="Random";
+    ui["map-button"].lastElementChild.textContent="Map";ui["menu-button"].lastElementChild.textContent="Menu";
     ui["avatar-monitor-on"].previousElementSibling.textContent="Show on the event screens";
   }
   // TRACACON WORLD: alle freigegebenen und geplanten Maps. Ohne Antwort bleibt das DAS K wählbar.

@@ -172,7 +172,8 @@ body:has(#play-screen:not([hidden])) .brand{display:none;}
 .tool-button:hover,.board-button:hover{background:#120d17;}
 :is(.tool-button,.board-button) svg{width:21px;height:21px;flex:none;}
 .sound-toggle{color:var(--paper);}
-.tool-text{display:none;}
+/* Nur unsichtbar, nicht weg: Vorlesefunktionen brauchen den Namen des Knopfs. */
+@media(max-width:899.98px){.tool-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}}
 .board-top{inset:5px auto auto calc(var(--edge) - 2px);flex-direction:column;align-items:flex-start;gap:6px;max-width:calc(100% - var(--edge) - 206px);}
 .location{max-width:100%;min-height:42px;padding:0 13px;border:0;border-radius:14px;background:#120d17c7;color:var(--paper);box-shadow:none;}
 .location-dot{display:none;}
@@ -186,7 +187,7 @@ body:has(#play-screen:not([hidden])) .brand{display:none;}
 .interaction{min-height:52px;padding-inline:18px;border:0;border-radius:17px;background:var(--brand);color:var(--ink);box-shadow:0 6px 18px #120d1755;}
 #movement-pad button{border:0;border-radius:15px;background:#120d1799;box-shadow:none;}
 #probe-chat:not([hidden]){top:58px;}
-@media(min-width:900px){.tool-text{display:inline;}.tool-button{padding-inline:13px;}.board-top{max-width:40%;}}
+@media(min-width:900px){.tool-button{padding-inline:13px;}.board-top{max-width:40%;}}
 @media(max-height:480px){.board-actions{flex-direction:row;}}
 
 /* Menü und Infofenster */

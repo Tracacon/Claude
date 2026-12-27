@@ -118,7 +118,12 @@ def run():
                     if width == 390 and theme == "light":
                         game.locator("#explore").click()
                         expect(game.locator("#play-screen")).to_be_visible()
-                        game.locator("#menu-button").click()
+                        # Auf dem Handy nur Symbole, aber mit Namen für die Vorlesefunktion.
+                        expect(game.get_by_role("button", name="Karte", exact=True)).to_be_visible()
+                        assert game.locator("#menu-button .tool-text").evaluate("e => e.offsetWidth") <= 1
+                        for id in ("camera-mode", "fast-button", "zoom-button"):
+                            expect(game.locator("#" + id)).to_have_accessible_name(re.compile(r"\w"))
+                        game.get_by_role("button", name="Menü", exact=True).click()
                         game.get_by_role("button", name="Map wechseln").click()
                         expect(game.get_by_role("heading", name="Wohin?")).to_be_visible()
                         page.get_by_role("link", name="Zur Startseite").click()
@@ -137,6 +142,9 @@ def run():
             game.get_by_role("button", name="Next", exact=True).click(timeout=60000)
             expect(game.get_by_role("heading", name="Where to?")).to_be_visible()
             expect(game.locator(".welt-bald")).to_contain_text("Soon")
+            game.locator("#explore").click()
+            expect(game.get_by_role("button", name="Map", exact=True)).to_be_visible()
+            expect(game.get_by_role("button", name="Menu", exact=True)).to_be_visible()
             browser.close()
         print("WORLD: guest + mobile/desktop + light/dark + EN + event filtering + return links OK")
     finally:
