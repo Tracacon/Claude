@@ -33,11 +33,10 @@ with sync_playwright() as pw:
         page.route(re.compile("/api/rundgang/figur-konto"), lambda r: r.fulfill(json={"avatar": AVATAR, "picture": None, "user": "u1"}))
         page.route(re.compile("/api/rundgang/figur$"), lambda r: r.fulfill(json={"artEnabled": False}))
         tour = f"{base}/rundgang-das-k/index.html?termin={event}&sprache=de"
-        box = page.get_by_role("checkbox", name="Meine Figur auf den Messe-Monitoren zeigen")
+        box = page.get_by_role("switch", name="Meine Figur auf den Messe-Monitoren zeigen")
 
         def dialog():
             page.goto(tour)
-            page.get_by_role("button", name=re.compile("Meine Figur|Figur ändern")).click()
             expect(box).to_be_visible(timeout=15000)
 
         def look(target, name):
@@ -49,13 +48,13 @@ with sync_playwright() as pw:
         page.on("request", lambda r: sent.append(r.method) if "/api/monitorfigur" in r.url and r.method != "GET" else None)
         dialog()
         expect(box).not_to_be_checked()
-        page.get_by_role("button", name="Figur übernehmen").click()
+        page.get_by_role("button", name="Los geht’s", exact=True).click()
         expect(page.locator("#avatar-dialog")).not_to_be_visible()
         assert sent == [], sent
         dialog()
         box.check()
         look(page, "monitorfigur-haekchen")
-        page.get_by_role("button", name="Figur übernehmen").click()
+        page.get_by_role("button", name="Los geht’s", exact=True).click()
         expect(page.locator("#avatar-dialog")).not_to_be_visible(timeout=15000)
         assert sent == ["POST"], sent
         dialog()
@@ -93,7 +92,7 @@ with sync_playwright() as pw:
         dialog()
         expect(page.get_by_text("Freigegeben: Deine Figur läuft auf den Monitoren.")).to_be_visible()
         box.uncheck()
-        page.get_by_role("button", name="Figur übernehmen").click()
+        page.get_by_role("button", name="Los geht’s", exact=True).click()
         expect(page.locator("#avatar-dialog")).not_to_be_visible(timeout=15000)
         assert sent == ["POST", "DELETE"], sent
         assert guest.request.get(f"{base}/api/einlass/{event}/figuren").json() == []

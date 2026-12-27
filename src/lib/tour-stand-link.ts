@@ -33,9 +33,9 @@ export function tourBackHref(eventId: string, internalStand?: number | null): st
   return `/termine/${eventId}#hallenplan`;
 }
 
-/** Iframe-Adresse für den DAS-K-Rundgang mit validierter öffentlicher Standnummer. */
-export function tourIframeSrc(eventId: string, locale: string, publicStand?: number | null): string {
+/** Iframe-Adresse für den DAS-K-Rundgang mit validierter öffentlicher Standnummer. „world“ zeigt nach der Figur die Map-Auswahl. */
+export function tourIframeSrc(eventId: string, locale: string, publicStand?: number | null, world = false): string {
   const resolved = parsePublicStand(publicStand);
   const base = `/rundgang-das-k/index.html?termin=${encodeURIComponent(eventId)}&sprache=${encodeURIComponent(locale)}`;
-  return resolved ? `${base}&stand=${resolved.publicStand}` : base;
+  return resolved ? `${base}&stand=${resolved.publicStand}` : world ? `${base}&welt=1` : base;
 }

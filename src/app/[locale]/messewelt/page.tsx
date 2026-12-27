@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { TourFrame } from "@/components/tour-frame";
 import { Link } from "@/i18n/navigation";
 import { eventDay } from "@/lib/event-format";
 import { ensureEventsFresh } from "@/lib/events";
@@ -46,6 +47,14 @@ export default async function WorldPage({ params }: PageProps<"/[locale]/messewe
   await ensureEventsFresh();
   const maps = await getWorldMaps();
   const t = await getTranslations("World");
+  // Gibt es eine spielbare Map, startet TRACACON WORLD sofort: erst Figur, dann Map-Auswahl im Spiel.
+  const game = maps.find((map) => map.playHref && map.config.renderer === "das-k");
+  if (game) return (
+    <section>
+      <h1 className="sr-only">TRACACON WORLD</h1>
+      <TourFrame title="TRACACON WORLD" backHref="/" backLabel={t("backHome")} eventId={game.event.id} locale={locale} world />
+    </section>
+  );
   const levels = ["available", "planned", "archive"] as const;
   return (
     <div className="mx-auto max-w-3xl space-y-6">

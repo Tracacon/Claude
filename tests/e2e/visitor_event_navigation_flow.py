@@ -181,7 +181,7 @@ def run():
 
             page.get_by_role("link", name="Messe in 3D erkunden").first.click()
             expect(page.locator("iframe[title='Gemeinsamer 3D-Rundgang im DAS K']")).to_be_visible(timeout=60000)
-            expect(page.frame_locator("iframe").get_by_role("button", name="Gemeinsam starten")).to_be_visible()
+            expect(page.frame_locator("iframe").get_by_role("button", name="Los geht’s", exact=True)).to_be_visible(timeout=60000)
             page.get_by_role("link", name="Zurück zum Hallenplan").click()
             expect(page).to_have_url(re.compile(r"#hallenplan$"))
 

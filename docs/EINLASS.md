@@ -4,7 +4,7 @@
 
 ## Eigene Figuren der Gäste auf dem Monitor
 
-1. Gäste melden sich an, öffnen beim Termin den 3D-Rundgang und dort „Meine Figur“. Das Häkchen „Meine Figur auf den Messe-Monitoren zeigen“ ist freiwillig und anfangs leer.
+1. Gäste melden sich an, öffnen beim Termin den 3D-Rundgang. Als Erstes kommt die Figur. Der Schalter „Meine Figur auf den Messe-Monitoren zeigen“ ist freiwillig und anfangs aus.
 2. Das Team prüft unter **Profil → Team → Figuren auf dem Monitor** Bild und Nickname und gibt frei oder lehnt ab. Vorher ist nichts öffentlich.
 3. Freigegebene Figuren kommen nach höchstens etwa einer Minute in die zufällige Schleife beider Monitore. Je mehr Gäste mitmachen, desto öfter, höchstens etwa jedes zweite Mal.
 4. „Herunternehmen“ durch das Team oder ein entferntes Häkchen wirkt auf den Monitoren ebenfalls nach etwa einer Minute. Eine geänderte Figur muss neu freigegeben werden.

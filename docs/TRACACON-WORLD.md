@@ -2,8 +2,13 @@
 Stand: 25. Dezember 2026 (Konzept von Daniel bestätigt). Erste Stufe, keine Änderung an den bestehenden Spiel-Assets oder an der SQL-Datenbank.
 
 ## Besucherweg
-Start → Terminleiste → TRACACON WORLD → Weltenübersicht → freigegebene Map.
-Der Messepass steht bei Vor-Ort-Verknüpfung weiterhin ganz oben. Die fünf Hauptbereiche und die Direktlinks vom Event/Hallenplan bleiben unverändert. Gastzugang verwendet die bestehende Rundgangslogik, kein neues Konto. Der neue Einstieg verwendet den bisherigen DAS-K-Rundgang; Rückkehr aus diesem Einstieg zur Weltenübersicht, bei einem Stand-Direktlink wie bisher zum Hallenplan.
+Start → TRACACON WORLD → sofort im Spiel: 1. Figur einrichten → 2. Map wählen → Halle (Auftrag von Daniel, 27.12.2026).
+- `/messewelt` zeigt keine eigene Seite mehr davor, sondern `TourFrame` mit `welt=1`. Nur ohne spielbare Map (z. B. nach der Messe) erscheint die bisherige Übersicht.
+- Die Map-Auswahl lädt `/api/rundgang/welten` (nur öffentliche Termine). Geplante Hallen stehen dort als „Bald“ und führen zur Terminseite.
+- Direktlinks aus Termin und Hallenplan: Figur einrichten → direkt in die Halle, ohne Map-Auswahl.
+- Gestaltung in `public/rundgang-das-k/welt.css`, Figuren-Auswahl in `avatar-builder.js`. Regel: Bilder und Symbole statt Text, ein Hauptknopf je Schritt.
+
+Der Messepass steht bei Vor-Ort-Verknüpfung weiterhin ganz oben. Die fünf Hauptbereiche und die Direktlinks vom Event/Hallenplan bleiben unverändert. Gastzugang verwendet die bestehende Rundgangslogik, kein neues Konto. Der neue Einstieg verwendet den bisherigen DAS-K-Rundgang; Rückkehr aus diesem Einstieg zur Startseite, bei einem Stand-Direktlink wie bisher zum Hallenplan.
 
 ## Map-Katalog
 - `src/lib/world-maps.ts`: fest zugeordnete Odoo-Event-IDs (keine Namens-/Ortssuche), Venue-ID, getrennte Versionen für Hallengeometrie und Eventaufbau, Freigabe und Renderer. Aktuell ausschließlich DAS K (Odoo 9) als spielbar.

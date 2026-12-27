@@ -15,6 +15,7 @@ export function TourFrame({
   eventId,
   locale,
   initialStand = null,
+  world = false,
 }: {
   title: string;
   backHref: string;
@@ -22,9 +23,11 @@ export function TourFrame({
   eventId: string;
   locale: string;
   initialStand?: number | null;
+  /** TRACACON WORLD: Nach der Figur kommt die Map-Auswahl. */
+  world?: boolean;
 }) {
   // Termin, Sprache und optional öffentliche Standnummer braucht das Spiel für Stände und Zielweg.
-  const src = tourIframeSrc(eventId, locale, initialStand);
+  const src = tourIframeSrc(eventId, locale, initialStand, world);
   useEffect(() => {
     const targets = [document.documentElement, document.body];
     const before = targets.map((el) => [el.style.overflow, el.style.overscrollBehavior] as const);
@@ -44,9 +47,11 @@ export function TourFrame({
     <div data-no-nav-gesture data-no-swipe className="fixed inset-0 z-[1000] flex touch-none flex-col bg-[#120d17] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <Link
         href={backHref}
-        className="flex min-h-11 flex-none items-center border-b border-white/10 px-4 text-sm font-bold text-[#fbf8f3] no-underline transition hover:text-[#5ce5e9]"
+        aria-label={backLabel}
+        title={backLabel}
+        className="absolute left-2 top-[calc(env(safe-area-inset-top)+5px)] z-10 grid size-[42px] place-items-center rounded-[14px] bg-[#120d17] text-[#fbf8f3] no-underline transition hover:text-[#5ce5e9]"
       >
-        ← {backLabel}
+        <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
       </Link>
       <iframe title={title} src={src} allow="fullscreen; camera 'self'" className="block min-h-0 w-full flex-1 border-0" />
     </div>

@@ -16,17 +16,17 @@ with sync_playwright() as pw:
             page.goto(base+"/event")
             page.get_by_role("link",name="Messe in 3D erkunden").click()
             frame=page.frame_locator("iframe")
-            frame.get_by_role("button",name="Meine Figur").click()
             dlg=frame.get_by_role("dialog",name="Meine Legetrick-Figur")
             expect(dlg).to_be_visible(timeout=20000)
+            dlg.locator("#avatar-photo-open").click()
             if account:
                 expect(dlg.get_by_role("checkbox",name="Ich erlaube die Auswertung",exact=False)).to_be_visible(timeout=10000)
                 expect(dlg.get_by_role("button",name="Foto auswählen")).to_be_disabled()
             else:
-                expect(dlg.get_by_text("KI-Selfie: Konto ab 16",exact=False)).to_be_visible(timeout=10000)
+                expect(dlg.get_by_text("mit App-Konto ab 16",exact=False)).to_be_visible(timeout=10000)
                 expect(dlg.get_by_role("button",name="Foto auswählen")).to_be_hidden()
                 expect(dlg.locator("#avatar-fields")).to_be_visible()
-            dlg.get_by_role("button",name="Figur übernehmen").click()
+            dlg.locator("#avatar-confirm").click()
             expect(frame.get_by_text("1 im Rundgang",exact=True)).to_be_visible(timeout=30000)
             if account:
                 expect(frame.locator("#probe-compact")).to_be_visible()

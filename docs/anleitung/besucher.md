@@ -327,14 +327,14 @@ Am Eingang zeigt ein Bildschirm, wer dran ist. „Einlass“ und „Tageskasse�
 
 Du kannst die Messe im DAS K schon vorher am Handy oder Computer erkunden.
 
-1. Terminseite → „Messe in 3D erkunden“ (oder Hallenplan → Stand → „In 3D ansehen“) → „Gemeinsam starten“. Zurück geht es mit „Zurück zum Hallenplan“.
+1. Terminseite → „Messe in 3D erkunden“ (oder Hallenplan → Stand → „In 3D ansehen“) → Figur einrichten → „Los geht’s“. Oder auf der Startseite **TRACACON WORLD** antippen: Figur einrichten → „Weiter“ → Map wählen. Zurück geht es mit dem Pfeil oben links.
 2. Alle erscheinen mit **zufälligem Gastnamen**. Keine Kamera, kein Mikrofon.
 3. **Laufen:** Am Computer W, A, S, D oder Pfeiltasten (mit Shift schneller). Am Handy mit dem Steuerkreuz und Ziehen.
 4. **Umsehen:** Ziehen oder Maus-Blick.
 5. **Übersicht/Karte:** Tippe auf Orte, um dorthin zu springen.
 6. **Chat:** Mit einem kostenlosen Konto ab 16 kannst du im Raumchat lesen und schreiben. Das ist **kein privater Chat**. Gäste ohne Konto sehen keine Nachrichten.
 7. **Stände:** Geh an einen Stand, dann siehst du Infos und Bilder.
-8. **Meine Figur:** Baue kostenlos deine Figur, auch ohne Konto. Wähle Kopf, Körpergröße, Outfit und Extras, probiere „Hasi“, „Kartenheld“ und „Party“ aus oder tippe „Überrasch mich“. Drehe deine Vorschau und tippe „Figur übernehmen“. Deine Figur bleibt auf dem Gerät gespeichert und ist im gemeinsamen Rundgang sichtbar. Mit einem vollständigen Konto ab 16 und Einwilligung kannst du ein Foto hochladen und die KI zeichnet daraus eine Figur (wenn freigeschaltet und verfügbar). „Figur übernehmen“ kann die Figur an dein Konto binden. Das Foto selbst wird nicht gespeichert.
+8. **Meine Figur:** Baue kostenlos deine Figur, auch ohne Konto. Beim Betreten kommt sie als Erstes. Tippe auf fertige Looks, Haare, Hut oder Kleidung oder auf „Zufall“. Wische zum Drehen. Später änderst du sie im Menü unter „Figur ändern“. Deine Figur bleibt auf dem Gerät gespeichert und ist im gemeinsamen Rundgang sichtbar. Mit einem vollständigen Konto ab 16 und Einwilligung kannst du unter „Selfie“ ein Foto hochladen und die KI zeichnet daraus eine Figur (wenn freigeschaltet und verfügbar). Mit Konto wird die Figur dort gespeichert. Das Foto selbst wird nicht gespeichert.
 9. **Schutz:** Im Raumchat können berechtigte Konten andere stumm schalten, blockieren oder melden.
 
 Es passen höchstens 64 Gäste gleichzeitig hinein.

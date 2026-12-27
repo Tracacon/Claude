@@ -58,10 +58,10 @@ def run():
                     return original.call(this,target,data,usage);
                   };})()''')
                 page.goto(base+"/rundgang-das-k/index.html", wait_until="load")
-                expect(page.get_by_role("button", name="Gemeinsam starten")).to_be_visible(timeout=60000)
+                expect(page.locator("#avatar-confirm")).to_be_visible(timeout=60000)
                 assert page.evaluate("!!window.DasKRundgang && !!window.PaperStage")
                 # The actual visitor entry opens in the local, isolated game.
-                page.get_by_role("button", name="Gemeinsam starten").click()
+                page.locator("#avatar-confirm").click()
                 expect(page.locator("#play-screen")).to_be_visible(timeout=30000)
                 expect(page.locator("#map-button")).to_be_visible()
                 expect(page.locator("#camera-mode")).to_be_visible()
