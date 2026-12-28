@@ -2255,6 +2255,10 @@
       "scan_credit_empty": "Your scan credit is used up. You get new scans at the start of each month, when you check in at a Tracacon event and for cards you save. Until then you can add cards by hand.",
       "guest_scan_empty": "You have used your free scans. A new account (16+) gets 50 starting scans.",
       "guest_scan_busy": "There are no free scans left for today. Create a free account to continue.",
+      "messe_scan_wait": "Busy right now. Please try again later.",
+      "messe_scan_busy": "Many visitors are scanning right now. Try again later or search Cardmarket directly.",
+      "messe_scan_closed": "Event access has ended. The regular price check is still available.",
+      "messe_scan_full": "The free event quota has been reached today. The regular price check is still available.",
       "scan_unavailable": "The scanner is not available right now. Please enter the card by hand.",
       "scan_unreadable": "No card could be recognised in the photo.",
       "scan_failed": "That didn't work. Please try again."
@@ -2419,6 +2423,14 @@
     "aiShare": "{count} of {total} cards needed the AI reading."
   },
   "GuestScan": {
+    "messeTitle": "Card price check at the show",
+    "messeOffer": "Free today. No account needed.",
+    "messeClosed": "The event price check is not active right now. You can still use the regular price check.",
+    "messeNormal": "Regular price check",
+    "messeWaiting": "Busy right now. Your photo is waiting to be recognised.",
+    "messeRetry": "Try again",
+    "messeManual": "Search Cardmarket directly",
+    "messeHint": "There may be a wait during busy periods. Verify the edition, language and condition yourself.",
     "noCharge": "No payment or subscription. Unrecognised cards are refunded (attempt limit).",
     "accountAge": "Accounts are for ages 16 and up. You can still view the floor plan and listings without an account.",
     "title": "What is your card worth?",

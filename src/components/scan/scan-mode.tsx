@@ -182,6 +182,8 @@ export type ScanModeProps = {
   handHref: string;
   /** Ohne Konto: Preis-Check mit Gratis-Scans, left = so viele sind noch übrig */
   guest?: boolean;
+  /** Zeitlich begrenzter Preischeck über den Messe-QR; keine persönlichen Scan-Credits. */
+  messe?: boolean;
   /** Darf der Scanner aus meinen Fotos lernen? null = noch nicht gefragt (Migration 20261211190000) */
   learning?: boolean | null;
 };
@@ -474,8 +476,17 @@ export function ScanMode(props: ScanModeProps) {
     appendLearn(fd);
     // Preis-Check erkennt auch One Piece
     if (priceMode) fd.set("modus", "preis");
+    if (props.messe && priceMode) fd.set("messe", "1");
     const sent = now();
-    const r: ScanActionResult = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
+    let r: ScanActionResult = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
+    // Admission was explicitly rejected BEFORE any recognition, so retrying is safe.
+    // A provider error or a throttled AI fallback is never automatically retried.
+    for (let retry = 0; props.messe && "error" in r && r.error === "messe_scan_wait" && retry < 2 && !stopped.current; retry++) {
+      setStatus({ kind: "reading", text: tGuest("messeWaiting") });
+      await sleep(2500 + (crypto.getRandomValues(new Uint16Array(1))[0] / 65535) * 3500);
+      if (stopped.current) return;
+      r = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
+    }
     const timing: ItemTiming = { shot: job.shot, wait: sent - job.queued, request: now() - sent, server: r.timing ?? null };
     if (stopped.current && "error" in r) return;
     if (r.left !== null) setLeft(r.left);
@@ -485,7 +496,7 @@ export function ScanMode(props: ScanModeProps) {
         setStatus({ kind: "none" });
         return;
       }
-      if (r.error === "scan_limit_reached" || r.error === "scan_busy" || r.error === "scan_credit_empty" || r.error === "guest_scan_empty" || r.error === "guest_scan_busy" || r.error === "scan_unavailable" || r.error === "not_authenticated") {
+      if (r.error === "scan_limit_reached" || r.error === "scan_busy" || r.error === "scan_credit_empty" || r.error === "guest_scan_empty" || r.error === "guest_scan_busy" || r.error === "messe_scan_busy" || r.error === "messe_scan_wait" || r.error === "messe_scan_full" || r.error === "messe_scan_closed" || r.error === "scan_unavailable" || r.error === "not_authenticated") {
         setError(r.error);
         stopLive();
         return;
@@ -791,6 +802,7 @@ export function ScanMode(props: ScanModeProps) {
         stack={stack}
         prices={prices}
         guest={props.guest}
+        messe={props.messe}
         onChange={setStack}
         onNext={() => {
           setError(null);
@@ -839,6 +851,20 @@ export function ScanMode(props: ScanModeProps) {
   }
 
   if (phase === "intro" && props.guest) {
+    if (props.messe) {
+      const closed = error === "messe_scan_closed" || error === "messe_scan_full" || error === "scan_unavailable";
+      return <section className="mx-auto max-w-lg space-y-4" aria-labelledby="messe-scan-title">
+        <h1 id="messe-scan-title" className="text-3xl font-bold">{tGuest("messeTitle")}</h1>
+        <div className="card space-y-3">
+          <p className="text-lg font-extrabold">{tGuest("messeOffer")}</p>
+          <p className="text-sm">{tGuest("intro")}</p>
+          {errorText && <p role="alert" className="error">{errorText}</p>}
+        </div>
+        {closed ? <Link href="/scannen/einstieg" className="btn btn-primary w-full">{tGuest("messeNormal")}</Link> : <button type="button" onClick={startLive} className="btn btn-primary min-h-11 w-full">{(error === "messe_scan_busy" || error === "messe_scan_wait") ? tGuest("messeRetry") : tGuest("start")}</button>}
+        <a href="https://www.cardmarket.com/" target="_blank" rel="noopener noreferrer" className="btn btn-ghost w-full">{tGuest("messeManual")}</a>
+        <p className="text-center text-xs text-cream/70">{tGuest("messeHint")}</p>
+      </section>;
+    }
     if (left === 0 || error === "guest_scan_empty" || error === "guest_scan_busy") return <GuestWall busy={error === "guest_scan_busy"} />;
     return (
       <section className="mx-auto max-w-lg space-y-4" aria-labelledby="guest-scan-title">
@@ -1011,7 +1037,7 @@ export function ScanMode(props: ScanModeProps) {
           <>
             <div className="flex items-baseline justify-between gap-3">
               <p className="min-w-0 truncate font-semibold" aria-live="polite">
-                {paused ? t("paused") : status.kind === "shot" ? t("shot") : status.kind === "ok" ? t("recognized", { name: status.text ?? "" }) : status.kind === "reading" || busy > 0 ? t("reading") : status.kind === "none" ? t("notRecognized") : cardSeen ? t("cardSeen") : t("holdCard")}
+                {paused ? t("paused") : status.kind === "shot" ? t("shot") : status.kind === "ok" ? t("recognized", { name: status.text ?? "" }) : status.kind === "reading" || busy > 0 ? (status.text ?? t("reading")) : status.kind === "none" ? t("notRecognized") : cardSeen ? t("cardSeen") : t("holdCard")}
               </p>
               {!priceMode && <p className="shrink-0 text-sm" data-testid="scan-total">
                 <span className="font-bold">{t("counter", { count })}</span>
