@@ -60,4 +60,18 @@ describe("Messe-Preischeck – isolierte Datenbank",()=>{
     await t.db.exec(readFileSync("supabase/migrations/20261229090000_messe_preischeck.sql","utf8"));
     expect(await rpc("select scans as v from public.messe_scan_events where event_id=$1",[eid])).toBe(601);
   });
+  it("NYCS-Aktivierung meldet fehlendes Event statt stiller Erfolgsanzeige und erhält Zähler",async()=>{
+    const activation=readFileSync("supabase/nachholen/messe-preischeck-nycs-freigeben.sql","utf8");
+    await expect(t.db.exec(activation)).rejects.toThrow(/New Year Cardshow fehlt/);
+    const id="c770cd6b-d38a-4269-ab29-d157e2c71f03";
+    await t.db.query("insert into public.events(id,odoo_id,name,starts_at,ends_at,published) values($1,99872,'Synthetic NYCS','2027-01-03T09:00:00Z','2027-01-03T17:00:00Z',true)",[id]);
+    await t.db.exec(activation);
+    await t.db.query("update public.messe_scan_events set scans=7, ai_calls=2 where event_id=$1",[id]);
+    await t.db.exec(activation);
+    expect(await rpc("select scans as v from public.messe_scan_events where event_id=$1",[id])).toBe(7);
+    await t.db.query("update public.messe_scan_events set code_hash=$2 where event_id=$1",[id,"d".repeat(64)]);
+    await expect(t.db.exec(activation)).rejects.toThrow(/Abweichender Messe-QR/);
+    expect(await rpc("select scans as v from public.messe_scan_events where event_id=$1",[id])).toBe(7);
+  });
+
 });
