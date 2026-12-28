@@ -212,7 +212,7 @@ window.Staende = (() => {
     {stand:18,match:/^Reiskanzler$/i,figures:[{actor:"reiskanzler",name:"Reiskanzler",offset:.33}]},
     {stand:13,match:/^Emre\s+Er\.?$/i,figures:[{actor:"emre-er",name:"Emre Er.",offset:.33}]},
     {stand:30,match:/^Pok[ée]mago\s*&\s*Do[ck]a\s+Cards$/i,figures:[
-      {actor:"pokemago",name:"Pokémago",offset:0},{actor:"chan",name:"Chan · Doka Cards",offset:.52},
+      {actor:"pokemago",name:"Pokémago",offset:0},{actor:"chan",name:"Can · DOCA CARDS",offset:.52},
     ]},
     {stand:23,match:/^Devi[dt](?:\s|$)/i,figures:[{actor:"devid",name:"Devid",offset:0}]},
     {stand:11,match:/^Theo(?:dor[ou]s)?\s+Ge\.?$/i,figures:[{actor:"theodor",name:"Theo Ge.",offset:0}]},

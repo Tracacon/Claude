@@ -250,6 +250,7 @@ describe("Figuren für die New Year Cardshow", () => {
     expect(groups.map(a => [a.stand, a.actor])).toEqual([
       [11, "theodor"], [23, "devid"], [30, "pokemago"], [30, "chan"], [40, "atelier-a"], [40, "atelier-b"],
     ]);
+    expect(groups.find(a => a.actor === "chan")?.name).toBe("Can · DOCA CARDS");
     expect(stands.actors().some(a => a.stand === 17)).toBe(false);
     expect(groups.every(a => map.dealerNavigation.canStand(a.x, a.z) && map.restrictedAt(a.x, a.z))).toBe(true);
     expect((await load(event, true, "Schwaben TCG", true)).actors().filter(a => [11, 23, 30, 40].includes(a.stand ?? 0))).toEqual([]);
