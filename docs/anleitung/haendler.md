@@ -189,7 +189,7 @@ Die App hat für Händler **keine Kasse**. Die „Tageskasse“ am Eingang ist n
 
 - Dein Stand erscheint im Rundgang mit Logo, Name und deiner Figur.
 - Besucher sehen Infos und Bilder und können zu deinen Inseraten springen.
-- **Deine Figur:** Als freigegebener Händler hast du eine **eigene Figur** am Stand. Du kannst im Rundgang „Meine Figur“ öffnen: eine fertige Figur wählen oder (wenn freigeschaltet) aus einem Foto zeichnen lassen, dann „Figur übernehmen“.
+- **Deine Figur:** Als freigegebener Händler hast du eine **eigene Figur** am Stand. Beim Betreten des Rundgangs (oder im Menü „Figur ändern“) tippst du auf „Selfie“: eine fertige Figur wählen oder (wenn freigeschaltet) aus einem Foto zeichnen lassen, dann „Los geht’s“.
 - Gäste im Rundgang haben nur Zufallsnamen. Deine Händlerfigur gehört zu deinem App-Konto.
 
 ---

@@ -84,19 +84,14 @@ async function start(p, withAvatar=false){
   await p.goto(origin+"/event");
   await p.getByRole("link",{name:"Messe in 3D erkunden"}).click();
   const game=p.frameLocator("iframe");
+  const dialog=game.getByRole("dialog",{name:"Meine Legetrick-Figur"});
   if(withAvatar){
-    await game.getByRole("button",{name:/Meine Figur|Figur ändern/}).click();
-    const dialog=game.getByRole("dialog",{name:"Meine Legetrick-Figur"});
-    if(!(await dialog.locator("#avatar-manual").evaluate(el=>el.open)))await dialog.getByText("Figuren-Baukasten · Weitere Möglichkeiten",{exact:true}).click();
-    await dialog.getByRole("button",{name:"Outfit",exact:true}).click();
-    await dialog.getByLabel("Oberteil",{exact:true}).selectOption("koralle");
-    await dialog.getByRole("button",{name:"Kopf",exact:true}).click();
-    await dialog.getByLabel("Haarfarbe").selectOption("schwarz");
-    await dialog.getByLabel("Frisur").selectOption("kappe");
-    await dialog.getByRole("button",{name:"Extras",exact:true}).click();
-    await dialog.getByRole("checkbox",{name:"Brille"}).check();
-    await dialog.getByRole("button",{name:"Figur übernehmen"}).click();
-  }else await game.getByRole("button",{name:"Gemeinsam starten"}).click();
+    for(const [tab,choice] of [["Oberteil","Oberteil: Koralle"],["Haare","Haarfarbe: Schwarz"],["Haare","Frisur: Kurz mit Cap"],["Extras","Brille"]]){
+      await dialog.locator(".builder-tab",{hasText:tab}).click();
+      await dialog.getByRole("button",{name:choice,exact:true}).click();
+    }
+  }
+  await dialog.locator("#avatar-confirm").click();
   return game;
 }
 for(const [i,p] of pages.entries()){
@@ -128,10 +123,10 @@ for(const i of [1,2]){
  const subject=incoming[i].filter(p=>p.type==="peer"&&p.name===nickname);
  assert.ok(new Set(subject.map(p=>p.z.toFixed(3))).size>=4,"both peers observe motion");
 }
-// Händlerstände: alle 43 Stände stehen in der Karte; mit Daten aus der App tragen sie den Händlernamen.
+// Händlerstände: alle 45 Stände stehen in der Karte; mit Daten aus der App tragen sie den Händlernamen.
 await c.locator("#map-button").click();
 await c.locator("#route-map").waitFor();
-assert.equal(await c.locator(".stand-map-stop").count(),43);
+assert.equal(await c.locator(".stand-map-stop").count(),45);
 assert.equal(await c.getByRole("button",{name:"Stand 12",exact:true}).count(),1,"Stand ohne Daten bleibt neutral");
 // Ein Klick auf den Stand führt hin und öffnet das Infofenster mit Logo, Charakter und dem Weg in den Shop.
 await c.getByRole("button",{name:"Stand 1 · Game-Shop"}).click();
@@ -139,7 +134,6 @@ await c.locator("#fast-button").click();
 await c.getByRole("heading",{name:"Game-Shop"}).waitFor({timeout:60000});
 assert.equal(await c.locator("#panel-kicker").textContent(),"Händlerstand 1 · 7 Tische");
 assert.match(await c.locator(".panel-copy").textContent(),/seine 12 Angebote/);
-await c.locator(".stand-figure").waitFor();
 assert.ok(await c.locator(".stand-logo").evaluate(el=>el.complete&&el.naturalWidth>0&&el.src.endsWith("b=logo")),"Ersatzlogo wird geladen, wenn das erste fehlt");
 const shopLink=c.getByRole("link",{name:"Shop in der App öffnen"});
 assert.equal(await shopLink.getAttribute("href"),"/de/u/Game%20Shop?rundgang=11111111-1111-4111-8111-111111111111&tab=inserate");
@@ -170,15 +164,14 @@ for(const id of ["#movement-pad [data-direction=up]","#movement-pad [data-direct
 assert.ok(await b.locator("#probe-log").evaluate(el=>{const r=el.parentElement.getBoundingClientRect();const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height*.7);return !hit.closest("#probe-chat");}),"Chatfläche lässt Berührungen durch");
 // Die Seite scrollt im Rundgang weder im Spiel noch in der App dahinter.
 assert.ok(await b.locator("html").evaluate(el=>el.scrollHeight<=el.clientHeight+1&&getComputedStyle(el).overflowY==="hidden"),"Spiel scrollt nicht");
-// Der Knopf „Chat“ blendet den Chat ganz aus und wieder ein; „Karte öffnen“ unter dem Spiel ist weg.
+// Der Knopf „Chat“ blendet den Chat ganz aus und wieder ein.
 await b.locator("#probe-toggle").click();
 assert.equal(await b.locator("#probe-toggle").getAttribute("aria-pressed"),"false");
 assert.ok(!(await b.locator("#probe-log").isVisible())&&!(await b.locator("#probe-compact").isVisible()),"Chat ausgeblendet");
 await b.locator("#probe-toggle").click();
 assert.ok(await b.locator("#probe-compact").isVisible(),"Chat wieder da");
 if(process.env.TOUR_SHOTS)await pages[1].screenshot({path:process.env.TOUR_SHOTS+"/handy.png"});
-assert.ok(!(await b.locator("#guide").isVisible()));
-assert.ok(await b.locator(".notebook").evaluate(el=>el.getBoundingClientRect().height<=64),"Zettel unter dem Spiel ist schmal");
+assert.equal(await b.locator(".board").evaluate(el=>el.getBoundingClientRect().height===innerHeight),true,"das Spiel füllt den ganzen Bildschirm");
 await openChat(b);
 await b.getByRole("button",{name:nickname+" im Raumchat ansprechen"}).click();
 assert.equal(await b.locator("#probe-message").inputValue(),"@"+nickname+" ");
@@ -207,7 +200,7 @@ await pages[2].getByRole("link",{name:"Zurück in den 3D-Rundgang"}).click();
 await c.locator("#play-screen").waitFor();
 await c.locator("#interact").getByText("Stand 1 · Game-Shop ansehen",{exact:true}).waitFor();
 
-// Ein echter Händler-Account übernimmt seine hochgeladene Figur und verdrängt das Offline-Duplikat.
+// Ein echter Händler-Account übernimmt seine hochgeladene Figur. Am Stand steht keine zweite Figur (nur eigens gepflegte Standfiguren).
 const dealerCtx=await browser.newContext({...devices["iPhone 13"],ignoreHTTPSErrors:true});
 await dealerCtx.addCookies([{name:"tour-fixture",value:"dealer",url:origin}]);
 const dealer=await dealerCtx.newPage();
@@ -216,13 +209,11 @@ dealer.on("websocket",ws=>ws.on("framereceived",f=>{
   try{dealerMessages.push(JSON.parse(f.payload.toString()));}catch{/* irrelevant */}
 }));
 const offline = () => pages[2].frames()[1].evaluate(()=>Staende.actors().find(a=>a.stand===9)??null);
-assert.ok(await offline());
 await dealer.goto(origin+"/event/rundgang");
 const d=dealer.frameLocator("iframe");
-await d.getByRole("button",{name:/Meine Figur|Figur ändern/}).click();
 const dialog=d.getByRole("dialog",{name:"Meine Legetrick-Figur"});
-await dialog.getByText("Figuren-Baukasten · Weitere Möglichkeiten",{exact:true}).click();
-await dialog.getByRole("button",{name:"Fertige Legetrick-Figur hochladen"}).waitFor();
+await dialog.locator("#avatar-photo-open").click();
+await dialog.getByRole("button",{name:"Fertige Figur hochladen"}).waitFor();
 const png=await dealer.frames()[1].evaluate(()=>{
   const canvas=document.createElement("canvas");canvas.width=95;canvas.height=120;
   const g=canvas.getContext("2d");g.fillStyle="#a83778";g.fillRect(20,15,50,90);
@@ -231,9 +222,9 @@ const png=await dealer.frames()[1].evaluate(()=>{
 await dialog.locator('input[accept="image/png,image/webp,image/jpeg"]').setInputFiles({
   name:"Fertige-Figur.png",mimeType:"image/png",buffer:Buffer.from(png,"base64"),
 });
-await dialog.getByText("Fertige Figur in der Vorschau.",{exact:false}).waitFor();
+await dialog.locator("#avatar-image-preview img").waitFor();
 assert.match(await dialog.locator("#avatar-share-hint").innerText(),/für andere sichtbar/);
-await dialog.getByRole("button",{name:"Figur übernehmen"}).click();
+await dialog.getByRole("button",{name:/^(Los geht’s|Weiter|Fertig)$/}).click();
 await dialog.waitFor({state:"hidden"});
 await d.getByText("Du bist Schwaben TCG",{exact:true}).waitFor({state:"attached"});
 const hello=dealerMessages.find(p=>p.type==="hello");
@@ -245,8 +236,7 @@ const grey=await dealer.frames()[1].evaluate(({x,z})=>[Boolean(DasK.restrictedAt
 assert.deepEqual(grey,[true,false,true]);
 await d.locator("#probe-compact").click();
 await d.getByRole("button",{name:"Zum Start"}).click();
-for(let i=0;i<60&&!(await offline());i++)await pages[2].waitForTimeout(100);
-assert.equal((await offline())?.picture,hello.picture,"Dieselbe Figur kehrt nach dem Verlassen zum Stand zurück");
+assert.equal(await offline(),null);
 assert.deepEqual(errors,[]);
 console.log("OK: App-Einstieg, Bewegung, Raumchat, Händlerfigur, Standzugang und Rückkehr vom Profil. Kamera: "+(hasWebGL?"WebGL geprüft":"2D-Fallback geprüft"));
 } finally {

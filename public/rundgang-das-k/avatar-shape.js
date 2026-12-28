@@ -332,13 +332,16 @@ globalThis.TourAvatar = (() => {
     g.drawImage(surface,0,0);return true;
   }
 
-  function preview(canvas,input,angle,dani=false) {
+  // „clear“ lässt den Hintergrund frei: Im Figurenstudio steht die Figur direkt auf der Bühne.
+  function preview(canvas,input,angle,dani=false,clear=false) {
     const g=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
+    if(clear)g.clearRect(0,0,w,h);else{
     const bg=g.createLinearGradient(0,0,w,h);
     bg.addColorStop(0,"#fbf8f3");bg.addColorStop(.58,"#ffffff");bg.addColorStop(1,"#a6f2f4");
     g.fillStyle=bg;g.fillRect(0,0,w,h);
     const halo=g.createRadialGradient(w*.50,h*.36,0,w*.5,h*.45,h*.68);
     halo.addColorStop(0,"#5ce5e933");halo.addColorStop(1,"#00000000");g.fillStyle=halo;g.fillRect(0,0,w,h);
+    }
     const shade=g.createRadialGradient(w/2,h*.865,1,w/2,h*.865,w*.25);
     shade.addColorStop(0,"#120d1766");shade.addColorStop(1,"#120d1700");
     g.save();g.translate(w/2,h*.865);g.scale(1,.21);g.translate(-w/2,-h*.865);
@@ -365,5 +368,15 @@ globalThis.TourAvatar = (() => {
     const canvas=document.createElement("canvas");canvas.width=360;canvas.height=400;
     return paintSculpt(canvas.getContext("2d"),360,400,mesh(input,0,false),0)?canvas:null;
   }
-  return {normalize,mesh,preview,cutout,fallback,options,heightScale,tagHeight,detailSlots,fitsVertexBuffer};
+  // Kleines Bild für eine Auswahlkachel: ein quadratischer Ausschnitt der ganzen Figur.
+  const parts={ganz:[0,1],kopf:[.03,.5],oben:[.02,.72],rumpf:[.36,.46],beine:[.56,.36],fuss:[.7,.22]};
+  let sheet;
+  function thumb(canvas,input,part="ganz",angle=0){
+    sheet??=Object.assign(document.createElement("canvas"),{width:480,height:540});
+    preview(sheet,input,angle,false,true);
+    const [top,size]=parts[part]??parts.ganz, edge=size*sheet.height, g=canvas.getContext("2d");
+    g.clearRect(0,0,canvas.width,canvas.height);
+    g.drawImage(sheet,(sheet.width-edge)/2,top*sheet.height,edge,edge,0,0,canvas.width,canvas.height);
+  }
+  return {normalize,mesh,preview,thumb,cutout,fallback,options,heightScale,tagHeight,detailSlots,fitsVertexBuffer};
 })();

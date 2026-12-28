@@ -69,8 +69,8 @@ const {chromium}=require("playwright");
       });
       await page.goto(origin+"/event/rundgang");
       const game=page.frameLocator("iframe");
-      await game.getByRole("button",{name:/Meine Figur|Figur ändern/}).click();
       const dialog=game.getByRole("dialog",{name:"Meine Legetrick-Figur"});
+      await dialog.locator("#avatar-photo-open").click();
       await dialog.getByRole("checkbox",{name:/Ich erlaube die Auswertung/}).check();
       const jpeg=await page.frames()[1].evaluate(()=>{
         const cv=document.createElement("canvas");cv.width=180;cv.height=160;
@@ -81,14 +81,14 @@ const {chromium}=require("playwright");
         name:"synthetisch.HEIC",mimeType:"application/octet-stream",
         buffer:fs.readFileSync(path.join(__dirname,"fixtures/synthetic-upload.heic")),
       }:{name:"synthetisch.jpg",mimeType:"image/jpeg",buffer:Buffer.from(jpeg,"base64")});
-      await dialog.getByText("Neue Figur aus deinem Foto.",{exact:false}).waitFor();
+      await dialog.getByText("Fertig! Passt sie?",{exact:false}).waitFor();
       assert.equal(receivedJpeg,true,"the original HEIC is not sent to the server");
       if(forcePng)assert.equal(decoderLoaded,true,"the browser used the same-origin HEIC decoder");
       assert.equal(writes,0,"preview does not save");
       assert.match(await dialog.locator("#avatar-share-hint").innerText(),/für andere sichtbar/);
       const [save]=await Promise.all([
         page.waitForResponse(r=>new URL(r.url()).pathname==="/api/rundgang/figur-konto"&&r.request().method()==="POST"),
-        dialog.getByRole("button",{name:"Figur übernehmen"}).click(),
+        dialog.getByRole("button",{name:/^(Los geht’s|Weiter|Fertig)$/}).click(),
       ]);
       assert.equal(save.status(),200);
       const {picture}=await save.json();

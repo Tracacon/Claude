@@ -35,7 +35,7 @@ globalThis.TourMonitor=(()=>{
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
     return (await TourPicture.draft(blob)).src.split(",")[1];
   }
-  /** Nach „Figur übernehmen“: einreichen, erneuern oder löschen. Gibt eine Meldung zurück, wenn etwas nicht geklappt hat. */
+  /** Nach „Weiter“: einreichen, erneuern oder löschen. Gibt eine Meldung zurück, wenn etwas nicht geklappt hat. */
   async function save(source,avatar){
     const on=byId("avatar-monitor-on").checked;
     if(!ready||(!on&&!status))return "";
@@ -49,5 +49,7 @@ globalThis.TourMonitor=(()=>{
         "Deine Figur konnte nicht von den Monitoren genommen werden. Versuch es über „Figur ändern“ noch einmal.";
     }
   }
-  return {open,save};
+  /** Häkchen anders als der gespeicherte Stand? */
+  const changed=()=>ready&&byId("avatar-monitor-on").checked!==!!status;
+  return {open,save,changed};
 })();

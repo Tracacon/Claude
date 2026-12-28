@@ -7,25 +7,25 @@
   <meta name="description" content="Ein begehbarer 3D-Rundgang im Tracacon-Legetrick-Stil durch das DAS K in Kornwestheim.">
   <title>Tracacon · Messerundgang im DAS K</title>
   <link rel="icon" href="assets/dani.webp">
-  <link rel="stylesheet" href="spiel.v19.css?v=6">
+  <link rel="stylesheet" href="spiel.v19.css?v=welt1">
   <link rel="stylesheet" href="editor.css?v=8">
   <script defer src="standnummern.v1.js?v=2"></script>
   <script defer src="grundriss.v18.js?v=hospitality-plan1"></script>
   <script defer src="staende.v1.js?v=can-doca1"></script>
   <script defer src="figuren.v20.js?v=2"></script>
   <script defer src="buehne.v19.js?v=world-visual2"></script>
-  <script defer src="avatar-shape.js?v=brand1"></script>
-  <script defer src="avatar-builder.js?v=1"></script>
+  <script defer src="avatar-shape.js?v=welt1"></script>
+  <script defer src="avatar-builder.js?v=welt1"></script>
   <script defer src="avatar-bild.js?v=6"></script>
   <script defer src="rundgang.v20.js?v=builder1"></script>
   <script defer src="editor.js?v=hospitality-plan1"></script>
   <script defer src="lokalmusik.v19.js"></script>
   <script defer src="avatar-foto.js?v=1"></script>
-  <script defer src="monitor-figur.js?v=1"></script>
-  <script defer src="zusammen-probe.js?v=gast16-builder1"></script>
-  <script defer src="spiel.v20.js?v=stand-design1"></script>
-  <link rel="stylesheet" href="zusammen-probe.css?v=gast16-brand1">
-  <link rel="stylesheet" href="avatar-builder.css?v=brand1">
+  <script defer src="monitor-figur.js?v=welt1"></script>
+  <script defer src="zusammen-probe.js?v=welt1"></script>
+  <script defer src="spiel.v20.js?v=welt2"></script>
+  <link rel="stylesheet" href="zusammen-probe.css?v=welt1">
+  <link rel="stylesheet" href="welt.css?v=2">
 </head>
 <body>
   <header class="topbar">
@@ -35,35 +35,33 @@
       <span class="event-label">New Year Cardshow</span>
     </div>
     <nav id="toolbar" aria-label="Rundgang-Menü" hidden>
-      <button id="map-button" class="tool-button" type="button" aria-keyshortcuts="M"><span class="tool-icon map-icon" aria-hidden="true"></span><span>Karte</span></button>
-      <button id="challenge-button" class="tool-button" type="button"><span class="challenge-label">Sammelpass</span><span id="challenge-count"></span></button>
+      <button id="map-button" class="tool-button" type="button" aria-keyshortcuts="M"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4L3 6.5V20l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20"/></svg><span class="tool-text">Karte</span></button>
+      <button id="challenge-button" class="tool-button" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l2.7 5.5 6 .9-4.3 4.2 1 6L12 16.8 6.6 19.6l1-6L3.3 9.4l6-.9z"/></svg><span class="challenge-label tool-text">Sammelpass</span><span id="challenge-count"></span></button>
       <button id="sound-toggle" class="tool-button sound-toggle" type="button" aria-label="Ton einschalten" aria-pressed="false" title="Ton einschalten"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="audio-waves" d="M16 9a4 4 0 0 1 0 6m2.8-8.8a8 8 0 0 1 0 11.6"/><path class="audio-off" d="m16 10 5 5m0-5-5 5"/></svg></button>
-      <button id="menu-button" class="tool-button" type="button" aria-keyshortcuts="Escape"><span class="tool-icon menu-icon" aria-hidden="true"></span><span>Menü</span></button>
+      <button id="menu-button" class="tool-button" type="button" aria-keyshortcuts="Escape"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="tool-text">Menü</span></button>
     </nav>
   </header>
 
   <main>
-    <section id="title-screen" class="hero" aria-labelledby="title">
-      <div class="cover" aria-hidden="true"></div>
-      <div class="hero-content">
-        <p class="date"><span></span> 3. Januar 2027 · Kornwestheim</p>
-        <h1 id="title">Rundgang<br><em>im DAS K.</em></h1>
-        <p class="intro">Schau dir die New Year Cardshow in Kornwestheim schon vor der Messe an. Erkunde die Händlergänge und die Trade Area in deinem Tempo. Vielleicht flitzt Dani an dir vorbei.</p>
-        <p>Spiele ohne Konto und gestalte deine eigene Figur. Raumchat und KI-Fotos sind nur mit einem kostenlosen App-Konto ab 16 verfügbar.</p>
-        <p id="stand-target-hint" class="stand-target-hint" hidden></p>
-        <div class="launch-actions">
-          <button id="explore" type="button" class="button primary">Gemeinsam starten</button>
-
-          <button id="avatar-open" type="button" class="button quiet">Meine Figur</button>
-          <button id="challenge-launch" type="button" class="button quiet">Händler-Challenge im Rundgang</button>
-          <a class="button quiet" href="https://www.tracacon.de/event/new-year-cardshow-stuttgart-03-01-2027-9/register" target="_blank" rel="noopener noreferrer">Messeinfos &amp; Tickets</a>
-          <button id="editor-open" type="button" class="button editor-launch" hidden>Grundriss bearbeiten</button>
-        </div>
+    <section id="title-screen" class="welt" aria-labelledby="title">
+      <header class="welt-kopf">
+        <h1 id="title">Wohin?</h1>
+        <button id="avatar-open" type="button" class="welt-figur"><span class="welt-kopfbild" data-eigene-figur aria-hidden="true"></span><span id="avatar-open-text">Figur ändern</span></button>
+      </header>
+      <p id="stand-target-hint" class="stand-target-hint" hidden></p>
+      <p id="start-note" class="start-note" role="alert" hidden></p>
+      <div id="welt-karten" class="welt-karten">
+        <button id="explore" type="button" class="welt-karte welt-offen">
+          <img src="assets/das-k.webp" width="1000" height="667" alt="">
+          <span class="welt-steht" data-eigene-figur aria-hidden="true"></span>
+          <span class="welt-info"><strong>DAS K</strong><small id="explore-info">Kornwestheim · 3. Januar 2027</small></span>
+          <span class="welt-los" id="explore-los">Los geht’s</span>
+        </button>
       </div>
-      <div class="hero-figure" aria-hidden="true">
-        <div class="hero-shadow"></div>
-        <img src="assets/dani.webp" width="340" height="510" alt="">
-      </div>
+      <footer class="welt-fuss">
+        <a id="tickets-link" href="https://www.tracacon.de/event/new-year-cardshow-stuttgart-03-01-2027-9/register" target="_blank" rel="noopener noreferrer">Tickets</a>
+        <button id="editor-open" type="button" class="button editor-launch" hidden>Grundriss bearbeiten</button>
+      </footer>
     </section>
 
     <section id="play-screen" class="play-layout exploring" aria-label="Messerundgang" hidden>
@@ -76,15 +74,13 @@
         </div>
         <div class="board-top">
           <div class="location"><span class="location-dot"></span><span id="location">Vorplatz</span></div>
-          <div class="board-actions">
-            <button id="mouselook-button" class="board-button" type="button" aria-pressed="false" title="Mit der Maus frei umsehen (Doppelklick im Bild · Esc zum Beenden)" hidden>Maus-Blick</button>
-            <button id="camera-mode" class="board-button" type="button" aria-pressed="false" title="Kamera wechseln">Kamera</button>
-            <button id="fast-button" class="board-button speed-button" type="button" aria-pressed="false" aria-label="Fast-Modus (2,5-faches Tempo)"><span>Fast</span><span class="speed-factor" aria-hidden="true">2,5×</span></button>
-            <button id="zoom-button" class="board-button" type="button" aria-pressed="false" title="Gesamtes Spielgelände anzeigen">
-              <span class="overview-icon" aria-hidden="true"></span>
-              <span>Übersicht</span>
-            </button>
-          </div>
+          <p id="online-count" class="online-count" role="status" hidden><span class="online-dot" aria-hidden="true"></span><span id="online-text"></span></p>
+        </div>
+        <div class="board-actions" aria-label="Ansicht">
+          <button id="camera-mode" class="board-button" type="button" aria-pressed="false" title="Kamera wechseln"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2"/></svg><span>Kamera</span></button>
+          <button id="fast-button" class="board-button speed-button" type="button" aria-pressed="false" aria-label="Fast-Modus (2,5-faches Tempo)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg></button>
+          <button id="zoom-button" class="board-button" type="button" aria-pressed="false" title="Gesamtes Spielgelände anzeigen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Übersicht</span></button>
+          <button id="mouselook-button" class="board-button" type="button" aria-pressed="false" title="Mit der Maus frei umsehen (Doppelklick im Bild · Esc zum Beenden)" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a5 5 0 0 1 5 5v8a5 5 0 0 1-10 0V8a5 5 0 0 1 5-5zM12 7v3"/></svg><span>Maus-Blick</span></button>
         </div>
         <div id="toast" class="toast" hidden></div>
         <div id="walk-hint" class="walk-hint" aria-hidden="true" hidden>Ziehen zum Umsehen</div>
@@ -98,21 +94,6 @@
           <button id="interact" class="button interaction" type="button" aria-keyshortcuts="E" hidden><kbd aria-hidden="true">E</kbd><span>Öffnen</span></button>
         </div>
       </div>
-      <aside class="notebook" aria-label="Hinweise zum Rundgang">
-        <div class="notebook-mission">
-          <p id="mode-label" class="eyebrow"><span class="paper-notch"></span> RUNDGANG</p>
-          <h2 id="objective-title">Erkunde das DAS K.</h2>
-          <p id="objective-text">Lauf durch die Bereiche oder wähle einen Ort auf der Karte.</p>
-          <p id="online-count" class="online-count" role="status" hidden><span class="online-dot" aria-hidden="true"></span><span id="online-text"></span></p>
-          <button id="guide" type="button" class="button guide-button" hidden>Karte öffnen</button>
-        </div>
-        <div class="control-hint">
-          <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Laufen <span>·</span> <kbd>Shift</kbd> für Fast</p>
-          <p id="turn-hint"><kbd>←</kbd><kbd>→</kbd>, Ziehen oder Doppelklick für Maus-Blick</p>
-          <p><kbd>E</kbd> Infos <span>·</span> <kbd>M</kbd> Karte</p>
-          <p class="tap-hint">Tippe einen Ort an, um hinzulaufen.</p>
-        </div>
-      </aside>
     </section>
     <section id="editor-screen" class="editor-screen" aria-labelledby="editor-title" hidden>
       <header class="editor-header">
@@ -188,7 +169,7 @@
     </div>
     <div id="panel-body"></div>
   </dialog>
-  <noscript>Aktiviere JavaScript in deinem Browser, um Mission im DAS K zu spielen.</noscript>
+  <noscript>Aktiviere JavaScript in deinem Browser, um das Spiel zu starten.</noscript>
 <aside id="probe-chat" class="guest-mode" aria-label="Rundgang-Verbindung" hidden>
 <div class="probe-head"><p id="probe-status" role="status"></p><button id="probe-compact" type="button" aria-expanded="false" aria-controls="probe-tools">Schreiben</button><button id="probe-toggle" type="button" aria-pressed="true" aria-label="Chat ein- oder ausblenden">Chat</button></div>
 <div id="probe-retry"></div>
@@ -201,41 +182,32 @@
 <div class="probe-row"><button id="probe-leave" type="button">Zum Start</button> <button id="probe-reports" type="button" hidden>Team-Meldungen anzeigen</button></div>
 <ol id="probe-report-list" hidden></ol>
 </div></aside>
-<dialog id="avatar-dialog" aria-labelledby="avatar-title">
-  <header class="avatar-creator-head">
-    <span class="avatar-kicker">3D-Rundgang</span>
-    <h2 id="avatar-title">Meine Legetrick-Figur</h2>
-    <p>Erstelle deine Spielfigur und geh damit auf die Messe.</p>
-  </header>
-  <div class="avatar-creator-grid">
-    <section class="avatar-creator-controls" aria-label="Figur erstellen">
-      <div id="avatar-photo-slot"></div>
-      <details id="avatar-manual" class="avatar-manual">
-        <summary>Figuren-Baukasten · Weitere Möglichkeiten</summary>
-        <div class="avatar-manual-content">
-          <div id="avatar-art-options" class="avatar-art-options"></div>
-          <div id="avatar-fields"></div>
-        </div>
-      </details>
-    </section>
-    <section class="avatar-creator-preview" aria-labelledby="avatar-preview-title">
-      <h3 id="avatar-preview-title">So sieht deine Figur aus</h3>
-      <canvas id="avatar-preview" width="270" height="300" aria-label="Drehbare Figurenvorschau"></canvas>
-      <label class="avatar-turn">Figur drehen <input type="range" min="0" max="360" value="0" id="avatar-angle"></label>
-    </section>
-  </div>
-  <footer id="avatar-actions">
-    <p id="avatar-share-hint" hidden>Nach dem Übernehmen ist deine Figur für andere sichtbar. Händlerfiguren bleiben auch offline am Stand.</p>
-    <div id="avatar-monitor" hidden>
-      <label><input type="checkbox" id="avatar-monitor-on" aria-describedby="avatar-monitor-hint"> Meine Figur auf den Messe-Monitoren zeigen</label>
-      <p id="avatar-monitor-hint">Alle Gäste sehen dann deine Figur und deinen Nickname. Vorher prüft das Team beides. Häkchen entfernen und übernehmen löscht sie wieder.</p>
-      <p id="avatar-monitor-status" role="status"></p>
+<dialog id="avatar-dialog" aria-label="Meine Legetrick-Figur">
+  <section class="figur-buehne">
+    <h2 id="avatar-title" tabindex="-1" autofocus>Deine Figur</h2>
+    <p id="avatar-target" class="figur-ziel" hidden></p>
+    <canvas id="avatar-preview" width="480" height="540" aria-label="Deine Figur. Wischen zum Drehen."></canvas>
+    <label class="avatar-turn"><span>Figur drehen</span> <input type="range" min="0" max="360" value="0" id="avatar-angle"></label>
+    <div class="figur-knoepfe">
+      <button type="button" id="avatar-photo-open"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg><span>Selfie</span></button>
+      <button type="button" id="avatar-random"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8.5 8.5v.01M15.5 8.5v.01M12 12v.01M8.5 15.5v.01M15.5 15.5v.01"/></svg><span>Zufall</span></button>
     </div>
-    <div class="avatar-action-buttons">
-      <button type="button" id="avatar-cancel">Abbrechen</button>
-      <button type="button" id="avatar-confirm" aria-describedby="avatar-share-hint">Figur übernehmen</button>
-    </div>
-    <p id="avatar-save-status" role="status"></p>
-  </footer>
+  </section>
+  <section class="figur-wahl" aria-label="Figur gestalten">
+    <div id="avatar-fields"></div>
+    <footer id="avatar-actions">
+      <p id="avatar-share-hint" hidden>Deine Figur ist dann für andere sichtbar. Händlerfiguren bleiben auch offline am Stand.</p>
+      <div id="avatar-monitor" hidden>
+        <label><span>Meine Figur auf den Messe-Monitoren zeigen</span><input type="checkbox" role="switch" id="avatar-monitor-on" aria-describedby="avatar-monitor-hint avatar-monitor-status"></label>
+        <p id="avatar-monitor-hint">Alle Gäste sehen Figur und Nickname. Das Team prüft beides vorher. Ausschalten löscht sie wieder.</p>
+        <p id="avatar-monitor-status" role="status"></p>
+      </div>
+      <p id="avatar-save-status" role="status"></p>
+      <div class="avatar-action-buttons">
+        <button type="button" id="avatar-cancel">Abbrechen</button>
+        <button type="button" id="avatar-confirm" aria-describedby="avatar-share-hint">Weiter</button>
+      </div>
+    </footer>
+  </section>
 </dialog></body>
 </html>

@@ -52,7 +52,7 @@ const handler = {
         if(new URL(inner.url).searchParams.get("b")==="fehlt"||!picture)return new Response(null,{status:404});
         return new Response(Uint8Array.from(atob(picture.payload),c=>c.charCodeAt(0)),{headers:{"Content-Type":picture.mime}});
       }
-      if(path.startsWith("/de/u/"))return new Response('<h1>Shop in der App</h1><a href="/event/rundgang">Zurück in den 3D-Rundgang</a>',{headers:{"Content-Type":"text/html"}});
+      if(path.startsWith("/de/u/"))return new Response('<h1>Shop in der App</h1><a href="/event/rundgang">Zurück in den 3D-Rundgang</a>',{headers:{"Content-Type":"text/html; charset=utf-8"}});
       if(path==="/api/rundgang/figur"){
         const who=/(?:^|; ?)tour-fixture=(dealer2?|a|b|c|member|pending)(?:;|$)/.exec(inner.headers.get("Cookie")??"")?.[1];
         if(!who)return new Response(null,{status:401});

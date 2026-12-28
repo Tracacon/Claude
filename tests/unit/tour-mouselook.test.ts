@@ -246,6 +246,7 @@ function bootSpiel({ finePointer = true, withPointerLock = true } = {}) {
       avatar: () => null,
       picture: () => null,
     },
+    TourBuilder: { icon: () => new FakeNode("svg") },
     LokalMusik: {
       setAllowed() {},
       controls: () => new FakeNode("music"),
