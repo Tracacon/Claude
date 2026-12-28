@@ -483,7 +483,7 @@ export function ScanMode(props: ScanModeProps) {
     // A provider error or a throttled AI fallback is never automatically retried.
     for (let retry = 0; props.messe && "error" in r && r.error === "messe_scan_wait" && retry < 2 && !stopped.current; retry++) {
       setStatus({ kind: "reading", text: tGuest("messeWaiting") });
-      await sleep(2500 + Math.random() * 3500);
+      await sleep(2500 + (crypto.getRandomValues(new Uint16Array(1))[0] / 65535) * 3500);
       if (stopped.current) return;
       r = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
     }
