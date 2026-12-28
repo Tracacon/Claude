@@ -27,6 +27,7 @@ export function ScanPriceCheck({
   stack,
   prices,
   guest = false,
+  messe = false,
   onChange,
   onNext,
   onCollect,
@@ -34,6 +35,7 @@ export function ScanPriceCheck({
 }: {
   stack: ScanStack;
   guest?: boolean;
+  messe?: boolean;
   /** Preise je Karten-Kennung: fehlt die Kennung, wird noch geladen; null = keine Preise bekannt */
   prices: Record<string, CardPrices | null>;
   onChange: (s: ScanStack) => void;
@@ -164,7 +166,7 @@ export function ScanPriceCheck({
           </div>
         ) : (
           <div className="reveal space-y-2" data-testid="price-result">
-            <CardPriceBox prices={prices[h.id] ?? null} name={h.name_en ?? h.name} variant={it.variant} language={it.language} condition={it.condition} />
+            <CardPriceBox prices={prices[h.id] ?? null} name={h.name_en ?? h.name} number={h.number} variant={it.variant} language={it.language} condition={it.condition} />
             {!prices[h.id] && <p className="text-sm text-cream/70">{t("noPrice")}</p>}
             <p className="text-xs text-cream/60">{t("priceScope")}</p>
           </div>
@@ -191,7 +193,7 @@ export function ScanPriceCheck({
         <div className="mx-auto flex max-w-lg gap-2">
           <button type="button" onClick={onNext} className="btn btn-primary flex-1">{t("next")}</button>
           {/* Die Sammlung kennt bisher nur Pokémon-Karten */}
-          {!onepiece && <button type="button" onClick={onCollect} disabled={!h} className="btn btn-ghost">{t(guest ? "guestCollect" : "collect")}</button>}
+          {!onepiece && !messe && <button type="button" onClick={onCollect} disabled={!h} className="btn btn-ghost">{t(guest ? "guestCollect" : "collect")}</button>}
         </div>
       </div>
     </div>

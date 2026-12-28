@@ -4,6 +4,7 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { NextRequest } from "next/server";
 import { checkRateLimit, tooManyRequests, type Limiters } from "@/lib/rate-limit";
 import { isSupabaseConfigured, supabaseEnv } from "@/lib/env";
+import { MESSE_SCAN_COOKIE, verifyMesseGrant } from "@/lib/messe-scan-token";
 import { routing } from "@/i18n/routing";
 
 const intl = createIntlMiddleware(routing);
@@ -39,8 +40,12 @@ export async function proxy(request: NextRequest) {
   // getClaims prüft das Token und erneuert es bei Bedarf.
   const { data } = await supabase.auth.getClaims();
 
+  // Only for the separate price-check route, with a server-signed grant. All other paths retain existing limits.
+  const messe = /^\/(?:de\/|en\/)?scannen\/messe\/?$/.test(request.nextUrl.pathname)
+    ? verifyMesseGrant(request.cookies.get(MESSE_SCAN_COOKIE)?.value, process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY ?? "") : null;
   const allowed = await checkRateLimit(cloudflareEnv(), {
     method: request.method,
+    messeGuest: messe?.guest ?? null,
     ip: request.headers.get("cf-connecting-ip"),
     userId: typeof data?.claims?.sub === "string" ? data.claims.sub : null,
   });

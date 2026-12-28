@@ -17,16 +17,18 @@ export type Limiters = {
   RL_ANON_READ?: RateLimiter;
   RL_ANON_WRITE?: RateLimiter;
   RL_IP_FLOOD?: RateLimiter;
+  RL_MESSE_SCAN?: RateLimiter;
 };
 
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 /** true = Anfrage darf durch */
-export async function checkRateLimit(env: Limiters, req: { method: string; ip: string | null; userId: string | null }) {
+export async function checkRateLimit(env: Limiters, req: { method: string; ip: string | null; userId: string | null; messeGuest?: string | null }) {
   const write = WRITE_METHODS.has(req.method.toUpperCase());
   const checks: [RateLimiter | undefined, string][] = [];
   if (req.ip) checks.push([env.RL_IP_FLOOD, `ip:${req.ip}`]);
-  if (req.userId) checks.push([write ? env.RL_USER_WRITE : env.RL_USER_READ, `u:${req.userId}`]);
+  if (req.messeGuest && env.RL_MESSE_SCAN) checks.push([env.RL_MESSE_SCAN, `messe:${req.messeGuest}`]);
+  else if (req.userId) checks.push([write ? env.RL_USER_WRITE : env.RL_USER_READ, `u:${req.userId}`]);
   else if (req.ip) checks.push([write ? env.RL_ANON_WRITE : env.RL_ANON_READ, `ip:${req.ip}`]);
 
   for (const [limiter, key] of checks) {
