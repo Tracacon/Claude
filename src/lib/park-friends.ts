@@ -7,7 +7,7 @@ export const HIDDEN_FRIENDS = new Set(["micha-ticketkontrolle", "patrick-ticketk
 const ALL_FRIENDS: Friend[] = [
   paper("Barry · Game-Shop", "barry-game-shop"), paper("Marco · Game-Shop", "marco-game-shop"),
   paper("Schwaben TCG", "schwaben-tcg-legetrick"), paper("Reiskanzler", "reiskanzler-stand"),
-  paper("Emre Er.", "emre-er-stand"), paper("Pokémago", "pokemago-stand"), paper("Chan · Doka Cards", "chan-doca-cards"),
+  paper("Emre Er.", "emre-er-stand"), paper("Pokémago", "pokemago-stand"), paper("Can · DOCA CARDS", "chan-doca-cards"),
   paper("Devid", "devid-stand"), paper("Theo Ge.", "theo-ge-stand"), paper("Andy · Strong Vision", "strongvision-andy"),
   paper("Atelier Love", "atelier-love-links"), paper("Atelier Love", "atelier-love-rechts"), paper("Mark · PokéPrime", "mark-pokeprime"),
   paper("Cartel de Cards", "cartel-de-cards-blau"), paper("Cartel de Cards", "cartel-de-cards-rot"), paper("Sandro S.I.R.", "sandro-sir"),

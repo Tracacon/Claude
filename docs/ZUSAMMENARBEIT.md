@@ -34,6 +34,7 @@ Zwei KIs ändern nie gleichzeitig dieselben Dateien. Ist ein Bereich belegt: Dan
 | Kassensystem als Kassenrechner: nur Bargeld, Kategorie oben, Rückgeld, nichts gespeichert (`src/components/kasse/kasse-rechner.tsx`) | Claude | #344 (übernommen) | Entscheidung von Daniel am 26.12. |
 | Julian, Patrick und Micha auf Monitor und Rundgang ausgeblendet (`src/lib/park-friends.ts`, `public/rundgang-das-k/staende.v1.js`) | Claude | #345 (übernommen) | Wunsch von Daniel am 26.12. |
 | Bestätigungslink in der Registrierungsmail (`src/app/[locale]/registrieren/bestaetigen`, `supabase/emails/registrierung-bestaetigen.html`, `docs/REGISTRIERUNG-MAIL.md`) | Claude | dieser PR | Wunsch von Daniel am 26.12. |
+| Name „Can · DOCA CARDS“ in Rundgang und Monitor berichtigt (`src/lib/park-friends.ts`, `public/rundgang-das-k/staende.v1.js`) | Claude | dieser PR | Wunsch von Daniel am 28.12. |
 | Kartenscanner, Kartenkatalog (`src/lib/card-*`, `scripts/katalog`, `scripts/scanner-messung`, `src/components/scan`) | Claude | – | frei für Absprache |
 | DAS-K-Rundgang in der App | ChatGPT | #168, #169 (übernommen) | Gemeinsamer Besucherraum und bestehender 3D-Einstieg |
 | Händlerstände im DAS-K-Rundgang (`public/rundgang-das-k/staende.v1.js`, kleine Anschlüsse in Grundriss, Bühne, Rundgang, Spiel; `src/lib/tour-stands*`, `/api/rundgang/staende`, `/api/rundgang/standbild`) | Claude | #172 (übernommen) | Auftrag von Daniel; Tische und Probe-Challenge unverändert |
