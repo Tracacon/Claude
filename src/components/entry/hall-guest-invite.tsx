@@ -7,6 +7,8 @@ import type {HallGuestEntry} from "@/lib/hall-guest";
 
 export function HallGuestInvite({event,rehearsal}:{event:string;rehearsal:boolean}){
   const t=useTranslations("HallGuest"),locale=useLocale();
+  const [ready,setReady]=useState(false);
+  useEffect(()=>{const timer=setTimeout(()=>setReady(true),0);return()=>clearTimeout(timer);},[]);
   const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
   const [guests,setGuests]=useState<HallGuestEntry[]>([]);
   const [qr,setQR]=useState<{id:string;image:string;url:string;until:string}|null>(null);
@@ -40,7 +42,7 @@ export function HallGuestInvite({event,rehearsal}:{event:string;rehearsal:boolea
   const qrExpired=qr&&now>=Date.parse(qr.until);
   const qrRedeemed=qr&&guests.some(g=>g.id===qr.id&&g.redeemed);
   return <section className="card space-y-3">
-    <button className="btn-primary min-h-12 w-full" type="button" onClick={()=>{setOpen(v=>!v);setQR(null);}} aria-expanded={open}>{t("inviteTitle")}</button>
+    <button className="btn-primary min-h-12 w-full" type="button" disabled={!ready} onClick={()=>{setOpen(v=>!v);setQR(null);}} aria-expanded={open}>{t("inviteTitle")}</button>
     {open&&<>
       <p className="text-sm">{t("inviteHelp")}</p>
       <button className="btn-ghost min-h-12 w-full" onClick={()=>void create()} disabled={busy}>{t("newQR")}</button>

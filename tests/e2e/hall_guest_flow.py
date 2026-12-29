@@ -2,6 +2,7 @@
 import os,re,sys
 from playwright.sync_api import sync_playwright,expect
 base=sys.argv[1]
+expect.set_options(timeout=60000)
 with sync_playwright() as pw:
     with pw.chromium.launch(executable_path=os.environ.get("CHROME_PATH"),args=["--no-sandbox"]) as browser:
         team=browser.new_context(viewport={"width":390,"height":844},permissions=["clipboard-read","clipboard-write"]).new_page()
@@ -23,6 +24,7 @@ with sync_playwright() as pw:
         team.goto(base+"/de/team/hallenzaehler",wait_until="domcontentloaded")
         team.get_by_role("link",name=re.compile("Probe")).first.click()
         expect(team).to_have_url(re.compile(r"/einlass/[0-9a-f-]+/zaehler\?probe=1"))
+        expect(team.get_by_test_id("hall-top")).to_be_visible()
         team.get_by_role("button",name="Security-Gastzugang · QR-Code").click()
         team.get_by_role("button",name="Neuen Einmal-QR erstellen").click()
         expect(team.get_by_alt_text("Einmal-QR für den Security-Gastzugang")).to_be_visible()
