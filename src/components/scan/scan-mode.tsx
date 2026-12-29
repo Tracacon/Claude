@@ -496,7 +496,7 @@ export function ScanMode(props: ScanModeProps) {
         setStatus({ kind: "none" });
         return;
       }
-      if (r.error === "scan_limit_reached" || r.error === "scan_busy" || r.error === "scan_credit_empty" || r.error === "guest_scan_empty" || r.error === "guest_scan_busy" || r.error === "messe_scan_busy" || r.error === "messe_scan_wait" || r.error === "messe_scan_full" || r.error === "messe_scan_closed" || r.error === "scan_unavailable" || r.error === "not_authenticated") {
+      if (r.error === "scan_limit_reached" || r.error === "scan_busy" || r.error === "scan_credit_empty" || r.error === "guest_scan_empty" || r.error === "guest_scan_busy" || r.error === "messe_scan_busy" || r.error === "messe_scan_wait" || r.error === "messe_scan_full" || r.error === "messe_scan_guest_empty" || r.error === "messe_scan_closed" || r.error === "scan_unavailable" || r.error === "not_authenticated") {
         setError(r.error);
         stopLive();
         return;
@@ -796,7 +796,7 @@ export function ScanMode(props: ScanModeProps) {
     <h1 className="text-2xl font-bold">{tFeed("cardPostShow")}</h1>
     <PostComposer userId={props.userId} privateProfile={props.privateProfile} sourceFile={share.file} initialCaption={share.caption}/>
   </div>}
-      <div hidden={Boolean(share)} className="space-y-4">{props.guest && left !== null && <div className="mx-auto max-w-lg"><GuestCounter left={left} /></div>}
+      <div hidden={Boolean(share)} className="space-y-4">{props.guest && left !== null && <div className="mx-auto max-w-lg"><GuestCounter left={left} messe={props.messe} /></div>}
       {!props.guest && props.credit && left !== null && <p className="mx-auto max-w-lg rounded-xl border border-line bg-night-2 p-3 text-sm" data-testid="member-scan-left">{t("creditLeft", { count: left })} · {t("creditNoCharge")}</p>}<ScanPriceCheck
         key={stack.items.at(-1)?.key ?? "leer"}
         stack={stack}
@@ -852,11 +852,12 @@ export function ScanMode(props: ScanModeProps) {
 
   if (phase === "intro" && props.guest) {
     if (props.messe) {
-      const closed = error === "messe_scan_closed" || error === "messe_scan_full" || error === "scan_unavailable";
+      const closed = left === 0 || error === "messe_scan_guest_empty" || error === "messe_scan_closed" || error === "messe_scan_full" || error === "scan_unavailable";
       return <section className="mx-auto max-w-lg space-y-4" aria-labelledby="messe-scan-title">
         <h1 id="messe-scan-title" className="text-3xl font-bold">{tGuest("messeTitle")}</h1>
         <div className="card space-y-3">
           <p className="text-lg font-extrabold">{tGuest("messeOffer")}</p>
+          {left !== null && <p className="font-bold" data-testid="messe-left">{tGuest("messeLeft", { count: left })}</p>}
           <p className="text-sm">{tGuest("intro")}</p>
           {errorText && <p role="alert" className="error">{errorText}</p>}
         </div>
@@ -1020,7 +1021,7 @@ export function ScanMode(props: ScanModeProps) {
       </div>
 
       <div className="relative mt-auto space-y-3 rounded-t-3xl border-t-[3px] border-ink bg-night-2 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] text-cream">
-        {(props.guest || props.credit) && left !== null && <p className="text-center text-xs font-bold" data-testid="live-scan-left">{props.guest ? tGuest("left", { count: left }) : t("creditLeft", { count: left })}</p>}
+        {(props.guest || props.credit) && left !== null && <p className="text-center text-xs font-bold" data-testid="live-scan-left">{props.guest ? tGuest(props.messe ? "messeLeft" : "left", { count: left }) : t("creditLeft", { count: left })}</p>}
         {pageMode ? (
           <>
             <p className="text-center font-semibold">{t("pageHint")}</p>

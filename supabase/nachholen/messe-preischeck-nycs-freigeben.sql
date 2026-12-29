@@ -1,8 +1,11 @@
--- NACH 20261229090000_messe_preischeck.sql und erfolgreichem Test ausführen.
+-- NACH 20261229090000_messe_preischeck.sql UND 20261229110000_messe_preischeck_50.sql und erfolgreichem Test ausführen.
 -- Zeitbeschränkt auf NYCS 03.01.2027, 10–18 Uhr MEZ; tatsächlicher Event-Zeitraum muss ebenfalls aktiv sein.
 -- Der QR-Code selbst steht nicht in dieser Datei, nur sein SHA-256-Prüfwert.
 -- Kein Zurücksetzen verbrauchter Zähler bei erneutem Ausführen.
 do $$ begin
+  if to_regprocedure('public.claim_messe_scan_with_left(uuid,text,uuid)') is null then
+    raise exception '50-Scan-Limit-Migration fehlt: Messe-Modus nicht freigeschaltet.';
+  end if;
   if not exists (select 1 from public.events e where e.id='c770cd6b-d38a-4269-ab29-d157e2c71f03' and e.published
     and e.starts_at < '2027-01-03T18:00:00+01:00'::timestamptz
     and e.ends_at > '2027-01-03T10:00:00+01:00'::timestamptz) then
