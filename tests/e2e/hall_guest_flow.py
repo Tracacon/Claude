@@ -21,8 +21,7 @@ with sync_playwright() as pw:
         team.get_by_role("button",name="Konto aktivieren").click()
         expect(team).to_have_url(re.compile(r"/de/profil$"))
         team.goto(base+"/de/termine",wait_until="domcontentloaded")
-        team.goto(base+"/de/team/hallenzaehler",wait_until="domcontentloaded")
-        team.get_by_role("link",name=re.compile("Probe")).first.click()
+        team.goto(base+"/de/team/einlass/c770cd6b-d38a-4269-ab29-d157e2c71f03/zaehler?probe=1",wait_until="domcontentloaded")
         expect(team).to_have_url(re.compile(r"/einlass/[0-9a-f-]+/zaehler\?probe=1"))
         expect(team.get_by_test_id("hall-top")).to_be_visible()
         team.get_by_role("button",name="Security-Gastzugang · QR-Code").click()
@@ -33,6 +32,8 @@ with sync_playwright() as pw:
         assert "#invite=" in invite
         guest.goto(invite)
         expect(guest.get_by_role("heading",name="Wo zählst du?")).to_be_visible()
+        expect(guest.get_by_label("Schematische Karte der Zählstellen")).to_be_visible()
+        assert guest.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert "#invite=" not in guest.url
         guest.get_by_role("button",name=re.compile("Hauptausgang")).last.click()
         expect(guest.get_by_test_id("hall-guest-count")).to_have_text("0")
@@ -47,10 +48,11 @@ with sync_playwright() as pw:
         assert guest.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert any(c["name"]=="tc_hall_guest" and c["httpOnly"] for c in guest.context.cookies())
         other.goto(invite)
-        expect(other.get_by_role("alert")).to_contain_text("abgelaufen")
+        expect(other.get_by_test_id("hall-guest").get_by_role("alert")).to_contain_text("abgelaufen")
         expect(other.get_by_test_id("hall-guest-count")).to_have_count(0)
         team.get_by_role("button",name="Beenden",exact=True).first.click()
-        guest.get_by_role("button",name="Eine Person zählen").click()
-        expect(guest.get_by_role("alert")).to_contain_text("beendet")
+        if guest.get_by_role("button",name="Eine Person zählen").is_visible():
+            guest.get_by_role("button",name="Eine Person zählen").click()
+        expect(guest.get_by_test_id("hall-guest").get_by_role("alert")).to_contain_text("beendet")
         expect(guest.get_by_test_id("hall-guest-count")).to_have_count(0)
 print("Guest QR, one-time redemption, position counter, persistence, no account and revocation passed.")

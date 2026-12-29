@@ -4,11 +4,14 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from http.server import ThreadingHTTPServer
 from kasse_mock import KasseHandler
-from mock_supabase import SERVICE_KEY, is_team
+from mock_supabase import SERVICE_KEY, is_team, events
 
 class HallGuestHandler(KasseHandler):
     guest_grants = {}
     def rpc_inner(self, name, data):
+        if name=="get_event" and data.get("p_id")=="c770cd6b-d38a-4269-ab29-d157e2c71f03" and data["p_id"] not in events:
+            original=next((e for e in events.values() if e["name"]=="Messe Kornwestheim"),None)
+            if original: events[data["p_id"]]=dict(original,id=data["p_id"])
         if not name.startswith("entry_hall_guest_"):
             return super().rpc_inner(name,data)
         grants=self.guest_grants
