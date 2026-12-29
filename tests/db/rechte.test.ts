@@ -61,6 +61,8 @@ const PUBLIC_DEFINER_FUNCTIONS = [
 /** Nur für den Server mit geheimem Schlüssel – nie für Besucher oder Mitglieder */
 const SERVER_ONLY_FUNCTIONS = [
   "claim_push",
+  "entry_hall_guest_redeem",
+  "entry_hall_guest_step",
   "drop_push_subscription",
   "import_instagram_post",
   "instagram_state",

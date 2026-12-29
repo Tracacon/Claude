@@ -61,6 +61,7 @@ function Overview({ event, rehearsal, hall, clock, admin, big, run, setError }: 
   event: string; rehearsal: boolean; hall: KasseHall; clock: HallClock; admin: boolean; big: boolean; run: Run; setError: (e: string) => void;
 }) {
   const t = useTranslations("Hall");
+  const g = useTranslations("HallGuest");
   const [edit, setEdit] = useState<{ inside: string; capacity: string } | null>(null);
   const [pending, start] = useTransition();
   const locale = useLocale();
@@ -110,7 +111,7 @@ function Overview({ event, rehearsal, hall, clock, admin, big, run, setError }: 
         {people.length ? <ul className="space-y-1 text-sm" data-testid="hall-people">{people.map((p) => <li key={p.id} className="flex items-center gap-2">
           <i className={`inline-block size-2.5 shrink-0 rounded-full ${p.active ? "bg-ok" : "bg-line"}`} aria-hidden />
           <span className="font-bold">{p.name}</span>
-          <span className="text-cream/75">{p.active && p.station ? t(`station.${p.station}`) : t("notCounting")}</span>
+          <span className="text-cream/75">{p.active && p.station ? (p.guest && p.place ? g(`places.${p.place}`) : t(`station.${p.station}`)) : t("notCounting")}</span>
           <span className="ml-auto tabular-nums">{[p.band ? `+${p.band}` : "", p.out ? `−${p.out}` : ""].filter(Boolean).join(" · ")}</span>
         </li>)}</ul> : <p className="text-sm text-cream/75">{t("nobody")}</p>}
       </div>

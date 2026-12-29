@@ -372,7 +372,14 @@ from (values
 ('20261226120000','c','kasse_access','ended_at'),
 ('20261226120000','r','kasse_access_leave(uuid)',''),
 ('20261226140000','c','entry_numbers','cash_open_at'),
-('20261226140000','r','pos_cash_open(uuid,boolean,integer)','')
+('20261226140000','r','pos_cash_open(uuid,boolean,integer)',''),
+('20261229100000','t','entry_hall_guests',''),
+('20261229100000','c','entry_hall_ticks','guest_id'),
+('20261229100000','r','entry_hall_guest_invite(uuid,boolean,text)',''),
+('20261229100000','r','entry_hall_guest_redeem(uuid,text,text)',''),
+('20261229100000','r','entry_hall_guest_step(uuid,text,text,text,integer,uuid)',''),
+('20261229100000','r','entry_hall_guest_revoke(uuid,boolean,uuid)',''),
+('20261229100000','r','entry_hall_guest_list(uuid,boolean)','')
 ) as x(m, k, o, c)
 where case k
   when 't' then to_regclass('public.' || o) is null

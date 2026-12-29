@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { HallGuestInvite } from "@/components/entry/hall-guest-invite";
 import { HallCounter } from "@/components/entry/hall-counter";
 import { requireRole } from "@/lib/auth";
 import { getEvent } from "@/lib/events";
@@ -31,6 +32,7 @@ export default async function HallCount({ params, searchParams }: PageProps<"/[l
     </header>
     {!rehearsal && !entryControllable(event, await requestTime()) && <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 px-4 py-3 text-sm font-semibold" data-testid="hall-too-early">
       {t.rich("tooEarly", { link: (c) => <Link className="link" href={`${here}?probe=1`}>{c}</Link> })}</p>}
+    <HallGuestInvite key={`guest-${rehearsal}`} event={id} rehearsal={rehearsal}/>
     <HallCounter key={String(rehearsal)} event={id} rehearsal={rehearsal} admin={role === "admin"} station />
   </div>;
 }
