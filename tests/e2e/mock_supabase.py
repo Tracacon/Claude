@@ -61,6 +61,7 @@ ig_refreshes: list[str] = []
 ig_enabled = {"on": False}  # nur im Instagram-Test eingeschaltet
 
 saved_searches: dict[str, dict] = {}  # Suchaufträge
+messe_guest_scans: dict[str, int] = {}
 guest_scans: dict[str, int] = {}  # Preis-Check ohne Konto: Scans pro Browser
 card_scans: dict[str, int] = {}  # Kartenscanner: Scans pro Mitglied
 scanned_saves: list[dict] = []  # Scan-Modus: gemeinsam gespeicherte Karten
@@ -888,7 +889,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.send(200, out)
 
     def rpc_inner(self, name, data):
-        if name in ("messe_scan_access", "messe_scan_active", "claim_messe_scan", "claim_messe_scan_ai"):
+        if name in ("messe_scan_access", "messe_scan_active", "claim_messe_scan", "claim_messe_scan_ai", "messe_scan_left", "claim_messe_scan_with_left"):
             if self.headers.get("Authorization", "") != f"Bearer {SERVICE_KEY}":
                 return self.send(401, {"code": "42501", "message": "permission denied"})
             event = "00000000-0000-4000-8000-00000000e001"
@@ -901,7 +902,17 @@ class Handler(BaseHTTPRequestHandler):
             active = allowed and data.get("p_event") == event
             if name == "messe_scan_active" or name == "claim_messe_scan_ai":
                 return self.send(200, active)
-            return self.send(200, "ok" if active else "closed")
+            guest=data.get("p_guest")
+            used=messe_guest_scans.get(guest,0)
+            if name == "messe_scan_left":
+                return self.send(200, 50-used if active else None)
+            status="closed" if not active else "guest_empty" if used>=50 else "ok"
+            if status=="ok":
+                used+=1
+                messe_guest_scans[guest]=used
+            if name == "claim_messe_scan_with_left":
+                return self.send(200, {"status":status,"left":50-used if active else None})
+            return self.send(200, status)
         if name in ("guest_scans_left", "claim_guest_scan", "refund_guest_scan"):
             if self.headers.get("Authorization", "") != f"Bearer {SERVICE_KEY}":
                 return self.send(401, {"code": "42501", "message": "permission denied for function " + name})

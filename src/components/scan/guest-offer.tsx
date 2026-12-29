@@ -30,14 +30,14 @@ export function GuestWall({ busy = false }: { busy?: boolean }) {
 }
 
 /** Kleiner Hinweis im Ergebnis: So viele Gratis-Scans sind noch übrig */
-export function GuestCounter({ left }: { left: number }) {
+export function GuestCounter({ left, messe = false }: { left: number; messe?: boolean }) {
   const t = useTranslations("GuestScan");
   const locale = useLocale();
   return (
     <div className="rounded-xl border-2 border-brand bg-brand/10 p-3 text-sm" data-testid="guest-counter">
-      <p className="font-bold">{t("left", { count: left })}</p>
-      <p>{t("counterHint")}</p>
-      <a href={guestAccountHref(locale, "neu")} className="link inline-flex min-h-11 items-center">{t("create")}</a>
+      <p className="font-bold">{t(messe ? "messeLeft" : "left", { count: left })}</p>
+      {!messe && <><p>{t("counterHint")}</p>
+      <a href={guestAccountHref(locale, "neu")} className="link inline-flex min-h-11 items-center">{t("create")}</a></>}
     </div>
   );
 }

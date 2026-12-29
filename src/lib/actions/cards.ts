@@ -58,6 +58,7 @@ export type ScanError =
   | "messe_scan_wait"
   | "messe_scan_closed"
   | "messe_scan_full"
+  | "messe_scan_guest_empty"
   | "scan_unavailable"
   | "scan_unreadable"
   | "scan_failed";
@@ -160,7 +161,7 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   const since = (t: number) => Date.now() - t;
   const timing: ScanTiming = { claim: 0, image: null, reading: null, info: 0, total: 0 };
   const messeClaim = messe ? await claimMesseScan() : null;
-  if (messeClaim && !messeClaim.ok) return { error: messeClaim.error, left: null };
+  if (messeClaim && !messeClaim.ok) return { error: messeClaim.error, left: messeClaim.error === "messe_scan_guest_empty" ? 0 : null };
   const guestClaim = guest ? await claimGuestScan() : null;
   if (guestClaim && "error" in guestClaim) return { error: guestClaim.error, left: guestClaim.error === "guest_scan_empty" ? 0 : null };
   const supabase = await createClient();
@@ -169,7 +170,7 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   // Mitglieder zahlen danach 1 Scan vom Guthaben (Team und Admins nicht). Erst nach der Tagesgrenze abbuchen,
   // damit niemand Guthaben verliert, wenn die Tagesgrenze greift.
   const credit = !messe && !!profile && usesScanCredit(profile);
-  const claimTask = (messeClaim ? Promise.resolve({ data: null, error: null }) : guestClaim
+  const claimTask = (messeClaim ? Promise.resolve({ data: messeClaim.left, error: null }) : guestClaim
     ? Promise.resolve({ data: guestClaim.left as unknown, error: null })
     : supabase.rpc("claim_card_scan").then(async (r) => (r.error || !credit ? r : await supabase.rpc("use_scan_credit"))))
     .then((r) => {

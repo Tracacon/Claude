@@ -22,11 +22,13 @@ with sync_playwright() as p:
     page.on('request',capture)
     page.goto(URL); expect(page).to_have_url(re.compile(r'/de/scannen/messe$'))
     expect(page.get_by_text('Heute kostenlos. Ohne Konto.')).to_be_visible(timeout=30000)
+    expect(page.get_by_test_id("messe-left")).to_have_text("Noch 50 kostenlose Messe-Scan-Versuche")
     assert [c for c in ctx.cookies() if c['name']=='tc_messe_scan' and c['httpOnly']]
     page.get_by_role('button',name='Jetzt Karte scannen').click()
     dialog=page.get_by_role('dialog',name='Preis-Check'); dialog.get_by_role('button',name='Pause').click()
     dialog.locator('input[type=file][capture]').set_input_files([photo])
     expect(page.get_by_text('Marco',exact=True)).to_be_visible(timeout=20000)
+    expect(page.get_by_test_id('guest-counter')).to_contain_text('Noch 49 kostenlose Messe-Scan-Versuche')
     page.get_by_role('group',name='Welche Ausgabe ist es?').get_by_role('button',name='Alternate Art').click()
     page.get_by_label('Zustand').select_option('near_mint')
     page.get_by_role('button',name='Cardmarket-Link anzeigen').click()
@@ -34,6 +36,8 @@ with sync_playwright() as p:
     assert not [c for c in ctx.cookies() if c['name']=='tc_gast_scan'], 'Messe-Scans belasten nicht Gastkonto'
     page.get_by_role('button',name='Nächste Karte').click()
     expect(page.get_by_role('dialog',name='Preis-Check')).to_be_visible()
+    page.goto(URL)
+    expect(page.get_by_test_id('messe-left')).to_have_text('Noch 49 kostenlose Messe-Scan-Versuche')
     fresh=browser.new_context(viewport={'width':390,'height':844}); alt=fresh.new_page()
     alt.goto(BASE+'/de/preis?messe='+'x'*32); expect(alt).to_have_url(re.compile(r'/de/scannen/einstieg$'))
     expect(alt.get_by_test_id('guest-left')).to_have_text('Noch 10 Gratis-Scans, ohne Konto',timeout=30000)
