@@ -24,7 +24,7 @@ export type KasseState = {
 export type KasseTicket = { code: string; label: string; admitted: boolean };
 export type KasseTicketCheck = { code: string | null; sale: number; tier: string; persons: number; admittedNow: number; tickets: KasseTicket[] | null };
 export type HallStation = "band" | "out";
-export type HallPerson = { id: string; name: string; station: HallStation | null; active: boolean; band: number; out: number };
+export type HallPerson = { guest?: boolean; place?: import("./hall-guest").HallPlace | null; id: string; name: string; station: HallStation | null; active: boolean; band: number; out: number };
 /** Hallenzähler. Fehlt 20261225230000_hallenzaehler_stationen.sql, kommen nur inside, capacity und at. */
 export type KasseHall = {
   inside: number; capacity: number | null; at: string | null;

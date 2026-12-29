@@ -123,7 +123,7 @@ with sync_playwright() as pw:
         summe = card.get_by_test_id("hall-sum")
         expect(summe).to_contain_text(re.compile(r"Gescannte Tickets.*von Ben.*17", re.S))
         expect(summe).to_contain_text("Rein mit Bändchen+2")
-        expect(summe).to_contain_text("Raus am Ausgang−1")
+        expect(summe).to_contain_text("Alle tatsächlichen Abgänge−1")
         people = card.get_by_test_id("hall-people")
         expect(people.locator("li")).to_have_count(2)
         expect(people.locator("li", has_text="Anna")).to_contain_text(re.compile(r"Eingang · Bändchen.*\+2"))
