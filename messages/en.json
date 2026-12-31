@@ -3608,7 +3608,7 @@
     "strip": "Get your ticket for today right here",
     "noticeLabel": "Display while the desk is closed",
     "noticeClosed": "Desk closed",
-    "noticeQueue": "Issue queue numbers",
+    "noticeQueue": "Show waiting list",
     "noticeHint": "Only the monitor display changes. Ticket sales stay closed; the display updates immediately on this computer.",
     "stripIssuing": "We’ll call you when tickets become available.",
     "head": {
@@ -3623,7 +3623,7 @@
       "wait": "Almost your turn"
     },
     "title": {
-      "issuing": "Reserve your spot",
+      "issuing": "Waiting list",
       "check": "Please listen to our team",
       "before": "Starting soon",
       "closed": "Ticket desk closed",
@@ -3633,7 +3633,7 @@
       "wait": "Wait for your number"
     },
     "sub": {
-      "issuing": "Get your queue number from our team.",
+      "issuing": "Get your place on the list from our team.",
       "check": "Our team will help you.",
       "before": "The ticket desk opens shortly.",
       "closed": "Please listen for the team’s announcement.",
@@ -3935,7 +3935,7 @@
     "privateHint": "Show only to the group. Never publish on the visitor monitor.",
     "privateQr": "Private waiting place QR",
     "closeCode": "Done · hide code",
-    "monitorQr": "Track your waiting number",
+    "monitorQr": "Track your place on the list",
     "monitorStatusQr": "View ticket desk status",
     "guestTitle": "Your digital waiting place",
     "guestHint": "Got a number from the ticket desk? Scan your private code or enter it here.",
