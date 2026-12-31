@@ -2,10 +2,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { redeemHallGuest, stepHallGuest } from "@/lib/actions/hall-guest";
-import { DAS_K_EVENT, placesForEvent, type HallPlace, type HallGuestState } from "@/lib/hall-guest";
+import { DAS_K_EVENT, placesForEvent, emergencyPlacesForEvent, isSelectableHallPlace, hallPlaceRule, type HallPlace, type HallGuestState } from "@/lib/hall-guest";
 
 type Operation = { place:HallPlace;delta:-1|1|5;op:string };
-const coords:Record<HallPlace,[number,number]>={entrance:[10,57],exit:[39,60],"hall-a":[92,20],"hall-b":[88,64],"restaurant-side":[48,80],restaurant:[61,91],chillout:[75,88]};
+const coords:Record<HallPlace,[number,number]>={entrance:[11,58],exit:[40,62],"hall-a":[93,22],"hall-b":[88,63],"restaurant-side":[48,80],restaurant:[60,94],chillout:[73,91]};
 
 function PlacePicker({event,choose}:{event:string;choose:(p:HallPlace)=>void}) {
   const t=useTranslations("HallGuest");
@@ -24,10 +24,10 @@ function PlacePicker({event,choose}:{event:string;choose:(p:HallPlace)=>void}) {
       <span className="absolute left-[44%] top-[65%] text-[10px] font-bold text-cream/70">{t("trade")}</span>
       <span className="absolute left-[55%] top-[84%] text-[10px] font-bold text-cream/70">{t("restaurantZone")}</span>
       <span className="absolute left-[77%] top-[78%] text-[10px] font-bold text-cream/70">{t("chill")}</span>
-      {places.map((p,i)=><button key={p} type="button" className={`absolute flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 font-black shadow-md ${p==="entrance"?"border-night bg-brand text-night":p==="exit"?"border-cream bg-danger text-white":"border-sun bg-night text-sun"}`} style={{left:`${coords[p][0]}%`,top:`${coords[p][1]}%`}} onClick={()=>choose(p)} aria-label={t(`places.${p}`)}>{i+1}</button>)}
+      {places.map((p,i)=><button key={p} type="button" className={`absolute flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 font-black shadow-md ${p==="entrance"?"border-night bg-brand text-night":"border-cream bg-danger text-white"}`} style={{left:`${coords[p][0]}%`,top:`${coords[p][1]}%`}} onClick={()=>choose(p)} aria-label={t(`places.${p}`)}>{i+1}</button>)}
     </div>}
     <div className="grid gap-2 sm:grid-cols-2">{places.map((p,i)=><button type="button" key={p} onClick={()=>choose(p)} className="btn-ghost min-h-12 text-left"><span className="mr-2 font-black text-brand">{i+1}.</span>{t(`places.${p}`)}</button>)}</div>
-    <p className="text-sm text-cream/75">{t("emergencyRule")}</p>
+    {emergencyPlacesForEvent(event).length>0&&<details className="rounded-xl border border-line p-3"><summary className="cursor-pointer font-bold">{t("emergencyOnly")}</summary><p className="py-2 text-sm text-cream/75">{t("emergencyRule")}</p><div className="grid gap-2 sm:grid-cols-2">{emergencyPlacesForEvent(event).map(p=><button type="button" key={p} onClick={()=>choose(p)} className="btn-ghost min-h-12 text-left">{t(`places.${p}`)}</button>)}</div></details>}
   </section>;
 }
 
@@ -108,10 +108,10 @@ export function HallGuestCounter({event}:{event:string}) {
     {loading&&!state&&<p role="status">{t("loading")}</p>}
     {errorText&&<div role="alert" className="rounded-xl border-2 border-danger bg-danger/10 p-3 font-bold">{errorText}</div>}
     {!state&&!loading&&<section className="card space-y-3"><p>{t("inviteRequired")}</p>{code&&<button type="button" className="btn-primary w-full" disabled={busy} onClick={()=>void retryInvite()}>{t("retry")}</button>}</section>}
-    {state&&(!state.place||choosing)&&!pending&&<PlacePicker event={event} choose={p=>{if(!busy)void act("choose",p);}}/>}
-    {state?.place&&!choosing&&<section className="card space-y-3" data-testid="hall-guest-station">
+    {state&&(!state.place||choosing||!isSelectableHallPlace(event,state.place))&&!pending&&<PlacePicker event={event} choose={p=>{if(!busy)void act("choose",p);}}/>}
+    {state?.place&&isSelectableHallPlace(event,state.place)&&!choosing&&<section className="card space-y-3" data-testid="hall-guest-station">
       <div className="flex items-center justify-between gap-2"><h2 className="text-xl font-black">{t(`places.${state.place}`)}</h2><button className="btn-ghost min-h-11 text-sm" disabled={busy||!!pending} onClick={()=>setChoosing(true)}>{t("change")}</button></div>
-      <p className="text-sm font-bold">{t(state.place==="entrance"?"entryRule":state.place==="exit"?"exitRule":"exceptionRule")}</p>
+      <p className="text-sm font-bold">{t(hallPlaceRule(state.place))}</p>
       <p className="text-center text-5xl font-black tabular-nums" data-testid="hall-guest-count">{state.count}</p>
       <button type="button" disabled={busy||!!pending} className={`${state.place==="entrance"?"btn-primary":"btn-danger"} min-h-40 w-full text-7xl font-black`} onClick={()=>tick(1)} aria-label={t("one")}>+1</button>
       <div className="grid grid-cols-2 gap-2"><button type="button" disabled={busy||!!pending} className="btn-ghost min-h-14 text-2xl font-black" onClick={()=>tick(5)} aria-label={t("five")}>+5</button><button type="button" disabled={busy||!!pending||state.count<1} className="btn-ghost min-h-14" onClick={()=>tick(-1)}>{t("undo")}</button></div>
