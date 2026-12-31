@@ -6,16 +6,17 @@ import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import type { ScanHit } from "@/lib/card-scan";
 import { isOnePieceId } from "@/lib/card-game-pick";
-import { pricesFor, type CardPrices } from "@/lib/card-prices-shared";
+import { pricesFor, referencePrice, type CardPrices } from "@/lib/card-prices-shared";
 import { cardmarketFilter, cardmarketLookupUrl, cardmarketProductUrl } from "@/lib/cardmarket";
 import { CARD_LANGUAGES } from "@/lib/marketplace";
 import { SLAB_COMPANIES, certUrl, cleanCert, ebaySoldUrl, gradesFor, haggle, parseCardAndGrade, priceChartingUrl, type Slab, type SlabCompany } from "@/lib/slab";
 import { CardPriceBox } from "@/components/card-price-box";
 import { guestAccountHref } from "./guest-offer";
-import { SlabSales } from "./slab-sales";
+import { Arrow, SlabSales, useSlabSales } from "./slab-sales";
 import { HitPicker } from "./scan-review";
 import type { ScanItem } from "./scan-types";
 
+const row = "flex min-h-12 cursor-pointer items-center gap-2 font-semibold";
 const chip = (on: boolean) => `min-h-11 rounded-full border-2 text-base font-bold ${on ? "border-ink bg-brand text-on-brand" : "border-line text-cream/80"}`;
 
 /** Suchwörter der Karte für eBay: deutscher Name nur bei deutschen Karten, sonst der englische */
@@ -68,10 +69,19 @@ export function ScanSlab({ item, slab, prices = null, guest = false, messe = fal
     : cardmarketLookupUrl({ name: name || (number ?? ""), name_en: null, number, onepiece }, locale, { language: item.language });
   // Kennt die App die Preise, stehen sie im Kasten samt Link zu Cardmarket, sonst nur der Link
   const known = prices && pricesFor(prices, null) ? prices : null;
-  const sources = words ? [
-    { id: "pricecharting", href: priceChartingUrl(name || "", number, item.language), label: t("history"), text: t("pricechartingHint") },
-    ...(known ? [] : [{ id: "cardmarket", href: cardmarket, label: t("open", { site: "Cardmarket" }), text: t("cardmarketHint") }]),
-  ] : [];
+  const rawPrice = known ? referencePrice(pricesFor(known, null)!.set) : null;
+  const euro = (v: number) => format.number(v, { style: "currency", currency: "EUR", minimumFractionDigits: Number.isInteger(v) ? 0 : 2 });
+  const { state, answer } = useSlabSales(slab, slab.number ?? number, !guest && !messe);
+  const pop = slab.pop ?? (state === "ready" ? answer?.market.pop : null);
+  // Alle Seiten zum Nachsehen an einer Stelle, je Kachel ein Wort und wozu sie gut ist
+  const links = [
+    ...(words ? [
+      { id: "ebay", href: ebaySoldUrl(slab, words), name: "eBay", text: t("linkEbay") },
+      { id: "pricecharting", href: priceChartingUrl(name || "", number, item.language), name: "PriceCharting", text: t("linkHistory") },
+      { id: "cardmarket", href: cardmarket, name: "Cardmarket", text: t("linkRaw") },
+    ] : []),
+    { id: "check", href: check.href, name: slab.company, text: !check.direct && slab.cert ? t("typeCert", { cert: slab.cert }) : t("linkCheck") },
+  ];
   const img = h?.image ?? item.thumb;
   const label = [slab.company, slab.grade].filter(Boolean).join(" ");
   const form = (extra: Record<string, string>) => `/marktplatz/neu?${new URLSearchParams({
@@ -80,24 +90,33 @@ export function ScanSlab({ item, slab, prices = null, guest = false, messe = fal
   })}`;
 
   return (
-    <div className="mx-auto max-w-lg space-y-4 pb-32" data-testid="slab-result">
+    <div className="mx-auto max-w-lg space-y-4 pb-32" data-no-swipe data-testid="slab-result">
       <h1 className="text-2xl font-bold">{tScan("priceTitle")}</h1>
 
-      <section className="card space-y-3" aria-label={title}>
+      <section className="card space-y-2 pb-2" aria-label={title}>
         <div className="flex items-start gap-3">
           {img && <img src={img} alt="" className="h-32 w-[92px] shrink-0 rounded-md border-2 border-ink object-cover" />}
           <div className="min-w-0 flex-1 space-y-1">
-            <p className="text-xl font-bold leading-tight">{title}</p>
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-xl font-bold leading-tight">{title}</p>
+              <p className="shrink-0 rounded-lg border-2 border-ink bg-sun px-2 font-display text-xl font-extrabold text-ink" data-testid="slab-label">{label}</p>
+            </div>
             {(h || slab.number) && <p className="text-sm text-cream/70">{h ? [foreign && h.name, h.set, h.number].filter(Boolean).join(" · ") : slab.number}</p>}
-            <p className="inline-block rounded-lg border-2 border-ink bg-sun px-2.5 font-display text-2xl font-extrabold text-ink" data-testid="slab-label">{label}</p>
-            {slab.cert && <p className="text-sm">{t("cert")} <strong className="select-all">{slab.cert}</strong></p>}
-            {slab.pop && <p className="text-sm" data-testid="slab-pop">{slab.pop.higher === null ? t("pop", { same: slab.pop.same }) : t("popHigher", { same: slab.pop.same, higher: slab.pop.higher })}</p>}
+            {(slab.cert || pop) && (
+              <p className="flex flex-wrap gap-x-3 text-sm">
+                {slab.cert && <span>{t("cert")} <strong className="select-all">{slab.cert}</strong></span>}
+                {pop && <span data-testid="slab-pop">{pop.higher === null ? t("pop", { same: pop.same }) : t("popHigher", { same: pop.same, higher: pop.higher })}</span>}
+              </p>
+            )}
             {h && !item.sure && <p className="text-sm font-bold text-sun">{tScan("check")}</p>}
           </div>
         </div>
         {item.hits.length > 1 && !item.sure && (
           <HitPicker label={tScan("whichCard")} hits={item.hits} picked={item.picked} nameOf={nameOf} onPick={(i) => onChange({ picked: i, sure: true })} />
         )}
+        <details className="group border-t border-line" open={!slab.grade || undefined} data-testid="slab-edit">
+          <summary className={row}><span className="flex-1">{t("edit")}</span><Arrow /></summary>
+          <div className="space-y-3">
         <div role="group" aria-labelledby="slab-grade-label">
           <p id="slab-grade-label" className="label">{slab.grade ? t("gradeRight") : t("gradeMissing")}</p>
           <div className="grid grid-cols-5 gap-1.5">
@@ -115,62 +134,63 @@ export function ScanSlab({ item, slab, prices = null, guest = false, messe = fal
             {CARD_LANGUAGES.map((l) => <option key={l} value={l}>{tLang(l)}</option>)}
           </select>
         </div>
-      </section>
-
-      {!guest && !messe && <SlabSales slab={slab} number={slab.number ?? number} />}
-
-      <div className="space-y-2.5">
-        {words ? (
-          <>
-            <a href={ebaySoldUrl(slab, words)} target="_blank" rel="noopener noreferrer" className="btn btn-primary min-h-14 w-full">{t("ebay")}</a>
-            <p className="text-sm text-cream/70">{t("ebayHint")}</p>
-          </>
-        ) : <p className="error">{t("cardMissing")}</p>}
-        <a href={check.href} target="_blank" rel="noopener noreferrer" className="btn btn-ghost w-full">{t(slab.company === "PSA" ? "checkPsa" : "check", { company: slab.company })}</a>
-        <p className="text-sm text-cream/70">{slab.company === "PSA" && slab.cert ? `${t("psaSales")} ` : ""}{t("certHint")}</p>
-        {!check.direct && slab.cert && <p className="text-sm text-cream/70">{t("typeCert", { cert: slab.cert })}</p>}
-      </div>
-
-      {known && (
-        <div className="space-y-2" data-testid="slab-raw-prices">
-          <p className="font-bold">{t("rawPrices")}</p>
-          <CardPriceBox prices={known} name={name || null} language={item.language} tcg={onepiece ? "one_piece" : "pokemon"} number={number} />
-        </div>
-      )}
-
-      {sources.length > 0 && (
-        <section className="card space-y-3" aria-labelledby="slab-sources" data-testid="slab-sources">
-          <h2 id="slab-sources" className="text-xl font-bold">{t("sources")}</h2>
-          <ul className="space-y-2.5">
-            {sources.map((s) => (
-              <li key={s.id} className="space-y-1">
-                <a href={s.href} target="_blank" rel="noopener noreferrer" aria-describedby={`slab-source-${s.id}`} className="btn btn-ghost w-full">{s.label}</a>
-                <p id={`slab-source-${s.id}`} className="text-sm text-cream/70">{s.text}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section className="card space-y-3" aria-labelledby="slab-haggle">
-        <h2 id="slab-haggle" className="text-xl font-bold">{t("haggle")}</h2>
-        <div className="flex items-center gap-3">
-          <label htmlFor="slab-price" className="flex-1 text-sm font-bold">{t("haggleAsk")}</label>
-          <div className="flex items-center gap-1.5 font-bold">
-            <input id="slab-price" inputMode="decimal" autoComplete="off" maxLength={12} value={price} onChange={(e) => setPrice(e.target.value)} className="input w-28 text-right text-lg font-bold" />€
           </div>
-        </div>
-        {parts && (
-          <dl className="grid grid-cols-3 gap-2" data-testid="slab-haggle-values" aria-live="polite">
-            {parts.map((p) => (
-              <div key={p.percent} className="rounded-xl bg-brand/20 px-1 py-2 text-center">
-                <dt className="text-sm font-bold">{p.percent} %</dt>
-                <dd className="font-display text-xl font-extrabold">{format.number(p.value, { style: "currency", currency: "EUR", minimumFractionDigits: Number.isInteger(p.value) ? 0 : 2 })}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        </details>
       </section>
+
+      <section className="card space-y-3" aria-labelledby="slab-price-title">
+        <h2 id="slab-price-title" className="text-xl font-bold">{t("priceTitle", { label })}</h2>
+        <SlabSales state={state} answer={answer} />
+        {!words && <p className="error">{t("cardMissing")}</p>}
+        <ul className="grid grid-cols-2 gap-2" data-testid="slab-links">
+          {links.map((l) => (
+            <li key={l.id}>
+              <a href={l.href} target="_blank" rel="noopener noreferrer" className="flex h-full min-h-14 flex-col justify-center rounded-xl border-2 border-ink px-3 py-1.5">
+                <span className="font-bold">{l.name}</span>
+                <span className="text-sm text-cream/70">{l.text}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <div className="card divide-y divide-line py-1">
+        {known && (
+          <details className="group" data-testid="slab-raw-prices">
+            <summary className={row}><span className="flex-1">{t("rawPrices")}</span>{rawPrice && <span className="font-bold">{euro(rawPrice.price)}</span>}<Arrow /></summary>
+            <div className="pb-3"><CardPriceBox prices={known} name={name || null} language={item.language} tcg={onepiece ? "one_piece" : "pokemon"} number={number} /></div>
+          </details>
+        )}
+        <details className="group" data-testid="slab-haggle">
+          <summary className={row}><span className="flex-1">{t("haggle")}</span><Arrow /></summary>
+          <div className="space-y-3 pb-3">
+            <div className="flex items-center gap-3">
+              <label htmlFor="slab-price" className="flex-1 text-sm font-bold">{t("haggleAsk")}</label>
+              <div className="flex items-center gap-1.5 font-bold">
+                <input id="slab-price" inputMode="decimal" autoComplete="off" maxLength={12} value={price} onChange={(e) => setPrice(e.target.value)} className="input w-28 text-right text-lg font-bold" />€
+              </div>
+            </div>
+            {parts && (
+              <dl className="grid grid-cols-3 gap-2" data-testid="slab-haggle-values" aria-live="polite">
+                {parts.map((p) => (
+                  <div key={p.percent} className="rounded-xl bg-brand/20 px-1 py-2 text-center">
+                    <dt className="text-sm font-bold">{p.percent} %</dt>
+                    <dd className="font-display text-xl font-extrabold">{euro(p.value)}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
+        </details>
+        <details className="group" data-testid="slab-tips">
+          <summary className={row}><span className="flex-1">{t("tips")}</span><Arrow /></summary>
+          <ul className="list-disc space-y-1.5 pb-3 pl-5 text-sm">
+            {words && <><li>{t("ebayHint")}</li><li>{t("pricechartingHint")}</li></>}
+            {slab.company === "PSA" && slab.cert && <li>{t("psaSales")}</li>}
+            <li>{t("certHint")}</li>
+          </ul>
+        </details>
+      </div>
 
       {h && onShare && (
         <div className="grid grid-cols-2 gap-2">

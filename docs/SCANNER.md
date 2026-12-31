@@ -256,10 +256,12 @@ Browsertest des Scan-Modus: `tests/e2e/scan_flow.py` (ohne echte KI, siehe `test
   Ein Slab ist es nur mit bekannter Firma und dazu Zertifikatsnummer oder Note samt Name, sonst bleibt alles beim normalen Preis.
 - Das Etikett hilft der Kartenerkennung: Passt Nummer und Name zu einer der vordersten Bild-Karten, entfällt die KI-Lesung der
   Karte. Widerspricht die Nummer, steht „Bitte prüfen“ dabei (`applyLabel`).
-- Ansicht `scan-slab.tsx`: Note und Sprache ändern, Link zu verkauften Artikeln bei eBay.de, Prüfseite der Firma, 80/90/100 % des
+- Aufbau `scan-slab.tsx`: oben die Karte (Note, Nummer, POP-Zahl), darunter der Preis mit Kurve und vier Link-Kacheln (eBay, PriceCharting,
+  Cardmarket, Prüfseite). Alles Weitere ist zum Aufklappen, Hinweistexte stehen unter „Gut zu wissen“. Seitliches Wischen ist hier aus.
+- Darin: Note und Sprache ändern, Link zu verkauften Artikeln bei eBay.de, Prüfseite der Firma, 80/90/100 % des
   selbst eingetippten Preises. „Nummer eintippen“ öffnet die Eingabe von Hand (kein Scan). Die App ruft keine Preise von eBay ab.
-- **Weitere Preisquellen** (nur Links, die App holt dort nichts ab): Cardmarket (Karte ohne Bewertung; kennt die
-  App die Preise, stehen sie samt Entwicklung direkt im Ergebnis), PriceCharting (Suche mit englischem Namen, Nummer und Sprache) für die Preisentwicklung je Note. 130point ist
+- **Link-Kacheln** (nur Links, die App holt dort nichts ab): Cardmarket (Karte ohne Bewertung; kennt die
+  App die Preise, stehen sie samt Entwicklung unter „Karte ohne Bewertung“), PriceCharting (Suche mit englischem Namen, Nummer und Sprache) für die Preisentwicklung je Note. 130point ist
   wieder entfernt (keine feste Adresse für eine Suche, dort öffnet sich nur ein leeres Suchfeld). Die Seiten sperren automatische Abrufe, die Links sind deshalb nur im Aufbau geprüft.
 - „In die Sammlung“ öffnet das Formular mit Art Slab und Bewertung vorausgefüllt (`?art=slab&bewertung=PSA 10`).
 - Nicht beim Messe-Preischeck (`/scannen/messe`): `claim_messe_scan_ai` gibt je Scan nur eine KI-Freigabe, und die braucht die Karte.
@@ -280,8 +282,8 @@ Browsertest des Scan-Modus: `tests/e2e/scan_flow.py` (ohne echte KI, siehe `test
   Zugang: `COMPSNIPER_API_KEY` als „Secret“ bei Cloudflare. Jede beantwortete Nummer zählt vom Monatskontingent (kostenlos 100 für die
   ganze App), daher nur für angemeldete Mitglieder und 24 Stunden gemerkt. Ohne Zugang, bei leerem Kontingent oder Störung bleiben die Links.
   - Passen Note oder Kartennummer nicht zum Etikett (`marketFits`), zeigt die App keine Preise, sondern einen Hinweis.
-  - Preiskurve (`slab-sales-chart.tsx`) ab 3 Verkäufen: jeder Punkt ist ein Verkauf, Antippen zeigt Tag und Preis. Die Liste zeigt
-    zuerst 4 Verkäufe, der Rest kommt auf Knopfdruck.
+  - Preiskurve (`slab-sales-chart.tsx`) ab 3 Verkäufen: jeder Punkt ist ein Verkauf, Antippen zeigt Tag und Preis. Die Liste ist
+    zum Aufklappen. Ohne Antwort von CompSniper steht dort, dass es keine Verkäufe und darum keine Kurve gibt.
   - Preise kommen in Dollar, umgerechnet mit dem Tageskurs der Europäischen Zentralbank. Mittlerer Preis = Median ab 3 Verkäufen.
   - Laut Nutzungsbedingungen (Stand 26.12.2026) dürfen die Daten in Apps gezeigt werden; Rechte von eBay oder PSA sind nicht enthalten.
     Fotos aus der Antwort zeigt die App deshalb nicht.
