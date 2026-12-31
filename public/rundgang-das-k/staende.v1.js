@@ -178,7 +178,9 @@ window.Staende = (() => {
     return row;
   }
 
-  const dasKShow=termin==="c770cd6b-d38a-4269-ab29-d157e2c71f03";
+  const dasKShow=termin.toLowerCase()==="c770cd6b-d38a-4269-ab29-d157e2c71f03";
+  // Illustrated dealer groups are independent of whether the event has a collecting game.
+  const challengeEnabled=!dasKShow;
   const teamIllustrations={
     dani:"dani-new-year.webp",
     micha:"micha-ticketkontrolle.webp",
@@ -374,5 +376,6 @@ window.Staende = (() => {
   }
   const ready=load();
   return { stations, label, marker, accent, caption, signCandidates, layoutMarkers, tableStation, interactionStations, tables, text, shopLink, pictures, actors, illustration, ready,
-    challenge:()=>challenge, challengeStand:nr=>challengeByStand.get(nr), version:()=>version };
+    illustratedStands:()=>challenge, challengeEnabled:()=>challengeEnabled,
+    challenge:()=>challengeEnabled?challenge:[], challengeStand:nr=>challengeEnabled?challengeByStand.get(nr):undefined, version:()=>version };
 })();
