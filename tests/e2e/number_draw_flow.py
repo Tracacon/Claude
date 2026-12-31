@@ -81,10 +81,8 @@ with sync_playwright() as p:
     viewport = stage.locator(".tc-number-board").bounding_box()
     assert abs(viewport["width"] / viewport["height"] - 16 / 9) < .02, viewport
 
-    stage.get_by_role("button", name="Ton aktivieren").click()
-    expect(stage.get_by_text("Ton bereit")).to_be_visible(timeout=5000)
-    stage.wait_for_timeout(1600)
-    assert stage.evaluate("window.drawAudioStarts.some(d => d > 1 && d < 2)"), "Soundprobe fehlt"
+    expect(stage.get_by_role("button", name="Ton aktivieren")).to_be_disabled()
+    expect(stage.get_by_text("Keine Tonspur geladen – die Ziehung bleibt stumm.")).to_be_visible()
     stage.get_by_role("slider", name=re.compile("Lautstärke")).fill("55")
     expect(stage.get_by_text("55%")).to_be_visible()
     c.set_offline(True)
@@ -96,8 +94,8 @@ with sync_playwright() as p:
     assert re.fullmatch(r"(ROT|GELB) 10[12]", first), first
     expect(stage.locator("[data-stage-intro]")).to_be_visible()
     expect(stage.locator("[data-stage-number]")).to_be_hidden()
-    assert stage.evaluate("window.drawAudioStarts.some(d => d > 8 && d < 9)"), "Trommelwirbel fehlt"
-    stage.wait_for_timeout(3000)
+    assert stage.evaluate("window.drawAudioStarts.length") == 0, "Alter Ersatzsound spielt noch"
+    stage.wait_for_timeout(600)
     expect(stage.locator("[data-stage-number]")).to_be_hidden()
     stage.screenshot(path=f"{OUT}/ziehung-1-spannung.png")
     expect(stage.locator("[data-stage-card]")).to_be_visible(timeout=8000)
@@ -110,6 +108,21 @@ with sync_playwright() as p:
     expect(stage.locator("[data-stage-number]")).to_be_visible()
     stage.emulate_media(reduced_motion="no-preference")
     a.screenshot(path=f"{OUT}/ziehung-3-gezogen.png", full_page=True)
+    # Fehlerreproduktion: bestehende Ziehung darf die Tonspurwahl nicht sperren.
+    import wave
+    test_audio = f"{OUT}/tonspur-probe.wav"
+    with wave.open(test_audio, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
+        w.writeframes(b"\x00\x00" * 16000 * 6)
+    expect(stage.locator("button").filter(has_text="Tonspur auswählen")).to_be_enabled()
+    stage.get_by_label("Tonspur auswählen", exact=True).set_input_files(test_audio)
+    expect(stage.get_by_text("Eigene Tonspur: tonspur-probe.wav")).to_be_visible(timeout=5000)
+    on_stage(first)
+    assert ticket() == first
+    stage.get_by_role("button", name="Ton aktivieren").click()
+    expect(stage.get_by_text("Ton bereit")).to_be_visible(timeout=5000)
+    stage.get_by_role("button", name="Sound testen").click()
+    assert stage.evaluate("window.drawAudioStarts.some(d => Math.abs(d - 6) < .05)"), "Import-Ton fehlt"
     first_sounds = stage.evaluate("window.drawAudioStarts.length")
     stage.get_by_role("button", name="Vollbild starten").click()
     # Headless-Chromium-Ausgaben ohne Fullscreen-API müssen den bestehenden
@@ -132,6 +145,11 @@ with sync_playwright() as p:
     assert stage.evaluate("window.drawAudioStarts.length") == first_sounds + 1, "Neuziehung ohne Ton"
     if os.environ.get("CHROME_NO_FULLSCREEN") != "1":
         stage.evaluate("document.exitFullscreen()")
+    expect(stage.get_by_role("button", name="Tonspur entfernen")).to_be_enabled()
+    stage.get_by_role("button", name="Tonspur entfernen").click()
+    expect(stage.get_by_text("Keine Tonspur geladen – die Ziehung bleibt stumm.")).to_be_visible()
+    on_stage(second)
+    assert ticket() == second
     stage.get_by_role("button", name="Ton ausschalten").click()
     muted_sounds = stage.evaluate("window.drawAudioStarts.length")
     a.get_by_role("button", name="Gewinn übergeben").click()
@@ -160,12 +178,7 @@ with sync_playwright() as p:
     expect(a.get_by_text("4 Lose sind im Lostopf.")).to_be_visible()
     print("  ✓ Nach Neuladen noch da, Probe löschbar, nichts ragt heraus")
 
-    # Eigene Tonspur: synthetische, lizenzfreie Testdatei, niemals Danis Audio im Repo.
-    import wave
-    test_audio = f"{OUT}/tonspur-probe.wav"
-    with wave.open(test_audio, "wb") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
-        w.writeframes(b"\x00\x00" * 16000 * 6)
+    # Datei erneut laden und Persistenz prüfen.
     stage.get_by_label("Tonspur auswählen", exact=True).set_input_files(test_audio)
     expect(stage.get_by_text("Eigene Tonspur: tonspur-probe.wav")).to_be_visible(timeout=5000)
     # Datei bleibt auch nach Neuladen und ohne Internet verfügbar.
@@ -181,7 +194,7 @@ with sync_playwright() as p:
     assert stage.evaluate("window.drawAudioStarts.some(d => Math.abs(d - 6) < .05)"), "Import-Ton fehlt"
     a.get_by_role("button", name="Gewinn übergeben").click()
     expect(stage.get_by_text("Die nächste Ziehung folgt.")).to_be_visible()
-    stage.get_by_role("button", name="Standardton").click()
+    stage.get_by_role("button", name="Tonspur entfernen").click()
     expect(stage.get_by_text("Eigene Tonspur: tonspur-probe.wav")).to_have_count(0)
     c.set_offline(False)
     print("  ✓ Eigene Tonspur lokal gespeichert; 2,4-s-Wechsel und Offline-Ziehung funktionieren")
