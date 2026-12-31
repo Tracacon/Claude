@@ -5,8 +5,8 @@
 1. **Lose im Lostopf:** je Losfarbe die kleinste und größte ausgegebene Nummer eintragen, z. B. Rot 1–300 und Blau 1–200. Weitere Bereiche
    lassen sich jederzeit ergänzen, auch für dieselbe Farbe (nur ohne doppelte Nummern). Entfernen geht, solange daraus noch nichts gezogen wurde.
 2. **Gewinne:** Name und Anzahl. Die Summe ist die Zahl der Lose, die gezogen werden.
-3. **Beamerfenster öffnen** und auf den Beamer ziehen, dort „Ton aktivieren“, bei Bedarf „Sound testen“ und die Lautstärke passend einstellen. Dann „Vollbild starten“.
-4. **Los ziehen.** Gezogen wird aus allen Farben zusammen, der Beamer zeigt Farbe und Nummer nach etwa 7 Sekunden steigenden Trommelwirbels mit kurzer Pause und Gewinner-Akzent. Die Tonfreigabe gilt pro geöffnetem Beamerfenster; ohne sie läuft die Ziehung stumm weiter. Ist die Person da: „Gewinn übergeben“. Sonst „Nicht da · neu ziehen“ für denselben Gewinn.
+3. **Beamerfenster öffnen** und auf den Beamer ziehen, dort bei Bedarf die angepasste Tonspur über „Tonspur auswählen“ laden (MP3, maximal 1 MB), „Ton aktivieren“, „Sound testen“ und Lautstärke einstellen. Dann „Vollbild starten“. Die eigene Tonspur bleibt im lokalen Browserprofil, ohne Upload; beim Öffnen nach Browserneustart den Ton erneut freigeben.
+4. **Los ziehen.** Gezogen wird aus allen Farben zusammen, der Beamer zeigt Farbe und Nummer mit der eigenen Tonspur nach 2,4 Sekunden (Danis Schnitt: gemeinsam 4,8 s gekürzt). Ohne eigene Tonspur bleibt der 7,2-Sekunden-Standardwirbel. Die Tonfreigabe gilt pro geöffnetem Beamerfenster; ohne sie läuft die Ziehung stumm weiter. Ist die Person da: „Gewinn übergeben“. Sonst „Nicht da · neu ziehen“ für denselben Gewinn.
 5. Nach einer Probe „Ziehungen löschen“. Lose und Gewinne bleiben stehen.
 
 - Jedes Los (Farbe und Nummer) wird höchstens einmal gezogen, auch nach „Nicht da“. Alle offenen Lose sind gleich wahrscheinlich

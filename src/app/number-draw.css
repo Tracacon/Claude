@@ -103,3 +103,5 @@
 .tc-number-sound-controls button[aria-pressed=true] { background:#5ce5e9; }
 .tc-number-sound-controls button:disabled { opacity:.45; }
 @media(max-height:500px) { .tc-number-sound-controls { padding:.2rem .4rem; gap:.2rem; } .tc-number-sound-controls span[role=status] { display:none; } }
+
+.tc-number-sound-file { max-width:min(100%,20rem); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

@@ -160,6 +160,32 @@ with sync_playwright() as p:
     expect(a.get_by_text("4 Lose sind im Lostopf.")).to_be_visible()
     print("  ✓ Nach Neuladen noch da, Probe löschbar, nichts ragt heraus")
 
+    # Eigene Tonspur: synthetische, lizenzfreie Testdatei, niemals Danis Audio im Repo.
+    import wave
+    test_audio = f"{OUT}/tonspur-probe.wav"
+    with wave.open(test_audio, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
+        w.writeframes(b"\x00\x00" * 16000 * 6)
+    stage.get_by_label("Tonspur auswählen", exact=True).set_input_files(test_audio)
+    expect(stage.get_by_text("Eigene Tonspur: tonspur-probe.wav")).to_be_visible(timeout=5000)
+    # Datei bleibt auch nach Neuladen und ohne Internet verfügbar.
+    stage.reload()
+    expect(stage.get_by_text("Eigene Tonspur: tonspur-probe.wav")).to_be_visible(timeout=5000)
+    stage.get_by_role("button", name="Ton aktivieren").click()
+    expect(stage.get_by_text("Ton bereit")).to_be_visible()
+    c.set_offline(True)
+    a.get_by_role("button", name="Los ziehen für Booster-Display").click()
+    expect(stage.locator("[data-stage-number]")).to_be_hidden()
+    assert stage.locator("[data-stage-reveal]").evaluate("el => el.style.getPropertyValue('--tc-draw-reveal')") == "2.4s"
+    expect(stage.locator("[data-stage-number]")).to_be_visible(timeout=6000)
+    assert stage.evaluate("window.drawAudioStarts.some(d => Math.abs(d - 6) < .05)"), "Import-Ton fehlt"
+    a.get_by_role("button", name="Gewinn übergeben").click()
+    expect(stage.get_by_text("Die nächste Ziehung folgt.")).to_be_visible()
+    stage.get_by_role("button", name="Standardton").click()
+    expect(stage.get_by_text("Eigene Tonspur: tonspur-probe.wav")).to_have_count(0)
+    c.set_offline(False)
+    print("  ✓ Eigene Tonspur lokal gespeichert; 2,4-s-Wechsel und Offline-Ziehung funktionieren")
+
     g = b.new_context().new_page()
     g.goto(f"{BASE}/de/team/zufallsgenerator")
     expect(g.get_by_role("heading", name="Zufallsgenerator")).to_have_count(0)

@@ -3,6 +3,12 @@
  */
 export const DRAW_REVEAL_SECONDS = 7.2;
 export const DRAW_SOUND_SECONDS = 8.6;
+/** Danis vertonte Beispielziehung: Bild und Ton gemeinsam um 4,8 s gekürzt.
+ * Bei importierter Tonspur liegt der Switch daher bei 2,4 s, wie im Original.
+ */
+export const CUSTOM_DRAW_REVEAL_SECONDS = 2.4;
+export const DRAW_SOUND_STORAGE_KEY = "tracacon-zufallsgenerator-ton-v1";
+export const MAX_DRAW_SOUND_BYTES = 1_000_000;
 const ROLL_END = 6.72;
 
 /** Snare-Roll mit ansteigender Schlagfolge, Pause, tiefer Trommel und Beckenakzent.
@@ -66,6 +72,21 @@ export class NumberDrawSound {
   private enabled = false;
   private level = .65;
   private buffers = new Map<boolean, AudioBuffer>();
+  private custom: AudioBuffer | null = null;
+  private loadGeneration = 0;
+
+  async loadCustom(bytes: ArrayBuffer) {
+    if (!bytes.byteLength || bytes.byteLength > MAX_DRAW_SOUND_BYTES) throw Error("invalid file");
+    const generation = ++this.loadGeneration;
+    this.context ??= new AudioContext();
+    const decoded = await this.context.decodeAudioData(bytes.slice(0));
+    if (generation !== this.loadGeneration) throw Error("stale import");
+    if (!Number.isFinite(decoded.duration) || decoded.duration < CUSTOM_DRAW_REVEAL_SECONDS || decoded.duration > 20) throw Error("invalid duration");
+    this.stop();
+    this.custom = decoded;
+  }
+
+  clearCustom() { this.loadGeneration++; this.stop(); this.custom = null; }
 
   async enable() {
     try {
@@ -87,11 +108,11 @@ export class NumberDrawSound {
     if (this.gain) this.gain.gain.value = this.level;
   }
 
-  play(test = false) {
+  play(test = false, useCustom = true) {
     if (!this.active || !this.context || !this.gain) return false;
     this.stop();
     try {
-      let buffer = this.buffers.get(test);
+      let buffer = (useCustom ? this.custom : null) ?? this.buffers.get(test);
       if (!buffer) {
         const samples = renderDrawSound(this.context.sampleRate, test);
         buffer = this.context.createBuffer(1, samples.length, this.context.sampleRate);
@@ -125,6 +146,8 @@ export class NumberDrawSound {
   dispose() {
     this.mute();
     this.buffers.clear();
+    this.loadGeneration++;
+    this.custom = null;
     if (this.context) void this.context.close().catch(() => {});
     this.context = null;
     this.gain = null;
