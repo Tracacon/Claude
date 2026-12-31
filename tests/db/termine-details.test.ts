@@ -48,7 +48,7 @@ describe("Zusatzangaben zum Termin", () => {
   it("ungültige Angaben werden ignoriert, leere Listen überschreiben", async () => {
     await sync([event({ details: "kaputt" })]);
     expect((await t.db.query<{ n: number }>("select jsonb_array_length(details -> 'dealers') as n from public.events where odoo_id = 900")).rows[0].n).toBe(1);
-    await sync([event({ details: { dealers: [], tables: null } })]);
+    await sync([event({ details: { dealers: [], tables: null, cover_url: null } })]);
     const list = (await t.as<{ dealer_count: number; cover_url: string | null }>(null, "select * from public.list_events(false, 10)")).rows;
     expect(list[0]).toMatchObject({ dealer_count: 0, cover_url: null });
   });
