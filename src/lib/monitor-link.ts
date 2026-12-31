@@ -33,10 +33,12 @@ export type MonitorSettings = {
   music: number; musicName: string | null;
   /** Probe: verstellte Uhr in Sekunden */
   shift: { event: string; seconds: number; at: number } | null;
+  /** Reine Monitoranzeige: Ausgabe von Warteplätzen im geschlossenen Kassenmodus, pro Event/Probe. */
+  deskNotice: { event: string; probe: boolean; at: number } | null;
   /** gewählter Bildschirm je Monitor, gezählt ohne den Bildschirm des Menüs */
   screens: Partial<Record<MonitorKind, number>>;
 };
-export const MONITOR_DEFAULTS: MonitorSettings = { sound: false, volume: 45, music: 0, musicName: null, shift: null, screens: {} };
+export const MONITOR_DEFAULTS: MonitorSettings = { sound: false, volume: 45, music: 0, musicName: null, shift: null, deskNotice: null, screens: {} };
 const KEY = "tracacon.monitor";
 const CHANGED = "tracacon:monitor";
 /** Eine verstellte Probenuhr gilt nur für ein paar Stunden. */
@@ -51,6 +53,7 @@ export function parseMonitorSettings(raw: string | null): MonitorSettings {
       music: typeof value.music === "number" ? value.music : 0,
       musicName: typeof value.musicName === "string" ? value.musicName : null,
       shift: value.shift && Number.isFinite(value.shift.seconds) && Number.isFinite(value.shift.at) ? value.shift : null,
+      deskNotice: value.deskNotice && typeof value.deskNotice.event === "string" && typeof value.deskNotice.probe === "boolean" && Number.isFinite(value.deskNotice.at) ? value.deskNotice : null,
       screens: value.screens && typeof value.screens === "object" ? value.screens : {},
     };
   } catch { return MONITOR_DEFAULTS; }
@@ -71,6 +74,9 @@ export function watchMonitorSettings(update: () => void) {
 }
 export const activeShift = (settings: MonitorSettings, event: string, now: number) =>
   settings.shift?.event === event && now - settings.shift.at < SHIFT_LASTS ? settings.shift.seconds : null;
+
+export const activeDeskNotice = (settings: MonitorSettings, event: string, probe: boolean, now: number) =>
+  !!settings.deskNotice && settings.deskNotice.event === event && settings.deskNotice.probe === probe && now >= settings.deskNotice.at && now - settings.deskNotice.at < 12 * 3600_000;
 
 type Output = Screen & { availLeft: number; availTop: number };
 type ScreenDetails = { screens: readonly Output[]; currentScreen: Output };

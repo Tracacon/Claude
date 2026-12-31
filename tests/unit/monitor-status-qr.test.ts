@@ -2,6 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { EntryState } from "@/lib/entry-state";
+import { activeDeskNotice, MONITOR_DEFAULTS, parseMonitorSettings } from "@/lib/monitor-link";
 import { entryTime } from "@/lib/entry-state";
 import { parkScene, parkSeconds, type ParkTimes } from "@/lib/park-monitor";
 
@@ -22,4 +23,12 @@ describe("Öffentlicher Status-QR dauerhaft sichtbar",()=>{
  it("Probe und aktivierter Warteplatz verwenden denselben sichtbaren QR",()=>{expect(desk(base,false,true)).toContain(qr);expect(desk(base,true)).toContain('monitorQr');});
  it.each([['09:30',0],['09:50',0],['11:00',0],['12:00',0],['12:00',-1]] as const)("Einlassmonitor %s, Offset %s",(at,offset)=>{const html=park(at,offset);expect(html).toContain('data-qr="true"');expect(html).toContain(qr);});
  it("Einlassnummer hat Vorrang, nach Ende keine Kassenwerbung",()=>{expect(park('12:00',0,{...base,hasQueue:true})).toContain(entryQr);expect(park('18:00')).not.toContain(qr);});
+});
+
+const renderNotice=(state:EntryState|null,queueNotice:boolean,offline=false,now=2000,rehearsal=false)=>renderToStaticMarkup(React.createElement(DeskStage,{setup:{eventId,eventName:"Test",rehearsal,guestQr:qr,issueWindow:{starts:1000,ends:5000}},live:{state,offline,time:entryTime(state,0)},queueNotice,now}));
+describe("Warteplatzausgabe als reine Monitoranzeige",()=>{
+ it("zeigt bei geschlossener Kasse wahlweise Warteplatz statt geschlossen",()=>{const closed={...base,closed:true,cashManaged:true};expect(renderNotice(closed,false)).toContain('data-mode="closed"');const html=renderNotice(closed,true);expect(html).toContain('data-mode="issuing"');expect(html).toContain('title.issuing');expect(html).toContain('stripIssuing');expect(html).toContain(qr);});
+ it("zeigt die Ausgabe nur bei aktueller Verbindung innerhalb der Messe oder in der Probe, auch vor der ersten Nummer",()=>{expect(renderNotice(null,true)).toContain('data-mode="issuing"');expect(renderNotice({...base,closed:true},true,true)).not.toContain('data-mode="issuing"');expect(renderNotice(null,true,false,6000)).not.toContain('data-mode="issuing"');expect(renderNotice(null,true,false,6000,true)).toContain('data-mode="issuing"');});
+ it("lässt reale Kassenöffnung und Kundenaufruf unverändert",()=>{expect(renderNotice(base,true)).toContain('data-mode="open"');expect(renderNotice({...base,cashManaged:true,cashCurrent:3},true)).toContain('data-mode="customer"');});
+ it("trennt Event, Probe und Live und verfällt nach 12 Stunden",()=>{const s=parseMonitorSettings(JSON.stringify({...MONITOR_DEFAULTS,deskNotice:{event:eventId,probe:true,at:1000}}));expect(activeDeskNotice(s,eventId,true,2000)).toBe(true);expect(activeDeskNotice(s,eventId,false,2000)).toBe(false);expect(activeDeskNotice(s,'other',true,2000)).toBe(false);expect(activeDeskNotice(s,eventId,true,1000+12*3600_000)).toBe(false);expect(parseMonitorSettings('{"deskNotice":{"event":123}}').deskNotice).toBeNull();});
 });

@@ -115,7 +115,7 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
     {view === "pos" && <div className="mx-auto w-full max-w-2xl space-y-2">{leave}{kasseDesk || <p className="card border-danger" role="alert">{(await getTranslations("Kasse"))("errors.unavailable")}</p>}</div>}
     {view === "control" && <div className="grid items-start gap-2 lg:grid-cols-2 lg:gap-4">
       <div className="min-w-0 space-y-2">{kasseDesk || <p className="card border-danger" role="alert">{(await getTranslations("Kasse"))("errors.unavailable")}</p>}</div>
-      <DeskMonitor key={`desk-${rehearsal}`} url={screenUrl} setup={{ eventId: id, eventName: event.name, rehearsal, guestQr, digitalWait }} initial={state}
+      <DeskMonitor key={`desk-${rehearsal}`} url={screenUrl} setup={{ eventId: id, eventName: event.name, rehearsal, guestQr, digitalWait, issueWindow: { starts: Date.parse(event.starts_at)-4*3600_000, ends: Date.parse(event.ends_at) } }} initial={state}
         statusUrl={rehearsal ? `${base}/status?probe=1&tageskasse=1` : entryApiUrl(id, true)} />
     </div>}
     {view === "control" && logLink}
