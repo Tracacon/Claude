@@ -26,6 +26,14 @@ def add_prize(page, name, count):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
     c = b.new_context(viewport={"width": 390, "height": 844}, locale="de-DE", device_scale_factor=2)
+    c.add_init_script("""(() => {
+      window.drawAudioStarts = [];
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function(...args) {
+        window.drawAudioStarts.push(this.buffer?.duration ?? 0);
+        return start.apply(this,args);
+      };
+    })()""")
     a = c.new_page()
     errors = []
     a.on("pageerror", lambda e: errors.append(str(e)))
@@ -73,6 +81,12 @@ with sync_playwright() as p:
     viewport = stage.locator(".tc-number-board").bounding_box()
     assert abs(viewport["width"] / viewport["height"] - 16 / 9) < .02, viewport
 
+    stage.get_by_role("button", name="Ton aktivieren").click()
+    expect(stage.get_by_text("Ton bereit")).to_be_visible(timeout=5000)
+    stage.wait_for_timeout(1600)
+    assert stage.evaluate("window.drawAudioStarts.some(d => d > 1 && d < 2)"), "Soundprobe fehlt"
+    stage.get_by_role("slider", name=re.compile("Lautstärke")).fill("55")
+    expect(stage.get_by_text("55%")).to_be_visible()
     c.set_offline(True)
     a.get_by_role("button", name="Los ziehen für Booster-Display").click()
     number = a.get_by_test_id("drawn-number")
@@ -80,24 +94,32 @@ with sync_playwright() as p:
     on_stage = lambda text: expect(stage.locator("[data-stage-color]")).to_have_text(re.compile(rf"{text.split()[0]}\s*{text.split()[1]}$", re.I))
     first = ticket()
     assert re.fullmatch(r"(ROT|GELB) 10[12]", first), first
+    expect(stage.locator("[data-stage-intro]")).to_be_visible()
+    expect(stage.locator("[data-stage-number]")).to_be_hidden()
+    assert stage.evaluate("window.drawAudioStarts.some(d => d > 8 && d < 9)"), "Trommelwirbel fehlt"
+    stage.wait_for_timeout(3000)
+    expect(stage.locator("[data-stage-number]")).to_be_hidden()
+    stage.screenshot(path=f"{OUT}/ziehung-1-spannung.png")
+    expect(stage.locator("[data-stage-card]")).to_be_visible(timeout=8000)
     on_stage(first)
     expect(stage.locator("[data-stage-card]")).to_contain_text("Booster-Display")
-    stage.wait_for_timeout(3000)
-    expect(stage.locator("[data-stage-card]")).to_be_visible()
+    stage.wait_for_timeout(900)
     stage.screenshot(path=f"{OUT}/ziehung-2-beamer.png")
     stage.emulate_media(reduced_motion="reduce")
     expect(stage.locator("[data-stage-intro]")).to_be_hidden()
     expect(stage.locator("[data-stage-number]")).to_be_visible()
     stage.emulate_media(reduced_motion="no-preference")
     a.screenshot(path=f"{OUT}/ziehung-3-gezogen.png", full_page=True)
+    first_sounds = stage.evaluate("window.drawAudioStarts.length")
     stage.get_by_role("button", name="Vollbild starten").click()
     # Headless-Chromium-Ausgaben ohne Fullscreen-API müssen den bestehenden
     # Fallback anzeigen; auf echter Browserinstallation bleibt Vollbild Pflicht.
     if os.environ.get("CHROME_NO_FULLSCREEN") == "1":
-        expect(stage.get_by_role("status")).to_contain_text("Vollbild konnte nicht gestartet werden")
+        expect(stage.locator("[data-stage-controls]").get_by_role("status")).to_contain_text("Vollbild konnte nicht gestartet werden")
     else:
         expect(stage.locator("[data-stage-screen]")).to_have_attribute("data-presenting", "true")
     stage.wait_for_timeout(3000)
+    assert stage.evaluate("window.drawAudioStarts.length") == first_sounds, "Vollbild wiederholt Ton"
     card, bar = stage.locator("[data-stage-card]").bounding_box(), stage.locator(".tc-stage-bar").bounding_box()
     height = stage.evaluate("innerHeight")
     assert card["y"] >= bar["y"] + bar["height"] - 1 and card["y"] + card["height"] <= height, (card, bar, height)
@@ -105,7 +127,13 @@ with sync_playwright() as p:
     a.get_by_role("button", name="Nicht da · neu ziehen").click()
     second = ticket()
     assert second != first
+    expect(stage.locator("[data-stage-number]")).to_be_visible(timeout=12000)
     on_stage(second)
+    assert stage.evaluate("window.drawAudioStarts.length") == first_sounds + 1, "Neuziehung ohne Ton"
+    if os.environ.get("CHROME_NO_FULLSCREEN") != "1":
+        stage.evaluate("document.exitFullscreen()")
+    stage.get_by_role("button", name="Ton ausschalten").click()
+    muted_sounds = stage.evaluate("window.drawAudioStarts.length")
     a.get_by_role("button", name="Gewinn übergeben").click()
     expect(stage.get_by_text("Die nächste Ziehung folgt.")).to_be_visible()
     seen = {first, second}
@@ -113,6 +141,7 @@ with sync_playwright() as p:
         a.get_by_role("button", name="Los ziehen für Booster-Pack").click()
         seen.add(ticket())
         a.get_by_role("button", name="Gewinn übergeben").click()
+    assert stage.evaluate("window.drawAudioStarts.length") == muted_sounds, "Stumm schaltet nicht ab"
     assert len(seen) == 4, seen
     expect(a.get_by_text("Alle Gewinne sind vergeben.")).to_be_visible()
     c.set_offline(False)
@@ -130,6 +159,32 @@ with sync_playwright() as p:
     expect(a.get_by_role("button", name="Los ziehen für Booster-Display")).to_be_visible()
     expect(a.get_by_text("4 Lose sind im Lostopf.")).to_be_visible()
     print("  ✓ Nach Neuladen noch da, Probe löschbar, nichts ragt heraus")
+
+    # Eigene Tonspur: synthetische, lizenzfreie Testdatei, niemals Danis Audio im Repo.
+    import wave
+    test_audio = f"{OUT}/tonspur-probe.wav"
+    with wave.open(test_audio, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
+        w.writeframes(b"\x00\x00" * 16000 * 6)
+    stage.get_by_label("Tonspur auswählen", exact=True).set_input_files(test_audio)
+    expect(stage.get_by_text("Eigene Tonspur: tonspur-probe.wav")).to_be_visible(timeout=5000)
+    # Datei bleibt auch nach Neuladen und ohne Internet verfügbar.
+    stage.reload()
+    expect(stage.get_by_text("Eigene Tonspur: tonspur-probe.wav")).to_be_visible(timeout=5000)
+    stage.get_by_role("button", name="Ton aktivieren").click()
+    expect(stage.get_by_text("Ton bereit")).to_be_visible()
+    c.set_offline(True)
+    a.get_by_role("button", name="Los ziehen für Booster-Display").click()
+    expect(stage.locator("[data-stage-number]")).to_be_hidden()
+    assert stage.locator("[data-stage-reveal]").evaluate("el => el.style.getPropertyValue('--tc-draw-reveal')") == "2.4s"
+    expect(stage.locator("[data-stage-number]")).to_be_visible(timeout=6000)
+    assert stage.evaluate("window.drawAudioStarts.some(d => Math.abs(d - 6) < .05)"), "Import-Ton fehlt"
+    a.get_by_role("button", name="Gewinn übergeben").click()
+    expect(stage.get_by_text("Die nächste Ziehung folgt.")).to_be_visible()
+    stage.get_by_role("button", name="Standardton").click()
+    expect(stage.get_by_text("Eigene Tonspur: tonspur-probe.wav")).to_have_count(0)
+    c.set_offline(False)
+    print("  ✓ Eigene Tonspur lokal gespeichert; 2,4-s-Wechsel und Offline-Ziehung funktionieren")
 
     g = b.new_context().new_page()
     g.goto(f"{BASE}/de/team/zufallsgenerator")
