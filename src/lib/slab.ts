@@ -176,9 +176,6 @@ export function priceChartingUrl(name: string, number: string | null, language: 
   return `https://www.pricecharting.com/search-products?${new URLSearchParams({ type: "prices", q })}`;
 }
 
-/** 130point zeigt auch angenommene Preisvorschläge. Eine feste Adresse für eine Suche ist nicht bekannt, daher nur die Seite */
-export const POINT130_URL = "https://130point.com/sales/";
-
 /**
  * Erst die Rückseite (QR-Code), dann die Vorderseite gescannt: Firma und Nummer aus dem Code sind genau, Name und
  * Sprache stehen nur vorn. Nennt das Etikett eine klar andere Nummer oder Firma, ist es ein anderer Slab: dann gilt nur die Vorderseite.

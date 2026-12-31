@@ -116,8 +116,10 @@ with sync_playwright() as p:
     expect(raw).to_contain_text("0,18")
     expect(raw.get_by_role("link")).to_have_attribute("href", re.compile(r"cardmarket\.com/de/Pokemon/Products\?idProduct=901234"))
     expect(sources.get_by_role("link", name="Bei Cardmarket ansehen")).to_have_count(0)
-    expect(sources.get_by_role("link", name="Bei PriceCharting ansehen")).to_have_attribute("href", "https://www.pricecharting.com/search-products?type=prices&q=Sableye+60")
-    expect(sources).to_contain_text("PSA 10 Sableye 060/103")
+    expect(sources.get_by_role("link", name="Preisentwicklung ansehen")).to_have_attribute("href", "https://www.pricecharting.com/search-products?type=prices&q=Sableye+60")
+    expect(sources).not_to_contain_text("130point")
+    sources.scroll_into_view_if_needed()
+    shot(page, "quellen.png")
     result.get_by_role("group", name="Stimmt die Note?").get_by_role("button", name="9", exact=True).click()
     expect(page.get_by_test_id("slab-sales-other")).to_be_visible()  # andere Note: keine Preise der 10
     expect(sales).to_have_count(0)

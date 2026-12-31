@@ -9,7 +9,7 @@ import { isOnePieceId } from "@/lib/card-game-pick";
 import { pricesFor, type CardPrices } from "@/lib/card-prices-shared";
 import { cardmarketFilter, cardmarketLookupUrl, cardmarketProductUrl } from "@/lib/cardmarket";
 import { CARD_LANGUAGES } from "@/lib/marketplace";
-import { POINT130_URL, SLAB_COMPANIES, certUrl, cleanCert, ebaySoldUrl, gradesFor, haggle, parseCardAndGrade, priceChartingUrl, type Slab, type SlabCompany } from "@/lib/slab";
+import { SLAB_COMPANIES, certUrl, cleanCert, ebaySoldUrl, gradesFor, haggle, parseCardAndGrade, priceChartingUrl, type Slab, type SlabCompany } from "@/lib/slab";
 import { CardPriceBox } from "@/components/card-price-box";
 import { guestAccountHref } from "./guest-offer";
 import { SlabSales } from "./slab-sales";
@@ -69,9 +69,8 @@ export function ScanSlab({ item, slab, prices = null, guest = false, messe = fal
   // Kennt die App die Preise, stehen sie im Kasten samt Link zu Cardmarket, sonst nur der Link
   const known = prices && pricesFor(prices, null) ? prices : null;
   const sources = words ? [
-    ...(known ? [] : [{ id: "cardmarket", href: cardmarket, name: "Cardmarket", text: t("cardmarketHint") }]),
-    { id: "pricecharting", href: priceChartingUrl(name || "", number, item.language), name: "PriceCharting", text: t("pricechartingHint") },
-    { id: "130point", href: POINT130_URL, name: "130point", text: t("point130Hint", { words: [slab.company, slab.grade, words].filter(Boolean).join(" ") }) },
+    { id: "pricecharting", href: priceChartingUrl(name || "", number, item.language), label: t("history"), text: t("pricechartingHint") },
+    ...(known ? [] : [{ id: "cardmarket", href: cardmarket, label: t("open", { site: "Cardmarket" }), text: t("cardmarketHint") }]),
   ] : [];
   const img = h?.image ?? item.thumb;
   const label = [slab.company, slab.grade].filter(Boolean).join(" ");
@@ -145,7 +144,7 @@ export function ScanSlab({ item, slab, prices = null, guest = false, messe = fal
           <ul className="space-y-2.5">
             {sources.map((s) => (
               <li key={s.id} className="space-y-1">
-                <a href={s.href} target="_blank" rel="noopener noreferrer" aria-describedby={`slab-source-${s.id}`} className="btn btn-ghost w-full">{t("open", { site: s.name })}</a>
+                <a href={s.href} target="_blank" rel="noopener noreferrer" aria-describedby={`slab-source-${s.id}`} className="btn btn-ghost w-full">{s.label}</a>
                 <p id={`slab-source-${s.id}`} className="text-sm text-cream/70">{s.text}</p>
               </li>
             ))}
