@@ -6,7 +6,7 @@ import { z } from "zod";
 import { getMyProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { hasServiceKey, serviceClient, serviceKey } from "@/lib/service";
-import { HALL_GUEST_COOKIE, hallPlaces, type HallGuestState, type HallGuestEntry, type HallGuestFailure } from "@/lib/hall-guest";
+import { HALL_GUEST_COOKIE, hallPlaces, isSelectableHallPlace, type HallGuestState, type HallGuestEntry, type HallGuestFailure } from "@/lib/hall-guest";
 
 import { issueHallGuestToken, verifyHallGuestToken } from "@/lib/hall-guest-token";
 
@@ -59,6 +59,7 @@ const stepSchema=z.object({event:z.uuid(),action:z.enum(["status","choose","tick
 export async function stepHallGuest(input:z.input<typeof stepSchema>):Promise<HallGuestState|{closed:true}|HallGuestFailure> {
   const x=stepSchema.safeParse(input);
   if(!x.success || !hasServiceKey()) return {error:"invalid"};
+  if(x.data.action==="choose" && (!x.data.place || !isSelectableHallPlace(x.data.event,x.data.place))) return {error:"invalid"};
   const jar=await cookies();
   const s=verifyHallGuestToken(jar.get(HALL_GUEST_COOKIE)?.value,serviceKey());
   if(!s || s.event!==x.data.event) return {error:"expired"};
