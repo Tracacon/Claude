@@ -269,11 +269,21 @@ Browsertest des Scan-Modus: `tests/e2e/scan_flow.py` (ohne echte KI, siehe `test
   Messe-Preischeck). Die Karte steht nicht im Code: „Vorderseite scannen“ lässt den Slab umdrehen und erkennt sie wie sonst
   (ein Scan). `joinSides` nimmt dann Nummer und CGC-Note aus dem Code, Name und Sprache vom Etikett; nennt das Etikett eine andere
   Firma oder klar andere Nummer, gilt nur die Vorderseite. Eintippen geht weiter, ohne Scan.
-- **PSA-Abfrage** (`psa-cert.ts`, `psaCard`): Bei PSA reicht der QR-Code. PSA nennt zur Nummer Karte, Note, Sprache und, falls
+- **PSA-Abfrage** (`psa-cert.ts`, `slab-lookup.ts`): Bei PSA reicht der QR-Code. PSA nennt zur Nummer Karte, Note, Sprache und, falls
   gefüllt, die POP-Zahl; kein Scan, keine KI. Zugang: `PSA_API_TOKEN` als „Secret“ bei Cloudflare. PSA erlaubt kostenlos 100 Abfragen
   am Tag für die ganze App, daher nur für angemeldete Mitglieder und 24 Stunden im Speicher des Servers gemerkt. Ohne Zugang, bei erreichter Grenze oder
   Störung bleibt „Vorderseite scannen“. Kartenbild nur bei passender Nummer, nie bei asiatischen Karten (eigene Nummern).
   Die Felder stammen aus PSAs technischer Beschreibung (`swagger.json`), eine echte Antwort lag beim Einbau nicht vor.
+- **Letzte Verkäufe in der App** (`slab-sales.ts`, `slab-market.ts`, `/api/slab`): Zur Nummer holt die App über CompSniper bis zu
+  10 Verkäufe derselben Karte in derselben Note und die POP-Zahl. PSA über `/v1/psa/cert`; CGC, BGS und SGC über
+  `/v1/cardladder/cert`; TAG und ACE nicht. Kennt PSA selbst die Karte nicht (oder fehlt `PSA_API_TOKEN`), kommen auch Name und Note von dort.
+  Zugang: `COMPSNIPER_API_KEY` als „Secret“ bei Cloudflare. Jede beantwortete Nummer zählt vom Monatskontingent (kostenlos 100 für die
+  ganze App), daher nur für angemeldete Mitglieder und 24 Stunden gemerkt. Ohne Zugang, bei leerem Kontingent oder Störung bleiben die Links.
+  - Passen Note oder Kartennummer nicht zum Etikett (`marketFits`), zeigt die App keine Preise, sondern einen Hinweis.
+  - Preise kommen in Dollar, umgerechnet mit dem Tageskurs der Europäischen Zentralbank. Mittlerer Preis = Median ab 3 Verkäufen.
+  - Laut Nutzungsbedingungen (Stand 26.12.2026) dürfen die Daten in Apps gezeigt werden; Rechte von eBay oder PSA sind nicht enthalten.
+    Fotos aus der Antwort zeigt die App deshalb nicht.
+  - Felder nach der technischen Beschreibung des Anbieters (`openapi.json`), eine echte Antwort lag beim Einbau nicht vor.
 - **Messung mit echten Slabs (31.12., 20 Fotos: 9 Vorderseiten, 11 Rückseiten; PSA, CGC, BGS; Fotos nicht im Repo):**
   - Etikett ganz und lesbar ausgeschnitten: vorher 6 von 9, jetzt **9 von 9**. Bei nahen Fotos war über dem Umriss zu wenig Platz;
     jetzt reichen 17 % der Kartenhöhe, wenn dort viel Schrift ist (`LABEL_ROOM_NEAR`, `LABEL_MIN_TEXT_NEAR`).
