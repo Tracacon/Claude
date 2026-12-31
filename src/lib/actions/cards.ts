@@ -37,11 +37,11 @@ export async function findCards(query: string): Promise<CardSearchResult> {
 export type CodeSearchActionResult = CodeSearchResult | { error: "card_search_failed" | "not_authenticated" };
 
 /** Karte über Set-Kürzel und Nummer (z. B. "MEW" + "199") */
-export async function findCardByCode(code: string, number: string): Promise<CodeSearchActionResult> {
+export async function findCardByCode(code: string, number: string, selectedId?: string | null): Promise<CodeSearchActionResult> {
   const profile = await getMyProfile();
   if (!profile?.nickname) return { error: "not_authenticated" };
   try {
-    return await searchByCode(String(code ?? "").slice(0, 20), String(number ?? "").slice(0, 20));
+    return await searchByCode(String(code ?? "").slice(0, 20), String(number ?? "").slice(0, 20), typeof selectedId === "string" ? selectedId.slice(0, 60) : null);
   } catch (e) {
     console.error("Kartensuche (Kürzel)", e instanceof Error ? e.message : e);
     return { error: "card_search_failed" };

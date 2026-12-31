@@ -158,13 +158,16 @@ async function resolveCardDetailsPlan(
   }
 
   let p: Record<string, unknown> = {};
-  const hasExplicitSelection = typeof selectedCardId === "string" && selectedCardId.trim().length > 0;
+  // Japanische Karten stehen nur auf der offiziellen Seite. Antwortet sie gerade nicht, wird mit Kürzel und Nummer
+  // gespeichert, aber ohne Kartenbild, statt das Speichern zu verweigern
+  const japanese = !existing && /^jp-\d+$/.test(selectedCardId?.trim() ?? "");
+  const hasExplicitSelection = !japanese && typeof selectedCardId === "string" && selectedCardId.trim().length > 0;
   if (card.code || card.number) {
     const known = card.code ? setsForCode(card.code) : [];
     p = { card_set: known[0]?.name ?? card.code, card_number: card.number };
     if (TCGS_WITH_CARD_LOOKUP.includes(tcg) && card.code && card.number) {
       try {
-        const found = await searchByCode(card.code, card.number);
+        const found = await searchByCode(card.code, card.number, selectedCardId);
         const chosen = resolveSubmittedCardHit(found.hits, selectedCardId);
         if (hasExplicitSelection && !chosen) {
           return { ok: false, field: "card_code", error: "card_selection_missing" };
@@ -174,6 +177,7 @@ async function resolveCardDetailsPlan(
           return { ok: false, field: "card_code", error: "card_selection_missing" };
         }
         if (info) p = info;
+        else if (japanese) p = { ...p, card_set: card.code };
         else if (found.sets[0]) p = { ...p, card_set: found.sets[0].name };
       } catch (e) {
         console.error("Kartendatenbank", e instanceof Error ? e.message : e);

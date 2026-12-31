@@ -91,4 +91,19 @@ describe("Suche über Kürzel und Nummer", () => {
     expect(await searchByCode("../x", "1")).toEqual({ sets: [], hits: [] });
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("findet japanische Karten auch von Hand über das Kürzel", async () => {
+    mockApi({ "/en/sets?abbreviation.official=eq:SV8A|sv8a": [], "/ja/sets": [{ id: "SV8a", name: "テラスタルフェスex", cardCount: { official: 187 } }],
+      "/ja/sets/SV8a": { id: "SV8a", name: "テラスタルフェスex", cardCount: { official: 187 }, cards: [{ id: "SV8a-217", localId: "217", name: "ブラッキーex" }] } });
+    expect((await searchByCode("SV8a", "217/187")).hits).toMatchObject([{ id: "SV8a-217", name_en: "Umbreon ex", number: "217/187" }]);
+  });
+
+  const page = '<h1 class="Heading1 mt20">ブラッキーex</h1><img class="fit" src="/assets/images/card_images/large/SV8a/046900_P_BURAKKIEX.jpg"><div class="subtext">&nbsp;217&nbsp;/&nbsp;187&nbsp;</div>';
+  it("bestätigt die beim Scan gewählte japanische Karte über ihre Kennung", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => (url.includes("pokemon-card.com") ? new Response(page) : new Response("[]"))));
+    expect((await searchByCode("SV8A", "217/187", "jp-990001")).hits[0]).toMatchObject({ id: "jp-990001", name: "ブラッキーex", name_en: "Umbreon ex", number: "217/187" });
+    // Kürzel oder Nummer gehören zu einer anderen Karte: nicht übernehmen
+    expect((await searchByCode("SV8A", "1/187", "jp-990001")).hits).toEqual([]);
+    expect((await searchByCode("SV2A", "217/187", "jp-990001")).hits).toEqual([]);
+  });
 });

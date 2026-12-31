@@ -1,5 +1,5 @@
 import "server-only";
-import { searchByCode, searchCards, searchJapanese } from "@/lib/cards";
+import { searchCards, searchJapanese, searchPrinted } from "@/lib/cards";
 import { DETAIL_PROMPT, PROMPT, mergeDetail, parseDetail, parseReading, responseText, type CardReading } from "@/lib/card-reading";
 import type { CardHit } from "@/lib/marketplace";
 import { officialPokemonJapanCard } from "@/lib/pokemon-japan";
@@ -131,7 +131,7 @@ export async function matchReading(reading: CardReading): Promise<ScanMatch> {
     }
   }
   if (!asian && reading.set_code && reading.number) {
-    const found = await searchByCode(reading.set_code, reading.number).catch(() => null);
+    const found = await searchPrinted(reading.set_code, reading.number).catch(() => null);
     const hits = (found?.hits ?? []).map(withCode);
     if (hits.length > 0) {
       // Passt der Name, steht die Karte vorne

@@ -51,7 +51,9 @@ export function ScanSlab({ item, slab, prices = null, guest = false, messe = fal
 
   const h = item.picked >= 0 ? (item.hits[item.picked] ?? null) : null;
   const nameOf = (x: ScanHit) => (locale === "de" ? x.name : (x.name_en ?? x.name));
-  const title = h ? nameOf(h) : (slab.name ?? tScan("unknown"));
+  // Japanische Karte: der lesbare englische Name vorn, der japanische klein darunter
+  const foreign = h && /[\u3040-\u30ff\u3400-\u9fff]/.test(h.name) ? (h.name_en ?? slab.name) : null;
+  const title = h ? (foreign ?? nameOf(h)) : (slab.name ?? tScan("unknown"));
   const words = cardWords(h, slab, item.language);
   const check = certUrl(slab);
   const parts = haggle(price);
@@ -87,7 +89,7 @@ export function ScanSlab({ item, slab, prices = null, guest = false, messe = fal
           {img && <img src={img} alt="" className="h-32 w-[92px] shrink-0 rounded-md border-2 border-ink object-cover" />}
           <div className="min-w-0 flex-1 space-y-1">
             <p className="text-xl font-bold leading-tight">{title}</p>
-            {(h || slab.number) && <p className="text-sm text-cream/70">{h ? [h.set, h.number].filter(Boolean).join(" · ") : slab.number}</p>}
+            {(h || slab.number) && <p className="text-sm text-cream/70">{h ? [foreign && h.name, h.set, h.number].filter(Boolean).join(" · ") : slab.number}</p>}
             <p className="inline-block rounded-lg border-2 border-ink bg-sun px-2.5 font-display text-2xl font-extrabold text-ink" data-testid="slab-label">{label}</p>
             {slab.cert && <p className="text-sm">{t("cert")} <strong className="select-all">{slab.cert}</strong></p>}
             {slab.pop && <p className="text-sm" data-testid="slab-pop">{slab.pop.higher === null ? t("pop", { same: slab.pop.same }) : t("popHigher", { same: slab.pop.same, higher: slab.pop.higher })}</p>}

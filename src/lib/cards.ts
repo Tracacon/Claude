@@ -3,6 +3,7 @@ import type { CardHit, CardInfo } from "@/lib/marketplace";
 import { normalizeSetCode, setsForCode } from "@/lib/set-codes";
 import { extraCardImage } from "@/lib/card-image-fallback";
 import { isPocketSet, pokemonCardId } from "@/lib/card-catalog";
+import { englishCardName } from "@/lib/pokemon-names";
 import { fetchOfficialPokemonJapanCard, officialPokemonJapanSet } from "@/lib/pokemon-japan";
 
 /**
@@ -185,10 +186,31 @@ async function getSetFull(lang: Lang, id: string): Promise<SetFull | null> {
 export type CodeSearchResult = { sets: { code: string; name: string }[]; hits: CardHit[] };
 
 /**
- * Karte über Set-Kürzel und Nummer finden, z. B. "MEW" + "199".
- * Bekannte Kürzel stehen in set-codes.json; unbekannte (neue Sets) fragt der Server bei TCGdex nach.
+ * Karte über Set-Kürzel und Nummer finden, z. B. "MEW" + "199" oder japanisch "SV4a" + "205".
+ * selectedId: schon gewählte Karte (z. B. aus dem Scan). Die deutsche und englische Liste kennt keine japanischen
+ * Karten, sie wird deshalb direkt nachgesehen und kommt dazu, wenn Kürzel und Nummer zu ihr passen.
  */
-export async function searchByCode(codeInput: string, numberInput: string): Promise<CodeSearchResult> {
+export async function searchByCode(codeInput: string, numberInput: string, selectedId?: string | null): Promise<CodeSearchResult> {
+  const found = await searchPrinted(codeInput, numberInput);
+  const id = selectedId?.trim().replace(/^tcgdex:/, "");
+  if (id && !found.hits.some((h) => h.id === id)) {
+    const card = await japaneseById(id, codeInput, numberInput);
+    if (card) return { sets: found.sets.length > 0 ? found.sets : [{ code: normalizeSetCode(codeInput), name: card.set }], hits: [card, ...found.hits] };
+  }
+  if (found.hits.length > 0) return found;
+  const hits = (await searchJapanese(codeInput, numberInput).catch(() => [])).map((h) => ({ ...h, name_en: h.name_en ?? englishCardName(h.name) }));
+  return hits.length > 0 ? { sets: [{ code: normalizeSetCode(codeInput), name: hits[0].set }], hits } : found;
+}
+
+/** Japanische Karte über ihre Kennung, nur wenn Kürzel und Nummer dazu passen */
+async function japaneseById(id: string, code: string, number: string): Promise<CardHit | null> {
+  const official = /^jp-\d+$/.test(id) ? await fetchOfficialPokemonJapanCard(id) : null;
+  if (!official || normalizeSetCode(official.set) !== normalizeSetCode(code) || normalizeCardNumber(official.number) !== normalizeCardNumber(number)) return null;
+  return { id, name: official.name, name_en: englishCardName(official.name), set: official.setName, number: official.number, image: official.image };
+}
+
+/** Deutsche und englische Sets. Bekannte Kürzel stehen in set-codes.json; unbekannte (neue Sets) fragt der Server bei TCGdex nach. */
+export async function searchPrinted(codeInput: string, numberInput: string): Promise<CodeSearchResult> {
   const code = normalizeSetCode(codeInput).slice(0, 12);
   if (!/^[A-Z0-9:-]{1,12}$/.test(code)) return { sets: [], hits: [] };
 
@@ -289,7 +311,7 @@ export async function getCardInfo(id: string): Promise<CardInfo | null> {
   if (official) return {
     card_ref: official.ref,
     card_name: official.name,
-    card_name_en: null,
+    card_name_en: englishCardName(official.name),
     card_set: official.setName,
     card_number: official.number,
     card_rarity: null,
