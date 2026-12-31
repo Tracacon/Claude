@@ -26,6 +26,20 @@ export function pricesFor(prices: CardPrices, variant: string | null | undefined
   return null;
 }
 
+/**
+ * Für welche Ausgabe gilt der gezeigte Preis? Cardmarket trennt nur Reverse Holo.
+ * open: noch nichts gewählt, normal_missing: nur ein Preis für Reverse Holo bekannt, reverse_missing / first_edition: es gibt nur den Preis der normalen Ausgabe.
+ */
+export type PriceScope = "open" | "normal" | "reverse" | "reverse_missing" | "first_edition" | "normal_missing";
+
+export function priceScope(prices: CardPrices, variant: string | null | undefined): PriceScope | null {
+  const picked = pricesFor(prices, variant);
+  if (!picked) return prices.reverse ? "normal_missing" : null;
+  if (!variant) return "open";
+  if (variant === "reverse_holo") return picked.reverse ? "reverse" : "reverse_missing";
+  return variant === "first_edition" ? "first_edition" : "normal";
+}
+
 export type ReferenceBasis = "trend" | "avg30" | "avg7" | "avg1";
 
 export type ReferencePrice = {

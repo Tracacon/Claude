@@ -52,6 +52,8 @@ TCGDEX_API_URL=http://127.0.0.1:54400 CARD_SCAN_TEST_READING='{"name":"Zobiris",
 python3 tests/e2e/scan_flow.py http://127.0.0.1:3005
 ```
 
+Kamera im Preis-Check (gleicher Server wie `scan_flow.py`, frischer Testserver): `python3 tests/e2e/price_camera_flow.py http://localhost:3005` prüft Sofortstart, nur eine Kamera-Anfrage für mehrere Karten und das Ausschalten beim Verlassen.
+
 Preis-Check ohne Konto (Server wie beim nächsten Block, zusätzlich `SUPABASE_SECRET_KEY=sb_secret_test`): `python3 tests/e2e/guest_scan_flow.py http://localhost:3005`
 
 Preis-Check mit One Piece (Testserver neu starten, zusätzlich mit der Katalogkarte `Verweis|Set|Nummer|Name|Sprache`):

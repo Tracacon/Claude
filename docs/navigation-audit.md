@@ -2,7 +2,7 @@
 Stand: 23.12.2026. Ziel: gleichbleibende Reihenfolge, übersichtliche Einstiege und kontexttreues Zurück. Keine neuen fachlichen Freigaben, keine SQL-Migration.
 
 ## Fünf Hauptbereiche
-**Start → Termine → Scannen → Marktplatz → Profil.** Dieselbe Abfolge für Wischen und sichtbare Navigation, im Desktop-Header von Logo bis Avatar. Wischen zur Scan-Seite öffnet den Einstieg, nicht die Kamera. Ein Scan aus der Sammlung ist ein Unterweg, kein Hauptreiter. Hauptbereiche haben keinen Zurück-Pfeil.
+**Start → Termine → Scannen → Marktplatz → Profil.** Dieselbe Abfolge für Wischen und sichtbare Navigation, im Desktop-Header von Logo bis Avatar. Wischen zur Scan-Seite öffnet den Einstieg, nicht die Kamera. Tippen auf „Scannen“ öffnet bei Mitgliedern sofort die Kamera. Ein Scan aus der Sammlung ist ein Unterweg, kein Hauptreiter. Hauptbereiche haben keinen Zurück-Pfeil.
 
 | Einstieg | Nutzerweg / Rückweg |
 |---|---|

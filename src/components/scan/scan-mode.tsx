@@ -67,6 +67,10 @@ const POCKET_W = 720;
 
 /** Aktuelle Zeit in ms für die Tempo-Messung (nur in Ereignissen und Abläufen aufgerufen, nie beim Zeichnen) */
 const now = () => Date.now();
+/** Preis-Check: So lange bleibt die Kamera beim Ansehen des Preises bereit, danach geht sie ganz aus (Akku, Privatsphäre) */
+const HOLD_MS = 120_000;
+/** Nach „Nächste Karte“ kurz warten, damit man die alte Karte wegnehmen kann (jeder Scan zählt) */
+const NEXT_PAUSE_MS = 800;
 const newKey = () => Math.random().toString(36).slice(2, 10);
 
 function canvasOf(w: number, h: number) {
@@ -278,21 +282,70 @@ export function ScanMode(props: ScanModeProps) {
   const defaultLanguage = (l: string | null) => (l && (QUICK_LANGUAGES as readonly string[]).includes(l) ? l : locale === "de" ? "de" : "en");
 
   // --- Kamera -------------------------------------------------------------------------
+  /** Zählt mit, damit eine erst spät erlaubte Kamera nach dem Verlassen nicht doch noch angeht */
+  const cameraRun = useRef(0);
+  /** Preis-Check: Kamera ist nur angehalten (kein Bild), solange der Preis zu sehen ist */
+  const held = useRef(false);
+  /** Vorher wird nicht automatisch fotografiert (siehe NEXT_PAUSE_MS) */
+  const notBefore = useRef(0);
+
   const stopCamera = useCallback(() => {
+    cameraRun.current++;
+    held.current = false;
     stream.current?.getTracks().forEach((tr) => tr.stop());
     stream.current = null;
   }, []);
 
+  /** Kamera anhalten statt beenden: Sonst fragt das iPhone bei der nächsten Karte womöglich wieder um Erlaubnis */
+  const holdCamera = useCallback(() => {
+    held.current = true;
+    const track = stream.current?.getVideoTracks()[0];
+    if (!track) return;
+    // Licht aus, solange nicht gescannt wird
+    if (track.getSettings?.().torch) {
+      void track.applyConstraints({ advanced: [{ torch: false } as MediaTrackConstraintSet] }).catch(() => undefined);
+    }
+    setTorch((old) => (old === null ? null : false));
+    track.enabled = false;
+  }, []);
+
+  /** Angehaltene Kamera weiterlaufen lassen. false = nicht mehr brauchbar, dann neu starten */
+  const resumeCamera = useCallback(() => {
+    const track = stream.current?.getVideoTracks()[0];
+    if (!held.current || !track || track.readyState !== "live" || track.muted) return false;
+    held.current = false;
+    track.enabled = true;
+    return true;
+  }, []);
+
+  /** Das Kamerabild erscheint nach jedem Preis neu auf der Seite: laufende Kamera gleich wieder anschließen */
+  const attachVideo = useCallback((el: HTMLVideoElement | null) => {
+    video.current = el;
+    if (el && stream.current) {
+      el.srcObject = stream.current;
+      void el.play().catch(() => undefined);
+    }
+  }, []);
+
   const startCamera = useCallback(async () => {
     setError(null);
+    const run = ++cameraRun.current;
     try {
       const s = await navigator.mediaDevices.getUserMedia({
         // Hoch aufgelöst (bis 2560 × 1440), damit die kleine Schrift lesbar ist – 4K ist auf vielen Handys zu schwer
         video: { facingMode: { ideal: "environment" }, width: { ideal: 2560 }, height: { ideal: 1440 } },
         audio: false,
       });
+      // Inzwischen geschlossen oder verlassen: Kamera sofort wieder freigeben
+      if (run !== cameraRun.current) {
+        s.getTracks().forEach((tr) => tr.stop());
+        return true;
+      }
+      stream.current?.getTracks().forEach((tr) => tr.stop());
       stream.current = s;
       const track = s.getVideoTracks()[0];
+      // Karte wurde währenddessen schon erkannt (Foto aus der Kamera-App): angehalten lassen
+      if (held.current) track.enabled = false;
       const caps = (track.getCapabilities?.() ?? {}) as { torch?: boolean; focusMode?: string[] };
       setTorch(caps.torch ? false : null);
       // Wo möglich: Kamera stellt laufend scharf (manche Android-Handys tun das sonst nicht)
@@ -305,6 +358,7 @@ export function ScanMode(props: ScanModeProps) {
       }
       return true;
     } catch {
+      if (run !== cameraRun.current) return true;
       setError("camera");
       return false;
     }
@@ -524,7 +578,7 @@ export function ScanMode(props: ScanModeProps) {
     };
     firstPocket.current = null;
     if (priceMode) {
-      // Preis-Check: immer nur eine Karte. Erkannt → Kamera aus, Angaben (Variante, Zustand, Sprache) und dann der Preis.
+      // Preis-Check: immer nur eine Karte. Erkannt → Kamera anhalten und sofort der Preis (Variante, Zustand, Sprache änderbar).
       // Nicht erkannt → weiter scannen.
       if (!hit) {
         ping("fail");
@@ -536,7 +590,9 @@ export function ScanMode(props: ScanModeProps) {
       setStack((s) => ({ ...s, items: [{ ...item, variant: null }] }));
       stopped.current = true;
       queue.current = [];
-      stopCamera();
+      // Diese Karte gilt als gescannt: bleibt sie liegen, wird sie bei „Nächste Karte“ nicht noch einmal gezählt
+      detector.current = { ...initialDetector(), lastScanned: job.sig, changed: false };
+      holdCamera();
       setPhase("review");
       return;
     }
@@ -583,7 +639,7 @@ export function ScanMode(props: ScanModeProps) {
   useEffect(() => {
     if (phase !== "live") return;
     const id = window.setInterval(() => {
-      if (stopped.current || pausedRef.current || priceBusy()) return;
+      if (stopped.current || pausedRef.current || priceBusy() || now() < notBefore.current) return;
       const sig = signature();
       const f = grabFrame();
       if (!sig || !f) return;
@@ -625,9 +681,15 @@ export function ScanMode(props: ScanModeProps) {
   async function startLive() {
     unlock();
     stopped.current = false;
-    detector.current = initialDetector();
     setStatus({ kind: "wait" });
+    setCardSeen(false);
     setPhase("live");
+    if (resumeCamera()) {
+      notBefore.current = now() + NEXT_PAUSE_MS;
+      return;
+    }
+    held.current = false;
+    detector.current = initialDetector();
     if (!(await startCamera())) setPhase("intro");
   }
 
@@ -644,9 +706,25 @@ export function ScanMode(props: ScanModeProps) {
     autoStarted.current = true;
     void startLive();
     document.addEventListener("pointerdown", unlock, { once: true });
-    return () => document.removeEventListener("pointerdown", unlock);
+    return () => {
+      autoStarted.current = false;
+      document.removeEventListener("pointerdown", unlock);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nur einmal beim Öffnen
   }, []);
+
+  // Preis-Check: Die angehaltene Kamera geht nach zwei Minuten ganz aus, und sofort, wenn kein Scan mehr folgt
+  const holding = phase === "review" && priceMode;
+  const noNextScan = collect || share !== null || left === 0;
+  useEffect(() => {
+    if (!holding) return;
+    if (noNextScan) {
+      stopCamera();
+      return;
+    }
+    const id = window.setTimeout(stopCamera, HOLD_MS);
+    return () => window.clearTimeout(id);
+  }, [holding, noNextScan, stopCamera]);
 
   // --- Binder-Seite ---------------------------------------------------------------------
   async function startPagePhoto() {
@@ -981,7 +1059,7 @@ export function ScanMode(props: ScanModeProps) {
   const count = stack.items.reduce((n, it) => n + it.quantity, 0);
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label={pageMode ? t("pageTitle") : priceMode ? t("priceTitle") : t("title")}>
-      <video ref={video} playsInline muted className="absolute inset-0 h-full w-full object-cover" />
+      <video ref={attachVideo} playsInline muted className="absolute inset-0 h-full w-full object-cover" />
       {station && (
         <p role="status" className="absolute inset-x-4 top-1/3 z-10 rounded-2xl bg-black/80 p-4 text-center font-display text-xl font-bold">
           📍 {t("stationFound")}
@@ -1051,7 +1129,7 @@ export function ScanMode(props: ScanModeProps) {
               </p>}
             </div>
             <div className="flex items-center gap-1.5">
-              {/* Preis-Check: Variante wird erst nach dem Scan gewählt */}
+              {/* Preis-Check: Variante wird beim Preis gewählt */}
               <div role="group" aria-label={t("variantNext")} className={`flex min-w-0 flex-1 gap-1.5 overflow-x-auto ${priceMode ? "invisible" : ""}`}>
                 {QUICK_VARIANTS.map((v) => (
                   <button

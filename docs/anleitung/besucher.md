@@ -154,9 +154,9 @@ Du fotografierst eine Karte. Die App erkennt sie und zeigt den **Cardmarket-Prei
 **Preis-Check (eine Karte)**
 1. Tippe unten auf „Scannen“.
 2. Halte die Karte ruhig in den Rahmen. Der Scan startet von allein.
-3. Wähle Variante, Zustand und Sprache, falls nötig.
-4. Tippe „Preis anzeigen“.
-5. Du siehst Trend und Durchschnittspreise und einen Link zu Cardmarket.
+3. Der Preis erscheint sofort, dazu Durchschnittspreise und ein Link zu Cardmarket. Darüber steht, für welche Ausgabe der Preis gilt.
+4. Glänzt deine Karte oder ist sie bespielt? Tippe Variante und Zustand an. Preis und Link passen sich an.
+5. Tippe „Nächste Karte“. Die Kamera läuft gleich weiter.
 
 Ohne Konto kannst du bis zu 10 Karten pro Browser gratis prüfen, sofern der Gastscanner verfügbar ist. Mit einem neuen kostenlosen Konto ab 16 startest du mit 50 Scans. Es wird kein Geld abgebucht.
 

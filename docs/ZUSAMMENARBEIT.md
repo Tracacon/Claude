@@ -36,6 +36,7 @@ Zwei KIs ändern nie gleichzeitig dieselben Dateien. Ist ein Bereich belegt: Dan
 | Bestätigungslink in der Registrierungsmail (`src/app/[locale]/registrieren/bestaetigen`, `supabase/emails/registrierung-bestaetigen.html`, `docs/REGISTRIERUNG-MAIL.md`) | Claude | #346 (übernommen) | Wunsch von Daniel am 26.12. |
 | Spiel-Einstieg neu: Figur, Map-Auswahl, Menü (`public/rundgang-das-k/welt.css`, `avatar-builder.js`, `index.html`, `/messewelt`, `/api/rundgang/welten`) | Claude | dieser PR | Auftrag von Daniel am 27.12.; [Ablauf](TRACACON-WORLD.md) |
 | Name „Can · DOCA CARDS“ in Rundgang und Monitor berichtigt (`src/lib/park-friends.ts`, `public/rundgang-das-k/staende.v1.js`) | Claude | #349 (übernommen) | Wunsch von Daniel am 28.12. |
+| Schneller scannen: Kamera sofort und durchgehend, Sofort-Preis (`src/components/scan/scan-mode.tsx`, `scan-prices.tsx`, `site-header.tsx`) | Claude | dieser PR | Auftrag von Daniel am 31.12.; Erkennung unverändert, keine Datenbankänderung |
 | Kartenscanner, Kartenkatalog (`src/lib/card-*`, `scripts/katalog`, `scripts/scanner-messung`, `src/components/scan`) | Claude | – | frei für Absprache |
 | DAS-K-Rundgang in der App | ChatGPT | #168, #169 (übernommen) | Gemeinsamer Besucherraum und bestehender 3D-Einstieg |
 | Händlerstände im DAS-K-Rundgang (`public/rundgang-das-k/staende.v1.js`, kleine Anschlüsse in Grundriss, Bühne, Rundgang, Spiel; `src/lib/tour-stands*`, `/api/rundgang/staende`, `/api/rundgang/standbild`) | Claude | #172 (übernommen) | Auftrag von Daniel; Tische und Probe-Challenge unverändert |
