@@ -52,6 +52,12 @@ TCGDEX_API_URL=http://127.0.0.1:54400 CARD_SCAN_TEST_READING='{"name":"Zobiris",
 python3 tests/e2e/scan_flow.py http://127.0.0.1:3005
 ```
 
+Kamera im Preis-Check (gleicher Server wie `scan_flow.py`, frischer Testserver): `python3 tests/e2e/price_camera_flow.py http://localhost:3005` prüft Sofortstart, nur eine Kamera-Anfrage für mehrere Karten und das Ausschalten beim Verlassen.
+
+Preis-Check ohne Konto (Server wie beim nächsten Block, zusätzlich `SUPABASE_SECRET_KEY=sb_secret_test`): `python3 tests/e2e/guest_scan_flow.py http://localhost:3005`
+
+Schneller anmelden (Testserver neu starten): `python3 tests/e2e/login_flow.py http://localhost:3005 [screenshot-ordner]` prüft das Passwortfeld mit Auge und den Weg ohne Rollen-Frage.
+
 Preis-Check mit One Piece (Testserver neu starten, zusätzlich mit der Katalogkarte `Verweis|Set|Nummer|Name|Sprache`):
 
 ```bash
@@ -59,3 +65,5 @@ CARD_SCAN_TEST_ONEPIECE='optcg:OP01-023|OP-01|OP01-023|Marco|en' TCGDEX_API_URL=
   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=test npx next start -p 3005 &
 python3 tests/e2e/scan_price_onepiece.py http://127.0.0.1:3005
 ```
+
+Weniger Umwege (App mit `SUPABASE_SECRET_KEY=sb_secret_test VAPID_PRIVATE_KEY=test`): `python3 tests/e2e/shortcuts_flow.py http://localhost:3005 [screenshot-ordner]` prüft das „+“-Menü, „Später“ und die Umschalter im Profilmenü.

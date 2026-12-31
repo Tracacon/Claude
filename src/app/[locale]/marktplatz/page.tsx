@@ -7,6 +7,7 @@ import { ListingCard } from "@/components/listing-card";
 import { SavedSearchButton } from "@/components/saved-search-button";
 import { Link } from "@/i18n/navigation";
 import { getMyProfile } from "@/lib/auth";
+import { getCardLikes } from "@/lib/card-likes";
 import { isSupabaseConfigured } from "@/lib/env";
 import { KINDS, OFFERS, PAGE_SIZE, SORTS, TCGS, parseEuroToCents, type ListingSummary } from "@/lib/marketplace";
 import { getMySavedSearches, sameSearch } from "@/lib/saved-searches";
@@ -83,9 +84,13 @@ export default async function MarketPage({ params, searchParams }: PageProps<"/[
   // Suchauftrag: ab 2 Zeichen Suchbegriff anbieten
   const qTrim = q.trim();
   const maxCents = max !== null && !Number.isNaN(max) ? max : null;
-  const profile = qTrim.length >= 2 && isSupabaseConfigured() ? await getMyProfile() : null;
-  const loggedIn = Boolean(profile?.nickname);
-  const searchActive = loggedIn
+  // Ein Sammelabruf für alle sichtbaren Kacheln, kein RPC für jedes Inserat.
+  const [profile, likes] = isSupabaseConfigured()
+    ? await Promise.all([getMyProfile(), getCardLikes(items.map((item) => item.id))])
+    : [null, {} as Awaited<ReturnType<typeof getCardLikes>>];
+  const viewerId = profile?.nickname ? profile.id : null;
+  const loggedIn = Boolean(viewerId);
+  const searchActive = loggedIn && qTrim.length >= 2
     ? (await getMySavedSearches()).some((s) => sameSearch(s, { query: qTrim, tcg, kind, offer, max_cents: maxCents }))
     : false;
 
@@ -208,7 +213,9 @@ export default async function MarketPage({ params, searchParams }: PageProps<"/[
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {items.map((item) => (
-            <li key={item.id} className="flex"><ListingCard item={item} /></li>
+            <li key={item.id} className="flex min-w-0">
+              <ListingCard item={item} social={{ ...(likes[item.id] ?? { count: 0, liked: false }), viewerId }} />
+            </li>
           ))}
         </ul>
       )}

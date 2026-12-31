@@ -1,3 +1,4 @@
+import { InlineIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
@@ -74,14 +75,14 @@ export default async function TeamStationsPage({ params }: PageProps<"/[locale]/
               <li key={s.id} className={`card min-w-0 space-y-3 ${s.active ? "border-ok/35" : "border-cream/25"}`}>
                 <h2 className="text-lg font-bold [overflow-wrap:anywhere]">{s.displayName}</h2>
                 <ul className="text-sm text-cream/80">
-                  {s.scans > 0 && <li>➕ {t("scans", { count: s.scans })}</li>}
-                  {s.stempel && <li>📍 {t("isStamp")}</li>}
-                  {s.abzeichen && <li>🏅 {s.abzeichen}</li>}
-                  {s.max_claims !== null && s.preis && <li>🎫 {t("isGolden", { preis: s.preis })}</li>}
+                  {s.scans > 0 && <li><InlineIcon name="plus" /> {t("scans", { count: s.scans })}</li>}
+                  {s.stempel && <li><InlineIcon name="pin" /> {t("isStamp")}</li>}
+                  {s.abzeichen && <li><InlineIcon name="medal" /> {s.abzeichen}</li>}
+                  {s.max_claims !== null && s.preis && <li><InlineIcon name="ticket" /> {t("isGolden", { preis: s.preis })}</li>}
                   {(s.opens_at || s.closes_at) && (
-                    <li>🕑 {s.opens_at ? when(s.opens_at) : "…"} – {s.closes_at ? when(s.closes_at) : "…"}</li>
+                    <li><InlineIcon name="clock" /> {s.opens_at ? when(s.opens_at) : "…"} – {s.closes_at ? when(s.closes_at) : "…"}</li>
                   )}
-                  {!claims.error && <li>👥 {t("claims", { count: count[s.id] ?? 0 })}</li>}
+                  {!claims.error && <li><InlineIcon name="team" /> {t("claims", { count: count[s.id] ?? 0 })}</li>}
                 </ul>
                 <div className="mx-auto w-full max-w-40 rounded-xl bg-white p-2 [&>svg]:h-auto [&>svg]:w-full" role="img" aria-label={t("qrLabel", { name: s.displayName })}
                   dangerouslySetInnerHTML={{ __html: s.svg }} />

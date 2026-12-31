@@ -1,3 +1,4 @@
+import { InlineIcon } from "@/components/area-icons";
 import { AreaHeader } from "@/components/area-navigation";
 /* eslint-disable @next/next/no-img-element -- Bilder kommen direkt aus Supabase Storage */
 import type { Metadata } from "next";
@@ -38,7 +39,7 @@ export default async function InboxPage({ params }: PageProps<"/[locale]/nachric
           <Link href="/marktplatz" className="link text-sm">{t("toMarket")} →</Link>
         </div>
       ) : (
-        <ul className="divide-y divide-tint/10 overflow-hidden rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop">
+        <ul className="divide-y divide-tint/10 overflow-hidden panel">
           {items.map((c) => {
             const d = new Date(c.last_message_at);
             const when = d.toDateString() === today
@@ -64,7 +65,7 @@ export default async function InboxPage({ params }: PageProps<"/[locale]/nachric
                     </p>
                     <p className={`truncate text-sm ${c.unread > 0 ? "text-cream" : "text-cream/70"}`}>
                       {c.last_from_me ? `${t("you")}: ` : ""}
-                      {c.last_has_photo ? `📷 ${c.last_body || t("photo")}` : c.last_body}
+                      {c.last_has_photo ? <><InlineIcon name="camera" /> {c.last_body || t("photo")}</> : c.last_body}
                     </p>
                   </div>
                   {c.unread > 0 && (

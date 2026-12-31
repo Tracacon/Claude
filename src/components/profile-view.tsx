@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- Bilder kommen direkt aus Supabase Storage */
+import { InlineIcon } from "@/components/area-icons";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Avatar } from "@/components/avatar";
 import { FollowButton } from "@/components/follow-button";
@@ -14,7 +15,7 @@ import { getDealerOverview, getDealerShop, type VisitedEvent } from "@/lib/profi
 import { getEvents } from "@/lib/events";
 import { getMyProfile } from "@/lib/auth";
 import { getMyDealerOverview } from "@/lib/dealer-demo";
-import { DealerProfile, dealerStand, isUpcoming } from "@/components/dealer-profile";
+import { DealerProfile, dealerStand, upcomingDealerEvents } from "@/components/dealer-profile";
 import { PostGrid } from "@/components/feed/post-grid";
 import { InstagramIcon } from "@/components/icons";
 import type { GridPost } from "@/lib/feed-shared";
@@ -33,20 +34,20 @@ export function parseOfferFilter(v: unknown): OfferFilter {
 }
 
 /** Reihenfolge der Reiter (auch fürs Wischen); Händler haben vorne zusätzlich den Reiter „Händler“ */
-const PROFILE_TABS = ["beitraege", "sammlung", "inserate", "abzeichen"] as const;
+const PROFILE_TABS = ["sammlung", "inserate", "beitraege", "abzeichen"] as const;
 const DEALER_TABS = ["haendler", ...PROFILE_TABS] as const;
 
 /** Händlerprofil: Abzeichen „Händler“ (Tischbuchung auf tracacon.de oder Einladung des Teams) */
 export const isDealerProfile = (p: Pick<PublicProfile, "badges" | "can_view">) => p.can_view && p.badges.includes("dealer");
 
 export function parseProfileTab(v: unknown, dealer = false): ProfileTab {
-  if (v === "sammlung" || v === "inserate" || v === "abzeichen") return v;
-  if (dealer) return v === "beitraege" ? "beitraege" : "haendler";
-  // Ohne Angabe öffnet das Profil die Beiträge (wie bei Instagram), bei Händlern den Reiter „Händler“
-  return "beitraege";
+  if (PROFILE_TABS.includes(v as (typeof PROFILE_TABS)[number])) return v as ProfileTab;
+  // Ohne Angabe öffnet das Profil die Sammlung, bei Händlern den Reiter „Händler“
+  return dealer ? "haendler" : "sammlung";
 }
 import { BADGE_ICONS, type PublicProfile } from "@/lib/social";
 import { MessageButton } from "@/components/message-button";
+import { TabPill } from "@/components/motion/tab-pill";
 import { TabSwipe } from "@/components/swipe/tab-swipe";
 import { ProfileHighlights } from "@/components/profile-highlights";
 import type { Highlight } from "@/lib/highlights";
@@ -175,7 +176,7 @@ export async function ProfileView({
   // Händlerprofil: Händler mit Tischbuchung auf tracacon.de (oder Einladung des Teams)
   const dealer = isDealerProfile(p) || view === "haendler";
   const tabs: readonly ProfileTab[] = dealer ? DEALER_TABS : PROFILE_TABS;
-  const defaultTab: ProfileTab = dealer ? "haendler" : "beitraege";
+  const defaultTab: ProfileTab = dealer ? "haendler" : "sammlung";
   const profileHref = (tab?: ProfileTab, offer?: OfferFilter) => {
     const query = new URLSearchParams();
     if (tab && tab !== defaultTab) query.set("tab", tab);
@@ -195,7 +196,7 @@ export async function ProfileView({
     ? (await getEvents(false)).filter((e) => e.tables?.on_sale && e.tables.free > 0 && !dealerEvents.some((d) => d.event_id === e.id)).slice(0, 5)
     : [];
   const tDealer = dealer ? await getTranslations("DealerProfile") : null;
-  const nextEvent = dealerEvents.filter((ev) => isUpcoming(ev)).at(-1) ?? null;
+  const nextEvent = upcomingDealerEvents(dealerEvents)[0] ?? null;
   const nextStand = nextEvent ? dealerStand(nextEvent) : null;
 
   return (
@@ -218,8 +219,8 @@ export async function ProfileView({
             {(["sponsor", "creator"] as const).filter((b) => p.badges.includes(b)).map((b) => (
               <span key={b} className="rounded-full bg-sun/20 px-2 py-0.5 text-xs font-semibold">{BADGE_ICONS[b]} {tBadges(`${b}.title`)}</span>
             ))}
-            {tDealer && <span className="rounded-full bg-sun/20 px-2 py-0.5 text-xs font-semibold">🏪 {tDealer("badge")}</span>}
-            {p.visibility === "followers" && <span className="text-xs text-cream/60" title={t("privateLabel")}>🔒</span>}
+            {tDealer && <span className="rounded-full bg-sun/20 px-2 py-0.5 text-xs font-semibold"><InlineIcon name="shop" /> {tDealer("badge")}</span>}
+            {p.visibility === "followers" && <span className="text-xs text-cream/60" title={t("privateLabel")}><InlineIcon name="lock" /></span>}
             {p.follows_me && !p.is_me && <span className="rounded bg-tint/10 px-1.5 py-0.5 text-xs text-cream/70">{t("followsYou")}</span>}
             {menu && <span className="ml-auto">{menu}</span>}
           </div>
@@ -229,12 +230,12 @@ export async function ProfileView({
             </Link>
           )}
           {p.can_view && p.bio && <p className="whitespace-pre-line text-[15px]">{p.bio}</p>}
-          {p.can_view && p.city && <p className="text-sm text-cream/70">📍 {p.city}</p>}
+          {p.can_view && p.city && <p className="text-sm text-cream/70"><InlineIcon name="pin" /> {p.city}</p>}
           {p.can_view && (p.website || p.website2 || p.instagram) && (
             <div className="flex flex-col items-start gap-0.5">
               {[p.website, p.website2].filter((x): x is string => Boolean(x)).map((w) => (
                 <a key={w} href={w} target="_blank" rel="noopener noreferrer nofollow ugc" className="inline-flex max-w-full items-center gap-1 text-sm font-semibold text-brand-light hover:underline">
-                  <span aria-hidden>🔗</span>
+                  <span aria-hidden><InlineIcon name="link" /></span>
                   <span className="truncate">{w.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "")}</span>
                 </a>
               ))}
@@ -285,8 +286,8 @@ export async function ProfileView({
             </>
           ) : !loggedIn ? (
             <>
-              <Link href="/anmelden" className="btn-primary flex-1">{t("follow")}</Link>
-              <Link href="/anmelden" className="btn-ghost flex-1">{t("message")}</Link>
+              <a href={`/${locale}/weiter/profil-${encodeURIComponent(p.nickname)}`} className="btn-primary flex-1">{t("follow")}</a>
+              <a href={`/${locale}/weiter/profil-${encodeURIComponent(p.nickname)}`} className="btn-ghost flex-1">{t("message")}</a>
             </>
           ) : null}
         </div>
@@ -294,7 +295,8 @@ export async function ProfileView({
       </header>
 
       <TabSwipe hrefs={tabs.map(tabHref)} current={tabs.indexOf(tab)} className="min-h-[calc(100svh-8rem)] space-y-5">
-      <nav id="profil-inhalt" className="flex scroll-mt-24 gap-0.5 rounded-2xl border border-line bg-night-2 p-1 sm:gap-1" aria-label={t("sections")}>
+      <nav id="profil-inhalt" className="relative flex scroll-mt-24 gap-0.5 rounded-2xl border border-line bg-night-2 p-1 sm:gap-1" aria-label={t("sections")}>
+        <TabPill active={tab} />
         {tabs.map((x) => {
           const label = x === "haendler" ? tDealer!("tab") : x === "beitraege" ? t("posts") : x === "sammlung" ? t("collection") : x === "inserate" ? t("listings") : t("badges");
           return (
@@ -315,7 +317,7 @@ export async function ProfileView({
 
       {!p.can_view ? (
         <div className="card space-y-2 py-10 text-center">
-          <p className="text-3xl">🔒</p>
+          <p className="text-3xl"><InlineIcon name="lock" /></p>
           <p className="font-semibold">{t("privateTitle")}</p>
           <p className="text-sm text-cream/70">{t("privateText", { nickname: p.nickname })}</p>
         </div>
@@ -335,7 +337,7 @@ export async function ProfileView({
       ) : tab === "beitraege" ? (
         posts.length === 0 ? (
           <div className="card space-y-2 py-10 text-center">
-            <p className="text-3xl" aria-hidden>📷</p>
+            <p className="text-3xl" aria-hidden><InlineIcon name="camera" /></p>
             <p className="font-semibold">{p.is_me ? tFeed("profileEmptyMe") : tFeed("profileEmpty")}</p>
             {p.is_me && <Link href="/beitrag/neu" className="btn-primary">{tFeed("firstPost")}</Link>}
           </div>
@@ -352,7 +354,7 @@ export async function ProfileView({
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {p.badges.map((b) => (
                 <li key={b} className="card flex flex-col items-center gap-1 p-4 text-center sm:p-4">
-                  <span className="text-3xl" aria-hidden>{BADGE_ICONS[b] ?? "🏅"}</span>
+                  <span className="text-3xl" aria-hidden>{BADGE_ICONS[b] ?? <InlineIcon name="medal" />}</span>
                   <span className="text-sm font-semibold">{tBadges.has(`${b}.title`) ? tBadges(`${b}.title`) : b}</span>
                   {tBadges.has(`${b}.text`) && <span className="text-xs text-cream/60">{tBadges(`${b}.text`)}</span>}
                 </li>
@@ -367,7 +369,7 @@ export async function ProfileView({
               {events.map((ev) => (
                 <li key={ev.id}>
                   <Link href={`/termine/${ev.id}`} className="card flex h-full flex-col items-center gap-1 p-4 text-center hover:border-brand/50 sm:p-4">
-                    <span className="text-3xl" aria-hidden>🎟️</span>
+                    <span className="text-3xl" aria-hidden><InlineIcon name="ticket" /></span>
                     <span className="text-sm font-semibold">{ev.name}</span>
                     <span className="text-xs text-cream/60">{eventDay({ starts_at: ev.starts_at, ends_at: ev.starts_at, timezone: null }, locale)}</span>
                   </Link>

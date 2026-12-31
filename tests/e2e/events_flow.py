@@ -46,7 +46,6 @@ def fill_registration(page, email, nickname):
     page.get_by_label("E-Mail-Adresse").fill(email)
     page.get_by_label("Nickname").fill(nickname)
     page.get_by_label("Passwort", exact=True).fill(FIXTURE_PASSWORD)
-    page.get_by_label("Passwort wiederholen").fill(FIXTURE_PASSWORD)
     page.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
     page.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
     page.get_by_role("button", name="Konto erstellen").click()
@@ -136,8 +135,8 @@ with sync_playwright() as p:
     expect(ana).to_have_url(re.compile(r"/de/marktplatz/[0-9a-f-]{36}$"))
     listing_url = ana.url
     expect(ana.get_by_text("Kommt mit zu")).to_be_visible()
-    expect(ana.get_by_role("link", name=re.compile("📅 TNS Stuttgart Testabend"))).to_be_visible()
-    expect(ana.get_by_role("link", name=re.compile("📅 Messe Kornwestheim"))).to_be_visible()
+    expect(ana.get_by_role("link", name=re.compile("TNS Stuttgart Testabend"))).to_be_visible()
+    expect(ana.get_by_role("link", name=re.compile("Messe Kornwestheim"))).to_be_visible()
     step("Inserat mit zwei Terminen angelegt, Termin aus der Terminseite vorausgewählt")
 
     guest.goto(tns_url)
@@ -152,8 +151,8 @@ with sync_playwright() as p:
     ana.get_by_role("checkbox", name=re.compile("Messe Kornwestheim")).uncheck()
     ana.get_by_role("button", name="Änderungen speichern").click()
     expect(ana).to_have_url(listing_url)
-    expect(ana.get_by_role("link", name=re.compile("📅 Messe Kornwestheim"))).to_have_count(0)
-    expect(ana.get_by_role("link", name=re.compile("📅 TNS Stuttgart Testabend"))).to_be_visible()
+    expect(ana.get_by_role("link", name=re.compile("Messe Kornwestheim"))).to_have_count(0)
+    expect(ana.get_by_role("link", name=re.compile("TNS Stuttgart Testabend"))).to_be_visible()
     step("Termin beim Bearbeiten wieder abgewählt")
 
     # --- Team: Abgleich und Aushang ----------------------------------------------

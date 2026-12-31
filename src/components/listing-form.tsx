@@ -6,6 +6,7 @@ import { useReturn } from "@/lib/use-return";
 import { SET_CODES } from "@/lib/set-codes";
 import { CardCodeFields } from "@/components/card-code-fields";
 import { FormError } from "@/components/form-error";
+import { ProgressButton } from "@/components/motion/progress-button";
 import { PhotoUploader } from "@/components/photo-uploader";
 import { MarkButtons, type MarkOption } from "@/components/quick-mark-panel";
 import { Link } from "@/i18n/navigation";
@@ -532,9 +533,8 @@ export function ListingForm({
             <Link href={returnTo ?? (listingId ? `/marktplatz/${listingId}` : inCollection ? "/profil" : "/marktplatz")} className="btn-ghost min-h-11 shrink-0">
               {t("cancel")}
             </Link>
-            <button type="submit" className="btn-primary flex-1" disabled={pending || uploading}>
-              {pending ? t("saving") : listingId ? t("saveEdit") : inCollection ? t("saveCollection") : t("save")}
-            </button>
+            <ProgressButton className="flex-1" busy={pending} disabled={uploading} busyLabel={t("saving")}
+              label={listingId ? t("saveEdit") : inCollection ? t("saveCollection") : t("save")} />
           </div>
         </div>
       </div>

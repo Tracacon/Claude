@@ -11,6 +11,8 @@
   const resumeKey=termin?"tracacon-tour-return:"+termin:null;
   const navigation=()=>ZusammenProbe.stand()?DasK.dealerNavigation:DasK;
   let restoredLocally=false;
+  // Menü oder Figurenstudio offen: Das Spiel nimmt dann keine Eingaben an.
+  const busy=()=>panel.open||!!ui["avatar-dialog"]?.open;
   let rerouteAt=0;
   const soundKey="tracacon-das-k-ton-v1";
   const defaultLook={yaw:0,pitch:-.07};
@@ -89,7 +91,6 @@
     if(ui["mouselook-button"]){
       ui["mouselook-button"].hidden=!canMouseLook||!isWalking();
       ui["mouselook-button"].setAttribute("aria-pressed",String(locked));
-      ui["mouselook-button"].textContent=locked?"Maus-Blick · Esc":"Maus-Blick";
     }
   }
   function releaseMouseLook(){
@@ -98,7 +99,7 @@
     catch{ /* Pointer Lock exit may not be supported. */ }
   }
   function enterMouseLook(){
-    if(!canMouseLook||!mode||!isWalking()||panel.open||editing)return;
+    if(!canMouseLook||!mode||!isWalking()||busy()||editing)return;
     drag=null;
     clearCourse();
     walkScene.focus({preventScroll:true});
@@ -189,11 +190,10 @@
     scene=walking?walkScene:mapScene;
     ui["walk-view"].hidden=!walking;
     ui["walk-hint"].hidden=!walking||hasLooked;
-    ui["turn-hint"].hidden=!walking;
     mapScene.hidden=walking;
     ui["play-screen"].dataset.view=walking?"walk":"overview";
     ui["zoom-button"].setAttribute("aria-pressed",String(overview));
-    ui["zoom-button"].lastElementChild.textContent=overview&&walkStage?.isAvailable()?"3D-Rundgang":"Übersicht";
+    ui["zoom-button"].lastElementChild.textContent=ui["zoom-button"].title=overview&&walkStage?.isAvailable()?"3D-Rundgang":"Übersicht";
     syncMouseLookUi();
   }
   function pointOfView(point){
@@ -213,7 +213,7 @@
   function faceStage(station){
     if(isWalking()&&(station?.id==="stage"||station?.dealer||station?.stand)){
       game.look.yaw=station.id==="stage"&&DasK.surfaceHeight(game.position.x,game.position.z)>1.35
-        ?Math.PI+(DasK.stage.angle??0)*Math.PI/180:pointOfView(station.actor??station.stand?.sign??DasK.stage);
+        ?Math.PI+(DasK.stage.angle??0)*Math.PI/180:pointOfView(station.actor??station.tableSign??station.stand?.sign??DasK.stage);
       game.look.pitch=defaultLook.pitch;
     }
   }
@@ -363,6 +363,7 @@
     ui["title-screen"].hidden=false;
     ui["play-screen"].hidden=true;
     ui.toolbar.hidden=true;
+    showStartNote("");
     ui.explore.focus({preventScroll:true});
   }
   window.addEventListener("rundgang-zurueck",goToTitle);
@@ -457,7 +458,7 @@
 
   function showMap(){
     openPanel("DAS K · Kornwestheim","Wo möchtest du hin?",{
-      text:"Wähle eine Station oder vergrößere und verschiebe den Ausschnitt.",wide:true,
+      wide:true,
     });
     const layout=node("div","map-layout");
     const mapWrap=node("div","map-canvas-wrap");
@@ -558,57 +559,61 @@
     updateView();
     if(!panel.open)scene.focus({preventScroll:true});
   }
+  const icons={
+    weiter:"M7 4l12 8-12 8z",karte:"M9 4L3 6.5V20l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20",
+    pass:"M12 3l2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6-4.3-4.2 6-.9z",
+    figur:"M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2",
+    welt:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
+    ticket:"M4 7h16v3.5a1.5 1.5 0 0 0 0 3V17H4v-3.5a1.5 1.5 0 0 0 0-3zM14 7v10",
+  };
   function showMenu(){
-    openPanel("DAS K · Kornwestheim","Rundgang-Menü",{
-      text:isWalking()
-        ?(canMouseLook
-          ?"Lauf mit WASD. Klick auf Maus-Blick oder mach einen Doppelklick ins Bild, um dich frei mit der Maus umzusehen (Esc für den Mauszeiger). Mit E öffnest du Infos zum Ort."
-          :"Lauf mit WASD oder dem Steuerkreuz. Zieh im Bild, um dich umzusehen. Mit E öffnest du Infos zum Ort.")
-        :"Lauf mit WASD oder den Pfeiltasten. Tippe einen Ort an oder drück E für Infos.",
-    });
-    const toggler=button(daniMoving?"Dani stehen lassen":"Dani weiterlaufen lassen",()=>{
-      daniMoving=!daniMoving;
-      writeStorage(daniKey,daniMoving?"on":"off");
-      showMenu();
-    },"quiet");
-    const tickets=node("a","button quiet","Messeinfos & Tickets");
-    tickets.href=eventUrl;
-    tickets.target="_blank";
-    tickets.rel="noopener noreferrer";
-    const audio=button(sound&&audioReady?"Ton ausschalten":"Ton einschalten",()=>{
-      toggleSound();showMenu();
-    },"quiet");
-    const overviewToggle=button(overview?"3D-Rundgang anzeigen":"2D-Übersicht anzeigen",()=>{
-      toggleOverview();closePanel();
-    },"quiet");
-    const speed=button(fastMode?"Fast-Modus aus":"Fast-Modus an",()=>{toggleSpeed();showMenu();},"quiet");
-    const graphics=button(quality==="sharp"?"Grafik: Scharf":"Grafik: Flüssig",()=>{
-      quality=quality==="sharp"?"light":"sharp";
-      writeStorage(qualityKey,quality);
-      showMenu();
-    },"quiet");
-    graphics.title="Scharf für mehr Details. Flüssig für schwächere Geräte.";
-    const group=(title,choices)=>{
-      const section=node("section","rundgang-menu-group");
-      const heading=node("h3",null,title);
-      const grid=node("div","rundgang-menu-grid");
-      grid.append(...choices);
-      section.append(heading,grid);
-      ui["panel-body"].append(section);
+    openPanel("DAS K · Kornwestheim","Menü");
+    const body=ui["panel-body"];
+    const tiles=node("div","menu-kacheln");
+    const tile=(text,icon,action)=>{
+      const btn=node(typeof action==="string"?"a":"button","menu-kachel");
+      btn.append(TourBuilder.icon(icons[icon]),node("span",null,text));
+      if(typeof action==="string"){btn.href=action;btn.target="_blank";btn.rel="noopener noreferrer";}
+      else{btn.type="button";btn.addEventListener("click",action);}
+      tiles.append(btn);
     };
-    group("Entdecken",[button("Weiter erkunden",closePanel),button("Karte öffnen",showMap,"quiet"),
-      button("Sammelpass öffnen",showChallenge,"quiet"),tickets]);
-    const figureDisplay=button(figures?"Figuren ausblenden":"Figuren einblenden",()=>{
-      figures=!figures;
-      writeStorage(figureKey,figures?"on":"off");
-      showMenu();
-    },"quiet");
-    const choices=[audio,speed,graphics,figureDisplay,...(figures?[toggler]:[])];
-    if(walkStage?.isAvailable())choices.unshift(overviewToggle);
-    group("Einstellungen",choices);
-    ui["panel-body"].append(LokalMusik.controls(enableSoundForMusic));
-    group("Rundgang",[button("Zum Startbild",goToTitle,"quiet"),
-      ...(editorEnabled?[button("Grundriss bearbeiten",openEditor,"quiet")]:[])]);
+    tile("Karte","karte",showMap);
+    tile("Sammelpass","pass",showChallenge);
+    tile("Figur ändern","figur",()=>{closePanel();ZusammenProbe.openFigure({playing:true});});
+    tile(worldMode?"Map wechseln":"Zum Start","welt",goToTitle);
+    tile("Tickets","ticket",eventUrl);
+    tile("Weiterspielen","weiter",closePanel);
+    // Schalter statt Knöpfe: Man sieht sofort, was an ist.
+    const switches=node("div","menu-schalter");
+    const toggle=(text,on,action)=>{
+      const row=node("button","menu-zeile");
+      row.type="button";row.setAttribute("role","switch");row.setAttribute("aria-checked",String(!!on()));
+      row.append(node("span",null,text),node("i"));
+      row.addEventListener("click",()=>{action();row.setAttribute("aria-checked",String(!!on()));});
+      switches.append(row);
+    };
+    toggle("Ton",()=>sound&&audioReady,toggleSound);
+    toggle("Schnell laufen",()=>fastMode,toggleSpeed);
+    if(walkStage?.isAvailable())toggle("Von oben",()=>overview,toggleOverview);
+    toggle("Scharfe Grafik",()=>quality==="sharp",()=>{
+      quality=quality==="sharp"?"light":"sharp";writeStorage(qualityKey,quality);
+    });
+    toggle("Figuren",()=>figures,()=>{
+      figures=!figures;writeStorage(figureKey,figures?"on":"off");
+    });
+    toggle("Dani läuft herum",()=>daniMoving,()=>{
+      daniMoving=!daniMoving;writeStorage(daniKey,daniMoving?"on":"off");
+    });
+    body.append(tiles,switches);
+    const more=(title,content)=>{
+      const box=node("details","menu-mehr");
+      box.append(node("summary",null,title),content);body.append(box);
+    };
+    more("Eigene Musik",LokalMusik.controls(enableSoundForMusic));
+    more("Steuerung",node("p","menu-hilfe",canMouseLook
+      ?"Laufen: W A S D oder Pfeiltasten · Umsehen: ziehen oder Doppelklick · Infos: E · Karte: M · Schnell: Umschalt"
+      :"Laufen: Pfeile unten links oder einen Ort antippen · Umsehen: im Bild wischen · Infos: auf die Markierung tippen"));
+    if(editorEnabled)actions(button("Grundriss bearbeiten",openEditor,"quiet"));
   }
 
   function showChallenge(){
@@ -734,7 +739,7 @@
     }
     const dt=lastFrame?Math.min(.052,(time-lastFrame)/1000):.017;
     lastFrame=time;
-    const state=!panel.open;
+    const state=!busy();
     const stepFrom=game.position;
     if(state){
       const speedFactor=actuallyFast()?fastMultiplier:1;
@@ -785,13 +790,14 @@
       }else{
         moveVelX=0;moveVelZ=0;
       }
-      const close=stations.filter(station=>distance(station,game.position)<=1.05&&(!station.stand||navigation().clearLine(game.position,station)))
+      const close=(Staende.interactionStations??stations).filter(station=>distance(station,game.position)<=1.05&&(!station.stand||navigation().clearLine(game.position,station)))
         .sort((a,b)=>distance(a,game.position)-distance(b,game.position))[0];
       if(close!==near){
         near=close;
         ui.interact.hidden=!near;
-        if(near)ui.interact.lastElementChild.textContent=near.name+" ansehen";
       }
+      // Der Händlername kann erst nach der Rückkehr an den Stand geladen sein.
+      if(near&&ui.interact.lastElementChild.textContent!==near.name+" ansehen")ui.interact.lastElementChild.textContent=near.name+" ansehen";
       const region=regionAt(game.position.x,game.position.z);
       const location=DasK.surfaceHeight(game.position.x,game.position.z)>.22?"Bühne":
         close&&close.id==="tickets"?"Tageskasse":(region?.name??"DAS K");
@@ -806,7 +812,7 @@
     }
     if(figures&&!document.hidden){
       if(daniMoving)daniClock+=dt*1000;
-      // Cat und Danny laufen getrennt von Danis Schalter. Reduzierte Bewegung bleibt respektiert.
+      // Cat und Denny laufen getrennt von Danis Schalter. Reduzierte Bewegung bleibt respektiert.
       patrolClock+=dt*1000;
     }
     const renderer=isWalking()?walkStage:mapStage;
@@ -824,7 +830,7 @@
   };
   window.addEventListener("keydown",event=>{
     if(event.target instanceof HTMLElement&&event.target.closest("#probe-chat,#avatar-dialog"))return;
-    if(!mode||editing||panel.open||event.ctrlKey||event.metaKey||event.altKey)return;
+    if(!mode||editing||busy()||event.ctrlKey||event.metaKey||event.altKey)return;
     const key=event.key.toLowerCase();
     if(key==="shift"){
       pressed.add("shift");
@@ -882,7 +888,7 @@
     syncMouseLookUi();
   });
   document.addEventListener("mousemove",event=>{
-    if(!isMouseLocked()||!mode||!isWalking()||panel.open||editing)return;
+    if(!isMouseLocked()||!mode||!isWalking()||busy()||editing)return;
     const mx=event.movementX||0, my=event.movementY||0;
     if(!mx&&!my)return;
     game.look=applyMouseLookDelta(game.look,mx,my);
@@ -928,7 +934,7 @@
     walkScene.setPointerCapture(event.pointerId);
   });
   walkScene.addEventListener("dblclick",event=>{
-    if(!canMouseLook||!mode||!isWalking()||panel.open||editing||isMouseLocked())return;
+    if(!canMouseLook||!mode||!isWalking()||busy()||editing||isMouseLocked())return;
     event.preventDefault();
     enterMouseLook();
   });
@@ -957,6 +963,8 @@
   const params=new URLSearchParams(location.search);
   const sprache=params.get("sprache")==="en"?"en":"de";
   const editorEnabled=params.get("editor")==="1";
+  const worldMode=params.get("welt")==="1";
+  const en=sprache==="en", say=(de,english)=>en?english:de;
   ui["editor-open"].hidden=!editorEnabled;
   function findPublicStand(raw){
     if(typeof raw!=="string"||!/^[1-9]\d{0,2}$/.test(raw.trim()))return null;
@@ -968,12 +976,45 @@
     return station?{publicNr,station}:null;
   }
   const requestedStand=findPublicStand(params.get("stand"));
-  if(requestedStand&&ui["stand-target-hint"]){
-    ui["stand-target-hint"].textContent=sprache==="en"
-      ?"Selected stand: Stand "+requestedStand.publicNr+" · Start the tour to be guided straight there."
-      :"Ausgewählter Stand: Stand "+requestedStand.publicNr+" · Starte den Rundgang, um direkt dorthin geführt zu werden.";
-    ui["stand-target-hint"].hidden=false;
+  if(requestedStand)for(const hint of [ui["stand-target-hint"],ui["avatar-target"]])if(hint){
+    hint.textContent=say("Ziel: Stand ","Going to: Stand ")+requestedStand.publicNr;
+    hint.hidden=false;
   }
+  function showStartNote(text){
+    const note=ui["start-note"];
+    if(note){note.textContent=text;note.hidden=!text;}
+  }
+  if(en&&ui["start-note"]){
+    document.documentElement.lang="en";
+    for(const [id,text] of Object.entries({title:"Where to?","avatar-open-text":"Change figure","explore-los":"Let’s go","avatar-title":"Your figure","avatar-cancel":"Cancel",
+      "avatar-share-hint":"Others will see your figure. Vendor figures stay at their stand even when offline.",
+      "avatar-monitor-hint":"All guests see your figure and nickname. The team checks them first. Switching off deletes it again."}))ui[id].textContent=text;
+    ui["avatar-photo-open"].lastElementChild.textContent="Selfie";ui["avatar-random"].lastElementChild.textContent="Random";
+    ui["map-button"].lastElementChild.textContent="Map";ui["menu-button"].lastElementChild.textContent="Menu";
+    ui["avatar-monitor-on"].previousElementSibling.textContent="Show on the event screens";
+  }
+  // TRACACON WORLD: alle freigegebenen und geplanten Maps. Ohne Antwort bleibt das DAS K wählbar.
+  function worldCard(map){
+    const open=map.status==="available", card=node("a","welt-karte "+(open?"welt-offen":"welt-bald"));
+    card.href=open?map.spiel:map.termin;card.target="_top";
+    if(map.bild){const image=node("img");image.src=map.bild;image.alt="";card.append(image);}
+    const info=node("span","welt-info");
+    info.append(node("strong",null,map.name),node("small",null,map.ort+(open?" · ":"\n")+map.datum));
+    card.append(info,node("span",open?"welt-los":"welt-marke",open?say("Los geht’s","Let’s go"):map.status==="archive"?say("Rückblick","Review"):say("Bald","Soon")));
+    return card;
+  }
+  async function loadWorld(){
+    try{
+      const response=await fetch("/api/rundgang/welten?sprache="+sprache);
+      if(!response.ok)return;
+      for(const map of (await response.json()).maps){
+        if(map.id===termin)ui["explore-info"].textContent=map.ort+" · "+map.datum;
+        else ui["welt-karten"].append(worldCard(map));
+      }
+    }catch{/* Ohne Verbindung bleibt nur die eigene Map */}
+  }
+  if(worldMode){document.documentElement.dataset.welt="1";void loadWorld();}
+  if(window.top!==window.self)document.documentElement.dataset.rahmen="1";
   function startTogether(showAvatar=false){
     if(mode)return;
     start(undefined,showAvatar);
@@ -986,11 +1027,25 @@
     if(!mode||behindTouched||behind||!ZusammenProbe.picture())return;
     behind=true;ui["camera-mode"].setAttribute("aria-pressed","true");updateView();
   });
+  // „Weiter“ im Figurenstudio: aus dem Spiel zurück ins Spiel, in TRACACON WORLD zur Map-Auswahl, sonst direkt in die Halle.
   window.addEventListener("rundgang-gemeinsam-starten",e=>{
+    const fehler=e.detail?.fehler;
+    if(mode){
+      if(fehler)toast(fehler,9000);
+      if(e.detail?.showAvatar&&!behind)ui["camera-mode"].click();
+      // Eine neue Bildfigur liegt im Konto. Der Raum liest sie beim erneuten Verbinden an derselben Stelle.
+      if(e.detail?.changed)void ZusammenProbe.saveBeforeProfile().then(()=>{if(mode)ZusammenProbe.join(true);});
+      scene.focus({preventScroll:true});
+      return;
+    }
+    if(worldMode){
+      showStartNote(fehler??"");
+      ui.explore.focus({preventScroll:true});
+      return;
+    }
     startTogether(e.detail?.showAvatar===true);
-    if(e.detail?.fehler)setTimeout(()=>toast(e.detail.fehler,9000),400);
+    if(fehler)setTimeout(()=>toast(fehler,9000),400);
   });
-  ui["challenge-launch"].addEventListener("click",()=>{startTogether(!!ZusammenProbe.picture());showChallenge();});
   ui["challenge-button"].addEventListener("click",showChallenge);
   if(resumeKey)try{
     const saved=JSON.parse(sessionStorage.getItem(resumeKey));
@@ -1009,5 +1064,6 @@
   ui["menu-button"].addEventListener("click",showMenu);
   ui["zoom-button"].addEventListener("click",toggleOverview);
   ui.interact.addEventListener("click",()=>{if(near)showStation(near);});
-  ui.guide.addEventListener("click",showMap);
+  // Erster Schritt beim Betreten ist immer die eigene Figur.
+  if(!mode&&!editorEnabled)ZusammenProbe.openFigure?.({first:true});
 })();

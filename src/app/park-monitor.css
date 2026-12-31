@@ -1,0 +1,99 @@
+/* Monitore an Eingang und Kasse im Stil der Instagram-Beiträge: Kritzelwand, große kursive Schrift, ein Pinselstreifen, das Axolotl von Zebi Art und seine Freunde.
+   Text und Tafeln stehen still, nur die Szene dahinter bewegt sich. Die Bühne ist immer 16:9, alle Maße hängen an ihrer Breite (cqw). */
+.tc-park-page{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:#000;color:#fff}
+.tc-park{flex:1;min-height:9rem;container-type:size;display:grid;place-items:center;background:#000;overflow:hidden}
+.tc-park:fullscreen{width:100vw;height:100vh;cursor:none}
+.tc-park-stage{--tc-cyan:#5ce5e9;container-type:inline-size;position:relative;width:min(100cqw,177.777cqh);aspect-ratio:16/9;overflow:hidden;background:linear-gradient(100deg,#060b0cee,#12201fe8 45%,#1f3335e0),url("/kritzel-muster.webp") center/78cqw;color:#fff;font-family:"Montserrat Variable",system-ui,sans-serif;font-style:italic;isolation:isolate}
+.tc-park-stage *{box-sizing:border-box}
+.tc-park-stage>*{position:absolute}
+.tc-park-stage p,.tc-park-stage h1{margin:0}
+.tc-park-stage img{max-width:none}
+/* Kopf */
+.tc-park-bar{inset:2.6cqw 4cqw auto;height:5cqw;display:flex;align-items:center;gap:2cqw}
+.tc-park-bar img{height:5cqw;width:auto}
+.tc-park-bar span{padding:.75cqw 1.8cqw;border:.22cqw solid var(--tc-cyan);border-radius:5cqw;background:#06090be0;color:var(--tc-cyan);font-weight:800;font-size:1.75cqw;line-height:1.1;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc-park-bar b{margin-left:auto;font-weight:900;font-size:4.2cqw;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;text-transform:uppercase;text-shadow:.25cqw .25cqw 0 #000}
+.tc-desk .tc-park-bar b{padding:.7cqw 2cqw;border-radius:5cqw;background:var(--tc-cyan);color:#000;font-size:2.8cqw;text-shadow:none}
+/* Botschaft */
+.tc-park-board{left:4cqw;top:9.6cqw;bottom:10.6cqw;width:64cqw}
+[data-card=true] .tc-park-board{bottom:18.6cqw}
+.tc-park-stage[data-card=true][data-qr=false] h1{font-size:7cqw}
+.tc-park-stage[data-card=true] .tc-park-sub{margin-top:1.3cqw}
+[data-qr=true] .tc-park-board{width:55cqw}
+.tc-park-board>div{height:100%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:0 .6cqw;overflow:hidden;animation:tc-park-in .5s ease-out both}
+.tc-park-stage .tc-park-head{color:var(--tc-cyan);font-weight:900;font-size:3.8cqw;line-height:1.1;text-transform:uppercase;text-shadow:.25cqw .25cqw 0 #000}
+.tc-park-stage h1{margin-top:.5cqw;font:italic 900 7.8cqw/1.02 "Montserrat Variable",system-ui,sans-serif;text-transform:uppercase;text-wrap:balance;letter-spacing:-.01em;text-shadow:.38cqw .38cqw 0 #000}
+.tc-park-stage h1[data-long=true],.tc-park-stage[data-qr=true] h1{font-size:6.2cqw}
+.tc-park-stage[data-kind=check] h1{font-size:6.4cqw}
+.tc-park-stage .tc-park-sub{margin:2cqw 0 .9cqw;max-width:100%;padding:1.25cqw 3.2cqw 1.2cqw 3cqw;background:var(--tc-cyan);color:#000;font-weight:900;font-size:2.15cqw;line-height:1.2;text-transform:uppercase;text-wrap:balance;transform:rotate(-1.6deg);
+clip-path:polygon(2.2cqw 0,calc(100% - .9cqw) 0,calc(100% - 1.6cqw) 14%,calc(100% - .2cqw) 16%,calc(100% - 1.1cqw) 32%,100% 34%,calc(100% - 1.4cqw) 57%,calc(100% - .4cqw) 59%,calc(100% - 1.9cqw) 78%,calc(100% - .6cqw) 80%,calc(100% - 1.2cqw) 100%,1.3cqw 100%,2cqw 87%,0 87%,1.5cqw 67%,.6cqw 65%,1.6cqw 49%,.1cqw 48%,1.3cqw 27%,.7cqw 25%)}
+.tc-park-stage .tc-park-extra{margin-top:1cqw;font-weight:800;font-size:1.9cqw;line-height:1.25;text-wrap:balance;text-shadow:.15cqw .15cqw 0 #000}
+/* Einlassstopp mit Uhr */
+.tc-park-stage[data-stop=true] h1{font-size:5.4cqw}
+.tc-park-stage .tc-park-guess{margin-top:1.2cqw;font-weight:800;font-size:1.8cqw;line-height:1.1}
+.tc-park-board .tc-entry-clock-slot{--entry-clock-size:11cqw}
+.tc-park-board .tc-entry-clock,.tc-park-board .tc-entry-delta{font:italic 900 1em/1 "Montserrat Variable",system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.tc-park-board .tc-entry-clock{text-shadow:.045em .045em 0 #000}
+.tc-park-board .tc-entry-track{width:42cqw;height:.9cqw;margin:2.6cqw 0 .2cqw;border:0;background:#ffffff38}
+.tc-park-board .tc-entry-mascot{width:3cqw;height:auto;bottom:10%}
+.tc-park-board .tc-entry-door{width:3cqw;height:auto;color:#fff;transform:translate(135%,-50%)}
+.tc-park-stage[data-stop=true] .tc-park-sub{margin-top:1.6cqw;font-size:1.65cqw}
+/* Nächste Öffnung */
+.tc-park-card{left:4.6cqw;bottom:12.4cqw;display:flex;align-items:center;gap:1.5cqw;padding:.8cqw 2cqw;border:.22cqw solid var(--tc-cyan);border-radius:1.2cqw;background:#06090be0;font-weight:800;font-size:1.75cqw;line-height:1.1;white-space:nowrap}
+.tc-park-card span{color:var(--tc-cyan);text-transform:uppercase}
+.tc-park-card b{font-weight:900;font-size:3.6cqw;line-height:1;font-variant-numeric:tabular-nums}
+.tc-park-card i{font-style:inherit}
+.tc-park-qr{right:22cqw;bottom:12cqw;z-index:2;width:17cqw;padding:.6cqw .6cqw 1cqw;border-radius:1.2cqw;background:#fff;color:#000;text-align:center}
+.tc-park-qr img{display:block;width:15.4cqw;height:15.4cqw;margin:auto}
+.tc-park-qr span{display:block;white-space:nowrap;font-weight:900;font-size:1.25cqw;line-height:1.1}
+/* Szene hinter allem; das Axolotl steht auf der Linie vor einem hellen Schein, damit seine schwarzen Umrisse zu sehen sind */
+.tc-park-scene{inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+.tc-park-stage::before{content:"";position:absolute;z-index:-2;inset:0;background:radial-gradient(34cqw 30cqw at 81% 58%,#5ce5e9b8,#3fb4b970 45%,#3fb4b900)}
+.tc-park-figure{z-index:-1;right:3cqw;bottom:9.4cqw;width:31cqw;height:36cqw}
+.tc-park-figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;opacity:0}
+.tc-park-figure img[data-on=true]{opacity:1}
+[data-qr=true] .tc-park-figure{right:.8cqw;width:21cqw;height:31cqw}
+/* Letzte Sekunden */
+.tc-park-last{left:4.6cqw;top:9.6cqw;bottom:10.6cqw;display:grid;align-content:center;text-transform:uppercase}
+.tc-park-stage .tc-park-last p{color:var(--tc-cyan);font-weight:900;font-size:3.9cqw;line-height:1.1;text-shadow:.25cqw .25cqw 0 #000}
+.tc-park-last b{font-weight:900;font-size:25cqw;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-shadow:.8cqw .8cqw 0 #000}
+/* Letzte zehn Minuten vor der ersten Öffnung: Minuten und Sekunden */
+.tc-park-last[data-long=true] b{font-size:21cqw}
+/* Eine Stunde vor der ersten Öffnung: große Uhr auf der Tafel, darunter feste Hinweise */
+.tc-park-stage[data-soon=true] h1{font-size:4.2cqw}
+.tc-park-board .tc-park-soon{display:block;margin-top:.4cqw;font-weight:900;font-size:11cqw;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;text-shadow:.5cqw .5cqw 0 #000}
+.tc-park-stage[data-soon=true] .tc-park-sub{margin-top:1cqw}
+.tc-park-stage .tc-park-tips{margin:1cqw 0 0;padding:0 0 0 2.4cqw;font-weight:800;font-size:1.75cqw;line-height:1.35;font-style:normal;text-shadow:.15cqw .15cqw 0 #000}
+.tc-park-tips li::marker{color:var(--tc-cyan)}
+/* Fuß: Tagesablauf oder ein Satz */
+.tc-park-track,.tc-park-stage .tc-park-strip{inset:auto 0 0;z-index:1;height:9.7cqw;background:#000;border-top:.3cqw solid var(--tc-cyan)}
+.tc-park-track::before,.tc-park-strip::before{content:"";position:absolute;inset:-1cqw 0 auto;height:.15cqw;background:var(--tc-cyan)}
+.tc-park-stage .tc-park-strip{display:grid;place-items:center;padding:0 3cqw;color:var(--tc-cyan);font-weight:800;font-size:2.9cqw;line-height:1.1;font-style:normal;text-transform:uppercase}
+/* Tageskasse öffnet oder schließt: für kurze Zeit statt des Tagesablaufs */
+.tc-park-stage .tc-park-notice{inset:auto 0 0;z-index:1;height:9.7cqw;display:flex;align-items:center;justify-content:center;gap:2.6cqw;padding:0 3cqw;background:var(--tc-cyan);color:#000;line-height:1.1;white-space:nowrap;animation:tc-park-in .5s ease-out both}
+.tc-park-notice b{font-weight:900;font-size:4cqw;text-transform:uppercase}
+.tc-park-notice span{font-weight:800;font-size:2.1cqw}
+.tc-park-stage .tc-park-notice[data-kind=closed]{background:#fff}
+.tc-park-track{padding:0 4.6cqw}
+.tc-park-rail{position:relative;height:.7cqw;margin-top:1.7cqw;border-radius:1cqw;background:#ffffff38}
+.tc-park-rail i{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:var(--tc-cyan)}
+.tc-park-rail b{position:absolute;top:-.35cqw;width:.3cqw;height:1.4cqw;margin-left:-.15cqw;background:#fff}
+.tc-park-labels{position:relative;margin-top:.9cqw;font-style:normal}
+.tc-park-labels div{position:absolute;color:#fffc;font-weight:700;font-size:1.6cqw;line-height:1.2;white-space:nowrap}
+.tc-park-labels div[data-on=true]{color:var(--tc-cyan)}
+.tc-park-labels b{display:block;font-weight:900;font-size:2.3cqw;line-height:1.15;font-variant-numeric:tabular-nums}
+.tc-park-labels .tc-park-end{right:0;text-align:right}
+.tc-park-confetti{inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+@keyframes tc-park-in{from{transform:translateX(-1.5cqw);opacity:0}to{transform:none;opacity:1}}
+/* Tageskasse: die gerufene Nummer so groß wie möglich */
+.tc-park-stage.tc-desk[data-mode=customer] h1{font-size:11cqw}
+.tc-park-stage.tc-desk[data-mode=customer][data-qr=true] h1{font-size:10.4cqw}
+/* Leiste am Monitorfenster: nur beim Öffnen und bei Mausbewegung, im Vollbild nie */
+.tc-monitor-bar{position:fixed;inset:auto 0 0;z-index:110;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.6rem 1rem;padding:.7rem 1rem;background:#fbf8f3;color:#120d17;border-top:4px solid #5ce5e9;font-weight:700;transition:transform .25s,opacity .25s,visibility .25s}
+.tc-monitor-bar[data-show=false]:not(:focus-within){transform:translateY(100%);opacity:0;visibility:hidden}
+.tc-monitor-button{min-height:2.85rem;padding:.45rem 1rem;border:3px solid #120d17;border-radius:.6rem;background:#fff;font-weight:850;cursor:pointer}
+.tc-monitor-button:first-child{background:#5ce5e9}
+.tc-monitor-button:focus-visible{outline:3px solid #f6c430;outline-offset:2px}
+/* Vorschau im Team-Menü */
+.tc-park-preview{aspect-ratio:16/9;container-type:size;display:grid;place-items:center;overflow:hidden;background:#000;color:#fff}
+@media(prefers-reduced-motion:reduce){.tc-park-stage *,.tc-park-stage *::before{animation:none!important;transition:none!important}}

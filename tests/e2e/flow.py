@@ -37,11 +37,10 @@ RESET_PASSWORD = secrets.token_urlsafe(24)
 RECOVERY_PASSWORD = secrets.token_urlsafe(24)
 
 
-def fill_registration(page, email, nickname, password=PASSWORD, password2=None):
+def fill_registration(page, email, nickname, password=PASSWORD):
     page.get_by_label("E-Mail-Adresse").fill(email)
     page.get_by_label("Nickname").fill(nickname)
     page.get_by_label("Passwort", exact=True).fill(password)
-    page.get_by_label("Passwort wiederholen").fill(password2 or password)
     page.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
     page.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
     page.get_by_role("button", name="Konto erstellen").click()
@@ -86,10 +85,10 @@ with sync_playwright() as p:
     expect(a.get_by_text("Bitte akzeptiere die Community-Regeln.")).to_be_visible()
     step("Registrierung prüft alle Pflichtangaben")
 
-    fill_registration(a, "dani@example.invalid", "Dani_TCG", PASSWORD, WRONG_PASSWORD)
-    expect(a.get_by_text("Die beiden Passwörter stimmen nicht überein.")).to_be_visible()
+    fill_registration(a, "dani@example.invalid", "Dani_TCG", "kurz")
+    expect(a.get_by_text("Das Passwort braucht mindestens 8 Zeichen.")).to_be_visible()
     expect(a.get_by_label("Nickname")).to_have_value("Dani_TCG")
-    step("Ungleiche Passwörter werden gemeldet, Eingaben bleiben")
+    step("Zu kurzes Passwort wird gemeldet, Eingaben bleiben")
 
     fill_registration(a, "dani@example.invalid", "Dani_TCG")
     expect(a.get_by_role("heading", name="E-Mail-Adresse bestätigen")).to_be_visible()
@@ -149,7 +148,6 @@ with sync_playwright() as p:
     phone.get_by_role("link", name=re.compile("^Konto")).click()
     expect(phone).to_have_url(re.compile(r"/de/einstellungen/konto$"))
     phone.get_by_label("Neues Passwort").fill(RESET_PASSWORD)
-    phone.get_by_label("Passwort wiederholen").fill(RESET_PASSWORD)
     phone.get_by_role("button", name="Passwort speichern").click()
     expect(phone.get_by_text("Passwort gespeichert.")).to_be_visible()
     step("Passwort im Profil geändert")
@@ -164,7 +162,6 @@ with sync_playwright() as p:
     forgot.get_by_role("button", name="Weiter").click()
     expect(forgot.get_by_role("heading", name="Neues Passwort festlegen")).to_be_visible()
     forgot.get_by_label("Neues Passwort").fill(RECOVERY_PASSWORD)
-    forgot.get_by_label("Passwort wiederholen").fill(RECOVERY_PASSWORD)
     forgot.get_by_role("button", name="Passwort speichern und anmelden").click()
     expect(forgot).to_have_url(re.compile(r"/de/profil$"))
     step("Passwort vergessen: Code, neues Passwort, angemeldet")
@@ -191,7 +188,6 @@ with sync_playwright() as p:
     expect(m).to_have_url(re.compile(r"/de/willkommen$"))
     m.get_by_label("Nickname").fill("Kartenfan")
     m.get_by_label("Passwort", exact=True).fill(PASSWORD)
-    m.get_by_label("Passwort wiederholen").fill(PASSWORD)
     m.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
     m.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
     m.get_by_role("button", name="Los geht's").click()

@@ -40,6 +40,7 @@ blocks: set[tuple[str, str]] = set()
 
 PUBLIC_BUCKETS = ("listing-photos", "avatars", "post-photos", "haendler-logos")
 posts: dict[str, dict] = {}
+profile_pins: dict[str, dict] = {}
 post_photos: dict[str, dict] = {}  # foto_id -> {post_id, position}
 post_likes: set[tuple[str, str]] = set()  # (post_id, user_id)
 listing_likes: set[tuple[str, str]] = set()  # (listing_id, user_id) – Herzen für Karten
@@ -60,12 +61,17 @@ ig_refreshes: list[str] = []
 ig_enabled = {"on": False}  # nur im Instagram-Test eingeschaltet
 
 saved_searches: dict[str, dict] = {}  # Suchaufträge
+messe_guest_scans: dict[str, int] = {}
+guest_scans: dict[str, int] = {}  # Preis-Check ohne Konto: Scans pro Browser
 card_scans: dict[str, int] = {}  # Kartenscanner: Scans pro Mitglied
 scanned_saves: list[dict] = []  # Scan-Modus: gemeinsam gespeicherte Karten
 SCAN_BINDER = {"id": "00000000-0000-4000-8000-00000000b001", "name": "Scan-Testbinder",
                "color": "red", "visibility": "private", "effect": "none", "cover_image": None}
 scan_binder_deleted = False  # Binder löschen (DELETE /rest/v1/binders)
+custom_binders: dict[str, dict] = {}
+cover_library: dict[tuple[str,str],str] = {}
 notes: list[dict] = []  # Benachrichtigungen "search_match" und "follow_request"
+kasse_access: dict[str, dict] = {}  # Zugang zur Tageskasse (wie public.kasse_access, 20261226090000_kasse_zugang.sql)
 
 
 def search_matches(l, s):
@@ -161,8 +167,15 @@ def ev_public(e, uid):
         "checked_in": (e["id"], uid) in checkins}
 
 
+def can_view_binder(uid, binder):
+    return bool(binder) and (uid == binder["owner_id"] or is_team(uid)
+        or binder["visibility"] == "public" and can_view(uid, binder["owner_id"])
+        or binder["visibility"] == "followers" and follows.get((uid,binder["owner_id"])) == "accepted")
+
+
 def can_view_post(uid, po):
     return bool(po) and (not po["hidden"] or po["author_id"] == uid or is_team(uid)) and can_view(uid, po["author_id"]) \
+        and (not po.get("binder_id") or can_view_binder(uid,custom_binders.get(po["binder_id"]))) \
         and (uid is None or is_team(uid) or not blocked_between(uid, po["author_id"])) \
         and (po.get("audience", "public") == "public" or po["author_id"] == uid or is_team(uid)
              or follows.get((uid, po["author_id"])) == "accepted")
@@ -178,6 +191,7 @@ def post_item(po, uid):
             "caption": po["caption"], "highlighted": bool(po.get("highlighted_at")) and po.get("source", "app") == "app", "hidden": po["hidden"],
             "source": po.get("source", "app"), "external_url": po.get("external_url"), "is_video": po.get("is_video", False),
             "audience": po.get("audience", "public"),
+            "binder": custom_binders.get(po.get("binder_id")),
             "author": {"id": a["id"], "nickname": a["nickname"], "avatar_id": a["avatar_id"], "role": a["role"]},
             "photos": photos_of(po["id"]), "like_count": sum(1 for (p_, _) in post_likes if p_ == po["id"]),
             "comment_count": sum(1 for c in comments.values() if c["post_id"] == po["id"]),
@@ -289,6 +303,13 @@ def unread_for(c, uid):
 
 def hidden_for(c, uid):
     return c["seller_hidden_at"] if c["seller_id"] == uid else c["buyer_hidden_at"]
+
+
+def kasse_view(k, uid):
+    if not k:
+        return None
+    return {"id": k["id"], "event_id": k["event_id"], "event_name": k["event_name"], "status": k["status"],
+            "code": k["code"] if k["user_id"] == uid and k["status"] == "approved" else None, "code_until": k.get("code_until")}
 
 
 def now_iso():
@@ -442,6 +463,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {k: v for k, v in u.items() if k != "password"}) if u else self.send(401, {"error_code": "bad_jwt", "code": "bad_jwt", "msg": "invalid"})
         if url.path.endswith("jwks.json"):
             return self.send(200, {"keys": []})
+        if url.path in ("/rest/v1/listings", "/rest/v1/listing_photos"):
+            u = self.me()
+            q = parse_qs(url.query)
+            own = [l for l in listings.values() if u and l["owner_id"] == u["id"]]
+            if url.path.endswith("listing_photos"):
+                return self.send(200, [{"id": p} for l in own if l["id"] in q["listing_id"][0] for p in listing_photos(l["id"])])
+            return self.send(200, [{"id": l["id"]} for l in own if l.get("binder_id") == q["binder_id"][0][3:] and l["status"] in q["status"][0]])
+        if url.path == "/rest/v1/profile_highlights":
+            u=self.me()
+            return self.send(200,[p for p in profile_pins.values() if u and p["owner_id"]==u["id"]])
         if url.path == "/rest/v1/profiles":
             u = self.me()
             if not u:
@@ -577,6 +608,14 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/auth/v1/resend":
             sent_codes.append(data.get("email", ""))
             return self.send(200, {})
+        if url.path == "/auth/v1/verify" and data.get("token_hash"):
+            # Link aus der Registrierungsmail: Hash „link-<E-Mail>“, nur einmal gültig
+            email = data["token_hash"].removeprefix("link-").replace("_at_", "@").replace("_dot_", ".")
+            user = users.get(email)
+            if not user or user.get("confirmed", True) or data.get("type") != "email":
+                return self.send(403, {"error_code": "otp_expired", "code": "otp_expired", "msg": "Token has expired or is invalid"})
+            user["confirmed"] = True
+            return self.send(200, self.session(self.public_user(user)))
         if url.path == "/auth/v1/verify":
             user = users.get(data.get("email", "").lower())
             if not user or data.get("token") != CODE:
@@ -604,6 +643,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, self.session(self.public_user(user)))
         if url.path == "/auth/v1/logout":
             return self.send(204)
+        if url.path == "/rest/v1/image_library":
+            u = self.me()
+            if not u or "owner_id" in data:
+                return self.send(403, {"code":"42501","message":"permission denied"})
+            cover_library.setdefault((u["id"], data["image_id"]), now_iso())
+            return self.send(201)
+        if url.path == "/rest/v1/collection_removals":
+            return self.send(201)
         if url.path.startswith("/rest/v1/rpc/"):
             return self.rpc(url.path.rsplit("/", 1)[1], data)
         if url.path.startswith("/json/2/"):
@@ -666,6 +713,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_DELETE(self):
         global scan_binder_deleted
         url = urlparse(self.path)
+        if url.path=="/rest/v1/profile_highlights":
+            u=self.me()
+            q=parse_qs(url.query)
+            for k, pin in list(profile_pins.items()):
+                if u and pin["owner_id"]==u["id"] and (q.get("id",[""])[0]=="eq."+k or (pin["binder_id"] and q.get("binder_id",[""])[0]=="eq."+pin["binder_id"])):
+                    del profile_pins[k]
+            return self.send(204)
         if url.path == "/rest/v1/binders":
             u = self.me()
             if not u:
@@ -679,6 +733,15 @@ class Handler(BaseHTTPRequestHandler):
                         l["binder_id"] = None
                         l["pocket"] = None
             return self.send(204)
+        if url.path == "/rest/v1/listings":
+            u = self.me()
+            q = parse_qs(url.query)
+            gone = [l for l in listings.values() if u and l["owner_id"] == u["id"] and l.get("binder_id") == q["binder_id"][0][3:] and l["status"] in q["status"][0]]
+            for l in gone:
+                for pid in listing_photos(l["id"]):
+                    photos.pop(pid)
+                listings.pop(l["id"])
+            return self.send(200, [{"tcg": l["tcg"], "kind": l["kind"]} for l in gone])
         if url.path.startswith("/storage/v1/object/"):
             u = self.me()
             bucket = url.path.split("/storage/v1/object/", 1)[1].strip("/")
@@ -732,7 +795,7 @@ class Handler(BaseHTTPRequestHandler):
                 "city": p["city"] if cv else None, "website": p["website"] if cv else None,
                 "instagram": p.get("instagram") if cv else None,
                 "listing_count": sum(1 for l in listings.values() if l["owner_id"] == p["id"] and l["status"] in ("active", "reserved")),
-                "post_count": sum(1 for po in posts.values() if po["author_id"] == p["id"] and not po["hidden"]),
+                "post_count": sum(1 for po in posts.values() if po["author_id"] == p["id"] and not po["hidden"] and (not po.get("binder_id") or can_view_post(uid,po))),
                 "follower_count": sum(1 for (a, b), st in follows.items() if b == p["id"] and st == "accepted"),
                 "following_count": sum(1 for (a, b), st in follows.items() if a == p["id"] and st == "accepted"),
                 "my_follow": follows.get((uid, p["id"]), "none"), "follows_me": follows.get((p["id"], uid)) == "accepted",
@@ -826,6 +889,44 @@ class Handler(BaseHTTPRequestHandler):
         return self.send(200, out)
 
     def rpc_inner(self, name, data):
+        if name in ("messe_scan_access", "messe_scan_active", "claim_messe_scan", "claim_messe_scan_ai", "messe_scan_left", "claim_messe_scan_with_left"):
+            if self.headers.get("Authorization", "") != f"Bearer {SERVICE_KEY}":
+                return self.send(401, {"code": "42501", "message": "permission denied"})
+            event = "00000000-0000-4000-8000-00000000e001"
+            allowed = os.environ.get("MOCK_MESSE_SCAN") == "1"
+            if name == "messe_scan_access":
+                if allowed and data.get("p_code_hash") == hashlib.sha256(b"m"*32).hexdigest():
+                    from datetime import datetime, timedelta, timezone
+                    return self.send(200, {"event_id": event, "closes_at": (datetime.now(timezone.utc)+timedelta(hours=1)).isoformat()})
+                return self.send(200, None)
+            active = allowed and data.get("p_event") == event
+            if name == "messe_scan_active" or name == "claim_messe_scan_ai":
+                return self.send(200, active)
+            guest=data.get("p_guest")
+            used=messe_guest_scans.get(guest,0)
+            if name == "messe_scan_left":
+                return self.send(200, 50-used if active else None)
+            status="closed" if not active else "guest_empty" if used>=50 else "ok"
+            if status=="ok":
+                used+=1
+                messe_guest_scans[guest]=used
+            if name == "claim_messe_scan_with_left":
+                return self.send(200, {"status":status,"left":50-used if active else None})
+            return self.send(200, status)
+        if name in ("guest_scans_left", "claim_guest_scan", "refund_guest_scan"):
+            if self.headers.get("Authorization", "") != f"Bearer {SERVICE_KEY}":
+                return self.send(401, {"code": "42501", "message": "permission denied for function " + name})
+            guest = data.get("p_guest")
+            used = guest_scans.get(guest, 0)
+            if name == "claim_guest_scan":
+                if used >= 10:
+                    raise RpcError(400, "P0001", "guest_scan_empty")
+                used += 1
+                guest_scans[guest] = used
+            elif name == "refund_guest_scan":
+                used = max(0, used - 1)
+                guest_scans[guest] = used
+            return self.send(200, 10 - used)
         if name in ("sync_events", "sync_events_failed", "instagram_state", "import_instagram_post", "instagram_sync_done"):
             if self.headers.get("Authorization", "") != f"Bearer {SERVICE_KEY}":
                 return self.send(401, {"code": "42501", "message": "permission denied for function " + name})
@@ -833,16 +934,97 @@ class Handler(BaseHTTPRequestHandler):
         if name in ("search_listings", "get_listing", "get_profile", "profile_listings", "list_follows", "profile_dealer_overview",
                     "profile_dealer_shop", "dealer_profile_save", "dealer_event_offer_save", "my_dealer_offers", "label_lookup"):
             return self.public_rpc(name, data)
+        if name in ("profile_highlights","profile_highlights_v2","my_highlight_candidates","save_content_highlight"):
+            u=self.me()
+            uid=u["id"] if u else None
+            if name in ("profile_highlights","profile_highlights_v2"):
+                profile=profile_by_nick(data["p_nickname"])
+                if not profile or not can_view(uid,profile["id"]): return self.send(200,[])
+                out=[]
+                for pin in profile_pins.values():
+                    if pin["owner_id"]!=profile["id"]: continue
+                    post=posts.get(pin["post_id"])
+                    listing=listings.get(pin["listing_id"])
+                    if post and not post["hidden"] and can_view_post(uid,post):
+                        kind="post"; photo=(photos_of(post["id"]) or [None])[0]; card_photo=None; card_image=None
+                    elif listing and listing["status"] in ("collection","active","reserved") and visible(listing,uid):
+                        kind="card" if listing["status"]=="collection" else "listing"; photo=None; card_photo=(listing_photos(listing["id"]) or [None])[0]; card_image=listing.get("card_image")
+                    else: continue
+                    if name=="profile_highlights": continue
+                    out.append({**pin,"kind":kind,"target_id":pin["post_id"] or pin["listing_id"],"color":"night","cover_image":None,"card_photo":card_photo,"post_photo":photo,"card_image":card_image})
+                return self.send(200,out)
+            if not uid: raise RpcError(403,"42501","permission denied")
+            kind=data["p_kind"]
+            if name=="my_highlight_candidates":
+                query=(data.get("p_query") or "").lower()
+                if kind=="post":
+                    return self.send(200,[{"target_id":p["id"],"title":p["caption"] or "Beitrag","kind":"post","photo_id":(photos_of(p["id"]) or [None])[0],"card_image":None} for p in posts.values() if p["author_id"]==uid and not p["hidden"] and query in p["caption"].lower()][:60])
+                return self.send(200,[{"target_id":l["id"],"title":l["title"],"kind":kind,"photo_id":(listing_photos(l["id"]) or [None])[0],"card_image":l.get("card_image")} for l in listings.values() if l["owner_id"]==uid and query in l["title"].lower() and ((kind=="card" and l["status"]=="collection") or (kind=="listing" and l["status"] in ("active","reserved")))][:60])
+            target=data["p_target"]
+            post=posts.get(target) if kind=="post" else None
+            listing=listings.get(target) if kind=="listing" else None
+            if not ((post and post["author_id"]==uid and not post["hidden"]) or (listing and listing["owner_id"]==uid and listing["status"] in ("collection","active","reserved"))):
+                raise RpcError(404,"P0002","not_found")
+            pin=next((x for x in profile_pins.values() if x["post_id"]==target or x["listing_id"]==target),None)
+            title=(data.get("p_title") or "").strip()[:20]
+            if pin:
+                if title: pin["title"]=title
+                return self.send(200,pin["id"])
+            key=str(uuid.uuid4())
+            profile_pins[key]={"id":key,"owner_id":uid,"title":title or (post["caption"] if post else listing["title"])[:20] or "Beitrag","binder_id":None,"post_id":target if post else None,"listing_id":target if listing else None}
+            return self.send(200,key)
+        if name == "move_listing_pocket":
+            me = self.me()
+            card = listings.get(data["p_listing"])
+            if not me or not card or card["owner_id"] != me["id"] or not card.get("binder_id"):
+                raise RpcError(404, "P0002", "not_found")
+            pocket = data["p_pocket"]
+            occupied = next((l for l in listings.values() if l["owner_id"] == me["id"] and l.get("binder_id") == card["binder_id"] and l.get("pocket") == pocket and l["id"] != card["id"]), None)
+            if occupied:
+                occupied["pocket"] = card["pocket"]
+            card["pocket"] = pocket
+            return self.send(200)
+        if name in ("save_binder", "set_binder_cover", "my_image_library", "remove_library_image"):
+            me = self.me()
+            if not me:
+                raise RpcError(401, "42501", "not_authenticated")
+            uid = me["id"]
+            if name == "my_image_library":
+                return self.send(200, [{"image_id": image, "kind": "cover", "created_at": created} for (owner,image),created in cover_library.items() if owner == uid])
+            if name == "remove_library_image":
+                image = data["p_image"]
+                cover_library.pop((uid,image),None)
+                return self.send(200, not any(b["owner_id"] == uid and b["cover_image"] == image for b in custom_binders.values()))
+            if name == "save_binder":
+                binder_id = data["p_id"] or str(uuid.uuid4())
+                if data["p_id"] and custom_binders.get(binder_id,{}).get("owner_id") != uid:
+                    raise RpcError(404, "P0002", "not_found")
+                existing = custom_binders.get(binder_id, {})
+                custom_binders[binder_id] = {"id":binder_id,"owner_id":uid,"name":data["p_name"],"color":data["p_color"],"visibility":data["p_visibility"],"effect":data["p_effect"],"cover_image":existing.get("cover_image"),"card_count":0}
+                return self.send(200, binder_id)
+            binder = custom_binders.get(data["p_binder"])
+            if not binder or binder["owner_id"] != uid:
+                raise RpcError(404, "P0002", "not_found")
+            image = data.get("p_image")
+            binder["cover_image"] = image
+            if image:
+                cover_library[(uid,image)] = now_iso()
+            return self.send(200, None)
         if name in ("my_binders", "profile_binders", "profile_collection"):
             me = self.me()
-            if not me or me["email"] != "scan@example.com" or scan_binder_deleted:
+            viewer = me["id"] if me else None
+            target = profiles.get(viewer) if name == "my_binders" else profile_by_nick(data.get("p_nickname"))
+            if not target or not can_view(viewer,target["id"]):
                 return self.send(200, [])
-            if name != "my_binders" and data.get("p_nickname") != profiles[me["id"]]["nickname"]:
-                return self.send(200, [])
-            rows = [l for l in listings.values() if l["owner_id"] == me["id"] and l.get("binder_id") == SCAN_BINDER["id"]]
+            own = [b for b in custom_binders.values() if b["owner_id"] == target["id"] and can_view_binder(viewer,b)]
+            scan_rows = [l for l in listings.values() if l["owner_id"] == target["id"] and l.get("binder_id") == SCAN_BINDER["id"]]
+            if me and viewer == target["id"] and me["email"] == "scan@example.com" and not scan_binder_deleted:
+                own.append({**SCAN_BINDER, "card_count": len(scan_rows)})
+            allowed = {b["id"] for b in own}
+            rows = [l for l in listings.values() if l["owner_id"] == target["id"] and l.get("binder_id") in allowed]
             if name == "profile_collection":
-                return self.send(200, [{**l, "cover_photo_id": None} for l in rows])
-            return self.send(200, [{**SCAN_BINDER, "card_count": len(rows)}])
+                return self.send(200, [{**l,"cover_photo_id":(listing_photos(l["id"]) or [None])[0]} for l in rows])
+            return self.send(200, [{**b,"card_count":sum(1 for l in rows if l["binder_id"]==b["id"])} for b in own])
         if name == "listing_like_state":
             me = self.me()
             uid = me["id"] if me else None
@@ -866,7 +1048,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {"liked": key in listing_likes, "count": sum(1 for (x, _) in listing_likes if x == l["id"])})
         if name in ("list_events", "get_event", "event_listings", "listing_event_list", "event_sync_state", "profile_events"):
             return self.event_rpc(name, data)
-        if name in ("feed", "get_post", "post_comments", "profile_posts", "explore_posts", "search_profiles"):
+        if name in ("feed", "get_post", "post_comments", "profile_posts", "explore_posts", "search_profiles", "post_binder_previews"):
             return self.feed_rpc(name, data)
         return self.private_rpc(name, data)
 
@@ -899,6 +1081,8 @@ class Handler(BaseHTTPRequestHandler):
             before = data.get("p_before") or "9999"
             items = sorted((i for i in items if i["sort_at"] < before), key=lambda i: i["sort_at"], reverse=True)
             return self.send(200, items[: data.get("p_limit") or 10])
+        if name == "post_binder_previews":
+            return self.send(200, [{"post_id":id,"binder":custom_binders[posts[id]["binder_id"]]} for id in data["p_ids"] if id in posts and posts[id].get("binder_id") and can_view_post(uid,posts[id])])
         if name == "get_post":
             po = posts.get(data["p_id"])
             return self.send(200, post_item(po, uid) if can_view_post(uid, po) else None)
@@ -1093,7 +1277,8 @@ class Handler(BaseHTTPRequestHandler):
                             "listing_cover_id": (listing_photos(l["id"]) or [None])[0] if l else None,
                             "search_query": saved_searches[n["search_id"]]["query"] if n.get("search_id") else None,
                             "my_follow": follows.get((u["id"], a["id"])),
-                            "request_open": kind == "follow_request" and follows.get((a["id"], u["id"])) == "pending"})
+                            "request_open": kind == "follow_request" and follows.get((a["id"], u["id"])) == "pending",
+                            "kasse": kasse_view(kasse_access.get(n.get("kasse_id")), u["id"])})
             return self.send(200, out)
         if name == "unread_notification_count":
             return self.send(200, sum(1 for n in notes if n["user_id"] == u["id"] and not n["read"]))
@@ -1136,6 +1321,9 @@ class Handler(BaseHTTPRequestHandler):
             lid = str(uuid.uuid4())
             l = {"id": lid, "owner_id": u["id"], "status": "active", "removed_reason": None, "created_at": now_iso()}
             apply_payload(l, p)
+            if p.get("status") == "collection" and p.get("binder_id") in custom_binders and custom_binders[p["binder_id"]]["owner_id"] == u["id"]:
+                l["status"] = "collection"
+                l["binder_id"], l["pocket"] = p["binder_id"], p.get("pocket",0)
             if len(p.get("photos") or []) > 6:
                 raise RpcError(400, "54000", "too_many_photos")
             listings[lid] = l
@@ -1547,6 +1735,16 @@ class Handler(BaseHTTPRequestHandler):
             old = me["avatar_id"]
             me["avatar_id"] = data.get("p_avatar_id")
             return self.send(200, old)
+        if name == "create_binder_post":
+            b = custom_binders.get(data["p_binder"])
+            if not b or b["owner_id"] != u["id"]:
+                raise RpcError(404,"P0002","not_found")
+            if b["visibility"] == "private":
+                raise RpcError(400,"22023","binder_private")
+            audience = "followers" if b["visibility"] == "followers" or me["profile_visibility"] == "followers" else data.get("p_audience","public")
+            pid = str(uuid.uuid4())
+            posts[pid] = {"id":pid,"author_id":u["id"],"caption":data["p_caption"],"created_at":now_iso(),"highlighted_at":None,"hidden":False,"audience":audience,"binder_id":b["id"]}
+            return self.send(200,pid)
         if name == "create_post":
             if not me["nickname"]:
                 raise RpcError(403, "42501", "onboarding_required")

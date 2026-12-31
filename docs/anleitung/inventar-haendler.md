@@ -30,7 +30,7 @@ Weitere: Odoo-Zugang `ODOO_*` (Terminabgleich, Händlerliste); Zahlungs-/Kassen-
 Es gibt vier Wege zur Händlerfreigabe (Tabelle `dealer_approvals`, Quelle `request` / `booking` / `invite` / `odoo`). Ohne Freigabe ist jedes Konto "Besucher".
 
 ### 1.1 Rolle wählen (Hinweis, keine Freigabe)
-- Pfad: `/rolle` (Banner "Rolle wählen" oben im eigenen Profil, `src/app/[locale]/profil/page.tsx:48-50`; nach Registrierung automatisch, `src/lib/actions/profile.ts:69`).
+- Pfad: `/rolle` (Banner "Rolle wählen" oben im eigenen Profil, `src/app/[locale]/profil/page.tsx:48-50`; keine automatische Frage nach der Registrierung).
 - Schritte: Besucher / Händler / Sponsor / Creator wählen, "Rolle speichern". Bei "Händler" geht es weiter nach `/haendler`.
 - Grenzen: "Händler" ist nur ein Wunsch ("Hinweis fürs Team", SQL `20261219090000_rollenwahl.sql:4-5`). Das Team bestätigt unter `/team/rollen`, das setzt aber nur "erledigt", keine Rechte. Sponsor/Creator werden dort zu Abzeichen.
 - Quelle: `src/app/[locale]/rolle/page.tsx`, `src/lib/actions/roles.ts:14-26`, `src/lib/roles.ts`.
@@ -73,7 +73,7 @@ Es gibt vier Wege zur Händlerfreigabe (Tabelle `dealer_approvals`, Quelle `requ
 ## 2. Händlerprofil
 
 ### 2.1 Reiter "Shop" im eigenen Profil und Besucheransicht
-- Pfad: Profil (`/profil`) bzw. fremdes Profil (`/u/<spitzname>`), Reiter-Beschriftung "Shop" (`DealerProfile.tab`), erster Reiter bei Händlern. Händler-Abzeichen "🏪 Händler" neben dem Namen. Reihenfolge der Reiter: Shop, Beiträge, Sammlung, Inserate, Abzeichen.
+- Pfad: Profil (`/profil`) bzw. fremdes Profil (`/u/<spitzname>`), Reiter-Beschriftung "Shop" (`DealerProfile.tab`), erster Reiter bei Händlern. Händler-Abzeichen "🏪 Händler" neben dem Namen. Reihenfolge der Reiter: Shop, Sammlung, Inserate, Beiträge, Abzeichen.
 - Inhalt (Händler selbst und Besucher): Titelbild (Messe-Cover), Logo, Shop-Name, Beschreibung, Spiele-/Waren-Chips, Link, drei Zahlen (vergangene Messen, kommende Messen, Inserate), Knöpfe "Meine Inserate"/"Inserate ansehen" und (nur Händler selbst) "Shop bearbeiten"; je kommender Messe: Datum, Ort, Standnummer, Tischzahl, "Das bringe ich mit", Challenge-Status, Knopf "Mein Stand im Hallenplan"/"Stand im Hallenplan"; weitere buchbare Messen (nur für den Händler selbst); vergangene Messen als Liste.
 - Quelle: `src/components/profile-view.tsx:36-37, 176-199, 321-323`, `src/components/dealer-profile.tsx` (komplett), `src/lib/profiles.ts:47-131`.
 - Sichtbarkeit: nur wenn das Profil für den Betrachter sichtbar ist (`can_view_profile`). Bei Profilsichtbarkeit "nur Follower" sehen Fremde weder Händlertab noch Shop-Angaben.

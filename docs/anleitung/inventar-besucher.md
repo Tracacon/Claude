@@ -60,7 +60,7 @@ Alles andere führt zur Anmeldung (Marktplatz-Kontakt, Likes, Folgen, Kommentier
 
 ### 2.1 Registrieren (E-Mail und Passwort mit Bestätigungscode)
 - **Wo:** `/registrieren`. Menüweg: Kopfzeile "Registrieren" (nur Computer) oder Knopf "Registrieren" im Start-Kasten für Gäste im Feed.
-- **Schritte:** Schritt 1: E-Mail, Nickname, Passwort (zweimal), Haken "Ich bin mindestens 16 Jahre alt", Haken "Community-Regeln und Datenschutz akzeptiert", Wahl "Andere dürfen sehen, dass ich neu dabei bin". Schritt 2: Code aus der E-Mail eingeben, "Konto aktivieren". "Code erneut senden" möglich. Danach geht es zum Profil.
+- **Schritte:** Schritt 1: E-Mail, Nickname, Passwort (einmal, mit Auge zum Ansehen), Haken "Ich bin mindestens 16 Jahre alt", Haken "Community-Regeln und Datenschutz akzeptiert", Wahl "Andere dürfen sehen, dass ich neu dabei bin". Schritt 2: Code aus der E-Mail eingeben, "Konto aktivieren". "Code erneut senden" möglich. Danach geht es zum Profil.
 - **Grenzen:** Mindestalter 16 (nur Bestätigung, kein Nachweis). Passwort mindestens 8, höchstens 72 Zeichen. Nickname 3 bis 24 Zeichen (Buchstaben, Ziffern, Punkt, Unterstrich, Bindestrich), einmalig. Fehler bei zu vielen Versuchen ("rate_limited"). Der eingebaute E-Mail-Versand von Supabase hat laut README nur ein kleines Stundenlimit, ein eigener E-Mail-Dienst steht laut README noch aus.
 - **Quelle:** `src/app/[locale]/registrieren/page.tsx`, `register-form.tsx`, `src/lib/actions/auth.ts`.
 
@@ -74,7 +74,7 @@ Alles andere führt zur Anmeldung (Marktplatz-Kontakt, Likes, Folgen, Kommentier
 ### 2.3 Mit Google fortfahren
 - **Wo:** Knopf auf `/anmelden` und `/registrieren`; Weg über `/anmelden/google` und `/anmelden/google/antwort`.
 - **Schritte:** "Mit Google fortfahren", bei Google bestätigen, zurück in die App; dann Nickname und Regeln wählen (kein zusätzliches Passwort).
-- **Bedingung:** nur sichtbar, wenn `TRACACON_GOOGLE_AUTH=1` und Supabase eingerichtet. Laut Doku "fertig im Code, Schalter aus", Einrichtung bei Google/Supabase offen. Ob live an, ist **unklar**. Bei Fehlschlag Hinweis "Google-Anmeldung nicht abgeschlossen" und E-Mail-Weg bleibt.
+- **Bedingung:** nur sichtbar, wenn `TRACACON_GOOGLE_AUTH=1` und Supabase eingerichtet. Am 31.12.2026 live noch aus (App und Supabase geprüft); Einschalten siehe `docs/GOOGLE-ANMELDUNG.md`. Bei Fehlschlag Hinweis "Google-Anmeldung nicht abgeschlossen" und E-Mail-Weg bleibt.
 - **Quelle:** `src/lib/google-auth.ts`, `anmelden/google/route.ts`, `google-auth-button.tsx` (unter `anmelden/`), `docs/GOOGLE-ANMELDUNG.md`.
 
 ### 2.4 Passwort vergessen
@@ -85,12 +85,12 @@ Alles andere führt zur Anmeldung (Marktplatz-Kontakt, Likes, Folgen, Kommentier
 
 ### 2.5 Begrüßung (Nickname, Alter, Regeln)
 - **Wo:** `/willkommen`. Erscheint nach Google-Anmeldung oder wenn bei der Registrierung der Nickname nicht übernommen werden konnte; Hinweisleiste "Zu meinem Profil" im Feed.
-- **Schritte:** Nickname wählen, Alter und Regeln bestätigen, "Los geht's". Bei Konten ohne Google zusätzlich Passwort festlegen (zweimal).
+- **Schritte:** Nickname wählen, Alter und Regeln bestätigen, "Los geht's". Bei Konten ohne Google zusätzlich Passwort festlegen (einmal, mit Auge). Danach geht es zum vorgemerkten Ziel oder ins Profil.
 - **Bedingung:** Ohne abgeschlossene Begrüßung (kein Nickname) sind fast alle Mitgliedsfunktionen gesperrt (`requireProfile`, Fehler `profile_incomplete`).
 - **Quelle:** `willkommen/page.tsx`, `onboarding-form.tsx`, `src/lib/actions/profile.ts`.
 
 ### 2.6 Rolle wählen (Besucher, Händler, Sponsor, Creator)
-- **Wo:** `/rolle`. Banner "Rolle wählen" oben im eigenen Profil, solange noch nichts gewählt ist; Zielseite nach der Begrüßung.
+- **Wo:** `/rolle`. Banner "Rolle wählen" oben im eigenen Profil, solange noch nichts gewählt ist. Am Anfang wird nicht danach gefragt.
 - **Schritte:** Eine der vier Rollen wählen, "Rolle speichern".
 - **Regeln:** Besucher gilt sofort. Händler, Sponsor, Creator bestätigt das Team; bis dahin bleibt man Besucher. Anzeige "wartet auf Bestätigung" oder "nicht bestätigt". Eine vom Team entschiedene Rolle kann man nicht selbst ändern (Hinweis "bitte melde dich bei uns"). Sponsor und Creator erscheinen später als Abzeichen im Profil.
 - **Quelle:** `rolle/page.tsx`, `src/lib/actions/roles.ts`, `src/lib/roles.ts`, Migration `20261219090000_rollenwahl.sql`.
@@ -105,21 +105,21 @@ Alles andere führt zur Anmeldung (Marktplatz-Kontakt, Likes, Folgen, Kommentier
 
 ### 3.1 Untere Leiste (Handy, bis Breite `md`)
 - **Fünf Plätze:** Startseite (Feed) · Termine · Preis-Check/Scannen · Marktplatz · Profil (Profilbild, bei Gast "Profil" mit Kreis, führt zur Anmeldung).
-- **Scan-Platz:** Mitglieder mit Scanner → `/scannen?modus=preis`. Alle anderen (Gast, Konto ohne Scanner) → `/scannen/einstieg` (Erklärseite: Konto nötig, "Anmelden oder Konto erstellen" und "Karten suchen ohne Konto" = `/suche`).
+- **Scan-Platz:** Mitglieder mit Scanner → `/scannen?modus=preis`. Gäste → `/scannen/einstieg`: 10 Gratis-Scans im Preis-Check ohne Konto, danach "Kostenloses Konto anlegen" (kurze Adresse für QR-Codes: `/preis`). Konto ohne Scanner → dieselbe Adresse mit Erklärseite und "Karten suchen".
 - **Quelle:** `src/components/bottom-nav.tsx`, `site-header.tsx`.
 
 ### 3.2 Kopfzeile
 - **Handy:** Logo (Link zum Feed), Zurück-Pfeil (je nach Seite), Lupe (Suche), "+" (nur auf Feed, Marktplatz, Profil), Herz (Aktivität, mit Zähler), Nachrichten-Symbol (mit Zähler). Gast: "Anmelden"-Knopf.
-- **Computer:** zusätzlich Texte "Termine", "Marktplatz", "Suchen", "Scannen", "Nachrichten", Profilmenü mit Namen, "Registrieren" (Gast), Tag-/Nachtmodus-Schalter und Sprachwahl. Auf dem Handy stehen Tag-/Nachtmodus und Sprachwahl in der Fußzeile.
+- **Computer:** zusätzlich Texte "Termine", "Marktplatz", "Suchen", "Scannen", "Nachrichten", Profilmenü mit Namen, "Registrieren" (Gast), Tag-/Nachtmodus-Schalter und Sprachwahl. Auf dem Handy stehen Tag-/Nachtmodus und Sprachwahl in der Fußzeile und für Mitglieder im Profilmenü.
 - **Quelle:** `src/components/site-header.tsx`, `back-button.tsx`, `theme-toggle.tsx`, `language-switch.tsx`, `site-footer.tsx`.
 
 ### 3.3 "+"-Menü (Erstellen)
 - **Wo:** Plus-Symbol oben (Handy nur auf Feed, Marktplatz, Profil; Computer immer). Nur für Mitglieder (`onboarded`).
-- **Einträge:** "Beitrag" (`/beitrag/neu`: Fotos und Text teilen), "Inserat" (`/marktplatz/neu`: Karten verkaufen oder tauschen), "Zur Sammlung" (`/marktplatz/neu?sammlung=1`: Karten einpflegen und zeigen). Mit Scanner zusätzlich "Karten einscannen" (`/scannen`) und "Binderseite scannen" (`/scannen?modus=seite`).
+- **Einträge:** "Beitrag" (`/beitrag/neu`: Fotos und Text teilen), "Inserat" (`/marktplatz/neu?hand=1`: Karten verkaufen oder tauschen), "Karte von Hand eintragen" (`/marktplatz/neu?sammlung=1&hand=1`). Alle führen direkt ans Ziel, ohne zweite Auswahlseite. Mit Scanner zusätzlich "Karten einscannen" (`/scannen`) und "Binderseite scannen" (`/scannen?modus=seite`).
 - **Quelle:** `src/components/create-menu.tsx`.
 
 ### 3.4 Profilmenü (angemeldet)
-- **Einträge:** Mein Profil, Meine Inserate (`/meine-inserate`), Meine Suchaufträge (`/suchauftraege`), Messepass (nur wenn Messepass live), Einstellungen (`/einstellungen`), Kummerkasten (`/kummerkasten`), Abmelden. Die Einträge "Ansicht wechseln", "Team", "Admin" sehen nur Team/Admin.
+- **Einträge:** Mein Profil, Meine Inserate (`/meine-inserate`), Meine Suchaufträge (`/suchauftraege`), Messepass (nur wenn Messepass live), Einstellungen (`/einstellungen`), Kummerkasten (`/kummerkasten`), am Handy "Dunkle Ansicht" und "Sprache", Abmelden. Die Einträge "Ansicht wechseln", "Team", "Admin" sehen nur Team/Admin.
 - **Quelle:** `src/components/user-menu.tsx`, `src/lib/user-menu-data.ts`.
 
 ### 3.5 Wisch- und Zurück-Gesten
@@ -241,7 +241,7 @@ Für Gäste gesperrt. Gast und Konto ohne Scanner sehen `/scannen/einstieg` (Erk
 
 ### 7.1 Preis-Check (eine Karte scannen, Preis ansehen)
 - **Wo:** `/scannen?modus=preis`. Menüweg: mittlerer Tab der unteren Leiste ("Scannen"), Computer: Kopfzeile "Scannen" bzw. Suche → "Preis-Check", "Karten hinzufügen"-Wahl → "Preis-Check", Messepass-Knopf "Preis checken", Weg `/weiter/preis` und `/messepass/preis` (Anmeldung, dann automatisch hierher).
-- **Schritte:** Kamera erlauben, eine Karte in den Rahmen halten (löst automatisch aus, sobald ein Kartenumriss ruhig im Rahmen liegt; runder Auslöser fotografiert sofort; "Kamera-App" öffnet die Handy-Kamera für schärfere Fotos; Licht an/aus). Nach der Erkennung geht die Kamera aus. Dann Variante (Normal, Holo, Reverse Holo, 1. Edition; bei One Piece Normal oder Alternate Art), Zustand und Sprache (aus Erkennung vorausgewählt) wählen, "Preis anzeigen". Ergebnis: Cardmarket-Preise (Richtwert/Trend, niedrigstes Angebot ungefiltert, Durchschnitt 1/7/30 Tage; Reverse Holo eigene Preise) und Link zu Cardmarket mit Sprache, Mindestzustand und Variante als Filter. "Nächste Karte", "In die Sammlung".
+- **Schritte:** Kamera erlauben, eine Karte in den Rahmen halten (löst automatisch aus, sobald ein Kartenumriss ruhig im Rahmen liegt; runder Auslöser fotografiert sofort; "Kamera-App" öffnet die Handy-Kamera für schärfere Fotos; Licht an/aus). Nach der Erkennung wird die Kamera angehalten und der Preis steht sofort da, mit Hinweis, für welche Ausgabe er gilt. Variante (Normal, Holo, Reverse Holo, 1. Edition; bei One Piece Normal oder Alternate Art), Zustand und Sprache (aus Erkennung vorausgewählt) lassen sich danach antippen. Ergebnis: Cardmarket-Preise (Richtwert/Trend, niedrigstes Angebot ungefiltert, Durchschnitt 1/7/30 Tage; Reverse Holo eigene Preise) und Link zu Cardmarket mit Sprache, Mindestzustand und Variante als Filter. "Nächste Karte", "In die Sammlung".
 - **Besonderheiten:** Erkennt Pokémon (de/en/ja) und One Piece (en/ja). Für One Piece und viele japanische Karten gibt es keinen Preis in der App, nur den Cardmarket-Suchlink. One Piece kann nicht in die Sammlung. Es wird nichts gespeichert, außer man fügt die Karte hinzu. Preise von TCGdex/Cardmarket, einmal am Tag aktualisiert, "nur zur Orientierung".
 - **Scan-Guthaben:** siehe 7.4.
 - **Stations-QR im Kamerabild:** Scannt man dabei einen QR-Code einer Messe-Station dieser App, wird die Station direkt eingelöst (Hinweis "Messe-Station erkannt …"). Fremde QR-Codes zählen nicht.
@@ -360,7 +360,7 @@ Für Gäste gesperrt. Gast und Konto ohne Scanner sehen `/scannen/einstieg` (Erk
 - **Quelle:** `src/components/presence-ping.tsx`, `online-avatar.tsx`, `src/lib/actions/presence.ts`, `einstellungen/presence-form.tsx`.
 
 ### 10.4 Mitteilungen aufs Handy (Push)
-- **Wo:** Hinweiskasten im Feed, in Aktivität, Suchaufträgen und unter Einstellungen → Privatsphäre ("Mitteilungen aufs Handy").
+- **Wo:** Hinweiskasten im Feed (mit "Später" 30 Tage ausblendbar), in Aktivität, Suchaufträgen und unter Einstellungen → Privatsphäre ("Mitteilungen aufs Handy").
 - **Schritte:** "Mitteilungen einschalten", Erlaubnis geben, "Test senden", "Ausschalten". Gilt je Gerät. Mitteilungen bei: neuer Follower, Folgeanfrage, angenommene Anfrage, Like, Kommentar, Tauschinteresse, Treffer zum Suchauftrag, Herz auf Karte/Binder.
 - **Bedingungen:** nur wenn `VAPID_PRIVATE_KEY` und `SUPABASE_SECRET_KEY` gesetzt sind, sonst Hinweis "wird gerade eingerichtet". iPhone nur, wenn die App auf dem Home-Bildschirm liegt. Konto nötig.
 - **Quelle:** `src/components/push-settings.tsx`, `src/lib/push.ts`, `src/lib/actions/push.ts`, `public/sw.js`, Migration `20261125220000_push.sql`.
@@ -523,7 +523,7 @@ Quellen: `src/app/[locale]/team/*`, `moderation/*`, `admin/page.tsx`, `src/compo
 - **Quelle:** `einstellungen/privatsphaere/page.tsx`, `privacy-form.tsx`, `presence-form.tsx`, `collection-value-form.tsx`, `website-welcome-form.tsx`, `scan-learning-form.tsx`, `src/lib/website-community.ts`, `api/community/new-members/route.ts`.
 
 ### 18.3 Konto (`/einstellungen/konto`)
-- Sprache der App, Passwort setzen/ändern (zweimal, 8 bis 72 Zeichen; bei Google-Konten sinnvoll, bei zu alter Sitzung Hinweis, sich mit Code neu anzumelden), Konto löschen (zur Bestätigung das Wort LÖSCHEN eingeben; löscht Konto und Profil sofort und endgültig).
+- Sprache der App, Passwort setzen/ändern (einmal, mit Auge, 8 bis 72 Zeichen; bei Google-Konten sinnvoll, bei zu alter Sitzung Hinweis, sich mit Code neu anzumelden), Konto löschen (zur Bestätigung das Wort LÖSCHEN eingeben; löscht Konto und Profil sofort und endgültig).
 - **Quelle:** `einstellungen/konto/page.tsx`, `locale-form.tsx`, `password-form.tsx`, `delete-account-form.tsx`.
 
 ---

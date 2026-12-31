@@ -10,7 +10,7 @@ export async function NewMembersBar({ people, loggedIn }: { people: MiniProfile[
   return (
     <section aria-labelledby="community-welcome" className="card space-y-3 border-brand/25 p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h2 id="community-welcome" className="font-display text-xl font-extrabold uppercase leading-tight">
+        <h2 id="community-welcome" className="font-display text-xl font-extrabold leading-tight">
           {t("title")}
         </h2>
         <Link href={loggedIn ? "/suche" : "/registrieren"} className="rounded-lg border border-brand/40 px-2.5 py-1.5 text-sm font-bold text-brand-ink hover:bg-brand/10">

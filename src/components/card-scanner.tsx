@@ -146,7 +146,7 @@ export function CardScanner({ onApply, highlight = false }: { onApply: (r: ScanA
           <button type="button" aria-label={t("close")} className="absolute inset-0 bg-night/75" onClick={close} />
           <div className="relative flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-3xl border-[3px] border-ink bg-night-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:rounded-3xl">
             <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-4">
-              <p className="font-display text-xl font-bold uppercase">{t("title")}</p>
+              <p className="font-display text-xl font-bold">{t("title")}</p>
               <button type="button" onClick={close} className="rounded-lg px-2 py-1 text-cream/70 hover:bg-tint/5" aria-label={t("close")}>✕</button>
             </div>
 
@@ -197,7 +197,7 @@ export function CardScanner({ onApply, highlight = false }: { onApply: (r: ScanA
                 <span className={`inline-block rounded-lg border-2 px-2 py-0.5 text-xs font-bold ${sure ? "border-ok text-ok" : "border-sun bg-sun/20"}`}>
                   {sure ? t("sure") : t("check")}
                 </span>
-                <p className="font-display text-2xl font-bold uppercase leading-tight">{nameOf(hit)}</p>
+                <p className="font-display text-2xl font-bold leading-tight">{nameOf(hit)}</p>
                 <p className="text-sm">{hit.set} · {hit.number}</p>
                 <CardPriceBox compact prices={prices[hit.id] ?? null} name={hit.name_en ?? hit.name} variant={variant} language={language} />
               </>

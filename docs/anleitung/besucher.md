@@ -8,7 +8,7 @@ Stand: Entwurf vom 17.12.2026, geschrieben aus dem Code ([Funktionsliste](invent
 ## 1. Das Wichtigste in 30 Sekunden
 
 - Die App ist für **Kartensammler**: Karten ansehen, tauschen, kaufen, verkaufen, Preise prüfen und Messen besuchen.
-- **Ohne Konto** kannst du schon vieles ansehen. **Mit Konto** kannst du auch schreiben, folgen, scannen und sammeln.
+- **Ohne Konto:** Messe erkunden, Angebote ansehen und 10 Preis-Scans ausprobieren (pro Browser, sofern verfügbar). **Mit eigenem kostenlosen Konto ab 16:** Binder anlegen, Karten speichern, Inserate erstellen und private Nachrichten schreiben.
 - Unten am Handy ist eine **Leiste mit 5 Knöpfen**: Start · Termine · Scannen · Marktplatz · Profil.
 - Oben rechts findest du Lupe (Suche), „+“ (Neues erstellen), Herz (Neuigkeiten) und Briefsymbol (Nachrichten).
 
@@ -31,7 +31,7 @@ Die App ist eine Web-App. Du brauchst keinen App-Store.
 
 **Registrieren**
 1. Tippe auf „Registrieren“.
-2. Gib deine E-Mail, einen Nickname (3 bis 24 Zeichen) und ein Passwort (mindestens 8 Zeichen) ein.
+2. Gib deine E-Mail, einen Nickname (3 bis 24 Zeichen) und ein Passwort (mindestens 8 Zeichen) ein. Das Passwort gibst du nur einmal ein. Mit dem Auge kannst du es ansehen.
 3. Setze die zwei Haken: „Ich bin mindestens 16“ und „Regeln und Datenschutz“ (das gilt für das Konto, nicht für den Messebesuch).
 4. Du bekommst eine E-Mail mit einem **Code**. Tippe den Code in der App ein. Fertig.
 5. Kommt keine E-Mail? Schau im Spam-Ordner nach. Oder tippe auf „Code erneut senden“.
@@ -44,7 +44,7 @@ Die App ist eine Web-App. Du brauchst keinen App-Store.
 
 **Hinweis:** Je nach Einstellung musst du nach der Registrierung erst die E-Mail bestätigen. Danach führt dich die App zum Profil oder zur Begrüßung.
 
-**Rolle wählen:** Nach der Anmeldung fragt die App, ob du **Besucher**, **Händler**, **Sponsor** oder **Creator** bist. Als Besucher geht alles sofort. Händler, Sponsor und Creator muss unser Team bestätigen. Bis dahin bist du Besucher.
+**Rolle wählen:** Am Anfang bist du **Besucher**, und alles geht sofort. Bist du **Händler**, **Sponsor** oder **Creator**? Dann tippe oben in deinem Profil auf „Rolle wählen“. Händler, Sponsor und Creator muss unser Team bestätigen. Bis dahin bist du Besucher.
 
 **Abmelden:** Profilmenü öffnen und „Abmelden“ wählen.
 
@@ -58,10 +58,11 @@ Ohne Konto darfst du:
 - Termine, Hallenplan und Händler ansehen
 - Den Messepass holen (nur wenn aktiv)
 - Den 3D-Rundgang ansehen (nur wenn aktiv)
+- Bis zu 10 Gratis-Preis-Scans pro Browser (sofern verfügbar)
 
-Ohne Konto geht **nicht**: Nachrichten schreiben, Herzen geben, folgen, scannen, Sammlung und Binder, Einstellungen, Neuigkeiten (Herz-Symbol) und Nachrichten.
+Für private Nachrichten, Herzen, Folgen, eigene Sammlung/Binder, eigene Inserate und Beiträge brauchst du ein eigenes Konto ab 16. Der gemeinsame 3D-Rundgang hat einen öffentlichen Raumchat; teile dort keine persönlichen Daten.
 
-Tipp ohne Konto: Auf der Scan-Seite gibt es „Karten suchen ohne Konto“.
+Tipp ohne Konto: Im Marktplatz kannst du Angebote ansehen.
 
 ---
 
@@ -77,11 +78,11 @@ Tipp ohne Konto: Auf der Scan-Seite gibt es „Karten suchen ohne Konto“.
 
 Oben:
 - **Lupe:** Suche
-- **Plus „+“:** Beitrag, Inserat oder Karten einscannen (nur auf Start, Markt und Profil sichtbar)
+- **Plus „+“:** Beitrag, Inserat, Karten einscannen, Binderseite scannen oder eine Karte von Hand eintragen. Jeder Punkt führt direkt ans Ziel (nur auf Start, Markt und Profil sichtbar)
 - **Herz (Aktivität):** Wer dir gefolgt ist, wer dich geliked hat (nur mit Konto)
 - **Brief:** Deine Nachrichten
 
-Tipps: Von links nach rechts wischen = zurück. Seite nach unten ziehen = neu laden. Am Handy unten im Fuß der Seite findest du auch den Hell/Dunkel-Schalter und die Sprachwahl (Deutsch/Englisch).
+Tipps: Von links nach rechts wischen = zurück. Seite nach unten ziehen = neu laden. Dunkle Ansicht und Sprache (Deutsch/Englisch) stellst du im Profilmenü um. Am Handy findest du beides auch unten im Fuß der Seite.
 
 ---
 
@@ -129,7 +130,7 @@ Tippe auf die **Lupe**. Sie zeigt dir **Mitglieder** und **Termine** sofort beim
 ## 9. Selbst etwas verkaufen oder tauschen (Inserat)
 
 1. Tippe „+“ → „Inserat“.
-2. Am einfachsten: **„Von Hand eintragen“**. Oder: Karte scannen, prüfen, speichern. Sie liegt dann in deiner **Sammlung**. Öffne sie dort und tippe **„Markieren als“** Tausch, Verkauf oder Verschenken. Erst dann wird sie zum Inserat. Ein Scan allein macht noch kein Inserat.
+2. Das Formular öffnet sich direkt. Oder: „+“ → „Karten einscannen“, prüfen, speichern. Sie liegt dann in deiner **Sammlung**. Öffne sie dort und tippe **„Markieren als“** Tausch, Verkauf oder Verschenken. Erst dann wird sie zum Inserat. Ein Scan allein macht noch kein Inserat.
 3. Wähle das Spiel und die Art (Einzelkarte, Slab, Sealed, Konvolut, Bulk, Zubehör, Sonstiges).
 4. Wähle, was du willst: Verkauf, Tausch, Verkauf oder Tausch, Verschenken. „Nur Sammlung“ heißt: nicht im Marktplatz. Wer dein Profil oder den Binder sehen darf, sieht die Karte aber trotzdem. Nur für dich? Lege sie in einen Binder mit **„Nur ich“**.
 5. Trage Preis, Zustand, Sprache und Variante ein. Tipp: Bei Set-Kürzel und Kartennummer findet die App die Karte selbst.
@@ -153,15 +154,17 @@ Du fotografierst eine Karte. Die App erkennt sie und zeigt den **Cardmarket-Prei
 **Preis-Check (eine Karte)**
 1. Tippe unten auf „Scannen“.
 2. Halte die Karte ruhig in den Rahmen. Der Scan startet von allein.
-3. Wähle Variante, Zustand und Sprache, falls nötig.
-4. Tippe „Preis anzeigen“.
-5. Du siehst Trend und Durchschnittspreise und einen Link zu Cardmarket.
+3. Der Preis erscheint sofort, dazu Durchschnittspreise und ein Link zu Cardmarket. Darüber steht, für welche Ausgabe der Preis gilt.
+4. Glänzt deine Karte oder ist sie bespielt? Tippe Variante und Zustand an. Preis und Link passen sich an.
+5. Tippe „Nächste Karte“. Die Kamera läuft gleich weiter.
+
+Ohne Konto kannst du bis zu 10 Karten pro Browser gratis prüfen, sofern der Gastscanner verfügbar ist. Mit einem neuen kostenlosen Konto ab 16 startest du mit 50 Scans. Es wird kein Geld abgebucht.
 
 **Mehrere Karten einscannen:** „+“ → „Karten einscannen“. Optional einen Binder wählen. Karten nacheinander zeigen, am Ende „Fertig“, prüfen und speichern. Die Karten landen in deiner **Sammlung**.
 
 **Eine ganze Binderseite (9 Karten) auf einmal:** „+“ → „Binderseite scannen“. Foto machen, die vier Ecken anpassen, „9 Fächer erkennen“.
 
-**Scan-Guthaben:** Jeder Scan kostet 1 Scan.
+**Scan-Guthaben:** Jede automatische Kartenerkennung verbraucht ein Guthaben. Fotos und manuelles Eintragen ohne automatische Erkennung sind kostenlos. Nicht erkannte Gast-Scans werden innerhalb der Versuchslimits zurückgebucht; Fehlversuche im Konto können Guthaben verbrauchen.
 - Zum Start: 50 Scans
 - Jeden Monat: 30 neue Scans (ab dem Folgemonat)
 - Pro Messe-Check-in: 25 Scans
@@ -170,7 +173,7 @@ Du fotografierst eine Karte. Die App erkennt sie und zeigt den **Cardmarket-Prei
 - Nur für freigegebene Händler: 50 Scans für jede Messe ab der New Year Cardshow (3.1.2027), für die sie freigegeben sind
 - Am Tag sind höchstens 200 Scans möglich.
 
-Ist das Guthaben leer, kannst du Karten **von Hand eintragen**.
+Ist das Guthaben leer, kannst du Karten **von Hand eintragen**. Guthaben kaufen ist derzeit nicht möglich. Kein Kauf und kein Abo wird automatisch ausgelöst.
 
 **Scanner verbessern:** Beim ersten Mal fragt die App, ob wir unsichere Kartenfotos (nur den Ausschnitt der Karte, höchstens 14 Tage) zum Lernen speichern dürfen. Du kannst Ja oder Nein sagen. Ändern geht später unter Einstellungen → Privatsphäre.
 
@@ -221,7 +224,7 @@ Deine **Sammlung** findest du im Profil unter dem Reiter „Sammlung“.
 
 **Herz-Symbol:** Dort siehst du neue Follower, Likes, Kommentare, Tauschinteresse und Treffer zu deinen Suchaufträgen.
 
-**Mitteilungen aufs Handy:** Auf „Mitteilungen einschalten“ tippen (im Feed oder unter Einstellungen → Privatsphäre) und erlauben. Auf dem iPhone geht das nur, wenn die App auf dem Home-Bildschirm liegt. Wenn dort „wird gerade eingerichtet“ steht, ist die Funktion noch nicht freigeschaltet.
+**Mitteilungen aufs Handy:** Auf „Mitteilungen einschalten“ tippen (im Feed oder unter Einstellungen → Privatsphäre) und erlauben. Mit „Später“ verschwindet der Hinweis auf der Startseite für 30 Tage. Auf dem iPhone geht das nur, wenn die App auf dem Home-Bildschirm liegt. Wenn dort „wird gerade eingerichtet“ steht, ist die Funktion noch nicht freigeschaltet.
 
 ---
 
@@ -324,15 +327,15 @@ Am Eingang zeigt ein Bildschirm, wer dran ist. „Einlass“ und „Tageskasse�
 
 Du kannst die Messe im DAS K schon vorher am Handy oder Computer erkunden.
 
-1. Terminseite → „Messe in 3D erkunden“ (oder Hallenplan → Stand → „In 3D ansehen“) → „Gemeinsam starten“. Zurück geht es mit „Zurück zum Hallenplan“.
+1. Terminseite → „Messe in 3D erkunden“ (oder Hallenplan → Stand → „In 3D ansehen“) → Figur einrichten → „Los geht’s“. Oder auf der Startseite **TRACACON WORLD** antippen: Figur einrichten → „Weiter“ → Map wählen. Zurück geht es mit dem Pfeil oben links.
 2. Alle erscheinen mit **zufälligem Gastnamen**. Keine Kamera, kein Mikrofon.
 3. **Laufen:** Am Computer W, A, S, D oder Pfeiltasten (mit Shift schneller). Am Handy mit dem Steuerkreuz und Ziehen.
 4. **Umsehen:** Ziehen oder Maus-Blick.
 5. **Übersicht/Karte:** Tippe auf Orte, um dorthin zu springen.
-6. **Chat:** Schreibe an alle im Raum. Das ist **kein privater Chat**.
+6. **Chat:** Mit einem kostenlosen Konto ab 16 kannst du im Raumchat lesen und schreiben. Das ist **kein privater Chat**. Gäste ohne Konto sehen keine Nachrichten.
 7. **Stände:** Geh an einen Stand, dann siehst du Infos und Bilder.
-8. **Meine Figur:** Gestalte dir eine Figur. Mit Konto und Einwilligung kannst du ein Foto hochladen und die KI zeichnet daraus eine Figur (wenn freigeschaltet und verfügbar). „Figur übernehmen“ kann die Figur an dein Konto binden. Das Foto selbst wird nicht gespeichert.
-9. **Schutz:** Du kannst andere stumm schalten, blockieren oder melden.
+8. **Meine Figur:** Baue kostenlos deine Figur, auch ohne Konto. Beim Betreten kommt sie als Erstes. Tippe auf fertige Looks, Haare, Hut oder Kleidung oder auf „Zufall“. Wische zum Drehen. Später änderst du sie im Menü unter „Figur ändern“. Deine Figur bleibt auf dem Gerät gespeichert und ist im gemeinsamen Rundgang sichtbar. Mit einem vollständigen Konto ab 16 und Einwilligung kannst du unter „Selfie“ ein Foto hochladen und die KI zeichnet daraus eine Figur (wenn freigeschaltet und verfügbar). Mit Konto wird die Figur dort gespeichert. Das Foto selbst wird nicht gespeichert.
+9. **Schutz:** Im Raumchat können berechtigte Konten andere stumm schalten, blockieren oder melden.
 
 Es passen höchstens 64 Gäste gleichzeitig hinein.
 

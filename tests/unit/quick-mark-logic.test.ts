@@ -138,7 +138,7 @@ describe("3-Schalter-Logik & Preis-Kachel im Binder-Kartenmenü (#248)", () => {
         card: { ...cardBase, mark: "sell", price_cents: 15000 },
         returnTo: "/u/Dani/binder/b1",
         onClose: () => {},
-        onMarked: () => {},
+        onMarked: () => {}, onDeleted: () => {},
       }),
     );
     expect(sellingHtml).toContain("150,00 €");
@@ -149,7 +149,7 @@ describe("3-Schalter-Logik & Preis-Kachel im Binder-Kartenmenü (#248)", () => {
         card: { ...cardBase, mark: null, price_cents: null },
         returnTo: "/u/Dani/binder/b1",
         onClose: () => {},
-        onMarked: () => {},
+        onMarked: () => {}, onDeleted: () => {},
       }),
     );
     expect(afterTurnOffHtml).not.toContain("150,00 €");
@@ -164,7 +164,7 @@ describe("3-Schalter-Logik & Preis-Kachel im Binder-Kartenmenü (#248)", () => {
         card: { ...cardBase, quantity: 1, mark: "trade", price_cents: null, fallback_value_cents: null, fallback_value_source: null },
         returnTo: "/u/Dani/binder/b1",
         onClose: () => {},
-        onMarked: () => {},
+        onMarked: () => {}, onDeleted: () => {},
       }),
     );
     expect(noFallbackHtml).toContain("Kein Preis");

@@ -1,3 +1,4 @@
+import { InlineIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -23,7 +24,7 @@ export default async function ProfileSettingsPage({ params }: PageProps<"/[local
       <SectionTitle title={t("sectionProfile")} back={t("backToSettings")} />
       {dealer.events.length > 0 && (
         <div className="space-y-2 rounded-xl border-2 border-dashed border-brand/60 bg-brand/10 p-3.5 text-sm">
-          <p className="font-bold">🏪 {t("dealerShopHintTitle")}</p>
+          <p className="font-bold"><InlineIcon name="shop" /> {t("dealerShopHintTitle")}</p>
           <p className="text-cream/90">{t("dealerShopHintText")}</p>
           <Link href="/haendler/profil" className="link inline-flex min-h-11 items-center font-semibold">
             {t("dealerShopHintAction")} →

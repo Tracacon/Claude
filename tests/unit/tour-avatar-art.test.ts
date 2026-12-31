@@ -2,12 +2,15 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 
-type Options = { shirt?: string; hair?: string; style?: string; skin?: string; glasses?: boolean };
+type Options = { shirt?: string; hair?: string; style?: string; skin?: string; glasses?: boolean; [key: string]: string | boolean | undefined };
 type Detail = { key: string; depth: number; mascot?: boolean; local?: boolean };
 type Avatar = {
   detailSlots: (entries: Detail[], previous: Set<string>, limit?: number) => Set<string>;
   fitsVertexBuffer: (capacity: number, cursor: number, sculptFloats: number) => boolean;
   normalize: (value: unknown) => Options;
+  fallback: Options;
+  options: Record<string, string[]>;
+  tagHeight: (value: unknown, dani?: boolean)=>number;
   mesh: (opts?: Options, stride?: number, dani?: boolean, far?: boolean) => Float32Array;
 };
 const context: { TourAvatar?: Avatar } = {};
@@ -17,9 +20,12 @@ const a=context.TourAvatar!;
 describe("Rundgang: Legetrick-Figuren mit räumlicher Geometrie",()=>{
   it("behält die bestehenden Konto- und Multiplayer-Merkmale",()=>{
     expect(a.normalize({shirt:"koralle",hair:"rot",style:"lockig",skin:"tief",glasses:true})).toEqual({
-      shirt:"koralle",hair:"rot",style:"lockig",skin:"tief",glasses:true,
+      ...a.fallback,shirt:"koralle",hair:"rot",style:"lockig",skin:"tief",glasses:true,
     });
     expect(a.normalize({shirt:"__proto__",style:"unbekannt"})).toEqual(a.normalize(null));
+    expect(a.normalize({style:"kappe"}).hat).toBe("cap");
+    expect(a.normalize({style:"kappe",hat:"ohne"}).hat).toBe("ohne");
+    expect(a.normalize({hat:{x:1},height:999,pattern:"<script>",shoes:"x",pants:"__proto__",accessory:"bad",name:"PII"})).toEqual(a.fallback);
   });
   it("bleibt für alle Frisuren, Schritte und Dani innerhalb des WebGL-Budgets",()=>{
     for(const style of ["kurz","lang","kappe","lockig"]){
@@ -32,6 +38,30 @@ describe("Rundgang: Legetrick-Figuren mit räumlicher Geometrie",()=>{
         }
       }
     }
+  });
+  it("zeichnet alle neuen Bausteine mit begrenzter Geometrie, auch als Fernmodell",()=>{
+    const base=a.mesh(undefined,0);
+    for(const [field,values] of Object.entries(a.options)){
+      for(const value of values){
+        const normalized=a.normalize({[field]:value});
+        expect(normalized[field]).toBe(value);
+        const mesh=a.mesh(normalized,0);
+        const far=a.mesh(normalized,0,false,true);
+        expect(mesh.length%18).toBe(0);
+        expect(far.length%18).toBe(0);
+        expect(mesh.every(Number.isFinite)&&far.every(Number.isFinite)).toBe(true);
+        expect(mesh.length/6*9).toBeLessThan(40000);
+        if(value!==a.fallback[field]&&field!=="hatColor"&&field!=="pantsColor"&&field!=="shoesColor")expect(mesh).not.toBe(base);
+      }
+    }
+    const wild={style:"lang",hat:"hasenohren",height:"gross",top:"hoodie",pattern:"punkte",pants:"latzhose",shoes:"hausschuhe",accessory:"fluegel",glasses:true};
+    const near=a.mesh(wild,1), far=a.mesh(wild,1,false,true);
+    expect(6*near.length/6*9+58*far.length/6*9).toBeLessThan(400000);
+    expect(JSON.stringify({type:"pose",x:1,z:2,heading:1,moving:true,avatar:a.normalize(wild)}).length).toBeLessThan(1024);
+    expect(a.tagHeight(wild)).toBeGreaterThan(a.tagHeight(null));
+    expect(a.tagHeight({height:"klein"})).toBeLessThan(a.tagHeight(null));
+    expect(a.mesh(wild,1)).toBe(near);
+    expect(a.mesh({...wild,height:"klein"},1)).not.toEqual(near);
   });
   it("hat echten Tiefenraum, ein günstigeres Fernmodell und unterschiedliche Schritte",()=>{
     const near=a.mesh(undefined,0);

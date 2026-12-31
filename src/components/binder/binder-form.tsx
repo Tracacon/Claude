@@ -1,11 +1,12 @@
 "use client";
 
+import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FormError } from "@/components/form-error";
 import { ImageCropper } from "@/components/image-cropper";
 import { PhotoSourceSheet } from "@/components/photo-source-sheet";
-import { autosaveBinder, deleteBinder, getMyImages, removeLibraryImage, type BinderFormState, type LibraryImage } from "@/lib/actions/binders";
+import { autosaveBinder, getMyImages, rememberBinderCover, removeLibraryImage, type LibraryImage } from "@/lib/actions/binders";
 import {
   BINDER_COLORS,
   BINDER_COLOR_STYLES,
@@ -24,7 +25,7 @@ import { useReturn } from "@/lib/use-return";
 type Section = "color" | "effect" | "visibility" | null;
 type SaveState = "idle" | "saving" | "saved" | "error";
 
-const VIS_ICON: Record<BinderVisibility, string> = { public: "🌐", followers: "👥", private: "🔒" };
+const VIS_ICON: Record<BinderVisibility, ReactNode> = { public: <InlineIcon name="globe" />, followers: <InlineIcon name="team" />, private: <InlineIcon name="lock" /> };
 
 function CameraIcon({ className }: { className?: string }) {
   return (
@@ -75,23 +76,33 @@ export function BinderForm({
   const [crop, setCrop] = useState<{ img: HTMLImageElement; url: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [coverError, setCoverError] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState(false);
-  const deleteBox = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (confirm) deleteBox.current?.scrollIntoView({ block: "center", behavior: "smooth" });
-  }, [confirm]);
   // Eigene Bilder (frühere Titelbilder, Kartenvorderseiten) zur Auswahl im Foto-Menü
   const [library, setLibrary] = useState<LibraryImage[] | null>(null);
+  const [libraryError, setLibraryError] = useState(false);
+  const [libraryAttempt, retryLibrary] = useState(0);
   useEffect(() => {
-    if (!sourceOpen || library) return;
+    if (!sourceOpen) return;
     let off = false;
-    void getMyImages().then((x) => !off && setLibrary(x));
-    return () => {
-      off = true;
-    };
-  }, [sourceOpen, library]);
+    void getMyImages().then((result) => {
+      if (!off) {
+        setLibrary(result.images);
+        setLibraryError(Boolean(result.error));
+      }
+    }).catch(() => { if (!off) { setLibrary([]); setLibraryError(true); } });
+    return () => { off = true; };
+  }, [sourceOpen, libraryAttempt]);
+
+  function openLibrary() {
+    setLibrary(null);
+    setLibraryError(false);
+    setSourceOpen(true);
+  }
+  function retryImages() {
+    setLibrary(null);
+    setLibraryError(false);
+    retryLibrary((n) => n + 1);
+  }
   const goTo = useReturn();
-  const [del, delAction, deleting] = useActionState<BinderFormState, FormData>(deleteBinder, {});
 
   // Vorschau bleibt unter der oberen Leiste stehen: deren Höhe messen
   const [headerH, setHeaderH] = useState(64);
@@ -121,18 +132,18 @@ export function BinderForm({
     setSave("saving");
     const r = await autosaveBinder({ id: v.id, name: v.name, color: v.color, effect: v.effect, visibility: v.visibility, cover: v.cover });
     busy.current = false;
+    if (!v.id && r.id) {
+      setId(r.id);
+      latest.current.id = r.id;
+      // Adresse auf "bearbeiten" umstellen, damit Neuladen bzw. Zurück den Binder behält
+      window.history.replaceState(window.history.state, "", window.location.pathname.replace(/\/binder\/neu$/, `/binder/${r.id}/bearbeiten`));
+    }
     if (r.error) {
       setSave("error");
       setSaveError(r.error);
     } else {
       setSave("saved");
       setSaveError(undefined);
-      if (!v.id && r.id) {
-        setId(r.id);
-        latest.current.id = r.id;
-        // Adresse auf "bearbeiten" umstellen, damit Neuladen bzw. Zurück den Binder behält
-        window.history.replaceState(window.history.state, "", window.location.pathname.replace(/\/binder\/neu$/, `/binder/${r.id}/bearbeiten`));
-      }
     }
     if (again.current) {
       again.current = false;
@@ -166,6 +177,7 @@ export function BinderForm({
   /** Früheres Titelbild direkt übernehmen (hat schon das Einband-Format) */
   function pickLibraryCover(imageId: string) {
     setSourceOpen(false);
+    setCoverError(null);
     setCover({ id: imageId, preview: photoUrl(userId, imageId, "thumb") });
   }
 
@@ -183,8 +195,12 @@ export function BinderForm({
   }
 
   async function forgetImage(imageId: string) {
+    const result = await removeLibraryImage(imageId);
+    if (result.error) {
+      setLibraryError(true);
+      return;
+    }
     setLibrary((l) => l?.filter((x) => !(x.kind === "cover" && x.image_id === imageId)) ?? l);
-    await removeLibraryImage(imageId);
   }
 
   async function uploadCover(canvas: HTMLCanvasElement) {
@@ -202,7 +218,13 @@ export function BinderForm({
         supabase.storage.from(PHOTO_BUCKET).upload(`${userId}/${newId}_t.jpg`, thumb, opts),
       ]);
       if (a.error || b.error) throw a.error ?? b.error;
+      const registered = await rememberBinderCover(newId);
       setCover({ id: newId, preview });
+      if (registered.error) {
+        setCoverError(t("librarySaveError"));
+      } else {
+        setLibrary(null);
+      }
     } catch (e) {
       console.error("Titelbild", e);
       setCoverError(t("coverError"));
@@ -223,7 +245,7 @@ export function BinderForm({
           <BinderCover name={name || t("namePlaceholder")} color={color} effect={effect} imageUrl={cover?.preview ?? null} subtitle={t("preview")} />
           <button
             type="button"
-            onClick={() => setSourceOpen(true)}
+            onClick={openLibrary}
             disabled={uploading}
             className="absolute -bottom-2 -right-3 grid size-12 place-items-center rounded-full border-2 border-night bg-brand text-on-brand shadow-lg transition-transform hover:scale-105 disabled:opacity-60"
             aria-label={cover ? t("coverChange") : t("coverAdd")}
@@ -243,17 +265,20 @@ export function BinderForm({
             </button>
           )}
         </div>
-        <p className="mt-3 min-h-4 text-center text-xs text-cream/60" role="status">
+        <button type="button" className="btn-ghost mx-auto mt-3 block min-h-11 text-sm" disabled={uploading} onClick={openLibrary}>
+          {t("libraryOpen")}
+        </button>
+        <p className="mt-1 min-h-4 text-center text-xs text-cream/60" role="status">
           {save === "saving" ? t("autosaving") : save === "saved" ? `✓ ${t("autosaved")}` : !id && name.trim() === "" ? t("nameFirst") : ""}
         </p>
         {coverError && <p role="alert" className="error text-center">{coverError}</p>}
-        {save === "error" && <div className="text-center"><FormError code={saveError} /></div>}
+        {save === "error" && <div className="text-center"><FormError code={saveError} /><button type="button" className="btn-ghost min-h-11 text-sm" onClick={() => void persist()}>{t("retrySave")}</button></div>}
       </div>
 
-      <div className="divide-y divide-line overflow-hidden rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop">
+      <div className="divide-y divide-line overflow-hidden panel">
         {/* Name */}
         <label className="flex items-center gap-3 px-4 py-3">
-          <span className="w-7 text-center text-lg" aria-hidden>✏️</span>
+          <span className="w-7 text-center text-lg" aria-hidden><InlineIcon name="pencil" /></span>
           <span className="sr-only">{t("name")}</span>
           <input
             value={name}
@@ -296,7 +321,7 @@ export function BinderForm({
         {/* Effekt */}
         <div>
           <button type="button" className={row} onClick={() => toggle("effect")} aria-expanded={open === "effect"}>
-            <span className="w-7 text-center text-lg" aria-hidden>✨</span>
+            <span className="w-7 text-center text-lg" aria-hidden><InlineIcon name="sparkle" /></span>
             <span className="flex-1 font-medium">{t("effect")}</span>
             <span className="text-sm text-cream/60">{t(`effect_${effect}`)}</span>
             <Chevron open={open === "effect"} />
@@ -355,26 +380,6 @@ export function BinderForm({
         </button>
       )}
 
-      {id && (
-        <section ref={deleteBox} className="rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop px-4 py-3">
-          {!confirm ? (
-            <button type="button" className="flex items-center gap-3 text-sm text-danger hover:underline" onClick={() => setConfirm(true)}>
-              <span aria-hidden>🗑</span> {t("delete")}
-            </button>
-          ) : (
-            <form action={delAction} className="space-y-2">
-              <input type="hidden" name="id" value={id} />
-              <p className="text-sm">{t("deleteConfirm")}</p>
-              {visibility !== "public" && <p className="text-sm font-semibold text-danger" role="note">{t("deletePrivateWarning")}</p>}
-              <div className="flex gap-2">
-                <button type="submit" className="btn-danger" disabled={deleting}>{t("deleteYes")}</button>
-                <button type="button" className="btn-ghost" onClick={() => setConfirm(false)}>{t("cancel")}</button>
-              </div>
-              <FormError code={del.error} />
-            </form>
-          )}
-        </section>
-      )}
 
       <PhotoSourceSheet
         idPrefix="binder-cover"
@@ -388,8 +393,15 @@ export function BinderForm({
       >
         {library === null ? (
           <p className="px-4 py-3 text-sm text-cream/60">{t("libraryLoading")}</p>
+        ) : libraryError ? (
+          <div className="px-4 py-3" role="alert">
+            <p className="text-sm text-cream/75">{t("libraryError")}</p>
+            <button type="button" className="btn-ghost mt-2 min-h-11 text-sm" onClick={retryImages}>{t("retrySave")}</button>
+          </div>
         ) : (
-          (["cover", "card"] as const).map((kind) => {
+          <>
+            {!library.some((x) => x.kind === "cover") && <p className="px-4 py-3 text-sm text-cream/70">{t("libraryEmpty")}</p>}
+          {(["cover", "card"] as const).map((kind) => {
             const list = library.filter((x) => x.kind === kind);
             if (list.length === 0) return null;
             return (
@@ -425,7 +437,8 @@ export function BinderForm({
                 </ul>
               </div>
             );
-          })
+          })}
+          </>
         )}
       </PhotoSourceSheet>
       {crop && (

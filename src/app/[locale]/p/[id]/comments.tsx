@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormatter, useNow, useTranslations } from "next-intl";
+import { useFormatter, useNow, useLocale, useTranslations } from "next-intl";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { FormError } from "@/components/form-error";
@@ -55,6 +55,7 @@ function CommentRow({ c, postId, loggedIn }: { c: PostComment; postId: string; l
 
 export function Comments({ postId, comments, loggedIn }: { postId: string; comments: PostComment[]; loggedIn: boolean }) {
   const t = useTranslations("Feed");
+  const locale = useLocale();
   const [state, action, pending] = useActionState<PostState, FormData>(addComment, {});
   const [text, setText] = useState("");
   const [seen, setSeen] = useState(state);
@@ -79,7 +80,7 @@ export function Comments({ postId, comments, loggedIn }: { postId: string; comme
         </ul>
       )}
       {loggedIn ? (
-        <form action={action} className="sticky bottom-[calc(env(safe-area-inset-bottom)+3.2rem)] flex items-end gap-2 border-t border-line bg-night py-3 sm:bottom-0">
+        <form action={action} className="sticky bottom-[calc(env(safe-area-inset-bottom)+3.2rem)] flex items-end gap-2 border-t border-line bg-night py-3 md:bottom-0">
           <input type="hidden" name="postId" value={postId} />
           <label htmlFor="comment" className="sr-only">{t("addComment")}</label>
           <textarea
@@ -98,7 +99,7 @@ export function Comments({ postId, comments, loggedIn }: { postId: string; comme
           </button>
         </form>
       ) : (
-        <Link href="/anmelden" className="btn-ghost">{t("loginToComment")}</Link>
+        <a href={`/${locale}/weiter/beitrag-${postId}`} className="btn-ghost">{t("loginToComment")}</a>
       )}
       <FormError code={state.error} />
     </section>

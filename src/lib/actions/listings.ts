@@ -16,6 +16,7 @@ import { parseEuroToCents, PHOTO_BUCKET, RETURN_PATTERN, STATUSES, TCGS_WITH_CAR
 import { bringReturn } from "@/lib/bring";
 import { pushSearchMatches } from "@/lib/push";
 import { setsForCode } from "@/lib/set-codes";
+import { safeAppPath } from "@/lib/nav-history";
 import { createClient } from "@/lib/supabase/server";
 import { listingSchema, removalReasonSchema, reportSchema, toFieldErrors, type FieldErrors, type ListingInput } from "@/lib/validation";
 
@@ -410,22 +411,35 @@ export async function setListingStatus(_prev: SimpleState, formData: FormData): 
   return { ok: true };
 }
 
-/** Entfernen aus Sammlung bzw. Marktplatz, mit Grund (getauscht, verkauft, verschenkt, sonstiges) */
-export async function deleteListing(_prev: SimpleState, formData: FormData): Promise<SimpleState> {
+/** Eine eigene Karte samt Fotos löschen, mit Grund (getauscht, verkauft, verschenkt, sonstiges) */
+async function removeOwnListing(id: string, reasonInput: unknown): Promise<string | null> {
   const profile = await requireProfile();
-  const id = String(formData.get("id") ?? "");
-  if (!UUID_PATTERN.test(id)) return { error: "generic" };
-  const reason = removalReasonSchema.safeParse(formData.get("reason") ?? "");
-  if (!reason.success) return { error: "removal_reason_required" };
-
+  if (!UUID_PATTERN.test(id)) return "generic";
+  const reason = removalReasonSchema.safeParse(reasonInput);
+  if (!reason.success) return "removal_reason_required";
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("remove_listing", { p_id: id, p_reason: reason.data });
-  if (error) return { error: mapDbError(error) };
-
+  if (error) return mapDbError(error);
   await removePhotoFiles(profile.id, (data as string[] | null) ?? []);
   revalidatePath("/", "layout");
+  return null;
+}
+
+/** Löschen aus dem Schnellmenü im Binder: ohne Weiterleitung, man bleibt auf der Binderseite */
+export async function quickDelete(listingId: string, reason: string): Promise<{ error?: string }> {
+  const error = await removeOwnListing(listingId, reason);
+  return error ? { error } : {};
+}
+
+/** Entfernen aus Sammlung bzw. Marktplatz auf der Kartenseite */
+export async function deleteListing(_prev: SimpleState, formData: FormData): Promise<SimpleState> {
+  const id = String(formData.get("id") ?? "");
+  const error = await removeOwnListing(id, formData.get("reason") ?? "");
+  if (error) return { error };
+  // Zurück dorthin, wo die Karte geöffnet wurde (z. B. in den Binder, der seine Seite selbst wieder aufschlägt)
+  const back = safeAppPath(formData.get("back"));
   const locale = await getLocale();
-  return redirect({ href: "/profil", locale }, RedirectType.replace);
+  return redirect({ href: back && !back.startsWith(`/marktplatz/${id}`) ? back : "/profil", locale }, RedirectType.replace);
 }
 
 export async function reportContent(_prev: SimpleState, formData: FormData): Promise<SimpleState> {

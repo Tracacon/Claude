@@ -18,6 +18,7 @@ window.DasKEditor=(()=>{
     booth:"Händlertisch", ticket:"Tageskasse", stairs:"Wendeltreppe", glass:"Glaswand",
     column:"Säule", sculpture:"K-Skulptur", plant:"Pflanze", trade:"Tauschtisch",
     counter:"Gastrotheke", seat:"Sitzbank", beanbag:"Sitzsack", stage:"Bühne",
+    "trade-chair":"Tauschstuhl", "cafe-chair":"Restaurantstuhl", "cafe-table":"Restauranttisch", "cafe-bench":"Restaurantbank", "cafe-counter-return":"Thekenseite",
     "coat-counter":"Garderobentresen",
   };
   const fills={rose:"#bc817e",violet:"#9788ab",mint:"#90bfb1",glass:"#92bec8",stage:"#cfad79"};

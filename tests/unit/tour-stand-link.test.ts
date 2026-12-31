@@ -40,6 +40,9 @@ describe("2D→3D Standübergang und Marken-/Link-Prüfung", () => {
     expect(tourHref("ev-1", 6)).toBe("/termine/ev-1/rundgang?stand=6");
     expect(tourIframeSrc("ev-1", "en", 6)).toBe("/rundgang-das-k/index.html?termin=ev-1&sprache=en&stand=6");
     expect(tourBackHref("ev-1", 34)).toBe("/termine/ev-1?stand=34#hallenplan");
+    // TRACACON WORLD zeigt nach der Figur die Map-Auswahl, ein Stand-Direktlink nie.
+    expect(tourIframeSrc("ev-1", "de", null, true)).toBe("/rundgang-das-k/index.html?termin=ev-1&sprache=de&welt=1");
+    expect(tourIframeSrc("ev-1", "de", 1, true)).toBe("/rundgang-das-k/index.html?termin=ev-1&sprache=de&stand=1");
   });
 
   it("hält Ticketlink außerhalb des Iframes, nutzt Tracacon im Titel, lokalisiert den Stand-Hinweis (DE/EN) und lässt die bewusste Startaktion stehen", () => {
@@ -52,8 +55,8 @@ describe("2D→3D Standübergang und Marken-/Link-Prüfung", () => {
     expect(html).toContain('id="stand-target-hint"');
     expect(html).toContain('id="explore"');
     expect(script).toContain('params.get("sprache")==="en"?"en":"de"');
-    expect(script).toContain('"Selected stand: Stand "');
-    expect(script).toContain('"Ausgewählter Stand: Stand "');
+    expect(script).toContain('"Going to: Stand "');
+    expect(script).toContain('"Ziel: Stand "');
     // Auswahl alleine startet nicht. Beide bewussten Aktionen nutzen denselben gemeinsamen Einstieg.
     const commonStart = script.match(/function startTogether\(showAvatar=false\)\{([\s\S]*?)\n  \}/)?.[1];
     expect(commonStart).toBeDefined();

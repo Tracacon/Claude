@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
+import { ContentHighlightButton } from "@/components/content-highlight-button";
 import { FormError } from "@/components/form-error";
 import { MoreIcon } from "@/components/icons";
 import { deletePost, highlightPost, reportPostOrComment, type PostState } from "@/lib/actions/posts";
@@ -49,6 +50,7 @@ export function PostMenu({
                 {loggedIn && !isMine && (
                   <button type="button" className={`${row} font-semibold text-danger`} onClick={() => setMode("report")}>{t("report")}</button>
                 )}
+                {isMine && <ContentHighlightButton id={postId} kind="post" className={row}/> }
                 {isMine && (
                   <button type="button" className={`${row} font-semibold text-danger`} onClick={() => setMode("delete")}>{t("delete")}</button>
                 )}

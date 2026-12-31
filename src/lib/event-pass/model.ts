@@ -19,7 +19,7 @@ export type Draw = {
   ticket_id: string;
   status: "called" | "claimed" | "absent";
 };
-export type PublicDraw = { id: string; number: string; prize: string };
+export type PublicDraw = { id: string; number: string; prize: string; color?: { label: string; background: string; text: string } };
 
 export function ticketNumber(bucket: Bucket, number: number): string {
   return `${bucket === "early" ? "A" : "L"}-${String(number).padStart(4, "0")}`;

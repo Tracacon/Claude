@@ -1,3 +1,4 @@
+import { InlineIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -45,16 +46,10 @@ export default async function MyProfilePage({ params, searchParams }: PageProps<
   const tRole = await getTranslations("RoleChoice");
   return (
     <div className="space-y-1">
-      {roleRequest === null && (
-        <Link href="/rolle" className="card mb-2 block border-brand/50 bg-brand/10 text-sm font-semibold">🏷 {tRole("banner")}</Link>
+      {roleRequest === null && me.role === "member" && !me.view && !isDealerProfile(profile) && (
+        <Link href="/rolle" className="card mb-2 block border-brand/50 bg-brand/10 text-sm font-semibold"><InlineIcon name="tag" /> {tRole("banner")}</Link>
       )}
-      {/* Handy: Menü (Meine Inserate, Einstellungen, Abmelden …) oben rechts auf dem eigenen Profil */}
-      {menu && (
-        <div className="-mt-3 flex justify-end md:hidden">
-          <UserMenu data={menu} variant="sheet" />
-        </div>
-      )}
-      <ProfileView profile={profile} listings={listings} collection={collection} binders={binders} collectionValuation={valuation} highlights={highlights} events={events} posts={posts} tab={tab} offerFilter={parseOfferFilter(sp.angebot)} collectionMark={parseCollectionMark(sp.filter)} collectionBinder={typeof sp.binder === "string" ? sp.binder : null} loggedIn basePath="/profil" />
+      <ProfileView profile={profile} listings={listings} collection={collection} binders={binders} collectionValuation={valuation} highlights={highlights} events={events} posts={posts} tab={tab} offerFilter={parseOfferFilter(sp.angebot)} collectionMark={parseCollectionMark(sp.filter)} collectionBinder={typeof sp.binder === "string" ? sp.binder : null} loggedIn basePath="/profil" menu={menu ? <span className="md:hidden"><UserMenu data={menu} variant="sheet" /></span> : undefined} />
     </div>
   );
 }

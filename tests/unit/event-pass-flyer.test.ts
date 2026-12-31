@@ -110,7 +110,22 @@ describe("Flyer-Messepass", () => {
     expect(mock.rpc).not.toHaveBeenCalled();
   });
 
+  it("Preis-Link ohne Konto: erst testen, mit „konto“ zur Anmeldung oder Registrierung", async () => {
+    mock.rpc.mockResolvedValue({ data: 10, error: null });
+    const go = async (query: string) => (await priceEntry(new Request("https://test.invalid/de/messepass/preis" + query),
+      { params: Promise.resolve({ locale: "de" }) })).headers.get("location");
+    expect(await go("")).toBe("https://test.invalid/de/scannen/einstieg");
+    expect(mock.set).not.toHaveBeenCalled();
+    expect(await go("?konto=neu")).toBe("https://test.invalid/de/registrieren");
+    expect(await go("?konto=login")).toBe("https://test.invalid/de/anmelden?weiter=preis");
+    expect(mock.set).toHaveBeenCalledWith("tc_preis_nach_login", "1", expect.anything());
+    vi.stubEnv("SCANNER_FUER_ALLE", "0");
+    expect(await go("")).toBe("https://test.invalid/de/anmelden?weiter=preis");
+  });
+
   it("wählt nur festgelegtes Preis-Ziel und merkt es erst ab dem Preis-Link", async () => {
+    // Migration noch nicht ausgeführt: wie früher zur Anmeldung
+    mock.rpc.mockResolvedValue({ data: null, error: { message: "function not found" } });
     const request = new Request("https://test.invalid/de/messepass/preis?next=https://untrusted.invalid/");
     const route = () => priceEntry(request, { params: Promise.resolve({ locale: "de" }) });
     expect((await route()).headers.get("location")).toBe("https://test.invalid/de/anmelden?weiter=preis");

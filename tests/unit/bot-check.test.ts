@@ -22,7 +22,7 @@ const form = (values: Record<string, string>) => {
 };
 const email = "test@example.org";
 const secret = crypto.randomUUID();
-const signup = { email, nickname: "Sammler", password: secret, password2: secret, confirmAge: "on", acceptTerms: "on" };
+const signup = { email, nickname: "Sammler", password: secret, confirmAge: "on", acceptTerms: "on" };
 const failed = { data: { user: null, session: null }, error: { status: 400, code: "captcha_failed" } };
 
 beforeEach(() => {

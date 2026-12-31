@@ -54,15 +54,13 @@ window.Staende = (() => {
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.lineWidth = 2; ctx.strokeStyle = ring; ctx.stroke();
   }
-  /** Rundes Schild am Stand: Logo, sonst Charakter, sonst die Standnummer. */
+  /** Händlerlogo und Charakter sind getrennte Identitäten. Ohne Logo bleibt die Standnummer. */
   function marker(ctx, station, x, y, r, active, plain = false) {
     const stand = station.stand;
     const ring = active ? "#ffb93e" : "#233e37";
     const sign = plain ? null : logo(stand);
     const entry = challengeByStand.get(stand.number);
-    const figure = plain ? null : image(entry?.portraits[0]?.src);
     if (sign) disc(ctx, sign, x, y, r, ring, false);
-    else if (figure) disc(ctx, figure, x, y, r, ring, true);
     else {
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fillStyle = active ? "#ffdb8d" : entry ? "#deb2ee" : stand.shop ? "#bfe9dc" : "#eae5c3"; ctx.fill();
@@ -71,9 +69,73 @@ window.Staende = (() => {
       ctx.font = "850 " + Math.round(r * .95) + "px system-ui";
       ctx.fillStyle = "#233e37"; ctx.fillText(String(label(stand.number)), x, y + .5);
     }
-    if (sign && figure) disc(ctx, figure, x + r * .78, y + r * .62, r * .58, ring, true);
   }
 
+  // Generische, abgestimmte Tischdekoration je Händler (kein behauptetes Markenfarbschema).
+  const accents=["#327d83","#745781","#8a6040","#3a6762","#536c8a","#8b4e60","#586d45"];
+  function accent(number){return number===47?"#5ce5e9":accents[(number*13)%accents.length];}
+  function caption(station){
+    const stand=station.stand;
+    const n=stand.tische??stand.tables;
+    const size=n>1?` · ${n} ${sprache==="en"?"tables":"Tische"}`:"";
+    return `${stand.name?label(stand.number)+" · "+stand.name:(sprache==="en"?"Booth ":"Stand ")+label(stand.number)}${size}`;
+  }
+  // One far sign per stand, individual table signs nearby. World positions, not
+  // the single canonical interaction waypoint, determine their visibility.
+  function signCandidates(station, position, project, visible, scale, active=false, near=false){
+    const points=station.stand.signs??[station.stand.sign];
+    const candidates=[];
+    for(const pos of points){
+      const metres=Math.hypot(pos.x-position.x,pos.z-position.z)*scale;
+      if(metres>(active?27:10.2))continue;
+      const at=project(pos);
+      if(!at||!visible(pos))continue;
+      candidates.push({station,at,pos,metres,active,near});
+    }
+    candidates.sort((a,b)=>a.metres-b.metres);
+    return candidates.filter((c,i)=>i===0||c.metres<6.8).map((c,i)=>({...c,primary:i===0,
+      opacity:active||near?1:Math.max(0,Math.min(1,((i===0?10.2:6.8)-c.metres)/1.1))}));
+  }
+  // Reserve the entire circle, optional caption and click target. A farther
+  // marker is omitted rather than shifted away from the table it belongs to.
+  function layoutMarkers(candidates,width,height,reserved=[]){
+    const used=reserved.slice(),placed=[],named=new Set();
+    const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+    const fits=b=>b.left>=5&&b.right<=width-5&&b.top>=50&&b.bottom<=height-54&&!used.some(a=>overlaps(a,b));
+    const ordered=candidates.slice().sort((a,b)=>Number(b.active)-Number(a.active)||Number(b.near)-Number(a.near)
+      ||Number(b.primary)-Number(a.primary)||a.at.depth-b.at.depth||a.metres-b.metres);
+    for(const item of ordered){
+      const r=item.radius+4;
+      if(item.opacity!==undefined&&item.opacity<.12)continue;
+      const options=[item.at,...(item.primary?(item.alternatives??[]):[])];
+      const at=options.find(p=>fits({left:p.x-r,right:p.x+r,top:p.y-r,bottom:p.y+r}));
+      if(!at)continue;
+      const {x,y}=at,circle={left:x-r,right:x+r,top:y-r,bottom:y+r};
+      used.push(circle);placed.push({...item,at,title:null,requestedTitle:item.title});
+    }
+    // Logos take precedence over captions; names must not hide another table.
+    for(const item of placed){
+      const {x,y}=item.at;
+      const request=item.requestedTitle;
+      if(!request||named.has(item.station.id))continue;
+      const w=Math.min(width-14,request.width), h=request.height??23;
+      const tx=Math.max(w/2+6,Math.min(width-w/2-6,x));
+      for(const ty of [y-item.radius-h/2-8,y+item.radius+h/2+8]){
+        const bounds={left:tx-w/2,right:tx+w/2,top:ty-h/2,bottom:ty+h/2};
+        if(fits(bounds)){item.title={...request,x:tx,y:ty,width:w,height:h};used.push(bounds);named.add(item.station.id);break;}
+      }
+    }
+    return placed;
+  }
+  // Same real stand / same challenge ID for every table. The click leads to
+  // the public aisle beside that table, falling back to the original waypoint.
+  const tableStations=new WeakMap();
+  function tableStation(station,point){
+    if(!point?.approach)return station;
+    if(!tableStations.has(point))tableStations.set(point,Object.assign(Object.create(station),point.approach,{tableSign:point}));
+    return tableStations.get(point);
+  }
+  const interactionStations=DasK.stations.flatMap(s=>s.stand?[s,...(s.stand.signs??[]).filter(p=>p.approach&&(p.approach.x!==s.x||p.approach.z!==s.z)).map(p=>tableStation(s,p))]:[s]);
   function tables(stand) {
     return stand.tische ? (stand.tische === 1 ? "1 Tisch" : stand.tische + " Tische") : "";
   }
@@ -126,6 +188,7 @@ window.Staende = (() => {
     danny:"danny-fotograf.webp",
     "cartel-blue":"cartel-de-cards-blau.webp",
     "cartel-red":"cartel-de-cards-rot.webp",
+    sandro:"sandro-sir.webp",
     chan:"chan-doca-cards.webp",
     pokemago:"pokemago-stand.webp",
     devid:"devid-stand.webp",
@@ -149,7 +212,7 @@ window.Staende = (() => {
     {stand:18,match:/^Reiskanzler$/i,figures:[{actor:"reiskanzler",name:"Reiskanzler",offset:.33}]},
     {stand:13,match:/^Emre\s+Er\.?$/i,figures:[{actor:"emre-er",name:"Emre Er.",offset:.33}]},
     {stand:30,match:/^Pok[ée]mago\s*&\s*Do[ck]a\s+Cards$/i,figures:[
-      {actor:"pokemago",name:"Pokémago",offset:0},{actor:"chan",name:"Chan · Doka Cards",offset:.52},
+      {actor:"pokemago",name:"Pokémago",offset:0},{actor:"chan",name:"Can · DOCA CARDS",offset:.52},
     ]},
     {stand:23,match:/^Devi[dt](?:\s|$)/i,figures:[{actor:"devid",name:"Devid",offset:0}]},
     {stand:11,match:/^Theo(?:dor[ou]s)?\s+Ge\.?$/i,figures:[{actor:"theodor",name:"Theo Ge.",offset:0}]},
@@ -181,6 +244,11 @@ window.Staende = (() => {
   patrols[cartelKey]={
     ids:["stand-4","trade","food","chill","stand-28","stand-4"],
     speed:.00135,pause:0,phase:8800,
+  };
+  // Eigener durchgehender Creator-Rundweg; keine Händler- oder Challenge-Zuordnung.
+  patrols.sandro={
+    ids:["entrance","stand-28","chill","stand-4","food","trade","entrance"],
+    speed:.0015,pause:0,phase:13700,
   };
   const whiteSourceArt=new Set(["patrick","cat","danny","chan","pokemago","devid","theodor","atelier-a","atelier-b"]);
   const illustrationSrc=actor=>dasKShow&&Object.hasOwn(teamIllustrations,actor)?"/rundgang-das-k/assets/"+teamIllustrations[actor]:null;
@@ -221,7 +289,7 @@ window.Staende = (() => {
     const time=((Math.max(0,Number(clock)||0)+patrols[pathKey].phase-lag)%finish+finish)%finish;
     const {start,end,duration,finish:edge,moving,heading}=legs.find(l=>time<l.finish)??legs[0];
     const t=(time-edge+duration)/duration;
-    const role=pathKey===cartelKey?"Cartel de Cards":actor==="cat"?"Cat · Catering":(sprache==="en"?(moving?"Denny · Photographer":"Denny · Taking a photo"):(moving?"Denny · Fotograf":"Denny · Fotografiert"));
+    const role=pathKey===cartelKey?"Cartel de Cards":actor==="sandro"?"Sandro S.I.R.":actor==="cat"?"Cat · Catering":(sprache==="en"?(moving?"Denny · Photographer":"Denny · Taking a photo"):(moving?"Denny · Fotograf":"Denny · Fotografiert"));
     // Denny drückt bei jedem Halt kurz nach dem Anhalten ab: Blitz mit Abklingen.
     const waited=moving?0:time-(edge-duration);
     const flash=actor==="danny"&&!moving?Math.max(0,1-Math.abs(waited-750)/260):0;
@@ -260,13 +328,15 @@ window.Staende = (() => {
     // Nur eigens eingepflegte Legetrick-Figuren als Standfiguren. Echte Online-Spieler bleiben separat.
     const dealers=[];
     // Links neben dem Laufweg, beim Wegpunkt „Eingang & Ticket-Scan“. Kein echter Ticket-Scan.
-    if(dasKShow)dealers.push(
+    // Julian, Patrick und Micha sind auf Wunsch von Daniel (26.12.2026) ausgeblendet; zum Wiedereinblenden auf true setzen.
+    const showStaff=false;
+    if(dasKShow&&showStaff)dealers.push(
       {actor:"micha",x:.53,z:16.55,heading:Math.PI,name:sprache==="en"?"Micha · Ticket check":"Micha · Ticketkontrolle"},
       {actor:"patrick",x:1.97,z:16.55,heading:Math.PI,name:sprache==="en"?"Patrick · Ticket check":"Patrick · Ticketkontrolle"},
       {actor:"julian",x:2.10,z:15.2,heading:Math.PI,name:sprache==="en"?"Julian · Box office":"Julian · Tageskasse"},
     );
     if(dasKShow){
-      for(const actor of ["cat","danny"]){
+      for(const actor of ["cat","danny","sandro"]){
         const person=patrolActor(actor,clock);
         if(person)dealers.push(person);
       }
@@ -303,6 +373,6 @@ window.Staende = (() => {
     } catch { /* Ohne Verbindung zur App bleiben die Stände neutral. */ }
   }
   const ready=load();
-  return { stations, label, marker, tables, text, shopLink, pictures, actors, illustration, ready,
+  return { stations, label, marker, accent, caption, signCandidates, layoutMarkers, tableStation, interactionStations, tables, text, shopLink, pictures, actors, illustration, ready,
     challenge:()=>challenge, challengeStand:nr=>challengeByStand.get(nr), version:()=>version };
 })();

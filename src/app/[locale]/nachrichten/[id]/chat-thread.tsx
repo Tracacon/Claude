@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineIcon } from "@/components/area-icons";
 import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PhotoSourceSheet } from "@/components/photo-source-sheet";
@@ -261,7 +262,7 @@ export function ChatThread({
 
       {canSend ? (
         <form
-          className="sticky bottom-[calc(env(safe-area-inset-bottom)+3.2rem)] z-10 -mx-4 border-t border-line bg-night/95 px-4 py-3 backdrop-blur sm:bottom-0"
+          className="sticky bottom-[calc(env(safe-area-inset-bottom)+3.2rem)] z-10 -mx-4 border-t border-line bg-night/95 px-4 py-3 backdrop-blur md:bottom-0"
           onSubmit={(e) => {
             e.preventDefault();
             void send();
@@ -276,7 +277,7 @@ export function ChatThread({
               aria-label={t("addPhoto")}
               title={t("addPhoto")}
             >
-              <span aria-hidden>📷</span>
+              <span aria-hidden><InlineIcon name="camera" /></span>
             </button>
             <label htmlFor="message" className="sr-only">{t("message")}</label>
             <textarea

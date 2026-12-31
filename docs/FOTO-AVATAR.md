@@ -63,3 +63,9 @@ samt Lizenz- und Urheberhinweisen in die Rundgang-Assets. Der generierte
 Ordner wird nicht eingecheckt. Lokal: `npm run prepare:tour-heic`; bei
 Browserprüfung zusätzlich die erzeugte synthetische HEIC-Datei im Testordner
 verwenden, niemals ein Nutzerfoto.
+
+## Figur auf den Messe-Monitoren
+
+Angemeldete können ihre fertige Figur freiwillig für die Messe-Monitore anmelden (`monitor-figur.js`).
+Übertragen wird nur die fertige Figur, nie das Originalfoto. Dafür ist `20261225180000_monitorfiguren.sql`
+nötig. Freigabe, Anzeige und Löschung stehen in `docs/EINLASS.md`.

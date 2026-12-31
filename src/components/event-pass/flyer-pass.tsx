@@ -64,7 +64,7 @@ export async function FlyerPass({ probe, scan }: { probe?: string; scan?: string
     start: v(visit || hasTicket ? "scanAnother" : "scanStart"), instruction: v("scanHint"), cancel: v("scanCancel"),
     unavailable: v("cameraUnavailable"), pending: v("cameraPending"),
   }} /> : null;
-  return <div className="mx-auto grid max-w-3xl gap-5">
+  return <div className="mx-auto grid max-w-3xl grid-cols-1 gap-5">
     <header id="los" className="relative grid gap-3 rounded-2xl border-2 border-ink bg-[#172335] p-5 text-[#fff5dd] shadow-pop sm:p-8">
       <p className="text-sm font-black uppercase tracking-widest text-[#5ce5e9]">{probe ? labels("probeTag") : t("event")}</p>
       <h1 className="text-3xl leading-tight [overflow-wrap:anywhere] sm:text-6xl">{event?.published ? event.name : labels("title")}</h1>

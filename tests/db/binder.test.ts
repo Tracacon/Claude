@@ -124,6 +124,23 @@ describe("Binder", () => {
     await t.as(ana, "delete from public.binders where id = $1", [id]);
   });
 
+  it("merkt ein neues Foto schon vor dem ersten Binder und nutzt es in mehreren eigenen Bindern", async () => {
+    const img = "60000000-0000-0000-0000-000000000003";
+    const remember = "insert into public.image_library (image_id) values ($1) on conflict (owner_id, image_id) do nothing";
+    await t.as(cem, remember, [img]);
+    await t.as(cem, remember, [img]);
+    expect((await t.as(cem, "select image_id from public.my_image_library() where kind='cover'")).rows).toEqual([{image_id:img}]);
+    expect((await t.as(ana, "select image_id from public.my_image_library() where image_id=$1", [img])).rows).toEqual([]);
+    await expect(t.as(ana, "insert into public.image_library (owner_id,image_id) values ($1,$2)", [cem,img])).rejects.toThrow();
+    const a = await binder(cem,"Erstes Cover");
+    const b = await binder(cem,"Zweites Cover");
+    await t.as(cem,"select public.set_binder_cover($1,$2)",[a,img]);
+    await t.as(cem,"select public.set_binder_cover($1,$2)",[b,img]);
+    await t.as(cem,"delete from public.binders where id=$1",[a]);
+    expect((await t.as(cem,"select cover_image from public.my_binders() where id=$1",[b])).rows).toEqual([{cover_image:img}]);
+    expect((await t.as(cem,"select image_id from public.my_image_library() where kind='cover'")).rows).toEqual([{image_id:img}]);
+  });
+
   it("ändert und löscht Binder; Karten landen dann in „Ohne Binder“", async () => {
     await t.as(ana, "select public.save_binder($1, 'Kanto', 'blue', 'public')", [main]);
     await expect(t.as(ben, "select public.save_binder($1, 'Gekapert', 'blue', 'public')", [main])).rejects.toThrow(/not_found/);
@@ -162,6 +179,26 @@ describe("Binder", () => {
     expect(status[done]).toBe("done");
     expect(await sees(ben, open)).toBe(true); // bewusst öffentlich bleibt öffentlich
     expect(await sees(ben, removed)).toBe(false); // moderierte Karte bleibt weg
+  });
+
+  it("löscht einen privaten Binder samt seinen Karten, aber keine fremden", async () => {
+    const id = await binder(ana, "Weg damit", "private");
+    const c1 = await card(ana, "Sammlungsstück");
+    const c2 = await card(ana, "Reserviertes Stück");
+    const done = await card(ana, "Verkauftes Stück");
+    const elsewhere = await card(ana, "Lose Karte");
+    for (const l of [c1, c2, done]) await put(ana, l, id);
+    await t.db.query("update public.listings set status = 'reserved', offer = 'trade' where id = $1", [c2]);
+    await t.db.query("update public.listings set status = 'done' where id = $1", [done]);
+    const wipe = "delete from public.listings where binder_id = $1 and status in ('collection', 'active', 'reserved') returning tcg, kind";
+    expect((await t.as(ben, wipe, [id])).rows).toHaveLength(0);
+    expect((await t.as(ana, wipe, [id])).rows).toHaveLength(2);
+    await t.as(ana, "insert into public.collection_removals (reason, tcg, kind) values ('other', 'pokemon', 'single')");
+    await t.as(ana, "delete from public.binders where id = $1", [id]);
+    const left = await t.db.query<{ id: string }>("select id from public.listings where id = any($1)", [[c1, c2, done, elsewhere]]);
+    expect(left.rows.map((x) => x.id).sort()).toEqual([done, elsewhere].sort());
+    const photos = await t.db.query("select 1 from public.listing_photos where listing_id = any($1)", [[c1, c2]]);
+    expect(photos.rows).toHaveLength(0);
   });
 
   it("schützt Sammlungskarten aus nicht öffentlichen Bindern (privat, nur Follower)", async () => {

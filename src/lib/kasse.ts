@@ -15,7 +15,31 @@ export type KasseState = {
   paidCallLimit?: number;
   directReady?: boolean; cashWaiting?: number;
   paidWaiting: { number: number; persons: number; called: boolean; deferred?: boolean }[];
+  /** Ticketnummern der letzten Verkäufe, je Belegnummer */
+  tickets?: Record<string, KasseTicket[]>;
+  /** Einlass pausiert: until = Ende der Uhr, null = bis zur Freigabe */
+  entryPause?: { until: string | null } | null;
+  entryClosed?: boolean;
 };
+export type KasseTicket = { code: string; label: string; admitted: boolean };
+export type KasseTicketCheck = { code: string | null; sale: number; tier: string; persons: number; admittedNow: number; tickets: KasseTicket[] | null };
+export type HallStation = "band" | "out";
+export type HallPerson = { guest?: boolean; place?: import("./hall-guest").HallPlace | null; id: string; name: string; station: HallStation | null; active: boolean; band: number; out: number };
+/** Hallenzähler. Fehlt 20261225230000_hallenzaehler_stationen.sql, kommen nur inside, capacity und at. */
+export type KasseHall = {
+  inside: number; capacity: number | null; at: string | null;
+  scanned?: number | null; scannedAt?: string | null; scannedBy?: string | null;
+  band?: number; out?: number; correction?: number; sold?: number;
+  people?: HallPerson[]; scans?: { scanned: number; at: string; by: string }[]; mine?: HallStation | null; me?: string | null; serverNow?: string;
+};
+
+/** Wartenummern: K an der Tageskasse, E am Einlass. So weiß jeder Gast, welcher Monitor für ihn gilt. */
+export const deskNumber = (n: number) => `K ${n}`;
+export const entryNumber = (n: number) => `E ${n}`;
+export const entryNumbers = (from: number, to: number) => from === to ? entryNumber(from) : `E ${from}–${to}`;
+
+/** Ticketnummer gut lesbar: ABC 123 */
+export const ticketText = (code: string) => code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
 export type KasseReport = {
   sales: number; persons: number; admittedPersons: number; totalCents: number; lastNumber: number; numbersMissing: number;
   byMethod: { method: string; sales: number; totalCents: number }[];

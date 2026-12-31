@@ -1,3 +1,4 @@
+import { InlineIcon } from "@/components/area-icons";
 import { AreaHeader } from "@/components/area-navigation";
 /* eslint-disable @next/next/no-img-element -- Bilder kommen direkt aus Supabase Storage */
 import type { Metadata } from "next";
@@ -6,6 +7,7 @@ import { Avatar } from "@/components/avatar";
 import { FollowButton } from "@/components/follow-button";
 import { PushSettings } from "@/components/push-settings";
 import { RequestButtons } from "@/components/social-buttons";
+import { KasseDecide } from "@/components/kasse/kasse-decide";
 import { Link } from "@/i18n/navigation";
 import { requireProfile } from "@/lib/auth";
 import { postPhotoUrl } from "@/lib/feed-shared";
@@ -44,6 +46,9 @@ export default async function ActivityPage({ params }: PageProps<"/[locale]/akti
       case "card_like": return t.rich("cardLike", { nickname, b, title: n.listing_title ?? "" });
       case "binder_like": return t.rich("binderLike", { nickname, b, name: n.binder_name ?? "" });
       case "search_match": return t.rich("searchMatch", { nickname, b, title: n.listing_title ?? "", query: n.search_query ?? "" });
+      case "kasse_request": return t.rich("kasseRequest", { nickname, b, event: n.kasse?.event_name ?? "" });
+      case "kasse_answer": return n.kasse?.status === "denied" ? t.rich("kasseDenied", { nickname, b, event: n.kasse.event_name })
+        : t.rich("kasseUsed", { nickname, b, event: n.kasse?.event_name ?? "" });
     }
   };
 
@@ -52,6 +57,8 @@ export default async function ActivityPage({ params }: PageProps<"/[locale]/akti
     if (n.kind === "trade_interest") return n.listing_id ? `/marktplatz/${n.listing_id}#tauschinteresse` : null;
     if (n.kind === "search_match" || n.kind === "card_like") return n.listing_id ? `/marktplatz/${n.listing_id}` : null;
     if (n.kind === "binder_like") return n.binder_id && n.binder_owner_nickname ? `/u/${n.binder_owner_nickname}/binder/${n.binder_id}` : null;
+    if (n.kind === "kasse_answer") return n.kasse ? `/team/einlass/${n.kasse.event_id}?tageskasse=1` : null;
+    if (n.kind === "kasse_request") return null;
     if (n.kind === "like" || n.kind === "comment") return n.post_id ? `/p/${n.post_id}${n.kind === "comment" ? "#kommentare" : ""}` : null;
     return `/u/${n.actor.nickname}`;
   };
@@ -66,9 +73,9 @@ export default async function ActivityPage({ params }: PageProps<"/[locale]/akti
           <p className="text-sm text-cream/70">{t("emptyText")}</p>
         </div>
       ) : (
-        <ul className="divide-y divide-tint/10 overflow-hidden rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop">
+        <ul className="divide-y divide-tint/10 overflow-hidden panel">
           {items.map((n) => (
-            <li key={n.id} className={`flex items-center gap-3 p-3 ${n.read ? "" : "bg-brand/[0.07]"}`}>
+            <li key={n.id} className={`flex items-center gap-3 p-3 ${n.kind === "kasse_request" ? "flex-wrap" : ""} ${n.read ? "" : "bg-brand/[0.07]"}`}>
               <Link href={`/u/${n.actor.nickname}`} className="shrink-0" aria-label={`@${n.actor.nickname}`}>
                 <Avatar userId={n.actor.id} avatarId={n.actor.avatar_id} nickname={n.actor.nickname} />
               </Link>
@@ -91,7 +98,9 @@ export default async function ActivityPage({ params }: PageProps<"/[locale]/akti
                   <div className="min-w-0 flex-1 text-sm">{body}</div>
                 );
               })()}
-              {n.kind === "follow_request" && n.request_open ? (
+              {n.kind === "kasse_request" && n.kasse ? (
+                <div className="basis-full pl-14"><KasseDecide id={n.kasse.id} status={n.kasse.status} /></div>
+              ) : n.kind === "follow_request" && n.request_open ? (
                 <RequestButtons userId={n.actor.id} />
               ) : (n.kind === "follow" || n.kind === "follow_accepted") && n.my_follow !== "accepted" ? (
                 <FollowButton userId={n.actor.id} initial={n.my_follow ?? "none"} compact />
@@ -100,7 +109,7 @@ export default async function ActivityPage({ params }: PageProps<"/[locale]/akti
                   {n.listing_cover_id && n.listing_owner_id ? (
                     <img src={photoUrl(n.listing_owner_id, n.listing_cover_id, "thumb")} alt="" className="size-11 rounded-md object-cover" loading="lazy" />
                   ) : (
-                    <span className="grid size-11 place-items-center rounded-md bg-night-3 text-lg" aria-hidden>{n.kind === "search_match" ? "🔔" : n.kind === "card_like" ? "❤️" : "🔁"}</span>
+                    <span className="grid size-11 place-items-center rounded-md bg-night-3 text-lg" aria-hidden>{n.kind === "search_match" ? <InlineIcon name="bell" /> : n.kind === "card_like" ? <InlineIcon name="heart" /> : <InlineIcon name="swap" />}</span>
                   )}
                 </Link>
               ) : n.post_id && n.post_author_id && n.post_cover_id ? (

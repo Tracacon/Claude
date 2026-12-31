@@ -1,5 +1,4 @@
 .tc-entry{--entry-red:#ff8e91;--entry-green:#8bf4bd;--entry-neutral:#eadfff;overflow-wrap:anywhere}
-.tc-stage.tc-entry-screen{background:radial-gradient(ellipse at 50% 40%,#372647,#171021 62%,#090811);grid-auto-rows:max-content;gap:clamp(.17rem,1.2vh,.85rem)}
 .tc-entry-mobile{color:#faf4ff;background:radial-gradient(ellipse at top,#372647,#191225 76%);text-align:center;display:grid;justify-items:center;gap:.55rem}
 .tc-entry-brand{font-weight:900;letter-spacing:.18em;color:#9be7e9;line-height:1.05;font-size:clamp(.85rem,2.1vmin,1.6rem)}
 .tc-entry-event{font-weight:650;font-size:clamp(.8rem,2.3vmin,1.65rem);color:#e6d9f6}
@@ -24,9 +23,6 @@
 .tc-entry-mobile{position:relative}
 .tc-entry-delta-short{color:#92ffbd}.tc-entry-delta-long{color:#ff999e}
 .tc-entry-call{font-size:clamp(1.65rem,6.2vmin,5.5rem);color:#fff3bd;max-width:85vw;animation:tc-entry-arrive .45s ease-out both}
-.tc-entry-qr{position:absolute;right:2%;bottom:3%;display:grid;justify-items:center;gap:.25rem;font-size:clamp(.65rem,1.4vmin,1rem);max-width:18vw}
-.tc-entry-qr img{width:clamp(46px,12vmin,115px);height:auto;padding:3px;background:#fff;border-radius:5px}
-.tc-entry:not(:fullscreen) .tc-entry-qr{top:3%;bottom:auto}
 @keyframes tc-entry-arrive{from{transform:translateY(.25em) scale(.96);opacity:.2}to{transform:none;opacity:1}}
 @keyframes tc-entry-delta{0%{opacity:0;transform:scale(.8)}22%{opacity:1;transform:scale(1.06)}37%,71%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.96)}}
 @keyframes tc-entry-clock-reveal{0%,71%{opacity:0}100%{opacity:1}}
@@ -34,5 +30,5 @@
 .tc-entry-alert{position:fixed;inset:0;margin:auto;width:min(94vw,36rem);max-height:85dvh;overflow:auto;padding:clamp(1.05rem,4vw,2.4rem);text-align:center;line-height:1.45;color:#faf4ff;background:#2c1d42;border:3px solid #8bf4bd;border-radius:1.6rem;box-shadow:0 12px 0 #111,0 0 4rem #4eff9e70}
 .tc-entry-alert[open]{display:grid;gap:1rem;animation:tc-entry-arrive .42s ease both}
 .tc-entry-alert::backdrop{background:#100a1ce6}
-.tc-entry-alert h2{color:#8bf4bd;margin:0;font:900 clamp(2.1rem,9vmin,4.7rem)/.95 var(--font-display),system-ui,sans-serif}
+.tc-entry-alert h2{text-transform:uppercase;color:#8bf4bd;margin:0;font:900 clamp(2.1rem,9vmin,4.7rem)/.95 var(--font-display),system-ui,sans-serif}
 @media(prefers-reduced-motion:reduce){.tc-entry-alert[open]{animation:none}}

@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- Titelbild kommt direkt von tracacon.de */
+import { InlineIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
@@ -15,6 +16,7 @@ import { PAGE_SIZE } from "@/lib/marketplace";
 import { eventJsonLd, eventSearchEnabled, publicEventUrl, safeJsonLd } from "@/lib/event-search";
 import { readEntry } from "@/lib/entry-data";
 import { BrandText } from "@/components/brand-text";
+import { InstagramIcon } from "@/components/icons";
 import { EventDealers } from "@/components/event-dealers";
 import { EventFloorPlan } from "@/components/event-floor-plan";
 import { DAS_K_EVENT_ID, EventWalkthroughLink } from "@/components/event-walkthrough-link";
@@ -120,7 +122,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
           <p aria-hidden className="text-5xl">✓</p>
           <h2 className="mt-2 text-xl font-bold">{sp.eingecheckt === "neu" ? t("checkedInTitle") : t("alreadyCheckedIn")}</h2>
           <p className="text-cream/80">{t("checkedInText", { name: e.name, count: visits })}</p>
-          {newStep && <p className="mt-3 font-semibold text-brand-ink">🎖️ {t("newRegularBadge", { count: newStep })}</p>}
+          {newStep && <p className="mt-3 font-semibold text-brand-ink"><InlineIcon name="medal" /> {t("newRegularBadge", { count: newStep })}</p>}
           <p className="mt-2 text-sm text-cream/70">{t("checkedInHint")}</p>
         </section>
       )}
@@ -151,7 +153,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                📍 {where}
+                <InlineIcon name="pin" /> {where}
               </a>
             )}
           </div>
@@ -161,12 +163,12 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
           <div className="grid gap-2 min-[420px]:grid-cols-2 sm:flex sm:flex-wrap">
             {e.ticket_url && !e.is_past && (
               <a href={e.ticket_url} target="_blank" rel="noopener noreferrer" className="btn-primary min-h-11 text-center">
-                <span aria-hidden>🎟️</span> {t("tickets")}
+                <span aria-hidden><InlineIcon name="ticket" /></span> {t("tickets")}
               </a>
             )}
             {planLabel && <a href="#hallenplan" className="btn-ghost min-h-11 text-center">{planLabel}</a>}
             {tourLabel && <EventWalkthroughLink label={tourLabel} eventId={id} className="btn-ghost min-h-11 text-center" />}
-            {entryStatus && entryLabels && <Link href={`/einlass/${id}`} className="btn-ghost min-h-11 text-center">🚪 {entryLabels("guest")}</Link>}
+            {entryStatus && entryLabels && <Link href={`/einlass/${id}`} className="btn-ghost min-h-11 text-center"><InlineIcon name="door" /> {entryLabels("guest")}</Link>}
             {deskStatus && entryLabels && <Link href={`/einlass/${id}?tageskasse=1`} className="btn-ghost min-h-11 text-center">{entryLabels("deskGuest")}</Link>}
           </div>
         )}
@@ -214,17 +216,38 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
       </section>
 
       {e.published && !e.is_past && e.id === DAS_K_EVENT_ID && (
-        <section id="creator" className="card flex flex-col gap-4 sm:flex-row sm:items-center" aria-labelledby="creator-name">
-          <div className="flex shrink-0 justify-center gap-1 rounded-xl bg-brand/10 p-2" aria-hidden="true">
-            <img src="/rundgang-das-k/assets/cartel-de-cards-blau.webp" alt="" width={335} height={512} loading="lazy" decoding="async" className="h-28 w-auto" />
-            <img src="/rundgang-das-k/assets/cartel-de-cards-rot.webp" alt="" width={335} height={512} loading="lazy" decoding="async" className="h-28 w-auto" />
+        <section id="creator" className="card space-y-4" aria-labelledby="creator-name">
+          <h2 id="creator-name" className="text-xl font-bold">{t("creatorLabel")}</h2>
+          <div className="grid gap-3 md:grid-cols-2">
+            <article className="flex flex-col items-center gap-3 rounded-xl border border-brand/20 p-3 text-center">
+              <div className="flex shrink-0 justify-center gap-1 rounded-xl bg-brand/10 p-2" aria-hidden="true">
+                <img src="/rundgang-das-k/assets/cartel-de-cards-blau.webp" alt="" width={335} height={512} loading="lazy" decoding="async" className="h-28 w-auto" />
+                <img src="/rundgang-das-k/assets/cartel-de-cards-rot.webp" alt="" width={335} height={512} loading="lazy" decoding="async" className="h-28 w-auto" />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <h3 className="text-lg font-bold">Cartel de Cards</h3>
+                <p className="text-sm text-cream/85">{t("creatorCartelDescription")}</p>
+              </div>
+              <a href="https://www.instagram.com/carteldecards/" target="_blank" rel="noopener noreferrer" className="btn-ghost mt-auto inline-flex min-h-11 max-w-full items-center justify-center gap-2 text-sm">
+                <InstagramIcon className="size-5 shrink-0" />
+                <span className="break-all">Instagram · @carteldecards</span>
+              </a>
+            </article>
+            <article className="flex flex-col items-center gap-3 rounded-xl border border-brand/20 p-3 text-center">
+              <div className="flex shrink-0 justify-center rounded-xl bg-brand/10 p-2" aria-hidden="true">
+                <img src="/rundgang-das-k/assets/sandro-sir.webp" alt="" width={468} height={720} loading="lazy" decoding="async" className="h-28 w-auto" />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <h3 className="text-lg font-bold">Sandro S.I.R.</h3>
+                <p className="text-sm text-cream/85">{t("creatorSandroDescription")}</p>
+              </div>
+              <a href="https://www.instagram.com/sandrosir.official/" target="_blank" rel="noopener noreferrer" className="btn-ghost mt-auto inline-flex min-h-11 max-w-full items-center justify-center gap-2 text-sm">
+                <InstagramIcon className="size-5 shrink-0" />
+                <span className="break-all">Instagram · @sandrosir.official</span>
+              </a>
+            </article>
           </div>
-          <div className="min-w-0 space-y-2">
-            <p className="text-sm font-bold text-cream/75">{t("creatorLabel")}</p>
-            <h2 id="creator-name" className="text-xl font-bold">Cartel de Cards</h2>
-            <p className="text-sm text-cream/85">{t("creatorCartelDescription")}</p>
-            {tourLabel && <EventWalkthroughLink label={tourLabel} eventId={id} className="btn-ghost min-h-11" />}
-          </div>
+          {tourLabel && <EventWalkthroughLink label={tourLabel} eventId={id} className="btn-ghost min-h-11" />}
         </section>
       )}
 

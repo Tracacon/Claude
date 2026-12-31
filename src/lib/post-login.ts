@@ -19,7 +19,7 @@ export async function postLoginDestination(userId: string, fallbackLocale: strin
   const pending = profile?.nickname
     ? (await takePendingCheckin()) ?? (await takePendingStationOrReturn()) ?? (await takeFlyerPriceCheck())
     : null;
-  const bring = profile?.nickname ? await takeBring(!pending && href === "/profil") : null;
+  const bring = profile?.nickname ? await takeBring() : null;
   return {
     href: pending ?? (href === "/profil" ? bring ?? href : href ?? bring) ?? (profile?.nickname ? "/profil" : "/willkommen"),
     locale: profile?.locale ?? fallbackLocale,

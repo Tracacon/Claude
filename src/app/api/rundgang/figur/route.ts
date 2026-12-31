@@ -1,5 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getMyProfile } from "@/lib/auth";
+import { hasTourAccountAccess } from "@/lib/tour-account-access";
 import { responseText } from "@/lib/card-reading";
 import { readPhotoAvatar } from "@/lib/tour-photo-avatar";
 
@@ -79,7 +80,7 @@ async function availability() {
   if (process.env.RUNDGANG_TEST !== "1" || process.env.RUNDGANG_FOTO_TEST !== "1") return { status: 404 };
   const profile = await getMyProfile();
   if (!profile) return { status: 401 };
-  if (!profile.nickname) return { status: 403 };
+  if (!hasTourAccountAccess(profile)) return { status: 403 };
   let env: Bindings;
   try { env = getCloudflareContext().env as unknown as Bindings; } catch { return { status: 503 }; }
   if (!env.AI || !env.RL_RUNDGANG_FOTO || !env.RL_RUNDGANG_FOTO_GESAMT || !env.RUNDGANG_FOTO_KONTINGENT) return { status: 503 };

@@ -4,11 +4,12 @@ import { PGlite } from "@electric-sql/pglite";
 
 const migrationsDir = join(__dirname, "..", "..", "supabase", "migrations");
 
-/** Neue Postgres-Instanz mit Supabase-Nachbau und allen Migrationen. */
-export async function createDb() {
+/** Neue Postgres-Instanz mit Supabase-Nachbau und allen Migrationen (skip = Dateien, die noch nicht liefen). */
+export async function createDb(skip: string[] = []) {
   const db = new PGlite();
   await db.exec(readFileSync(join(__dirname, "supabase-stub.sql"), "utf8"));
   for (const file of readdirSync(migrationsDir).sort()) {
+    if (skip.includes(file)) continue;
     await db.exec(readFileSync(join(migrationsDir, file), "utf8"));
   }
 

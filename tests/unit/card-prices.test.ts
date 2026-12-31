@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 const { parsePricing, getCardPrices } = await import("@/lib/card-prices");
-const { isLowOutlier, pricesFor, referencePrice, resolveCollectionItemValue, trendVs30 } = await import("@/lib/card-prices-shared");
+const { isLowOutlier, pricesFor, priceScope, referencePrice, resolveCollectionItemValue, trendVs30 } = await import("@/lib/card-prices-shared");
 const { cardmarketGameForTcg, cardmarketListingLink, cardmarketProductUrl } = await import("@/lib/cardmarket");
 
 afterEach(() => vi.unstubAllGlobals());
@@ -262,5 +262,22 @@ describe("Cardmarket-Link für Inserate (Produkt vs. ehrliche Suche)", () => {
     expect(cardmarketListingLink({ tcg: "pokemon", kind: "bulk", title: "500 Karten" }, "de")).toBeNull();
     expect(cardmarketListingLink({ tcg: "pokemon", kind: "lot", title: "Sammlung" }, "de")).toBeNull();
     expect(cardmarketListingLink({ tcg: "sports", kind: "single", title: "Topps" }, "de")).toBeNull();
+  });
+});
+
+describe("Hinweis, für welche Ausgabe der Preis gilt", () => {
+  const set = { trend: 1, low: 1, avg1: 1, avg7: 1, avg30: 1 };
+  const both = { updated: null, idProduct: 1, normal: set, reverse: { ...set, trend: 3 } };
+  it("nennt die passende Ausgabe", () => {
+    expect(priceScope(both, null)).toBe("open");
+    expect(priceScope(both, "normal")).toBe("normal");
+    expect(priceScope(both, "holo")).toBe("normal");
+    expect(priceScope(both, "reverse_holo")).toBe("reverse");
+  });
+  it("sagt ehrlich, wenn es für die Ausgabe keinen eigenen Preis gibt", () => {
+    expect(priceScope({ ...both, reverse: null }, "reverse_holo")).toBe("reverse_missing");
+    expect(priceScope(both, "first_edition")).toBe("first_edition");
+    expect(priceScope({ ...both, normal: null }, null)).toBe("normal_missing");
+    expect(priceScope({ ...both, normal: null, reverse: null }, null)).toBeNull();
   });
 });

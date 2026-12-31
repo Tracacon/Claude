@@ -16,7 +16,9 @@ const PUBLIC_DEFINER_FUNCTIONS = [
   "dealer_challenge_board", // Händler-Challenge: freigegebene Händler im Hallenplan (öffentlich)
   "entry_status", // Öffentliche Einlassanzeige; nur Gäste-Status ohne individuelle Daten
   "entry_status_v3", // Tageskasse und Einlass; private Zähler nur nach Teamprüfung
+  "entry_status_v4", // wie v3, dazu der Grund der Einlasspause
   "entry_ticket_ready", // Boolesche Gültigkeit einer Gastnummer, ohne Kennungen oder Einlassdaten
+  "entry_times_get", // Einlasszeiten eines veröffentlichten Events (nur Uhrzeiten)
   "event_listings",
   "event_stand_infos", // Händlerleiste unter dem Hallenplan: eigene Angaben freigegebener Händler (öffentlich)
   "event_stand_shops",
@@ -36,6 +38,7 @@ const PUBLIC_DEFINER_FUNCTIONS = [
   "listing_interest_state",
   "listing_like_state",
   "new_members",
+  "post_binder_previews", // Nur bereits sichtbare Binder-Beiträge, nach Post-ID begrenzt
   "post_comments",
   "profile_badges",
   "profile_binders",
@@ -45,6 +48,7 @@ const PUBLIC_DEFINER_FUNCTIONS = [
   "profile_dealer_shop", // Händlerprofil: selbst gepflegte Shop-Angaben (Logo, Name, Sortiment), öffentlich wie das Profil
   "profile_events",
   "profile_highlights",
+  "profile_highlights_v2",
   "profile_listings",
   "profile_posts",
   "search_listings",
@@ -55,6 +59,8 @@ const PUBLIC_DEFINER_FUNCTIONS = [
 /** Nur für den Server mit geheimem Schlüssel – nie für Besucher oder Mitglieder */
 const SERVER_ONLY_FUNCTIONS = [
   "claim_push",
+  "entry_hall_guest_redeem",
+  "entry_hall_guest_step",
   "drop_push_subscription",
   "import_instagram_post",
   "instagram_state",

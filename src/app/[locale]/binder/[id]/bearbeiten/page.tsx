@@ -5,7 +5,7 @@ import { BackLink } from "@/components/back-link";
 import { BackTarget } from "@/components/back-target";
 import { BinderForm } from "@/components/binder/binder-form";
 import { requireProfile } from "@/lib/auth";
-import { getMyBinders } from "@/lib/binders";
+import { getProfileBinders } from "@/lib/binders";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/binder/[id]/bearbeiten">): Promise<Metadata> {
   const { locale } = await params;
@@ -17,7 +17,7 @@ export default async function EditBinderPage({ params }: PageProps<"/[locale]/bi
   const { locale, id } = await params;
   setRequestLocale(locale);
   const me = await requireProfile();
-  const binder = (await getMyBinders()).find((b) => b.id === id);
+  const binder = (await getProfileBinders(me.nickname!)).find((b) => b.id === id);
   if (!binder) notFound();
   const t = await getTranslations("Binder");
   return (

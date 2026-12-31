@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- Bilder kommen direkt aus Supabase Storage */
+import { InlineIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -14,7 +15,9 @@ import { photoUrl } from "@/lib/marketplace";
 import { createClient } from "@/lib/supabase/server";
 import { DeleteListing, ModerateListing, ReportForm, StartConversation, StatusSwitch } from "./listing-actions";
 import { BrandText } from "@/components/brand-text";
+import { BackTarget } from "@/components/back-target";
 import { BackLink } from "@/components/back-link";
+import { ContentHighlightButton } from "@/components/content-highlight-button";
 import { CardLikeButton } from "@/components/card-like-button";
 import { InterestButton } from "@/components/interest-button";
 import { QuickMarkPanel } from "@/components/quick-mark-panel";
@@ -81,9 +84,9 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
     user ? (
       <InterestButton listingId={l.id} ownerId={l.owner_id} initial={interest.mine} />
     ) : (
-      <Link href="/anmelden" className="rounded-full border border-tint/25 bg-night/80 px-4 py-2.5 text-sm font-bold text-cream shadow-lg backdrop-blur">
-        🔁 {tInt("button")}
-      </Link>
+      <a href={`/${locale}/weiter/karte-${l.id}`} className="rounded-full border border-tint/25 bg-night/80 px-4 py-2.5 text-sm font-bold text-cream shadow-lg backdrop-blur">
+        <InlineIcon name="swap" /> {tInt("button")}
+      </a>
     )
   ) : null;
   const tEv = await getTranslations("Events");
@@ -97,7 +100,12 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
 
   return (
     <article className="space-y-5">
-      <BackLink fallback={inCollection ? `/u/${owner.nickname}` : "/marktplatz"} label={inCollection ? t("backToCollection") : t("backToList")} />
+      {inCollection && <BackTarget href={l.binder_id ? `/u/${owner.nickname}/binder/${l.binder_id}` : `/u/${owner.nickname}?tab=sammlung`} fixed={false} />}
+      <BackLink fallback="/marktplatz" label={(await getTranslations("Nav"))("back")} />
+      {isOwner && (publicVisible || inCollection) && <div className="flex flex-wrap gap-2">
+        <Link href={`/beitrag/neu?karte=${l.id}`} className="btn-primary min-h-11">{(await getTranslations("Feed"))("cardPostShow")}</Link>
+        <ContentHighlightButton id={l.id} kind="listing"/>
+      </div>}
       {l.status === "removed" && (
         <div role="alert" className="card border-danger/50">
           <p className="font-semibold text-danger">{t("removedTitle")}</p>
@@ -154,7 +162,7 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
         <h1 className="text-2xl font-bold leading-tight"><BrandText text={l.title} /></h1>
         {data.binder && (
           <Link href={`/u/${owner.nickname}/binder/${data.binder.id}`} className="inline-flex items-center gap-1.5 text-sm text-brand-ink hover:underline">
-            📁 {t("inBinder", { name: data.binder.name })}
+            <InlineIcon name="folder" /> {t("inBinder", { name: data.binder.name })}
           </Link>
         )}
         {(publicVisible || inCollection) && (
@@ -227,7 +235,7 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
             <dd className="mt-1 flex flex-wrap gap-2">
               {bringTo.map((ev) => (
                 <Link key={ev.id} href={`/termine/${ev.id}`} className="rounded-full border border-brand/50 bg-brand/10 px-3 py-1 text-sm text-brand-ink hover:bg-brand/20">
-                  📅 {ev.name} · {eventDay({ ...ev, timezone: null }, locale)}
+                  <InlineIcon name="calendar" /> {ev.name} · {eventDay({ ...ev, timezone: null }, locale)}
                 </Link>
               ))}
             </dd>
@@ -260,21 +268,21 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
           {!user ? (
             <>
               <p className="text-sm text-cream/80">{t("contactLogin")}</p>
-              <Link href="/anmelden" className="btn-primary w-full">{t("contactLoginButton")}</Link>
+              <a href={`/${locale}/weiter/karte-${l.id}`} className="btn-primary w-full">{t("contactLoginButton")}</a>
             </>
           ) : existingConversation ? (
             <Link href={`/nachrichten/${existingConversation}`} className="btn-primary w-full">{t("openConversation")}</Link>
           ) : (
             <StartConversation listingId={l.id} label={t("writeMessage")} />
           )}
-          {tradable && interest.count > 0 && <p className="text-sm text-cream/70">🔁 {tInt("count", { count: interest.count })}</p>}
+          {tradable && interest.count > 0 && <p className="text-sm text-cream/70"><InlineIcon name="swap" /> {tInt("count", { count: interest.count })}</p>}
           <p className="text-xs text-cream/60">{t("safety")}</p>
         </section>
       )}
 
       {isOwner && l.status !== "removed" && (tradable || interested.length > 0) && (
         <section id="tauschinteresse" className="card scroll-mt-28 space-y-3">
-          <h2 className="font-semibold">🔁 {tInt("ownerTitle", { count: interested.length })}</h2>
+          <h2 className="font-semibold"><InlineIcon name="swap" /> {tInt("ownerTitle", { count: interested.length })}</h2>
           {interested.length === 0 ? (
             <p className="text-sm text-cream/70">{tInt("ownerEmpty")}</p>
           ) : (

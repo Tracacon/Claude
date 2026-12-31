@@ -1,10 +1,12 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Fotos aus der Kamera (nur im Browser) */
 
+import { InlineIcon } from "@/components/area-icons";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { Link } from "@/i18n/navigation";
-import { scanCard, type ScanActionResult, type ScanError } from "@/lib/actions/cards";
+import { guestCardPrices, scanCard, type ScanActionResult, type ScanError } from "@/lib/actions/cards";
 import { setScanLearning } from "@/lib/actions/scan-learning";
 import { cardPricesMany } from "@/lib/actions/scan-save";
 import { hasPriceSource } from "@/lib/card-game-pick";
@@ -29,6 +31,7 @@ import {
   type Point,
 } from "@/lib/scan-detect";
 import { appendGray, cardFromFile, cardShot, findCardIn, grayForMatch } from "./gray";
+import { GuestCounter, GuestWall, guestAccountHref } from "./guest-offer";
 import { ScanPriceCheck } from "./scan-prices";
 import { ScanReview } from "./scan-review";
 import { useStationQr } from "./station-qr";
@@ -65,6 +68,10 @@ const POCKET_W = 720;
 
 /** Aktuelle Zeit in ms für die Tempo-Messung (nur in Ereignissen und Abläufen aufgerufen, nie beim Zeichnen) */
 const now = () => Date.now();
+/** Preis-Check: So lange bleibt die Kamera beim Ansehen des Preises bereit, danach geht sie ganz aus (Akku, Privatsphäre) */
+const HOLD_MS = 120_000;
+/** Nach „Nächste Karte“ kurz warten, damit man die alte Karte wegnehmen kann (jeder Scan zählt) */
+const NEXT_PAUSE_MS = 800;
 const newKey = () => Math.random().toString(36).slice(2, 10);
 
 function canvasOf(w: number, h: number) {
@@ -123,6 +130,8 @@ function detailOf(src: HTMLCanvasElement, cardTop: number, cardHeight: number) {
 }
 
 /** Eine fotografierte Karte, die auf die Erkennung wartet (shot/queued: Zeitpunkte für die Tempo-Messung) */
+const PostComposer = dynamic(() => import("@/app/[locale]/beitrag/neu/composer").then(m=>m.PostComposer), { ssr:false });
+
 type Job = { blob: Blob; detail: Blob | null; gray: ReturnType<typeof grayForMatch> | null; thumb: string; sig: Uint8ClampedArray; shot: number; queued: number };
 
 type ImageCaptureLike = { takePhoto(): Promise<Blob> };
@@ -160,8 +169,12 @@ function useFeedback() {
 }
 
 export type ScanModeProps = {
+  userId: string;
+  privateProfile: boolean;
   /** price: Preis-Check – Karten scannen und Preise ansehen, ohne sie zu speichern */
   mode: "cards" | "page" | "price";
+  /** Beim Wischen nur den Scanner-Einstieg zeigen, Kamera erst bewusst starten. */
+  startIntro?: boolean;
   binders: MyBinder[];
   binder: string | null;
   /** Gewünschtes Fach (aus einem leeren Fach im Binder) */
@@ -172,6 +185,10 @@ export type ScanModeProps = {
   /** left ist das Scan-Guthaben (Mitglied) statt der Tagesgrenze (Team/Admin) */
   credit?: boolean;
   handHref: string;
+  /** Ohne Konto: Preis-Check mit Gratis-Scans, left = so viele sind noch übrig */
+  guest?: boolean;
+  /** Zeitlich begrenzter Preischeck über den Messe-QR; keine persönlichen Scan-Credits. */
+  messe?: boolean;
   /** Darf der Scanner aus meinen Fotos lernen? null = noch nicht gefragt (Migration 20261211190000) */
   learning?: boolean | null;
 };
@@ -184,6 +201,7 @@ export type ScanModeProps = {
 export function ScanMode(props: ScanModeProps) {
   const t = useTranslations("ScanMode");
   const tErr = useTranslations("Scan.error");
+  const tGuest = useTranslations("GuestScan");
   const tVariant = useTranslations("Variant");
   const format = useFormatter();
   const locale = useLocale();
@@ -193,9 +211,14 @@ export function ScanMode(props: ScanModeProps) {
     return { mode: props.mode, binder: props.binder, items: [] };
   });
   // Karten scannen: Kamera startet sofort (Startseite nur, wenn die Kamera nicht geht). Binder-Seite: erst Seite wählen.
-  const [phase, setPhase] = useState<Phase>(props.mode !== "page" && props.left !== 0 ? "live" : "intro");
+  const [phase, setPhase] = useState<Phase>(!props.startIntro && props.mode !== "page" && props.left !== 0 ? "live" : "intro");
   /** Preis-Check: Karten doch in die Sammlung übernehmen (dann die normale Übersicht zum Speichern) */
   const [collect, setCollect] = useState(false);
+  // Current real scan image, kept only in memory. Never reuse a previous
+  // account's sessionStorage thumbnail or a catalog image as a shared photo.
+  const sharePhoto = useRef<{key:string;file:File}|null>(null);
+  const [share,setShare] = useState<{file?:File;caption:string}|null>(null);
+  const tFeed=useTranslations("Feed");
   const priceMode = props.mode === "price";
   const [left, setLeft] = useState<number | null>(props.left);
   const [error, setError] = useState<ScanError | "camera" | null>(null);
@@ -260,21 +283,70 @@ export function ScanMode(props: ScanModeProps) {
   const defaultLanguage = (l: string | null) => (l && (QUICK_LANGUAGES as readonly string[]).includes(l) ? l : locale === "de" ? "de" : "en");
 
   // --- Kamera -------------------------------------------------------------------------
+  /** Zählt mit, damit eine erst spät erlaubte Kamera nach dem Verlassen nicht doch noch angeht */
+  const cameraRun = useRef(0);
+  /** Preis-Check: Kamera ist nur angehalten (kein Bild), solange der Preis zu sehen ist */
+  const held = useRef(false);
+  /** Vorher wird nicht automatisch fotografiert (siehe NEXT_PAUSE_MS) */
+  const notBefore = useRef(0);
+
   const stopCamera = useCallback(() => {
+    cameraRun.current++;
+    held.current = false;
     stream.current?.getTracks().forEach((tr) => tr.stop());
     stream.current = null;
   }, []);
 
+  /** Kamera anhalten statt beenden: Sonst fragt das iPhone bei der nächsten Karte womöglich wieder um Erlaubnis */
+  const holdCamera = useCallback(() => {
+    held.current = true;
+    const track = stream.current?.getVideoTracks()[0];
+    if (!track) return;
+    // Licht aus, solange nicht gescannt wird
+    if (track.getSettings?.().torch) {
+      void track.applyConstraints({ advanced: [{ torch: false } as MediaTrackConstraintSet] }).catch(() => undefined);
+    }
+    setTorch((old) => (old === null ? null : false));
+    track.enabled = false;
+  }, []);
+
+  /** Angehaltene Kamera weiterlaufen lassen. false = nicht mehr brauchbar, dann neu starten */
+  const resumeCamera = useCallback(() => {
+    const track = stream.current?.getVideoTracks()[0];
+    if (!held.current || !track || track.readyState !== "live" || track.muted) return false;
+    held.current = false;
+    track.enabled = true;
+    return true;
+  }, []);
+
+  /** Das Kamerabild erscheint nach jedem Preis neu auf der Seite: laufende Kamera gleich wieder anschließen */
+  const attachVideo = useCallback((el: HTMLVideoElement | null) => {
+    video.current = el;
+    if (el && stream.current) {
+      el.srcObject = stream.current;
+      void el.play().catch(() => undefined);
+    }
+  }, []);
+
   const startCamera = useCallback(async () => {
     setError(null);
+    const run = ++cameraRun.current;
     try {
       const s = await navigator.mediaDevices.getUserMedia({
         // Hoch aufgelöst (bis 2560 × 1440), damit die kleine Schrift lesbar ist – 4K ist auf vielen Handys zu schwer
         video: { facingMode: { ideal: "environment" }, width: { ideal: 2560 }, height: { ideal: 1440 } },
         audio: false,
       });
+      // Inzwischen geschlossen oder verlassen: Kamera sofort wieder freigeben
+      if (run !== cameraRun.current) {
+        s.getTracks().forEach((tr) => tr.stop());
+        return true;
+      }
+      stream.current?.getTracks().forEach((tr) => tr.stop());
       stream.current = s;
       const track = s.getVideoTracks()[0];
+      // Karte wurde währenddessen schon erkannt (Foto aus der Kamera-App): angehalten lassen
+      if (held.current) track.enabled = false;
       const caps = (track.getCapabilities?.() ?? {}) as { torch?: boolean; focusMode?: string[] };
       setTorch(caps.torch ? false : null);
       // Wo möglich: Kamera stellt laufend scharf (manche Android-Handys tun das sonst nicht)
@@ -287,6 +359,7 @@ export function ScanMode(props: ScanModeProps) {
       }
       return true;
     } catch {
+      if (run !== cameraRun.current) return true;
       setError("camera");
       return false;
     }
@@ -458,8 +531,17 @@ export function ScanMode(props: ScanModeProps) {
     appendLearn(fd);
     // Preis-Check erkennt auch One Piece
     if (priceMode) fd.set("modus", "preis");
+    if (props.messe && priceMode) fd.set("messe", "1");
     const sent = now();
-    const r: ScanActionResult = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
+    let r: ScanActionResult = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
+    // Admission was explicitly rejected BEFORE any recognition, so retrying is safe.
+    // A provider error or a throttled AI fallback is never automatically retried.
+    for (let retry = 0; props.messe && "error" in r && r.error === "messe_scan_wait" && retry < 2 && !stopped.current; retry++) {
+      setStatus({ kind: "reading", text: tGuest("messeWaiting") });
+      await sleep(2500 + (crypto.getRandomValues(new Uint16Array(1))[0] / 65535) * 3500);
+      if (stopped.current) return;
+      r = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
+    }
     const timing: ItemTiming = { shot: job.shot, wait: sent - job.queued, request: now() - sent, server: r.timing ?? null };
     if (stopped.current && "error" in r) return;
     if (r.left !== null) setLeft(r.left);
@@ -469,7 +551,7 @@ export function ScanMode(props: ScanModeProps) {
         setStatus({ kind: "none" });
         return;
       }
-      if (r.error === "scan_limit_reached" || r.error === "scan_busy" || r.error === "scan_credit_empty" || r.error === "scan_unavailable" || r.error === "not_authenticated") {
+      if (r.error === "scan_limit_reached" || r.error === "scan_busy" || r.error === "scan_credit_empty" || r.error === "guest_scan_empty" || r.error === "guest_scan_busy" || r.error === "messe_scan_busy" || r.error === "messe_scan_wait" || r.error === "messe_scan_full" || r.error === "messe_scan_guest_empty" || r.error === "messe_scan_closed" || r.error === "scan_unavailable" || r.error === "not_authenticated") {
         setError(r.error);
         stopLive();
         return;
@@ -497,7 +579,7 @@ export function ScanMode(props: ScanModeProps) {
     };
     firstPocket.current = null;
     if (priceMode) {
-      // Preis-Check: immer nur eine Karte. Erkannt → Kamera aus, Angaben (Variante, Zustand, Sprache) und dann der Preis.
+      // Preis-Check: immer nur eine Karte. Erkannt → Kamera anhalten und sofort der Preis (Variante, Zustand, Sprache änderbar).
       // Nicht erkannt → weiter scannen.
       if (!hit) {
         ping("fail");
@@ -505,10 +587,13 @@ export function ScanMode(props: ScanModeProps) {
         return;
       }
       ping("ok");
+      sharePhoto.current={key:item.key,file:new File([job.blob],"Scan-Karte.jpg",{type:"image/jpeg"})};
       setStack((s) => ({ ...s, items: [{ ...item, variant: null }] }));
       stopped.current = true;
       queue.current = [];
-      stopCamera();
+      // Diese Karte gilt als gescannt: bleibt sie liegen, wird sie bei „Nächste Karte“ nicht noch einmal gezählt
+      detector.current = { ...initialDetector(), lastScanned: job.sig, changed: false };
+      holdCamera();
       setPhase("review");
       return;
     }
@@ -528,13 +613,15 @@ export function ScanMode(props: ScanModeProps) {
     if (!missingKey) return;
     let live = true;
     const ids = missingKey.split(",");
-    cardPricesMany(ids)
+    (props.guest
+      ? guestCardPrices(ids[0]).then((p): Record<string, CardPrices | null> => ({ [ids[0]]: p }))
+      : cardPricesMany(ids))
       .catch(() => ({}) as Record<string, CardPrices | null>)
       .then((p) => live && setPrices((all) => ({ ...all, ...Object.fromEntries(ids.map((id) => [id, p[id] ?? null])) })));
     return () => {
       live = false;
     };
-  }, [missingKey]);
+  }, [missingKey, props.guest]);
   const trendOf = (it: ScanItem) => {
     const h = hitOf(it);
     const p = h ? prices[h.id] : null;
@@ -553,7 +640,7 @@ export function ScanMode(props: ScanModeProps) {
   useEffect(() => {
     if (phase !== "live") return;
     const id = window.setInterval(() => {
-      if (stopped.current || pausedRef.current || priceBusy()) return;
+      if (stopped.current || pausedRef.current || priceBusy() || now() < notBefore.current) return;
       const sig = signature();
       const f = grabFrame();
       if (!sig || !f) return;
@@ -595,9 +682,15 @@ export function ScanMode(props: ScanModeProps) {
   async function startLive() {
     unlock();
     stopped.current = false;
-    detector.current = initialDetector();
     setStatus({ kind: "wait" });
+    setCardSeen(false);
     setPhase("live");
+    if (resumeCamera()) {
+      notBefore.current = now() + NEXT_PAUSE_MS;
+      return;
+    }
+    held.current = false;
+    detector.current = initialDetector();
     if (!(await startCamera())) setPhase("intro");
   }
 
@@ -614,9 +707,25 @@ export function ScanMode(props: ScanModeProps) {
     autoStarted.current = true;
     void startLive();
     document.addEventListener("pointerdown", unlock, { once: true });
-    return () => document.removeEventListener("pointerdown", unlock);
+    return () => {
+      autoStarted.current = false;
+      document.removeEventListener("pointerdown", unlock);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nur einmal beim Öffnen
   }, []);
+
+  // Preis-Check: Die angehaltene Kamera geht nach zwei Minuten ganz aus, und sofort, wenn kein Scan mehr folgt
+  const holding = phase === "review" && priceMode;
+  const noNextScan = collect || share !== null || left === 0;
+  useEffect(() => {
+    if (!holding) return;
+    if (noNextScan) {
+      stopCamera();
+      return;
+    }
+    const id = window.setTimeout(stopCamera, HOLD_MS);
+    return () => window.clearTimeout(id);
+  }, [holding, noNextScan, stopCamera]);
 
   // --- Binder-Seite ---------------------------------------------------------------------
   async function startPagePhoto() {
@@ -760,20 +869,41 @@ export function ScanMode(props: ScanModeProps) {
   const errorText = error === "camera" ? t("cameraError") : error ? tErr(error) : null;
 
   if (phase === "review" && priceMode && !collect) {
-    return (
-      <ScanPriceCheck
+    return <>
+      {share && <div className="mx-auto max-w-[470px] space-y-4">
+    <button type="button" className="btn-ghost min-h-11" onClick={()=>setShare(null)}>← {tFeed("cardPostBack")}</button>
+    <h1 className="text-2xl font-bold">{tFeed("cardPostShow")}</h1>
+    <PostComposer userId={props.userId} privateProfile={props.privateProfile} sourceFile={share.file} initialCaption={share.caption}/>
+  </div>}
+      <div hidden={Boolean(share)} className="space-y-4">{props.guest && left !== null && <div className="mx-auto max-w-lg"><GuestCounter left={left} messe={props.messe} /></div>}
+      {!props.guest && props.credit && left !== null && <p className="mx-auto max-w-lg rounded-xl border border-line bg-night-2 p-3 text-sm" data-testid="member-scan-left">{t("creditLeft", { count: left })} · {t("creditNoCharge")}</p>}<ScanPriceCheck
         key={stack.items.at(-1)?.key ?? "leer"}
         stack={stack}
         prices={prices}
+        guest={props.guest}
+        messe={props.messe}
         onChange={setStack}
         onNext={() => {
           setError(null);
+          sharePhoto.current=null;
           setStack((s) => ({ ...s, items: [] }));
-          void startLive();
+          // Gratis-Scans verbraucht: jetzt das Konto anbieten
+          if (left === 0) setPhase("intro");
+          else void startLive();
         }}
-        onCollect={() => setCollect(true)}
-      />
-    );
+        onCollect={() => {
+          // Ohne Konto keine Sammlung: erst Konto anlegen
+          if (props.guest) window.location.assign(guestAccountHref(locale, "neu"));
+          else setCollect(true);
+        }}
+        onShare={props.guest ? undefined : ()=>{
+          const it=stack.items.at(-1);
+          const hit=it?.hits[it.picked];
+          if(!it||!hit) return;
+          setShare({file:sharePhoto.current?.key===it.key?sharePhoto.current.file:undefined,caption:nameOf(hit)});
+        }}
+      /></div>
+    </>;
   }
 
   if (phase === "review") {
@@ -796,6 +926,44 @@ export function ScanMode(props: ScanModeProps) {
         onSaved={() => saveStack(null, props.mode)}
         showSpeed={!props.credit}
       />
+    );
+  }
+
+  if (phase === "intro" && props.guest) {
+    if (props.messe) {
+      const closed = left === 0 || error === "messe_scan_guest_empty" || error === "messe_scan_closed" || error === "messe_scan_full" || error === "scan_unavailable";
+      return <section className="mx-auto max-w-lg space-y-4" aria-labelledby="messe-scan-title">
+        <h1 id="messe-scan-title" className="text-3xl font-bold">{tGuest("messeTitle")}</h1>
+        <div className="card space-y-3">
+          <p className="text-lg font-extrabold">{tGuest("messeOffer")}</p>
+          {left !== null && <p className="font-bold" data-testid="messe-left">{tGuest("messeLeft", { count: left })}</p>}
+          <p className="text-sm">{tGuest("intro")}</p>
+          {errorText && <p role="alert" className="error">{errorText}</p>}
+        </div>
+        {closed ? <Link href="/scannen/einstieg" className="btn btn-primary w-full">{tGuest("messeNormal")}</Link> : <button type="button" onClick={startLive} className="btn btn-primary min-h-11 w-full">{(error === "messe_scan_busy" || error === "messe_scan_wait") ? tGuest("messeRetry") : tGuest("start")}</button>}
+        <a href="https://www.cardmarket.com/" target="_blank" rel="noopener noreferrer" className="btn btn-ghost w-full">{tGuest("messeManual")}</a>
+        <p className="text-center text-xs text-cream/70">{tGuest("messeHint")}</p>
+      </section>;
+    }
+    if (left === 0 || error === "guest_scan_empty" || error === "guest_scan_busy") return <GuestWall busy={error === "guest_scan_busy"} />;
+    return (
+      <section className="mx-auto max-w-lg space-y-4" aria-labelledby="guest-scan-title">
+        <h1 id="guest-scan-title" className="text-3xl font-bold">{tGuest("title")}</h1>
+        <div className="card space-y-3">
+          <p className="text-lg font-extrabold" data-testid="guest-left">{tGuest("left", { count: left ?? 0 })}</p>
+          <p className="text-sm">{tGuest("intro")}</p>
+          <p className="text-xs text-cream/75">{tGuest("noCharge")}</p>
+          {errorText && <p role="alert" className="error">{errorText}</p>}
+        </div>
+        <button type="button" onClick={startLive} className="btn btn-primary min-h-11 w-full">{tGuest("start")}</button>
+        <p className="text-center text-sm text-cream/70">{tGuest("startHint")}</p>
+        <div className="space-y-2 border-t-2 border-line pt-4">
+          <p className="text-sm">{tGuest("orAccount")}</p>
+          <p className="text-xs text-cream/75">{tGuest("accountAge")}</p>
+          <a href={guestAccountHref(locale, "neu")} className="btn btn-ghost min-h-11 w-full justify-center text-center">{tGuest("create")}</a>
+          <a href={guestAccountHref(locale, "login")} className="link flex min-h-11 items-center justify-center text-sm">{tGuest("login")}</a>
+        </div>
+      </section>
     );
   }
 
@@ -837,7 +1005,10 @@ export function ScanMode(props: ScanModeProps) {
             </div>
           )}
           {left !== null && <p className="text-sm text-cream/70">{props.credit ? t("creditLeft", { count: left }) : t("left", { count: left })}</p>}
-          {props.credit && <p className="text-sm text-cream/70">{t("creditHow")}</p>}
+          {props.credit && <>
+            <p className="font-bold text-sm">{t("creditNoCharge")}</p>
+            <details className="text-sm text-cream/80"><summary className="cursor-pointer font-semibold min-h-11 flex items-center">{t("creditDetails")}</summary><p>{t("creditHow")}</p><p className="mt-2">{t("creditManual")}</p></details>
+          </>}
           {errorText && <p role="alert" className="error">{errorText}</p>}
         </div>
         <div className="flex flex-col gap-2">
@@ -849,7 +1020,7 @@ export function ScanMode(props: ScanModeProps) {
               {t("toReview", { count: stack.items.length })}
             </button>
           )}
-          {!priceMode && <Link href={props.handHref} className="link min-h-11 self-center text-sm">{t("byHand")}</Link>}
+          {(!priceMode || (props.credit && left === 0)) && <Link href={props.handHref} className="link min-h-11 self-center text-sm">{t("byHand")}</Link>}
         </div>
       </div>
     );
@@ -889,10 +1060,10 @@ export function ScanMode(props: ScanModeProps) {
   const count = stack.items.reduce((n, it) => n + it.quantity, 0);
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label={pageMode ? t("pageTitle") : priceMode ? t("priceTitle") : t("title")}>
-      <video ref={video} playsInline muted className="absolute inset-0 h-full w-full object-cover" />
+      <video ref={attachVideo} playsInline muted className="absolute inset-0 h-full w-full object-cover" />
       {station && (
         <p role="status" className="absolute inset-x-4 top-1/3 z-10 rounded-2xl bg-black/80 p-4 text-center font-display text-xl font-bold">
-          📍 {t("stationFound")}
+          <InlineIcon name="pin" /> {t("stationFound")}
         </p>
       )}
       {/* Rahmen */}
@@ -929,6 +1100,7 @@ export function ScanMode(props: ScanModeProps) {
       </div>
 
       <div className="relative mt-auto space-y-3 rounded-t-3xl border-t-[3px] border-ink bg-night-2 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] text-cream">
+        {(props.guest || props.credit) && left !== null && <p className="text-center text-xs font-bold" data-testid="live-scan-left">{props.guest ? tGuest(props.messe ? "messeLeft" : "left", { count: left }) : t("creditLeft", { count: left })}</p>}
         {pageMode ? (
           <>
             <p className="text-center font-semibold">{t("pageHint")}</p>
@@ -945,7 +1117,7 @@ export function ScanMode(props: ScanModeProps) {
           <>
             <div className="flex items-baseline justify-between gap-3">
               <p className="min-w-0 truncate font-semibold" aria-live="polite">
-                {paused ? t("paused") : status.kind === "shot" ? t("shot") : status.kind === "ok" ? t("recognized", { name: status.text ?? "" }) : status.kind === "reading" || busy > 0 ? t("reading") : status.kind === "none" ? t("notRecognized") : cardSeen ? t("cardSeen") : t("holdCard")}
+                {paused ? t("paused") : status.kind === "shot" ? t("shot") : status.kind === "ok" ? t("recognized", { name: status.text ?? "" }) : status.kind === "reading" || busy > 0 ? (status.text ?? t("reading")) : status.kind === "none" ? t("notRecognized") : cardSeen ? t("cardSeen") : t("holdCard")}
               </p>
               {!priceMode && <p className="shrink-0 text-sm" data-testid="scan-total">
                 <span className="font-bold">{t("counter", { count })}</span>
@@ -958,7 +1130,7 @@ export function ScanMode(props: ScanModeProps) {
               </p>}
             </div>
             <div className="flex items-center gap-1.5">
-              {/* Preis-Check: Variante wird erst nach dem Scan gewählt */}
+              {/* Preis-Check: Variante wird beim Preis gewählt */}
               <div role="group" aria-label={t("variantNext")} className={`flex min-w-0 flex-1 gap-1.5 overflow-x-auto ${priceMode ? "invisible" : ""}`}>
                 {QUICK_VARIANTS.map((v) => (
                   <button
@@ -1002,7 +1174,7 @@ export function ScanMode(props: ScanModeProps) {
               {/* Kamera-App des Handys: schärfere Fotos, die kleine Nummer unten ist lesbar */}
               <label className="btn btn-ghost cursor-pointer">
                 {t("cameraApp")}
-                <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { void fromCameraApp(e.target.files?.[0]); e.target.value = ""; }} />
+                <input type="file" accept="image/*" capture="environment" aria-describedby="scan-photo-quality" className="sr-only" onChange={(e) => { void fromCameraApp(e.target.files?.[0]); e.target.value = ""; }} />
               </label>
               {/* Auslöser wie bei der Kamera: fotografiert sofort, auch wenn der Rahmen nicht grün ist */}
               <button
@@ -1020,6 +1192,7 @@ export function ScanMode(props: ScanModeProps) {
                 <button type="button" onClick={stopLive} className="btn btn-primary flex-1">{t("done", { count })}</button>
               )}
             </div>
+            <p id="scan-photo-quality" className="text-xs text-cream/70">{t("cameraPhotoHint")}</p>
           </>
         )}
       </div>

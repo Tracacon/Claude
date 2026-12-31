@@ -55,13 +55,13 @@ const sharp=require("sharp");
       await page.goto(origin+"/event");
       await page.getByRole("link",{name:"Messe in 3D erkunden"}).click();
       const game=page.frameLocator("iframe"), dialog=game.getByRole("dialog",{name:"Meine Legetrick-Figur"});
-      const start=game.getByRole("button",{name:"Gemeinsam starten"});
-      await game.getByRole("button",{name:/Meine Figur|Figur ändern/}).click();
+      const start=game.locator("#explore");
+      await dialog.locator("#avatar-photo-open").click();
       await dialog.getByRole("checkbox",{name:/Ich erlaube die Auswertung/}).check();
       await dialog.locator("input[accept*=heic]").setInputFiles(file);
       await dialog.getByAltText("Neu erstellter Entwurf aus deinem Foto").waitFor();
       assert.equal(saves,0,"preview must not publish the image");
-      const confirm=dialog.getByRole("button",{name:"Figur übernehmen"});
+      const confirm=dialog.getByRole("button",{name:/^(Los geht’s|Weiter|Fertig)$/});
       assert.match(await dialog.locator("#avatar-share-hint").innerText(),/für andere sichtbar/);
       await confirm.click();
       // Speicherfehler: man kommt trotzdem in den Rundgang und sieht den Fehlercode.
@@ -72,14 +72,14 @@ const sharp=require("sharp");
       assert.ok(pictures.every(p=>(p??null)===prior),"failed save must not publish a new picture");
       // Beim nächsten Öffnen wird die Figur automatisch ins Konto nachgeladen, ohne neues Foto.
       await page.reload();
-      await game.getByRole("button",{name:"Figur ändern"}).waitFor();
+      await dialog.waitFor();
       let picture;
       for(let i=0;i<40&&(!picture||picture===prior);i++){
         picture=(await (await ctx.request.get(account)).json()).picture;
         if(!picture||picture===prior)await page.waitForTimeout(250);
       }
       assert.match(picture,/^\/api\/rundgang\/figurbild\/[0-9a-f-]{36}$/,"nachgeladen");
-      await start.click();
+      await dialog.locator("#avatar-confirm").click();
       await start.waitFor({state:"hidden"});
       await game.getByRole("button",{name:"Kamera",pressed:true}).waitFor();
       await page.waitForTimeout(800);

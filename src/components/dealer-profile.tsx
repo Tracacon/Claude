@@ -1,4 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- Logos, Charakter- und Titelbilder kommen direkt aus Supabase Storage bzw. von tracacon.de */
+import type { ReactNode } from "react";
+import { InlineIcon } from "@/components/area-icons";
 import { getLocale, getTranslations } from "next-intl/server";
 import { DealerOfferForm } from "@/components/dealer-offer-form";
 import { Link } from "@/i18n/navigation";
@@ -20,6 +22,7 @@ export function dealerStand(ev: DealerOverviewEvent): { nr: number; tables: numb
 }
 
 export const isUpcoming = (ev: DealerOverviewEvent) => ev.upcoming;
+export const upcomingDealerEvents = (events: DealerOverviewEvent[]) => events.filter(isUpcoming).sort((a,b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
 
 const TCG_LABEL = new Map<string, string>(DEALER_TCGS.map((x) => [x.key, x.label]));
 const PRODUCT_KEYS = DEALER_PRODUCTS.map((p) => p.key) as readonly string[];
@@ -66,8 +69,8 @@ export async function DealerProfile({ events, shop: ownShop, isMe, isPrivate = f
   const tLabels = await getTranslations("Labels");
   const locale = await getLocale();
   const standTools = isMe && canUseStandTools(await getMyProfile());
-  const upcoming = events.filter(isUpcoming).reverse(); // nächste zuerst
-  const past = events.filter((ev) => !isUpcoming(ev));
+  const upcoming = upcomingDealerEvents(events); // nächste zuerst
+  const past = events.filter((ev) => !isUpcoming(ev)).sort((a,b) => Date.parse(b.starts_at) - Date.parse(a.starts_at));
   const shop = shopCard(events, ownShop);
   const visitors = events.reduce((s, ev) => s + (ev.challenge?.claims ?? 0), 0);
   const cover = upcoming.find((ev) => ev.cover_url)?.cover_url ?? null;
@@ -84,7 +87,7 @@ export async function DealerProfile({ events, shop: ownShop, isMe, isPrivate = f
     </ul>
   );
 
-  const stat = (icon: string, value: number, label: string, href: string) => (
+  const stat = (icon: ReactNode, value: number, label: string, href: string) => (
     <Link href={href} className="min-w-0 flex-1 rounded-xl border-2 border-ink bg-night-2 px-1 py-2 text-center hover:border-brand hover:bg-night-3 focus-visible:outline-2 focus-visible:outline-brand">
       <span className="block font-display text-2xl font-black leading-none"><span aria-hidden className="mr-1 text-lg">{icon}</span>{value}</span>
       <span className="block text-xs leading-tight text-cream/85">{label}</span>
@@ -93,10 +96,10 @@ export async function DealerProfile({ events, shop: ownShop, isMe, isPrivate = f
 
   return (
     <div className="space-y-6">
-      {demo && <p className="rounded-xl border-2 border-dashed border-sun bg-sun/10 p-3 text-sm">👀 {t("demoHint")}</p>}
+      {demo && <p className="rounded-xl border-2 border-dashed border-sun bg-sun/10 p-3 text-sm"><InlineIcon name="eye" /> {t("demoHint")}</p>}
       {isMe && isPrivate && (
         <div role="status" className="space-y-2 rounded-xl border-2 border-sun bg-sun/15 p-3.5 text-sm">
-          <p className="font-bold">🔒 {t("privateWarningTitle")}</p>
+          <p className="font-bold"><InlineIcon name="lock" /> {t("privateWarningTitle")}</p>
           <p className="text-cream/90">{t("privateWarningText")}</p>
           <Link href="/einstellungen/privatsphaere" className="link inline-flex min-h-11 items-center font-semibold">
             {t("privateWarningAction")} →
@@ -107,12 +110,12 @@ export async function DealerProfile({ events, shop: ownShop, isMe, isPrivate = f
       <section className="card overflow-hidden p-0 sm:p-0" aria-labelledby="haendler-schaufenster">
         <div className="relative h-28 border-b-[3px] border-[#120d17] bg-[linear-gradient(115deg,var(--color-brand)_0%,var(--color-brand)_45%,var(--color-sun)_45%,var(--color-sun)_100%)]">
           {cover && <img src={cover} alt="" aria-hidden className="absolute inset-0 size-full object-cover opacity-60 mix-blend-multiply" loading="lazy" />}
-          <span className="kicker absolute right-3 top-3 -rotate-2">🏪 {t("badge")}</span>
+          <span className="kicker absolute right-3 top-3 -rotate-2"><InlineIcon name="shop" /> {t("badge")}</span>
         </div>
         <div className="space-y-4 px-4 pb-4 sm:px-6 sm:pb-6">
           <div className="-mt-12 flex items-end gap-3">
             <span className="relative grid size-24 shrink-0 place-items-center overflow-hidden rounded-2xl border-[3px] border-[#120d17] bg-white text-4xl shadow-[4px_4px_0_#120d17]">
-              {shop.logo ? <img src={shop.logo} alt={t("logoAlt", { name: shop.name ?? "" })} className="size-full object-cover" /> : <span aria-hidden>🏪</span>}
+              {shop.logo ? <img src={shop.logo} alt={t("logoAlt", { name: shop.name ?? "" })} className="size-full object-cover" /> : <span aria-hidden><InlineIcon name="shop" /></span>}
             </span>
             <div className="min-w-0 flex-1 pb-1">
               <h2 id="haendler-schaufenster" className="truncate font-display text-3xl font-black uppercase leading-none">{shop.name ?? t("title")}</h2>
@@ -124,35 +127,35 @@ export async function DealerProfile({ events, shop: ownShop, isMe, isPrivate = f
           {(shop.tcgs.length > 0 || shop.products.length > 0) && chips(shop.tcgs, shop.products)}
           {shop.link && (
             <a href={shop.link} target="_blank" rel="noopener noreferrer nofollow ugc" className="inline-flex max-w-full items-center gap-1 text-sm font-semibold underline decoration-brand decoration-2 underline-offset-4 hover:text-brand-ink">
-              <span aria-hidden>🔗</span>
+              <span aria-hidden><InlineIcon name="link" /></span>
               <span className="truncate">{shop.linkLabel || prettyLink(shop.link)}</span>
             </a>
           )}
 
           <div className="flex gap-2">
-            {stat("🎪", past.length, t("pastTitle"), "#haendler-vergangen")}
-            {stat("📅", upcoming.length, t("upcomingTitle"), "#haendler-kommend")}
-            {stat("🛍️", listingCount, t("statListings", { count: listingCount }), shopHref)}
+            {stat(<InlineIcon name="tent" />, past.length, t("pastTitle"), "#haendler-vergangen")}
+            {stat(<InlineIcon name="calendar" />, upcoming.length, t("upcomingTitle"), "#haendler-kommend")}
+            {stat(<InlineIcon name="bag" />, listingCount, t("statListings", { count: listingCount }), shopHref)}
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <Link href={isMe ? "/meine-inserate" : shopHref} className="btn-primary flex-1 whitespace-nowrap">🛍️ {isMe ? t("myShop") : t("toShop")}</Link>
-            {isMe && <Link href="/haendler/profil" className="btn-ghost flex-1 whitespace-nowrap">✏️ {t("editShop")}</Link>}
+            <Link href={isMe ? "/meine-inserate" : shopHref} className="btn-primary flex-1 whitespace-nowrap"><InlineIcon name="bag" /> {isMe ? t("myShop") : t("toShop")}</Link>
+            {isMe && <Link href="/haendler/profil" className="btn-ghost flex-1 whitespace-nowrap"><InlineIcon name="pencil" /> {t("editShop")}</Link>}
           </div>
-          {isMe && !standTools && <p className="rounded-lg border-2 border-dashed border-ink bg-night-3/50 p-2.5 text-sm" data-testid="stand-werkzeuge-bald">🏷️ {tLabels("toolsSoon")}</p>}
+          {isMe && !standTools && <p className="rounded-lg border-2 border-dashed border-ink bg-night-3/50 p-2.5 text-sm" data-testid="stand-werkzeuge-bald"><InlineIcon name="tag" /> {tLabels("toolsSoon")}</p>}
           {standTools && (
             <div className="space-y-2 rounded-xl border-2 border-ink bg-night-3/50 p-3" data-testid="stand-werkzeuge">
-              <p className="font-bold">🏷️ {tLabels("toolsTitle")}</p>
+              <p className="font-bold"><InlineIcon name="tag" /> {tLabels("toolsTitle")}</p>
               <p className="text-sm text-cream/75">{tLabels("toolsIntro")}</p>
               <div className="flex flex-wrap gap-2">
-                <Link href="/haendler/verkauf" className="btn-primary flex-1 whitespace-nowrap">📷 {tLabels("toolScan")}</Link>
-                <Link href="/haendler/etiketten" className="btn-ghost flex-1 whitespace-nowrap">🏷️ {tLabels("toolLabels")}</Link>
-                <Link href="/haendler/verkaeufe" className="btn-ghost flex-1 whitespace-nowrap">🧾 {tLabels("toolSales")}</Link>
+                <Link href="/haendler/verkauf" className="btn-primary flex-1 whitespace-nowrap"><InlineIcon name="camera" /> {tLabels("toolScan")}</Link>
+                <Link href="/haendler/etiketten" className="btn-ghost flex-1 whitespace-nowrap"><InlineIcon name="tag" /> {tLabels("toolLabels")}</Link>
+                <Link href="/haendler/verkaeufe" className="btn-ghost flex-1 whitespace-nowrap"><InlineIcon name="receipt" /> {tLabels("toolSales")}</Link>
               </div>
             </div>
           )}
           {isMe && !ownShop && <p className="rounded-lg border-2 border-dashed border-sun bg-sun/10 p-2.5 text-sm">{t("setupHint")}</p>}
-          {isMe && visitors > 0 && <p className="text-sm text-cream/75">🏅 {t("visitorsMe", { count: visitors })}</p>}
+          {isMe && visitors > 0 && <p className="text-sm text-cream/75"><InlineIcon name="medal" /> {t("visitorsMe", { count: visitors })}</p>}
         </div>
       </section>
 
@@ -194,18 +197,18 @@ export async function DealerProfile({ events, shop: ownShop, isMe, isPrivate = f
                   </div>
                   <div className="space-y-3 px-4 pb-4 pt-7 sm:px-6 sm:pb-6">
                     <div>
-                      <Link href={`/termine/${ev.event_id}`} className="font-display text-2xl font-black uppercase leading-tight hover:underline">{ev.event}</Link>
-                      <p className="text-sm text-cream/75">{eventDay(when(ev), locale)}{where && ` · 📍 ${where}`}</p>
+                      <Link href={`/termine/${ev.event_id}`} className="font-display text-2xl font-black leading-tight hover:underline">{ev.event}</Link>
+                      <p className="text-sm text-cream/75">{eventDay(when(ev), locale)}{where && <> · <InlineIcon name="pin" /> {where}</>}</p>
                     </div>
                     <div className="flex flex-wrap gap-1.5 text-xs">
-                      {stand && stand.tables > 0 && <span className="rounded-full bg-tint/10 px-2.5 py-1 font-semibold">🪑 {t("tables", { count: stand.tables })}</span>}
+                      {stand && stand.tables > 0 && <span className="rounded-full bg-tint/10 px-2.5 py-1 font-semibold"><InlineIcon name="table" /> {t("tables", { count: stand.tables })}</span>}
                       <span className="rounded-full bg-tint/10 px-2.5 py-1">{t("exhibitsAs", { name: ev.name })}</span>
-                      {c?.status === "approved" && <span className="rounded-full bg-brand/15 px-2.5 py-1 font-semibold text-brand-ink">🏅 {t("challengeOn")}</span>}
+                      {c?.status === "approved" && <span className="rounded-full bg-brand/15 px-2.5 py-1 font-semibold text-brand-ink"><InlineIcon name="medal" /> {t("challengeOn")}</span>}
                     </div>
 
                     {(hasOffer || isMe) && (
                       <div className="space-y-2 rounded-xl border-2 border-dashed border-ink/40 p-3">
-                        <h3 className="font-display text-base font-extrabold uppercase tracking-wide">🎒 {isMe ? t("offerTitleMe") : t("offerTitle")}</h3>
+                        <h3 className="font-display text-base font-extrabold"><InlineIcon name="bag" /> {isMe ? t("offerTitleMe") : t("offerTitle")}</h3>
                         {hasOffer ? (
                           <>
                             {chips(offerTcgs, offerProducts)}
@@ -217,7 +220,7 @@ export async function DealerProfile({ events, shop: ownShop, isMe, isPrivate = f
                         {isMe && (
                           <details className="group">
                             <summary className="cursor-pointer list-none text-sm font-semibold underline decoration-brand decoration-2 underline-offset-4 [&::-webkit-details-marker]:hidden">
-                              ✏️ {t("offerEdit")}
+                              <InlineIcon name="pencil" /> {t("offerEdit")}
                             </summary>
                             <DealerOfferForm
                               eventId={ev.event_id}
@@ -302,7 +305,7 @@ export async function DealerProfile({ events, shop: ownShop, isMe, isPrivate = f
                     {c ? (
                       <img src={dealerAvatarUrl(c.avatar)} alt="" className="size-10 shrink-0 rounded-full object-cover" loading="lazy" />
                     ) : (
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sun/30 text-lg" aria-hidden>🎪</span>
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sun/30 text-lg" aria-hidden><InlineIcon name="tent" /></span>
                     )}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{ev.event}</span>
@@ -310,7 +313,7 @@ export async function DealerProfile({ events, shop: ownShop, isMe, isPrivate = f
                         {[eventDay(when(ev), locale), ev.city, stand ? t("stand", { nr: standLabel(stand.nr) }) : null].filter(Boolean).join(" · ")}
                       </span>
                     </span>
-                    {isMe && c?.claims != null && <span className="shrink-0 text-xs text-cream/70">🏅 {c.claims}</span>}
+                    {isMe && c?.claims != null && <span className="shrink-0 text-xs text-cream/70"><InlineIcon name="medal" /> {c.claims}</span>}
                   </Link>
                 </li>
               );

@@ -1,10 +1,12 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- lokale Vorschau */
 
+import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 import { FormError } from "@/components/form-error";
 import { ImageCropper } from "@/components/image-cropper";
+import { ProgressButton } from "@/components/motion/progress-button";
 import { PhotoSourceSheet } from "@/components/photo-source-sheet";
 import { createPost, type PostState } from "@/lib/actions/posts";
 import { CAPTION_MAX, POST_AUDIENCES, POST_BUCKET, POST_PHOTOS_MAX, type PostAudience } from "@/lib/feed-shared";
@@ -14,7 +16,9 @@ import { createClient } from "@/lib/supabase/client";
 type Photo = { id: string; preview: string; state: "uploading" | "ready" | "error" };
 
 /** Neuer Beitrag: Fotos wählen, im Hochformat 4:5 zuschneiden, Text schreiben, teilen */
-export function PostComposer({ userId, privateProfile }: { userId: string; privateProfile: boolean }) {
+export function PostComposer({ userId, privateProfile, sourceFile, sourceUrl, initialCaption = "" }: {
+  userId: string; privateProfile: boolean; sourceFile?: File; sourceUrl?: string; initialCaption?: string;
+}) {
   const t = useTranslations("Feed");
   const tP = useTranslations("Photos");
   const [state, action, pending] = useActionState<PostState, FormData>(createPost, {});
@@ -22,7 +26,8 @@ export function PostComposer({ userId, privateProfile }: { userId: string; priva
   const [sheet, setSheet] = useState(false);
   const [queue, setQueue] = useState<File[]>([]);
   const [crop, setCrop] = useState<{ img: HTMLImageElement; url: string } | null>(null);
-  const [caption, setCaption] = useState("");
+  const [caption, setCaption] = useState(initialCaption.slice(0,CAPTION_MAX));
+  const [importing,setImporting] = useState(false);
   const [audience, setAudience] = useState<PostAudience>("public");
   const [error, setError] = useState<string | null>(null);
 
@@ -35,6 +40,21 @@ export function PostComposer({ userId, privateProfile }: { userId: string; priva
       setError("not_an_image");
       void openNext(list.slice(1));
     }
+  }
+
+  async function importSource() {
+    setError(null);
+    if(sourceFile) { onFiles([sourceFile]); return; }
+    if(!sourceUrl) return;
+    setImporting(true);
+    try {
+      const r=await fetch(sourceUrl);
+      if(!r.ok) throw new Error("source");
+      const blob=await r.blob();
+      if(!blob.type.startsWith("image/")) throw new Error("source");
+      onFiles([new File([blob],"karte.jpg",{type:blob.type})]);
+    } catch { setError("not_an_image"); }
+    finally { setImporting(false); }
   }
 
   function onFiles(files: File[]) {
@@ -74,13 +94,18 @@ export function PostComposer({ userId, privateProfile }: { userId: string; priva
     <form action={action} className="space-y-5">
       <input type="hidden" name="photos" value={ready.map((p) => p.id).join(",")} />
 
+      {photos.length===0 && (sourceFile||sourceUrl) && <div className="card space-y-2">
+        <p className="font-bold">{t("cardPostSource")}</p>
+        <p className="text-sm text-cream/70">{t("cardPostSourceHint")}</p>
+        <button type="button" className="btn-primary w-full" disabled={importing} onClick={()=>void importSource()}>{importing?t("uploading"):t("cardPostUsePhoto")}</button>
+      </div>}
       {photos.length === 0 ? (
         <button
           type="button"
           onClick={() => setSheet(true)}
           className="flex aspect-[4/5] w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-line text-cream/70 hover:border-brand hover:text-brand-ink"
         >
-          <span className="text-5xl" aria-hidden>📷</span>
+          <span className="text-5xl" aria-hidden><InlineIcon name="camera" /></span>
           <span className="font-semibold">{t("choosePhotos")}</span>
           <span className="text-xs text-cream/50">{t("photosHint", { max: POST_PHOTOS_MAX })}</span>
         </button>
@@ -91,7 +116,7 @@ export function PostComposer({ userId, privateProfile }: { userId: string; priva
               <li key={p.id} className="relative w-40 shrink-0 snap-start">
                 <img src={p.preview} alt={t("photoOf", { n: i + 1, total: photos.length })} className="aspect-[4/5] w-full rounded-xl object-cover" />
                 {p.state === "uploading" && (
-                  <span className="absolute inset-0 flex items-center justify-center rounded-xl bg-night/60 text-xs">{t("uploading")}</span>
+                  <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 rounded-xl bg-night/60 text-xs"><span aria-hidden className="progress-track"><span className="progress-fill" /></span>{t("uploading")}</span>
                 )}
                 {p.state === "error" && (
                   <span className="absolute inset-0 flex items-center justify-center rounded-xl bg-danger/60 text-xs">{t("uploadFailed")}</span>
@@ -139,7 +164,7 @@ export function PostComposer({ userId, privateProfile }: { userId: string; priva
 
       {/* Wer sieht den Beitrag? Privates Profil: ohnehin nur Follower */}
       {privateProfile ? (
-        <p className="rounded-xl bg-night-3 p-3 text-sm text-cream/80">🔒 {t("audiencePrivateProfile")}</p>
+        <p className="rounded-xl bg-night-3 p-3 text-sm text-cream/80"><InlineIcon name="lock" /> {t("audiencePrivateProfile")}</p>
       ) : (
         <fieldset>
           <legend className="label">{t("audience")}</legend>
@@ -155,7 +180,7 @@ export function PostComposer({ userId, privateProfile }: { userId: string; priva
                   onClick={() => setAudience(a)}
                   className={`rounded-2xl border-2 px-3 py-2.5 text-left ${on ? "border-ink bg-brand text-on-brand" : "border-line"}`}
                 >
-                  <span className="block font-bold">{a === "public" ? "🌍" : "👥"} {t(a === "public" ? "audiencePublic" : "audienceFollowers")}</span>
+                  <span className="block font-bold">{a === "public" ? <InlineIcon name="globe" /> : <InlineIcon name="team" />} {t(a === "public" ? "audiencePublic" : "audienceFollowers")}</span>
                   <span className={`block text-xs ${on ? "text-on-brand/80" : "text-cream/60"}`}>
                     {t(a === "public" ? "audiencePublicHint" : "audienceFollowersHint")}
                   </span>
@@ -167,9 +192,7 @@ export function PostComposer({ userId, privateProfile }: { userId: string; priva
       )}
 
       <FormError code={error ?? state.error} />
-      <button type="submit" className="btn-primary w-full" disabled={pending || uploading || ready.length === 0}>
-        {pending ? t("sharing") : uploading ? t("uploading") : t("share_post")}
-      </button>
+      <ProgressButton busy={pending || uploading} disabled={importing || ready.length === 0} label={t("share_post")} busyLabel={pending ? t("sharing") : t("uploading")} />
 
       <PhotoSourceSheet
         idPrefix="post-photo"
@@ -183,6 +206,7 @@ export function PostComposer({ userId, privateProfile }: { userId: string; priva
       {crop && (
         <ImageCropper
           adjustable
+          fitInitial={Boolean(sourceFile||sourceUrl)}
           key={crop.url}
           src={crop.url}
           img={crop.img}

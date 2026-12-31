@@ -1,3 +1,4 @@
+import { InlineIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -5,12 +6,15 @@ import { BackLink } from "@/components/back-link";
 import { BackTarget } from "@/components/back-target";
 import { BinderView, type PocketCard } from "@/components/binder/binder-view";
 import type { PickCard } from "@/components/binder/add-to-binder-sheet";
+import { DeleteBinder } from "@/components/binder/delete-binder";
+import { isDealerProfile } from "@/components/profile-view";
 import { Link } from "@/i18n/navigation";
 import { canUseScanner, getMyProfile, getSessionUser } from "@/lib/auth";
 import { NO_BINDER } from "@/lib/binder-shared";
 import { getProfileBinders } from "@/lib/binders";
 import { getBinderLikes, getCardLikes } from "@/lib/card-likes";
 import { getOwnerCardValueMap, type OwnerCardValueInfo } from "@/lib/collection-value";
+import { ShareIcon } from "@/components/icons";
 import { CardLikeButton } from "@/components/card-like-button";
 import { collectionImage, UUID_PATTERN, type CollectionItem } from "@/lib/marketplace";
 import { getProfileCollection, getPublicProfile } from "@/lib/profiles";
@@ -56,6 +60,7 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
 
   const t = await getTranslations("Binder");
   const tC = await getTranslations("Collection");
+  const tNav = await getTranslations("Nav");
   const cards = loose
     ? items
         .filter((i) => !i.binder_id)
@@ -84,12 +89,16 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
           }))
       : [];
   const profilePath = profile.is_me ? "/profil" : `/u/${profile.nickname}`;
+  const dealer = isDealerProfile(profile) || (profile.is_me && (await getMyProfile())?.view === "haendler");
   const name = binder?.name ?? tC("noBinder");
+
+  const feedT = await getTranslations("Feed");
 
   return (
     <div className="space-y-4">
-      <BackTarget href={`${profilePath}?tab=sammlung`} />
-      <BackLink fallback={`${profilePath}?tab=sammlung`} label={t("backToCollection")} />
+      {/* Ohne ?tab= öffnet das Profil die Sammlung, außer bei Händlern (dort der Reiter „Händler“) */}
+      <BackTarget href={`${profilePath}?tab=sammlung`} fixed={false} alias={dealer ? undefined : profilePath} />
+      <BackLink fallback={`${profilePath}?tab=sammlung`} label={tNav("back")} />
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="break-words text-2xl font-black normal-case sm:text-3xl">{name}</h1>
@@ -98,7 +107,7 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
             {" · "}
             {tC("count", { count: cards.reduce((sum, card) => sum + card.quantity, 0) })}
             {!loose && ` · ${t("pocketsUsed", { count: cards.length })}`}
-            {binder && binder.visibility !== "public" && ` · ${binder.visibility === "private" ? "🔒" : "👥"} ${t(`visibility_${binder.visibility}`)}`}
+            {binder && binder.visibility !== "public" && <> · {binder.visibility === "private" ? <InlineIcon name="lock" /> : <InlineIcon name="team" />} {t(`visibility_${binder.visibility}`)}</>}
           </p>
           {loose && profile.is_me && <p className="hint">{t("looseHint")}</p>}
         </div>
@@ -115,15 +124,28 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
           />
         )}
         {profile.is_me && (
-          <div className="flex gap-2">
+          <div className="relative flex gap-2">
             {binder ? (
-              <Link href={`/binder/${binder.id}/bearbeiten`} className="btn-ghost min-h-11">{t("binderSettings")}</Link>
+              <>
+                <Link href={`/binder/${binder.id}/bearbeiten`} className="btn-ghost min-h-11">{t("binderSettings")}</Link>
+                <details className="sm:relative">
+                  <summary className="btn-ghost min-h-11 cursor-pointer list-none" aria-label={t("moreOptions")} title={t("moreOptions")}>•••</summary>
+                  <div className="absolute left-0 top-full z-30 sm:left-auto sm:right-0 mt-2 w-[min(18rem,calc(100vw-2rem))]">
+                    <DeleteBinder id={binder.id} isPublic={binder.visibility === "public"} cardCount={cards.length} />
+                  </div>
+                </details>
+              </>
             ) : (
               <Link href="/marktplatz/neu?sammlung=1&zurueck=ohne" className="btn-primary">+ {tC("add")}</Link>
             )}
           </div>
         )}
       </header>
+      {profile.is_me && binder && (
+        <Link href={`/beitrag/neu?binder=${binder.id}`} className="btn-ghost inline-flex min-h-11 items-center gap-2">
+          <ShareIcon className="size-5" /> {feedT("binderPostShare")}
+        </Link>
+      )}
       <BinderView
         cards={cards}
         color={binder?.color ?? "black"}

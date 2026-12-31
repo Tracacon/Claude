@@ -5,6 +5,7 @@ import { useActionState, type ReactNode } from "react";
 import { BotCheck } from "@/components/bot-check";
 import { CodeInput } from "@/components/code-input";
 import { FormError } from "@/components/form-error";
+import { PasswordField } from "@/components/password-field";
 import { Link } from "@/i18n/navigation";
 import { confirmRegistration, register, resendRegistration, type RegisterState } from "@/lib/actions/auth";
 
@@ -53,6 +54,7 @@ export function RegisterForm({ google, botKey }: { google?: ReactNode; botKey?: 
         <h1 className="text-2xl font-bold">{t("title")}</h1>
         <p className="text-sm text-cream/80">{t("intro")}</p>
         <p className="text-sm text-cream/75">{t("roleNote")}</p>
+        <Link href="/" className="link inline-flex min-h-11 items-center text-sm">{t("continueGuest")}</Link>
       </header>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
         <span className="text-cream/80">{t("haveAccount")}</span>
@@ -91,17 +93,7 @@ export function RegisterForm({ google, botKey }: { google?: ReactNode; botKey?: 
           <p id="nickname-hint" className="hint">{tO("nicknameHint")}</p>
           <FormError code={e.nickname} />
         </div>
-        <div>
-          <label htmlFor="password" className="label">{tO("password")}</label>
-          <input id="password" name="password" type="password" autoComplete="new-password" required minLength={8} aria-describedby="pw-hint" aria-invalid={e.password ? true : undefined} className="input" />
-          <p id="pw-hint" className="hint">{t("passwordHint")}</p>
-          <FormError code={e.password} />
-        </div>
-        <div>
-          <label htmlFor="password2" className="label">{tO("password2")}</label>
-          <input id="password2" name="password2" type="password" autoComplete="new-password" aria-invalid={e.password2 ? true : undefined} required className="input" />
-          <FormError code={e.password2} />
-        </div>
+        <PasswordField id="password" label={tO("password")} autoComplete="new-password" hint={t("passwordHint")} error={e.password} />
         <div>
           <label className="flex items-start gap-3">
             <input type="checkbox" name="confirmAge" required className="mt-1 size-5 accent-brand" />

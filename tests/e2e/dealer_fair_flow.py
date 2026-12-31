@@ -16,7 +16,6 @@ def register(page, email, nickname):
     page.get_by_label("E-Mail-Adresse").fill(email)
     page.get_by_label("Nickname").fill(nickname)
     page.get_by_label("Passwort", exact=True).fill(PASSWORD)
-    page.get_by_label("Passwort wiederholen").fill(PASSWORD)
     page.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
     page.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
     page.get_by_role("button", name="Konto erstellen").click()
@@ -82,7 +81,7 @@ with sync_playwright() as p:
     expect(a.get_by_text("Status geändert.")).to_be_visible()
 
     a.goto(f"{BASE}/de/profil")
-    a.get_by_role("link", name="🛍️ Meine Inserate").click()
+    a.get_by_role("link", name="Meine Inserate").click()
     expect(a).to_have_url(re.compile(r"/de/meine-inserate$"))
     views = a.get_by_role("navigation", name="Ansicht")
     expect(views.get_by_role("link", name="Inserate (29)")).to_have_attribute("aria-current", "page")

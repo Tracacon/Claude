@@ -37,7 +37,7 @@ Du wirst erst Händler, wenn **unser Team dich freigibt**. Das passiert nach Tis
 4. Ab dann siehst du in deinem Profil den Reiter **„Shop“**.
 
 ### Weg 2: Antrag in der App
-1. Tippe auf tracacon.de auf **„Für Händler“**. Oder wähle nach der Anmeldung bei „Rolle wählen“ den Punkt „Händler“.
+1. Tippe auf tracacon.de auf **„Für Händler“**. Oder tippe oben in deinem Profil auf „Rolle wählen“ und wähle „Händler“.
 2. Wähle die Messe, trage deinen Shop-Namen ein (bis 60 Zeichen) und schreibe uns, falls nötig, eine kurze Nachricht.
 3. Tippe „Händler werden beantragen“.
 4. Du siehst den Status: ⏳ wartet, ✅ freigegeben, ✖️ abgelehnt. Pro Messe ein Antrag.
@@ -111,7 +111,7 @@ Du inserierst wie jedes Mitglied. Ausführlich: Besucher-Anleitung, Abschnitt 9.
 
 **Kurz:**
 1. „+“ → „Inserat“.
-2. Karte scannen oder von Hand eintragen.
+2. Das Formular öffnet sich direkt. Karte dort eintragen oder mit der Kamera erkennen lassen.
 3. Spiel, Kategorie (Einzelkarte, geschlossene Packung = Sealed, bewertete Karte = Slab …), Preis, Zustand, Sprache und Fotos. **Einzelkarten und bewertete Karten (Slabs)** brauchen zum Verkaufen oder Tauschen **zwei Fotos (Vorder- und Rückseite)**, in der Sammlung oder zum Verschenken eines. Bei anderen Waren (Sealed, Bulk, Zubehör …) sind Fotos nicht Pflicht, aber empfohlen.
 4. Übergabe wählen („Auf einer Tracacon“, Abholung, Versand).
 5. „Zum Event mitbringen“ ankreuzen, wenn du es auf die Messe mitnimmst.
@@ -189,7 +189,7 @@ Die App hat für Händler **keine Kasse**. Die „Tageskasse“ am Eingang ist n
 
 - Dein Stand erscheint im Rundgang mit Logo, Name und deiner Figur.
 - Besucher sehen Infos und Bilder und können zu deinen Inseraten springen.
-- **Deine Figur:** Als freigegebener Händler hast du eine **eigene Figur** am Stand. Du kannst im Rundgang „Meine Figur“ öffnen: eine fertige Figur wählen oder (wenn freigeschaltet) aus einem Foto zeichnen lassen, dann „Figur übernehmen“.
+- **Deine Figur:** Als freigegebener Händler hast du eine **eigene Figur** am Stand. Beim Betreten des Rundgangs (oder im Menü „Figur ändern“) tippst du auf „Selfie“: eine fertige Figur wählen oder (wenn freigeschaltet) aus einem Foto zeichnen lassen, dann „Los geht’s“.
 - Gäste im Rundgang haben nur Zufallsnamen. Deine Händlerfigur gehört zu deinem App-Konto.
 
 ---

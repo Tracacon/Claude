@@ -9,7 +9,7 @@ type TaggedState = Record<string, unknown> & { __tc?: number };
 function appPath(url: string | URL | null | undefined) {
   const u = new URL(url ?? window.location.href, window.location.href);
   const path = u.pathname.replace(/^\/(de|en)(?=\/|$)/, "") || "/";
-  return path + u.search;
+  return path + u.search + u.hash;
 }
 
 function withIndex(data: unknown, pos: number): TaggedState {

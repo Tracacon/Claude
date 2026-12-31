@@ -7,6 +7,9 @@ Es gibt keine Verbindung zu EVENTIM.
 
 ## Einmalige Einrichtung
 
+- Fehlen in der Datenbank die Dateien für Regie, Vor-Ort-Scan und Extra-Los, holt
+  [messepass-komplett.sql](../supabase/nachholen/messepass-komplett.sql) alle drei auf einmal nach.
+  Vorhandene Runden, Lose und Preise bleiben; öffentlich wird dadurch nichts.
 - In Supabase zuerst die Basis-Migrationen für den Messepass und den Flyer anwenden,
   falls sie fehlen. Danach `20261212103000_event_pass_regie.sql` zuerst im Testsystem prüfen.
   Die Regie startet **nicht öffentlich**, legt keine echten Runden an und enthält

@@ -18,7 +18,11 @@ export function resolveReturnTarget(key: string) {
   const event = DEALER_EVENT_TARGET.exec(key)?.[1];
   if (event) return `/haendler?messe=${event.toLowerCase()}`;
   const tradeEvent = TRADE_EVENT_TARGET.exec(key)?.[1];
-  return tradeEvent ? `/termine/${tradeEvent.toLowerCase()}/vor-ort` : null;
+  if (tradeEvent) return `/termine/${tradeEvent.toLowerCase()}/vor-ort`;
+  const content = /^(karte|beitrag)-([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.exec(key);
+  if (content) return `/${content[1].toLowerCase() === "karte" ? "marktplatz" : "p"}/${content[2].toLowerCase()}`;
+  const profile = /^profil-([A-Za-z0-9_.-]{3,24})$/.exec(key)?.[1];
+  return profile ? `/u/${profile}` : null;
 }
 
 /** Fehler der Datenbankfunktion claim_event_station, die die Ergebnisseite erklärt */

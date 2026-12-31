@@ -48,6 +48,22 @@ export async function createPost(_prev: PostState, formData: FormData): Promise<
   return redirect({ href: `/p/${data as string}`, locale }, RedirectType.replace);
 }
 
+/** Binder als eigenständigen Beitrag teilen – die Datenbank prüft Eigentum und Sichtbarkeit. */
+export async function createBinderPost(_prev: PostState, formData: FormData): Promise<PostState> {
+  await requireProfile();
+  const binder = String(formData.get("binder") ?? "");
+  if (!UUID_PATTERN.test(binder)) return { error: "not_found" };
+  const caption = String(formData.get("caption") ?? "").trim();
+  if (caption.length > CAPTION_MAX) return { error: "caption_too_long" };
+  const audience: PostAudience = formData.get("audience") === "followers" ? "followers" : "public";
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("create_binder_post", { p_binder: binder, p_caption: caption, p_audience: audience });
+  if (error || !data) return { error: error ? mapDbError(error) : "generic" };
+  revalidatePath("/", "layout");
+  const locale = await getLocale();
+  return redirect({ href: `/p/${data as string}`, locale }, RedirectType.replace);
+}
+
 export async function deletePost(_prev: PostState, formData: FormData): Promise<PostState> {
   const profile = await requireProfile();
   const id = String(formData.get("postId") ?? "");
@@ -61,7 +77,7 @@ export async function deletePost(_prev: PostState, formData: FormData): Promise<
   }
   revalidatePath("/", "layout");
   const locale = await getLocale();
-  return redirect({ href: "/profil", locale }, RedirectType.replace);
+  return redirect({ href: "/profil?tab=beitraege", locale }, RedirectType.replace);
 }
 
 export async function toggleLike(postId: string): Promise<{ liked: boolean; like_count: number } | { error: string }> {

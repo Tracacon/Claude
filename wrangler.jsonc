@@ -28,6 +28,7 @@
     { "name": "RL_USER_READ", "namespace_id": "1101", "simple": { "limit": 1200, "period": 60 } },
     { "name": "RL_USER_WRITE", "namespace_id": "1102", "simple": { "limit": 60, "period": 60 } },
     { "name": "RL_ANON_READ", "namespace_id": "1103", "simple": { "limit": 1200, "period": 60 } },
+    { "name": "RL_MESSE_SCAN", "namespace_id": "1112", "simple": { "limit": 30, "period": 60 } },
     { "name": "RL_ANON_WRITE", "namespace_id": "1104", "simple": { "limit": 120, "period": 60 } },
     { "name": "RL_IP_FLOOD", "namespace_id": "1105", "simple": { "limit": 4000, "period": 60 } }
   ],
@@ -53,6 +54,7 @@
       "durable_objects": { "bindings": [{ "name": "RUNDGANG_RAUM", "class_name": "RundgangRaum" }, { "name": "RUNDGANG_FOTO_KONTINGENT", "class_name": "RundgangFotoKontingent" }] },
       "migrations": [{ "tag": "rundgang-team-v1", "new_sqlite_classes": ["RundgangRaum"] }, { "tag": "rundgang-foto-quota-v1", "new_sqlite_classes": ["RundgangFotoKontingent"] }],
       "ratelimits": [
+        { "name": "RL_MESSE_SCAN", "namespace_id": "1113", "simple": { "limit": 30, "period": 60 } },
         { "name": "RL_RUNDGANG_FOTO", "namespace_id": "1110", "simple": { "limit": 4, "period": 60 } },
         { "name": "RL_RUNDGANG_FOTO_GESAMT", "namespace_id": "1111", "simple": { "limit": 30, "period": 60 } }
       ],

@@ -192,6 +192,9 @@
   font: 800 clamp(2.5rem, 22cqw, 10.6rem)/.95 var(--font-display), sans-serif;
   font-variant-numeric: tabular-nums;
 }
+/* Farbiges Los (Zufallsgenerator): Farbe als Fläche und als Wort, damit sie auch auf einem blassen Beamer eindeutig ist */
+.tc-stage-color { width: 100%; border: 5px solid #120d17; border-radius: 1.2rem; padding: .7rem .5rem 1rem; }
+.tc-stage-color span { display: block; font: 800 clamp(1.4rem, 11cqw, 4.6rem)/1.05 var(--font-display), sans-serif; text-transform: uppercase; }
 .tc-stage-prize { max-width: 100%; overflow-wrap: anywhere; font-size: clamp(1rem, 6cqw, 2.65rem); line-height: 1.1; font-weight: 900; }
 
 @keyframes tc-stage-pack-in {

@@ -2,13 +2,16 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import QRCode from "qrcode";
+import { ParkMonitor } from "@/components/entry/park-monitor";
+import { DeskScreen } from "@/components/entry/desk-stage";
 import { EntryDisplay } from "@/components/entry/entry-display";
 import { requireRole } from "@/lib/auth";
 import { entryApiUrl } from "@/lib/entry-state";
-import { readEntry } from "@/lib/entry-data";
+import { readEntry, readParkTimes } from "@/lib/entry-data";
 import { getEvent } from "@/lib/events";
-import "@/app/stage-projection.css";
+import { monitorDays } from "@/lib/monitor-days";
 import "@/app/entry-projection.css";
+import "@/app/park-monitor.css";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/einlass/[id]">): Promise<Metadata> {
   const { locale } = await params;
@@ -22,14 +25,27 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/[l
   setRequestLocale(locale);
   const rehearsal = options.probe === "1";
   const desk = options.tageskasse === "1";
-  const deskQuery = desk ? "tageskasse=1" : "";
   const screen = options.bildschirm === "1";
   if (rehearsal) await requireRole("team", "admin");
   const e = await getEvent(id);
   if (!e?.published) notFound();
   const base = `/${locale}/einlass/${id}`;
-  const guestQr = screen && !rehearsal ? await QRCode.toDataURL(`https://tracacon-app.sm-f98.workers.dev${base}${desk ? `?${deskQuery}` : ""}`, { margin: 3, width: 240 }) : null;
+  const query = [rehearsal ? "probe=1" : "", desk ? "tageskasse=1" : ""].filter(Boolean).join("&");
+  const guestUrl = `https://tracacon-app.sm-f98.workers.dev${base}${query ? `?${query}` : ""}`;
+  // Ein Monitor am Eingang: Einlasszeiten, Einlassstopp und Wartenummern. ?park=1 bleibt für offene Fenster gültig.
+  if (!desk && (screen || options.park === "1")) {
+    const [state, times, guestQr] = await Promise.all([
+      readEntry(id, rehearsal).catch(() => null), readParkTimes(id).catch(() => null), QRCode.toDataURL(guestUrl, { margin: 2, width: 480 }),
+    ]);
+    return <ParkMonitor setup={{ ...monitorDays(e, locale), eventId: id, eventName: e.name, times, rehearsal, guestQr }} initial={state}
+      statusUrl={rehearsal ? `${base}/status?probe=1` : entryApiUrl(id, false)}
+      deskUrl={rehearsal ? `${base}/status?probe=1&tageskasse=1` : entryApiUrl(id, true)} />;
+  }
   const initial = await readEntry(id, rehearsal, false, desk).catch(() => null);
-  return <EntryDisplay initial={initial} statusUrl={rehearsal ? `${base}/status?probe=1${desk ? `&${deskQuery}` : ""}` : entryApiUrl(id, desk)} screen={screen}
-    desk={desk} eventId={id} eventName={e.name} eventHref={`/termine/${id}`} rehearsal={rehearsal} guestQr={guestQr} />;
+  const statusUrl = rehearsal ? `${base}/status?probe=1${desk ? "&tageskasse=1" : ""}` : entryApiUrl(id, desk);
+  if (screen) {
+    const guestQr = rehearsal ? null : await QRCode.toDataURL(guestUrl, { margin: 2, width: 480 });
+    return <DeskScreen setup={{ eventId: id, eventName: e.name, rehearsal, guestQr }} initial={initial} statusUrl={statusUrl} />;
+  }
+  return <EntryDisplay initial={initial} statusUrl={statusUrl} desk={desk} eventId={id} eventName={e.name} eventHref={`/termine/${id}`} rehearsal={rehearsal} />;
 }

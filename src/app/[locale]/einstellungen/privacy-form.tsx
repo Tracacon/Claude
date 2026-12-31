@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { FormError } from "@/components/form-error";
@@ -25,13 +26,13 @@ export function PrivacyForm({ visibility, approval }: { visibility: "public" | "
         <label className="flex items-start gap-3 rounded-xl border border-line p-3">
           <input type="radio" name="visibility" value="followers" defaultChecked={visibility === "followers"} className="mt-1 size-5 accent-brand" />
           <span>
-            <span className="block font-semibold">🔒 {t("followersOnly")}</span>
+            <span className="block font-semibold"><InlineIcon name="lock" /> {t("followersOnly")}</span>
             <span className="text-sm text-cream/70">{t("followersOnlyText")}</span>
           </span>
         </label>
       </fieldset>
       <label className="flex items-start gap-3">
-        <input type="checkbox" name="approval" defaultChecked={approval} className="mt-1 size-5 accent-brand" />
+        <input type="checkbox" name="approval" defaultChecked={approval} className="switch mt-0.5" />
         <span>
           <span className="block font-semibold">{t("approval")}</span>
           <span className="text-sm text-cream/70">{t("approvalText")}</span>

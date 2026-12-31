@@ -4,13 +4,13 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useBack } from "@/lib/use-back";
 
-const EDGE = 28; // so nah am linken Rand muss das Wischen beginnen (Pixel)
+import { EDGE } from "@/lib/swipe"; // gemeinsamer Rand für Zurück und Hauptbereiche
 const BACK_AT = 80; // ab dieser Strecke gilt das Wischen als „Zurück“
 const PULL_AT = 70; // ab dieser Strecke (nach Dämpfung) wird neu geladen
 const PULL_MAX = 110;
 
 /** Hier keine Gesten: Binder (Karten ziehen, umblättern), Zuschneiden, Eingabefelder, offene Fenster. */
-const BLOCKED = '[data-no-nav-gesture],input,textarea,select,[contenteditable="true"],[role="dialog"],[aria-modal="true"]';
+const BLOCKED = '[data-no-nav-gesture],[data-no-swipe],video,canvas,input,textarea,select,[contenteditable="true"],dialog, [role="dialog"],[aria-modal="true"]';
 
 /** Liegt der Finger in einem eigenen Bereich, der selbst nach oben gescrollt ist? Dann nicht neu laden. */
 function innerScrolled(el: Element | null) {

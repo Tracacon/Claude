@@ -38,7 +38,6 @@ def register(page, email, nickname):
     page.get_by_label("E-Mail-Adresse").fill(email)
     page.get_by_label("Nickname").fill(nickname)
     page.get_by_label("Passwort", exact=True).fill(FIXTURE_PASSWORD)
-    page.get_by_label("Passwort wiederholen").fill(FIXTURE_PASSWORD)
     page.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
     page.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
     page.get_by_role("button", name="Konto erstellen").click()
@@ -253,7 +252,7 @@ with sync_playwright() as p:
     assert "/object/sign/chat-photos/" in src, src
     shot(seller, "36-chat-foto")
     seller.goto(f"{BASE}/de/nachrichten")
-    expect(seller.get_by_text("📷 So sieht meine Tauschkarte aus:")).to_be_visible()
+    expect(seller.get_by_text("So sieht meine Tauschkarte aus:")).to_be_visible()
     step("Empfängerin sieht das Foto (geschützte, signierte Adresse) und Kennzeichen im Postfach")
 
     stranger = browser.new_context(**mobile).new_page()

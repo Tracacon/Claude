@@ -1,6 +1,8 @@
 "use server";
 
 import { RedirectType } from "next/navigation";
+import { cookies } from "next/headers";
+import { VIEW_COOKIE } from "@/lib/auth";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { postLoginDestination } from "@/lib/post-login";
@@ -71,17 +73,10 @@ export async function register(_prev: RegisterState, formData: FormData): Promis
   const parsed = registerSchema.safeParse({
     ...values,
     password: str(formData, "password"),
-    password2: str(formData, "password2"),
     confirmAge: formData.get("confirmAge") ?? undefined,
     acceptTerms: formData.get("acceptTerms") ?? undefined,
   });
-  if (!parsed.success) {
-    const errors = toFieldErrors(parsed.error);
-    if (!errors.password && !errors.password2 && str(formData, "password") !== str(formData, "password2")) {
-      errors.password2 = "password_mismatch";
-    }
-    return { step: "form", values, errors };
-  }
+  if (!parsed.success) return { step: "form", values, errors: toFieldErrors(parsed.error) };
 
   const locale = await getLocale();
   const supabase = await createClient();
@@ -157,6 +152,16 @@ export async function confirmRegistration(_prev: RegisterState, formData: FormDa
   return finishRegistration(data.user.id, nickname);
 }
 
+/** Bestätigungslink aus der Registrierungsmail: ein Klick bestätigt die Adresse und meldet direkt an. */
+export async function confirmRegistrationLink(tokenHash: string): Promise<{ error: "link_invalid" | "rate_limited" }> {
+  const hash = tokenHash.trim();
+  if (!/^[A-Za-z0-9_-]{10,200}$/.test(hash)) return { error: "link_invalid" };
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.verifyOtp({ token_hash: hash, type: "email" });
+  if (error || !data.user) return { error: isRateLimited(error?.status, error?.code) ? "rate_limited" : "link_invalid" };
+  return finishRegistration(data.user.id, String(data.user.user_metadata?.nickname ?? ""));
+}
+
 export async function resendRegistration(_prev: RegisterState, formData: FormData): Promise<RegisterState> {
   const email = str(formData, "email");
   const nickname = str(formData, "nickname");
@@ -206,7 +211,7 @@ export async function verifyResetCode(_prev: ResetState, formData: FormData): Pr
 
 export async function saveNewPassword(_prev: ResetState, formData: FormData): Promise<ResetState> {
   const email = str(formData, "email");
-  const parsed = newPasswordSchema.safeParse({ password: str(formData, "password"), password2: str(formData, "password2") });
+  const parsed = newPasswordSchema.safeParse({ password: str(formData, "password") });
   if (!parsed.success) return { step: "password", email, errors: toFieldErrors(parsed.error) };
 
   const supabase = await createClient();
@@ -227,7 +232,10 @@ export async function saveNewPassword(_prev: ResetState, formData: FormData): Pr
 
 export async function signOut() {
   const supabase = await createClient();
+  // Freigaben für die Tageskasse enden beim Abmelden (20261226120000_kasse_zugang_ohne_passwort.sql; fehlt sie, passiert nichts)
+  await supabase.rpc("kasse_access_leave", { p_event: null }).then(() => null, () => null);
   await supabase.auth.signOut();
+  (await cookies()).delete(VIEW_COOKIE);
   const locale = await getLocale();
   redirect({ href: "/", locale }, RedirectType.replace);
 }

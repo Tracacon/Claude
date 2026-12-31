@@ -181,7 +181,7 @@ def run():
 
             page.get_by_role("link", name="Messe in 3D erkunden").first.click()
             expect(page.locator("iframe[title='Gemeinsamer 3D-Rundgang im DAS K']")).to_be_visible(timeout=60000)
-            expect(page.frame_locator("iframe").get_by_role("button", name="Gemeinsam starten")).to_be_visible()
+            expect(page.frame_locator("iframe").get_by_role("button", name="Los geht’s", exact=True)).to_be_visible(timeout=60000)
             page.get_by_role("link", name="Zurück zum Hallenplan").click()
             expect(page).to_have_url(re.compile(r"#hallenplan$"))
 
@@ -237,6 +237,8 @@ def run():
             expect(page.get_by_text("Danach geht es direkt zum Preis-Check.", exact=False)).to_be_visible()
             page.goto(base + "/de/messepass")
             expect(page.get_by_text("A-0123", exact=True)).to_be_visible()
+            # Der Hallenplan darf den Messepass nicht breiter machen als das Handy (sonst ist rechts alles abgeschnitten)
+            assert page.evaluate("[...document.querySelectorAll('main section, main header')].every(e => e.getBoundingClientRect().right <= innerWidth)")
             page.get_by_role("link", name="Karten auf dieser Messe entdecken").click()
             expect(page).to_have_url(base + f"/de/termine/{DAS_K}#mitbringen")
             expect(page.get_by_role("heading", name="Das bringt die Community mit")).to_be_visible()
