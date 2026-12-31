@@ -8,6 +8,9 @@
   let scene=mapScene;
   const {stations,spawn,distance,regionAt,metresPerUnit}=DasK;
   const termin=new URLSearchParams(location.search).get("termin");
+  const challengeEnabled=Staende.challengeEnabled();
+  ui["challenge-button"].hidden=!challengeEnabled;
+  ui["challenge-button"].style.display=challengeEnabled?"":"none";
   const resumeKey=termin?"tracacon-tour-return:"+termin:null;
   const navigation=()=>ZusammenProbe.stand()?DasK.dealerNavigation:DasK;
   let restoredLocally=false;
@@ -41,10 +44,11 @@
     catch { /* The game can run in a browser with storage disabled. */ }
   }
   const challengeKey="tracacon-das-k-haendler-legetrick-v1:"+termin;
-  const collected=new Set((readStorage(challengeKey)??"").split(",").filter(id=>/^stand-\d+$/.test(id)));
+  const collected=new Set(((challengeEnabled?readStorage(challengeKey):null)??"").split(",").filter(id=>/^stand-\d+$/.test(id)));
   let challengeReady=false;
   const challengeCount=()=>Staende.challenge().filter(entry=>collected.has(entry.station.id)).length;
   function paintCollection(){
+    if(!challengeEnabled)return;
     const total=Staende.challenge().length, done=challengeCount();
     ui["challenge-count"].textContent=challengeReady?done+"/"+total:"";
     ui["challenge-button"].setAttribute("aria-label","Sammelpass im Rundgang, "+done+" von "+total+" Ständen");
@@ -578,7 +582,7 @@
       tiles.append(btn);
     };
     tile("Karte","karte",showMap);
-    tile("Sammelpass","pass",showChallenge);
+    if(challengeEnabled)tile("Sammelpass","pass",showChallenge);
     tile("Figur ändern","figur",()=>{closePanel();ZusammenProbe.openFigure({playing:true});});
     tile(worldMode?"Map wechseln":"Zum Start","welt",goToTitle);
     tile("Tickets","ticket",eventUrl);
@@ -617,6 +621,7 @@
   }
 
   function showChallenge(){
+    if(!challengeEnabled)return;
     const stops=Staende.challenge();
     const complete=stops.length>0&&challengeCount()===stops.length;
     openPanel("Sammelpass · Rundgang",complete?"Alle Stände besucht!":"Händler-Challenge",{
@@ -1046,7 +1051,7 @@
     startTogether(e.detail?.showAvatar===true);
     if(fehler)setTimeout(()=>toast(fehler,9000),400);
   });
-  ui["challenge-button"].addEventListener("click",showChallenge);
+  if(challengeEnabled)ui["challenge-button"].addEventListener("click",showChallenge);
   if(resumeKey)try{
     const saved=JSON.parse(sessionStorage.getItem(resumeKey));
     sessionStorage.removeItem(resumeKey);
