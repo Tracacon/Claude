@@ -5,7 +5,7 @@ import { redeemHallGuest, stepHallGuest } from "@/lib/actions/hall-guest";
 import { DAS_K_EVENT, placesForEvent, emergencyPlacesForEvent, isSelectableHallPlace, hallPlaceRule, type HallPlace, type HallGuestState } from "@/lib/hall-guest";
 
 type Operation = { place:HallPlace;delta:-1|1|5;op:string };
-const coords:Record<HallPlace,[number,number]>={entrance:[11,58],exit:[40,62],"hall-a":[93,22],"hall-b":[88,63],"restaurant-side":[48,80],restaurant:[60,94],chillout:[73,91]};
+const coords:Record<HallPlace,[number,number]>={entrance:[11,58],exit:[40,62],"hall-a":[93,22],"hall-b":[88,63],"restaurant-side":[47,82],restaurant:[60,97],chillout:[73,94]};
 
 function PlacePicker({event,choose}:{event:string;choose:(p:HallPlace)=>void}) {
   const t=useTranslations("HallGuest");
