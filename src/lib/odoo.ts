@@ -73,6 +73,11 @@ export function odooConfig() {
 }
 
 const TIMEOUT_MS = 8000;
+/**
+ * Odoo speichert Titel und Beschreibung je Sprache. Ohne Angabe kommt die Sprache des API-Benutzers,
+ * also womöglich eine alte Fassung. Die App zeigt dieselbe deutsche Fassung wie tracacon.de.
+ */
+const EVENT_LANG = "de_DE";
 
 type Domain = (string | (string | number | boolean | number[])[])[];
 type Caller = (model: string, method: string, kwargs: Record<string, unknown>, ids?: number[]) => Promise<unknown>;
@@ -200,7 +205,9 @@ export async function fetchOdooEvents(since: Date, onBookings?: (b: OdooBookings
 
   const sinceStr = since.toISOString().slice(0, 19).replace("T", " ");
   const domain: Domain = [["date_end", ">=", sinceStr]];
-  const raw = (await call("event.event", "search_read", { domain, fields: read, order: "date_begin asc", limit: 300 })) as RawEvent[];
+  const raw = (await call("event.event", "search_read", {
+    domain, fields: read, order: "date_begin asc", limit: 300, context: { lang: EVENT_LANG },
+  })) as RawEvent[];
   if (!Array.isArray(raw)) throw new OdooError("Unerwartete Antwort von Odoo", "bad_response");
 
   // Veranstaltungsorte nachladen

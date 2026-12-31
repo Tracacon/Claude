@@ -16,7 +16,8 @@ Zwei KIs ändern nie gleichzeitig dieselben Dateien. Ist ein Bereich belegt: Dan
 | Neue Laufreihenfolge und Besucherweg im DAS K | ChatGPT | nach #211 | Ahmet Is., Standlinks, Plan und Wegtests für alle 43 Stände |
 | Tageskasse und bezahlter Einlass | ChatGPT | Anschluss an #200 | ChatGPT setzt die Korrekturen um und testet sie. Claude unterstützt bei der Prüfung. Daniel entscheidet über die Übernahme. |
 | Tageskasse: Verkauf ohne Nummer trotz Warteschlange, Probe neu starten (`src/components/kasse`, `20261224150000_kasse_direkt_und_probe_neustart.sql`) | Claude | #313 (übernommen) | Auftrag von Daniel am 24.12. |
-| Odoo: Beschreibung und Händlerdaten eines Termins unabhängig abgleichen (`src/lib/odoo.ts`, `20261231100000_termine_details_teilabgleich.sql`) | ChatGPT, Korrektur: Claude | #357 | Auftrag von Daniel am 31.12.; erst SQL, dann übernehmen |
+| Odoo: Beschreibung und Händlerdaten eines Termins unabhängig abgleichen (`src/lib/odoo.ts`, `20261231100000_termine_details_teilabgleich.sql`) | ChatGPT, Korrektur: Claude | #357 (übernommen) | Auftrag von Daniel am 31.12.; erst SQL, dann übernehmen |
+| Odoo: Termine immer in der deutschen Fassung holen (`src/lib/odoo.ts`) | Claude | dieser PR | Auftrag von Daniel am 31.12.; keine Datenbankänderung |
 | Fehlende Messepass-SQL nachholen (`supabase/nachholen/messepass-komplett.sql`) | Claude | #316 (übernommen) | Nur Sammeldatei, Test und Anleitung; kein App-Code |
 | Freizeitpark-Monitor am Einlass (`src/components/entry/park-*`, `src/lib/park-*`, `public/park`, `20261224160000_einlasszeiten.sql`) | Claude | #317 (übernommen) | Auftrag von Daniel; bisheriger Monitor und Wartenummern unverändert |
 | Ein gemeinsamer Monitor am Eingang mit Stopp und Wartenummern, neues Design (`src/components/entry/park-*`, `entry-timer.tsx`, `public/park`) | Claude | #318 (übernommen) | Auftrag von Daniel; Tageskasse und Handyansicht unverändert |
