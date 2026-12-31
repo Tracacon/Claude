@@ -3628,8 +3628,8 @@
       "exit": "Hauptausgang",
       "hall-a": "Notausgang Saal oben",
       "hall-b": "Notausgang Saal unten",
-      "restaurant-side": "Ehem. Innen-Durchgang (keine Zählstelle)",
-      "restaurant": "Restaurant-Seitenausgang",
+      "restaurant-side": "Restaurant-Seitenausgang",
+      "restaurant": "Restaurant-Sicherungsposten (keine reguläre Zählstelle)",
       "chillout": "Chillout-Ausgang"
     },
     "emergencyRule": "Nur tatsächliche Abgänge im Notfall zählen. Rettungswege jederzeit freihalten; Evakuierung nie für Zählung verzögern.",
