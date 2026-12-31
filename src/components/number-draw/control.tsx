@@ -72,8 +72,8 @@ export function NumberDrawControl() {
   const empty = size > 0 && !openTickets(setup).length;
 
   return (
-    <div className="grid gap-5">
-      {failed && <p role="alert" className="card error">{t("storageFailed")}</p>}
+    <div className="tc-number-controls-grid">
+      {failed && <p role="alert" className="card error lg:col-span-2">{t("storageFailed")}</p>}
 
       <section className="card space-y-3" aria-labelledby="nd-numbers">
         <h2 id="nd-numbers" className="text-2xl font-bold">{t("numbers")}</h2>
@@ -141,7 +141,7 @@ export function NumberDrawControl() {
         {size > 0 && total > size && <p role="alert" className="error">{t("tooFew")}</p>}
       </section>
 
-      <section className="card space-y-3" aria-labelledby="nd-draw">
+      <section className="tc-number-draw-control card space-y-3" aria-labelledby="nd-draw">
         <h2 id="nd-draw" className="text-2xl font-bold">{t("drawTitle")}</h2>
         {active && activePrize ? (
           <div className="grid gap-3 rounded-xl border-2 border-ink bg-brand p-4 text-center text-on-brand">
@@ -175,7 +175,7 @@ export function NumberDrawControl() {
       </section>
 
       {setup.draws.length > 0 && (
-        <section className="card space-y-3" aria-labelledby="nd-history">
+        <section className="tc-number-history card space-y-3" aria-labelledby="nd-history">
           <h2 id="nd-history" className="text-2xl font-bold">{t("history")}</h2>
           <ol className="divide-y divide-line">
             {setup.draws.toReversed().map((d) => (
