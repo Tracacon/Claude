@@ -2,10 +2,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { redeemHallGuest, stepHallGuest } from "@/lib/actions/hall-guest";
-import { DAS_K_EVENT, placesForEvent, emergencyPlacesForEvent, isSelectableHallPlace, hallPlaceRule, type HallPlace, type HallGuestState } from "@/lib/hall-guest";
+import { DAS_K_EVENT, placesForEvent, isSelectableHallPlace, hallPlaceRule, type HallPlace, type HallGuestState } from "@/lib/hall-guest";
 
 type Operation = { place:HallPlace;delta:-1|1|5;op:string };
-const coords:Record<HallPlace,[number,number]>={entrance:[11,58],exit:[40,62],"hall-a":[93,22],"hall-b":[88,63],"restaurant-side":[48,80],restaurant:[60,94],chillout:[73,91]};
+const coords:Record<HallPlace,[number,number]>={entrance:[11,58],exit:[40,62],"hall-a":[93,22],"hall-b":[88,63],"restaurant-side":[47,82],restaurant:[60,97],chillout:[73,94]};
 
 function PlacePicker({event,choose}:{event:string;choose:(p:HallPlace)=>void}) {
   const t=useTranslations("HallGuest");
@@ -27,7 +27,7 @@ function PlacePicker({event,choose}:{event:string;choose:(p:HallPlace)=>void}) {
       {places.map((p,i)=><button key={p} type="button" className={`absolute flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 font-black shadow-md ${p==="entrance"?"border-night bg-brand text-night":"border-cream bg-danger text-white"}`} style={{left:`${coords[p][0]}%`,top:`${coords[p][1]}%`}} onClick={()=>choose(p)} aria-label={t(`places.${p}`)}>{i+1}</button>)}
     </div>}
     <div className="grid gap-2 sm:grid-cols-2">{places.map((p,i)=><button type="button" key={p} onClick={()=>choose(p)} className="btn-ghost min-h-12 text-left"><span className="mr-2 font-black text-brand">{i+1}.</span>{t(`places.${p}`)}</button>)}</div>
-    {emergencyPlacesForEvent(event).length>0&&<details className="rounded-xl border border-line p-3"><summary className="cursor-pointer font-bold">{t("emergencyOnly")}</summary><p className="py-2 text-sm text-cream/75">{t("emergencyRule")}</p><div className="grid gap-2 sm:grid-cols-2">{emergencyPlacesForEvent(event).map(p=><button type="button" key={p} onClick={()=>choose(p)} className="btn-ghost min-h-12 text-left">{t(`places.${p}`)}</button>)}</div></details>}
+    <p className="text-sm text-cream/75">{t("emergencyRule")}</p>
   </section>;
 }
 
@@ -98,7 +98,7 @@ export function HallGuestCounter({event}:{event:string}) {
     busyRef.current=false;setBusy(false);
   }
   function tick(delta:-1|1|5){
-    if(!state?.place||pending||busyRef.current)return;
+    if(!state?.place||!isSelectableHallPlace(event,state.place)||pending||busyRef.current)return;
     navigator.vibrate?.(15);
     void act("tick",state.place,{place:state.place,delta,op:crypto.randomUUID()});
   }
