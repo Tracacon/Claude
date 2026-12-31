@@ -583,6 +583,7 @@
   },
   "GoogleAuth": {
     "continue": "Continue with Google",
+    "notice": "Accounts are for ages 16 and up. Continuing redirects you to Google. <privacy>Privacy policy</privacy>",
     "failed": "Google sign-in wasn’t completed. Try again or sign in with email. If you came from Instagram, open this page in Safari or Chrome first."
   },
   "Login": {
@@ -1729,7 +1730,7 @@
   },
   "Privacy": {
     "title": "Privacy policy",
-    "updated": "Last updated: 13 December 2026",
+    "updated": "Last updated: 31 December 2026",
     "draft": "Draft: This privacy policy describes the app as it works today. It should be reviewed by a lawyer before the official launch. The German version is authoritative.",
     "responsible": "Controller",
     "responsibleMissing": "Operator details will be added before launch (see imprint).",
@@ -1758,8 +1759,31 @@
       {
         "h": "Account and sign-in",
         "p": [
-          "For your account we store your email address, your password (encrypted only), your nickname, your confirmation that you are at least 16, and when you accepted the community rules and this privacy policy. We send confirmation and sign-in codes and password reset codes to your email address.",
+          "For your account we store your email address, when you sign in with a password, its hash (not the plain-text password), your nickname, your confirmation that you are at least 16, and when you accepted the community rules and this privacy policy. We send confirmation and sign-in codes and password reset codes to your email address.",
           "Legal basis: Art. 6(1)(b) GDPR."
+        ]
+      },
+      {
+        "h": "Sign-in with Google (optional)",
+        "p": [
+          "If Google sign-in is offered, you can optionally use your existing Google account instead of email and password. You must be at least 16 to have a Tracacon account. Only selecting “Continue with Google” starts the redirect to Google (for users in the EEA, generally Google Ireland Limited, Dublin, Ireland). Google also processes technical information such as your IP address and browser data.",
+          "For sign-in through Supabase Auth, we receive your Google account identifier, verified email address and, where available, basic profile information such as your name and profile picture URL. Supabase stores this information to authenticate and match your account. You set up your Tracacon profile the first time you sign in. We do not receive your Google password or access to your Gmail, contacts or Drive files. We use this information only for sign-in and account management, not for advertising or tracking. The legal basis for our processing is the sign-in you request as part of entering into or performing the user agreement (Art. 6(1)(b) GDPR).",
+          "Google’s own processing is subject to Google’s privacy policy and the safeguards described there. Google may process data outside the EEA, including in the United States; Google LLC describes its certification under the EU-US Data Privacy Framework and other transfer mechanisms.",
+          "Email sign-in remains available. You can remove the connection to Tracacon in your Google account at any time; this does not automatically delete your Tracacon account or the information stored there. If you have only used Google, set a password in your Tracacon account settings before disconnecting or use “Forgot password”. Our stored account information follows the deletion rules below."
+        ],
+        "links": [
+          {
+            "label": "Google privacy policy",
+            "href": "https://policies.google.com/privacy?hl=en"
+          },
+          {
+            "label": "Google data transfer frameworks",
+            "href": "https://policies.google.com/privacy/frameworks?hl=en"
+          },
+          {
+            "label": "Manage connections in your Google account",
+            "href": "https://support.google.com/accounts/answer/13533235?hl=en"
+          }
         ]
       },
       {
