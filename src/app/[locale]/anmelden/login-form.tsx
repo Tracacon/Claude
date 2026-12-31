@@ -10,7 +10,7 @@ import { Link } from "@/i18n/navigation";
 import { signInWithPassword, type PasswordLoginState } from "@/lib/actions/auth";
 
 /** Klassische Anmeldung mit E-Mail und Passwort. */
-export function LoginForm({ google, hint, guestSearch = false, priceReturn = false, botKey }: { botKey?: string | null; google?: ReactNode; hint?: string; guestSearch?: boolean }) {
+export function LoginForm({ google, hint, guestSearch = false, priceReturn = false, botKey }: { botKey?: string | null; google?: ReactNode; hint?: string; guestSearch?: boolean; priceReturn?: boolean }) {
   const t = useTranslations("Login");
   const n = useTranslations("Nav");
   const [state, action, pending] = useActionState<PasswordLoginState, FormData>(signInWithPassword, {});
