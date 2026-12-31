@@ -92,6 +92,27 @@ describe("Abgleich aus Odoo", () => {
     );
   });
 
+  it("aktualisiert einzelne Termindetails ohne Händler, Standlogos oder Cover zu verlieren", async () => {
+    const base = odoo(901, "Cardshow", 24 * 5, 24 * 5 + 8);
+    const cover_url = "https://example.org/cover.jpg";
+    const dealers = [{ name: "Test" }];
+    const floor_brands = { "3": { name: "Test" } };
+    const tables = { total: 70 };
+    const description = [{ parts: [{ text: "10–17 Uhr" }] }];
+    const corrected = [{ parts: [{ text: "10–18 Uhr" }] }];
+    await sync([{ ...base, details: { cover_url, dealers, floor_brands, tables, description } }], hours(24 * 401));
+    await sync([{ ...base, details: { description: corrected } }], hours(24 * 401));
+    const read = () => t.db.query<{ details: Record<string, unknown> }>(
+      "select details from public.events where odoo_id = 901",
+    );
+    expect((await read()).rows[0].details).toEqual({ cover_url, dealers, floor_brands, tables, description: corrected });
+    // Ein erfolgreich gelieferter leerer Stand oder entferntes Cover soll wirklich gelöscht werden.
+    await sync([{ ...base, details: { cover_url: null, dealers: [], floor_brands: {}, tables: null } }], hours(24 * 401));
+    expect((await read()).rows[0].details).toEqual({ cover_url: null, dealers: [], floor_brands: {}, tables: null, description: corrected });
+    // Den Testtermin aus der geteilten Fixture entfernen, ohne andere Termine auszublenden.
+    await t.db.query("delete from public.events where odoo_id = 901");
+  });
+
   it("Stand des Abgleichs: Fehlertext nur fürs Team", async () => {
     await service("select public.sync_events_failed('Odoo nicht erreichbar')");
     const pub = await t.as<{ event_sync_state: { synced_at: string; error: string | null } }>(null, "select public.event_sync_state()");
