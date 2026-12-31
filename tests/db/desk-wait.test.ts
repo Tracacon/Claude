@@ -3,7 +3,7 @@ import {beforeAll,expect,it} from 'vitest';
 import {createDb,uid} from './helpers';
 let t:Awaited<ReturnType<typeof createDb>>;
 const admin=uid(1901),team=uid(1902),member=uid(1903),other=uid(1904),event=uid(1905);
-const codeA='A123456789ABCDEF12345678',codeB='B123456789ABCDEF12345678',codeC='C123456789ABCDEF12345678';
+const codeA='A123456789ABCDEF12345678',codeB='B123456789ABCDEF12345678',codeC='C123456789ABCDEF12345678',codeD='D123456789ABCDEF12345678';
 type R=Record<string,unknown>;
 const rpc=async(who:string|null,sql:string,args:unknown[]=[]) => (await t.as<{r:R}>(who,`select public.${sql} as r`,args)).rows[0].r;
 const issue=(who:string,code:string,req=crypto.randomUUID(),rehearsal=false)=>rpc(who,`desk_wait_issue($1,${rehearsal},$2,$3,3)`,[event,req,code]);
@@ -59,11 +59,21 @@ it('push service only, one short-lived call, cancelled group never gets push; re
  const first=(await t.db.query<{r:unknown[]}>('select public.desk_wait_push_claim($1) r',[event])).rows[0].r;expect(first).toEqual([{owner:member,number:3,kind:'called'}]);
  expect((await t.db.query<{r:unknown[]}>('select public.desk_wait_push_claim($1) r',[event])).rows[0].r).toEqual([]);
  }finally{await t.db.exec('reset role')}
+ // A second visitor's private QR binds only that account; their call never targets the first account.
+ expect(await issue(admin,codeD)).toMatchObject({ok:true,number:4});
+ expect(await status(other,codeD)).toMatchObject({number:4,notify:false});
+ expect(await status(other,codeD,'bind')).toMatchObject({number:4,notify:true});
+ expect(await status(other,null)).toMatchObject({number:4,notify:true});
+ expect(await status(member,codeD)).toEqual({error:'invalid'});
+ expect(await rpc(admin,'pos_cash_open($1,false,3)',[event])).toMatchObject({ok:true,next:4});
+ await t.db.exec('set role service_role');try{
+  expect((await t.db.query<{r:unknown[]}>('select public.desk_wait_push_claim($1) r',[event])).rows[0].r).toEqual([{owner:other,number:4,kind:'called'}]);
+ }finally{await t.db.exec('reset role')}
  await rpc(team,'pos_reset_rehearsal($1)',[event]);expect(await status(team,codeA,'read',true)).toEqual({error:'invalid'});
  await t.db.exec(readFileSync(new URL('../../supabase/migrations/20270101000000_tageskasse_warteplatz.sql',import.meta.url),'utf8'));
- expect(await status(member,codeC)).toMatchObject({number:3,status:'called'});
+ expect(await status(member,codeC)).toMatchObject({number:3,status:'finished'});
  await t.db.query("update public.events set starts_at=now()-interval '6 hours',ends_at=now()-interval '2 hours' where id=$1",[event]);
  expect(await status(member,codeC)).toEqual({error:'disabled'});
- expect((await t.db.query('select public.desk_wait_purge_expired() as n')).rows[0]).toEqual({n:3});
+ expect((await t.db.query('select public.desk_wait_purge_expired() as n')).rows[0]).toEqual({n:4});
  expect((await t.db.query('select missed_at_call from public.entry_numbers where event_id=$1 and not rehearsal and desk and number=1',[event])).rows[0]).not.toEqual({missed_at_call:null});
 });

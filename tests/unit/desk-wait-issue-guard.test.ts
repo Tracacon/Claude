@@ -1,0 +1,13 @@
+import { beforeEach, expect, it, vi } from "vitest";
+const m=vi.hoisted(()=>({rpc:vi.fn(),profile:vi.fn()}));
+vi.mock("@/lib/supabase/server",()=>({createClient:async()=>({rpc:m.rpc})}));
+vi.mock("@/lib/auth",()=>({getMyProfile:m.profile}));
+vi.mock("next/cache",()=>({revalidatePath:vi.fn()}));
+vi.mock("@/lib/push",()=>({pushDeskWait:vi.fn()}));
+const {kasseDeskAction}=await import("@/lib/actions/kasse");
+const input={event:"00000000-0000-4000-8000-00000000e001",rehearsal:false,action:"issue" as const,number:null,request:"11111111-2222-4333-8444-555555555555"};
+beforeEach(()=>{m.rpc.mockReset();m.profile.mockResolvedValue({role:"admin"});});
+it("veralteter Papier-Button vergibt bei QR-Modus keine Nummer",async()=>{m.rpc.mockResolvedValueOnce({data:true,error:null});expect(await kasseDeskAction(input)).toEqual({error:"digital_wait_required"});expect(m.rpc).toHaveBeenCalledTimes(1);expect(m.rpc.mock.calls[0][0]).toBe("desk_wait_enabled");});
+it("Papier-Fallback bleibt bei bewusst deaktivierter Warteliste verfügbar",async()=>{m.rpc.mockResolvedValueOnce({data:false,error:null}).mockResolvedValueOnce({data:{ok:true,number:1},error:null});expect(await kasseDeskAction(input)).toEqual({ok:true,number:1});expect(m.rpc.mock.calls[1][0]).toBe("pos_desk_action");});
+it("bisherige Kasse ohne Migration bleibt verfügbar, andere Fehler sind kein neuer Platz",async()=>{m.rpc.mockResolvedValueOnce({data:null,error:{code:"PGRST202"}}).mockResolvedValueOnce({data:{ok:true,number:2},error:null});expect(await kasseDeskAction(input)).toEqual({ok:true,number:2});m.rpc.mockClear();m.rpc.mockResolvedValueOnce({data:null,error:{code:"503"}});expect(await kasseDeskAction(input)).toEqual({error:"unavailable"});expect(m.rpc).toHaveBeenCalledTimes(1);});
+it("Aufruf unverändert, auch wenn digitale Ausgabe aktiv wäre",async()=>{m.rpc.mockResolvedValueOnce({data:{ok:true,number:3},error:null});expect(await kasseDeskAction({...input,action:"next",request:null})).toEqual({ok:true,number:3});expect(m.rpc).toHaveBeenCalledTimes(1);expect(m.rpc.mock.calls[0][0]).toBe("pos_desk_action");});
