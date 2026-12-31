@@ -74,12 +74,15 @@ with sync_playwright() as pw:
         team.get_by_role("button", name="Freigeben: ParkTeam").click()
         expect(team.get_by_text("Läuft auf dem Monitor")).to_be_visible()
 
-        # Auf dem Monitor
-        shown = guest.request.get(f"{base}/api/einlass/{event}/figuren").json()
+        # Auf dem Monitor mit Team-Sitzung, nicht öffentlich
+        assert guest.request.get(f"{base}/api/einlass/{event}/figuren").json() == []
+        shown = ctx.request.get(f"{base}/api/einlass/{event}/figuren").json()
         assert [f["name"] for f in shown] == ["ParkTeam"], shown
-        picture = guest.request.get(f"{base}/api/einlass/{event}/figuren/{shown[0]['id']}")
+        assert guest.request.get(f"{base}/api/einlass/{event}/figuren/{shown[0]['id']}").status == 404
+        picture = ctx.request.get(f"{base}/api/einlass/{event}/figuren/{shown[0]['id']}")
         assert picture.status == 200 and picture.headers["content-type"] in ("image/png", "image/webp")
-        monitor = guest.new_page()
+        assert picture.headers["cache-control"] == "private, no-store"
+        monitor = ctx.new_page()
         monitor.on("pageerror", lambda e: print("Seitenfehler:", e))
         # Zufall festhalten, damit die Figur im Test gleich an der Reihe ist
         monitor.add_init_script("Math.random = () => 0.1")
@@ -95,5 +98,5 @@ with sync_playwright() as pw:
         page.get_by_role("button", name="Los geht’s", exact=True).click()
         expect(page.locator("#avatar-dialog")).not_to_be_visible(timeout=15000)
         assert sent == ["POST", "DELETE"], sent
-        assert guest.request.get(f"{base}/api/einlass/{event}/figuren").json() == []
+        assert ctx.request.get(f"{base}/api/einlass/{event}/figuren").json() == []
         print("Eigene Figur: Häkchen, Freigabe, Monitor und Zurückziehen geprüft.")
