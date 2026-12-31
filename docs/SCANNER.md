@@ -269,8 +269,12 @@ Browsertest des Scan-Modus: `tests/e2e/scan_flow.py` (ohne echte KI, siehe `test
     jetzt reichen 17 % der Kartenhöhe, wenn dort viel Schrift ist (`LABEL_ROOM_NEAR`, `LABEL_MIN_TEXT_NEAR`).
   - QR-Code: **10 von 11** Rückseiten (längste Seite 640, dann 800). Nicht gelesen: ein BGS-Code, unscharf und halb im Bild.
   - 107 echte Fotos normaler Karten (Zweig `messung-kamera`): bei 23 ginge eine zusätzliche KI-Frage hinaus (vorher 21).
-  - **Offen:** Wie gut die KI diese Etiketten liest, ist noch nicht gemessen. Das geht nur mit dem Cloudflare-Zugang der Abläufe
-    auf GitHub (Fotos wären dort öffentlich, vorher den Auftraggeber fragen) oder in der App selbst.
+  - **KI-Lesung der 9 Etiketten** (je dreimal, Modell der App): Firma, Note, Zertifikatsnummer, Kartennummer und Sprache immer
+    richtig. Der Name war zuerst bei 8 von 9 richtig („2023 POKEMON MEW DE“ als Name Mew gelesen), mit genauerer Anweisung bei
+    **9 von 9**. Das Beispiel in der Anweisung stammt von diesem Foto, neue Etiketten können also etwas schlechter abschneiden.
+    Dauer im Mittel etwa 2 s, gleichzeitig mit dem Bildvergleich. Nicht dabei: SGC, TAG, ACE und ältere Etiketten.
+  - Wiederholen: Zweig **`messung-slabs`** (wird nie übernommen; Etiketten in `testdaten/slabs/`, mit Zustimmung des Auftraggebers),
+    Ablauf „Scanner-Messung“ mit `ref=messung-slabs`.
 
 ## Messe-Preischeck (Opt-in, kein Abzug von Scan-Guthaben)
 
