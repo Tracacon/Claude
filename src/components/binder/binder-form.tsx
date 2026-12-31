@@ -1,7 +1,8 @@
 "use client";
 
+import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FormError } from "@/components/form-error";
 import { ImageCropper } from "@/components/image-cropper";
 import { PhotoSourceSheet } from "@/components/photo-source-sheet";
@@ -24,7 +25,7 @@ import { useReturn } from "@/lib/use-return";
 type Section = "color" | "effect" | "visibility" | null;
 type SaveState = "idle" | "saving" | "saved" | "error";
 
-const VIS_ICON: Record<BinderVisibility, string> = { public: "🌐", followers: "👥", private: "🔒" };
+const VIS_ICON: Record<BinderVisibility, ReactNode> = { public: <InlineIcon name="globe" />, followers: <InlineIcon name="team" />, private: <InlineIcon name="lock" /> };
 
 function CameraIcon({ className }: { className?: string }) {
   return (
@@ -274,10 +275,10 @@ export function BinderForm({
         {save === "error" && <div className="text-center"><FormError code={saveError} /><button type="button" className="btn-ghost min-h-11 text-sm" onClick={() => void persist()}>{t("retrySave")}</button></div>}
       </div>
 
-      <div className="divide-y divide-line overflow-hidden rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop">
+      <div className="divide-y divide-line overflow-hidden panel">
         {/* Name */}
         <label className="flex items-center gap-3 px-4 py-3">
-          <span className="w-7 text-center text-lg" aria-hidden>✏️</span>
+          <span className="w-7 text-center text-lg" aria-hidden><InlineIcon name="pencil" /></span>
           <span className="sr-only">{t("name")}</span>
           <input
             value={name}
@@ -320,7 +321,7 @@ export function BinderForm({
         {/* Effekt */}
         <div>
           <button type="button" className={row} onClick={() => toggle("effect")} aria-expanded={open === "effect"}>
-            <span className="w-7 text-center text-lg" aria-hidden>✨</span>
+            <span className="w-7 text-center text-lg" aria-hidden><InlineIcon name="sparkle" /></span>
             <span className="flex-1 font-medium">{t("effect")}</span>
             <span className="text-sm text-cream/60">{t(`effect_${effect}`)}</span>
             <Chevron open={open === "effect"} />

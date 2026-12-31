@@ -1,3 +1,4 @@
+import { InlineIcon } from "@/components/area-icons";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { canUseScanner } from "@/lib/auth";
@@ -100,7 +101,7 @@ export async function SiteHeader() {
             {isTeam && (
               <Link href="/moderation" className="relative rounded-lg px-2 py-1.5 hover:bg-tint/5" aria-label={t("moderation")}>
                 <span className="hidden md:inline">{t("moderation")}</span>
-                <span className="md:hidden" aria-hidden>⚑</span>
+                <span className="text-xl md:hidden" aria-hidden><InlineIcon name="flag" /></span>
                 {reports > 0 && (
                   <span className="ml-1 rounded-full bg-danger px-1.5 py-0.5 text-xs font-bold text-white">{reports}</span>
                 )}

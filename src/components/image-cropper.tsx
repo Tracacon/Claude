@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- lokale Vorschau eines gewählten Fotos */
 
+import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
@@ -376,7 +377,7 @@ export function ImageCropper({
         ) : (
         <>
         <div className="flex items-center gap-3">
-          <span aria-hidden className="w-12 text-sm text-cream/70">🔍</span>
+          <span aria-hidden className="w-12 text-sm text-cream/70"><InlineIcon name="search" /></span>
           <input
             type="range"
             min={Math.floor(geometry(view).minZoom * 100) / 100}

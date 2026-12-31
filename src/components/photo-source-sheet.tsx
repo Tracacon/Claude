@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
@@ -63,7 +64,7 @@ export function PhotoSourceSheet({
     if (files.length) onFiles(files);
   }
 
-  const row = (htmlFor: string, icon: string, label: ReactNode) => (
+  const row = (htmlFor: string, icon: ReactNode, label: ReactNode) => (
     <label htmlFor={htmlFor} className="flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3.5 text-base hover:bg-tint/5">
       <span aria-hidden className="w-7 text-center text-xl">{icon}</span>
       {label}
@@ -100,8 +101,8 @@ export function PhotoSourceSheet({
           <div className="relative max-h-[88dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl border-t border-line bg-night-2 p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-2xl sm:rounded-3xl sm:border">
             <div aria-hidden className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-tint/20 sm:hidden" />
             <p className="px-4 pb-2 pt-1 text-center text-sm font-semibold text-cream/70">{title}</p>
-            {touch && row(`${base}-camera`, "📷", t("camera"))}
-            {row(`${base}-gallery`, "🖼", multiple ? t("galleryMany") : t("gallery"))}
+            {touch && row(`${base}-camera`, <InlineIcon name="camera" />, t("camera"))}
+            {row(`${base}-gallery`, <InlineIcon name="image" />, multiple ? t("galleryMany") : t("gallery"))}
             {onRemove && (
               <button
                 type="button"
@@ -111,7 +112,7 @@ export function PhotoSourceSheet({
                 }}
                 className="flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left text-base text-danger hover:bg-tint/5"
               >
-                <span aria-hidden className="w-7 text-center text-xl">🗑</span>
+                <span aria-hidden className="w-7 text-center text-xl"><InlineIcon name="trash" /></span>
                 {removeLabel ?? t("remove")}
               </button>
             )}

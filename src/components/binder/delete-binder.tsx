@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { FormError } from "@/components/form-error";
@@ -19,10 +20,10 @@ export function DeleteBinder({ id, isPublic, cardCount }: { id: string; isPublic
   }, [step]);
 
   return (
-    <section ref={box} className="rounded-2xl border-[3px] border-ink bg-night-2 px-4 py-2 shadow-pop">
+    <section ref={box} className="panel px-4 py-2">
       {step === "closed" ? (
         <button type="button" className="flex min-h-11 items-center gap-3 text-sm text-danger hover:underline" onClick={() => setStep(cardCount > 0 ? "choose" : "binder")}>
-          <span aria-hidden>🗑</span> {t("delete")}
+          <span aria-hidden><InlineIcon name="trash" /></span> {t("delete")}
         </button>
       ) : step === "choose" ? (
         <div className="space-y-3 py-2">

@@ -1,3 +1,4 @@
+import { InlineIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link, redirect } from "@/i18n/navigation";
@@ -38,14 +39,14 @@ export default async function StationPage({ params, searchParams }: PageProps<"/
   return (
     <div className="mx-auto max-w-md space-y-4">
       <div className="card space-y-2 text-center">
-        <p className="text-5xl" aria-hidden>{s.golden && s.preis ? "🎫" : fresh ? "🎉" : "✅"}</p>
+        <p className="text-5xl" aria-hidden>{s.golden && s.preis ? <InlineIcon name="ticket" /> : fresh ? "🎉" : <InlineIcon name="done" />}</p>
         <h1 className="text-2xl font-bold">{s.golden && s.preis ? t("goldenTitle") : fresh ? t("doneTitle") : t("againTitle")}</h1>
         <p className="font-semibold">{formatStationDisplayName(s.name, challenge?.stand_nr)}</p>
         {s.golden && s.preis && <p className="rounded-xl border-2 border-brand bg-brand/10 p-3 font-bold">{s.preis}</p>}
         {s.scans > 0 && <p>{t("scans", { count: s.scans })}</p>}
         {s.abzeichen && (
           <p>
-            🏅 {t("badge", { name: s.abzeichen })}{" "}
+            <InlineIcon name="medal" /> {t("badge", { name: s.abzeichen })}{" "}
             <Link href="/profil?tab=abzeichen" className="underline">{t("badgeLink")}</Link>
           </p>
         )}
@@ -61,7 +62,7 @@ export default async function StationPage({ params, searchParams }: PageProps<"/
           <ul className="grid grid-cols-2 gap-2">
             {s.stamps.map((x) => (
               <li key={x.name} className={`rounded-xl border-2 p-2 text-center text-sm ${x.done ? "border-brand bg-brand/10 font-semibold" : "border-line text-cream/60"}`}>
-                <span aria-hidden>{x.done ? "✅ " : "⬜ "}</span>{x.name}
+                <span aria-hidden>{x.done ? <InlineIcon name="done" /> : <InlineIcon name="square" />}</span> {x.name}
               </li>
             ))}
           </ul>

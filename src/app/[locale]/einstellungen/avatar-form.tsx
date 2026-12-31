@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
 import { useActionState, useRef, useState } from "react";
 import { Avatar } from "@/components/avatar";
@@ -79,7 +80,7 @@ export function AvatarForm({ userId, nickname, avatarId }: { userId: string; nic
       >
         <Avatar userId={userId} avatarId={avatarId} nickname={nickname} size="lg" />
         <span aria-hidden className="absolute bottom-0 right-0 flex size-7 items-center justify-center rounded-full border-2 border-night-2 bg-brand text-sm text-on-brand">
-          {busy ? "…" : "📷"}
+          {busy ? "…" : <InlineIcon name="camera" />}
         </span>
       </button>
       <div className="space-y-2">

@@ -124,7 +124,7 @@ export function PushSettings({ available, compact = false, dismissible = false }
   if (compact) {
     return (
       <div className="card flex flex-wrap items-center gap-x-2 gap-y-3 border-brand/40" data-testid="push-hint">
-        <p className={`min-w-0 text-sm ${dismissible ? "basis-full" : "flex-1"}`}>{t("hint")}</p>
+        <p className={`min-w-0 text-sm ${dismissible ? "basis-full" : "flex-1 basis-56"}`}>{t("hint")}</p>
         <button type="button" className="btn-primary" onClick={enable} disabled={pending}>{t("enable")}</button>
         {dismissible && <button type="button" className="min-h-11 min-w-11 text-sm font-bold text-cream/75 hover:text-cream" onClick={later}>{t("later")}</button>}
       </div>

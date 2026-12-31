@@ -1,3 +1,4 @@
+import { InlineIcon } from "@/components/area-icons";
 import { AreaHeader } from "@/components/area-navigation";
 import type { Metadata } from "next";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
@@ -40,7 +41,7 @@ export default async function SavedSearchesPage({ params }: PageProps<"/[locale]
         </div>
       ) : (
         <>
-          <ul className="divide-y divide-tint/10 overflow-hidden rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop">
+          <ul className="divide-y divide-tint/10 overflow-hidden panel">
             {items.map((s) => {
               const filters = [
                 s.tcg ? tTcg(s.tcg) : null,
@@ -51,7 +52,7 @@ export default async function SavedSearchesPage({ params }: PageProps<"/[locale]
               return (
                 <li key={s.id} className="flex items-center gap-3 p-3">
                   <Link href={{ pathname: "/marktplatz", query: searchQuery(s) }} className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">🔔 „{s.query}“</p>
+                    <p className="truncate font-semibold"><InlineIcon name="bell" /> „{s.query}“</p>
                     {filters.length > 0 && <p className="truncate text-xs text-cream/60">{filters.join(" · ")}</p>}
                     <p className="text-xs text-cream/60">{t("matches", { count: s.match_count })}</p>
                   </Link>

@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 import { BinderCover } from "@/components/binder/binder-cover";
@@ -42,7 +43,7 @@ export function BinderPostComposer({ binder, userId, privateProfile }: {
         <p className="hint text-right">{caption.length}/{CAPTION_MAX}</p>
       </div>
       {limited ? (
-        <p className="rounded-xl bg-night-3 p-3 text-sm text-cream/80">🔒 {t("binderPostFollowers")}</p>
+        <p className="rounded-xl bg-night-3 p-3 text-sm text-cream/80"><InlineIcon name="lock" /> {t("binderPostFollowers")}</p>
       ) : (
         <fieldset>
           <legend className="label">{t("audience")}</legend>
@@ -50,7 +51,7 @@ export function BinderPostComposer({ binder, userId, privateProfile }: {
             {POST_AUDIENCES.map((a) => (
               <button type="button" key={a} aria-pressed={a === audience} onClick={() => setAudience(a)}
                 className={`rounded-2xl border-2 px-3 py-2.5 text-left ${a === audience ? "border-ink bg-brand text-on-brand" : "border-line"}`}>
-                <span className="block font-bold">{a === "public" ? "🌍" : "👥"} {t(a === "public" ? "audiencePublic" : "audienceFollowers")}</span>
+                <span className="block font-bold">{a === "public" ? <InlineIcon name="globe" /> : <InlineIcon name="team" />} {t(a === "public" ? "audiencePublic" : "audienceFollowers")}</span>
                 <span className={`block text-xs ${a === audience ? "text-on-brand/80" : "text-cream/60"}`}>{t(a === "public" ? "audiencePublicHint" : "audienceFollowersHint")}</span>
               </button>
             ))}

@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Vorschau des eigenen, gerade gewählten Bildes */
 
+import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
 import { useActionState, useRef, useState } from "react";
 import { FormError } from "@/components/form-error";
@@ -140,7 +141,7 @@ export function ApplyForm({ eventId, userId, stands, lockedStand = null, initial
             className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-brand bg-night-2 text-3xl"
             aria-label={preview ? t("photoChange") : t("photoAdd")}
           >
-            {preview ? <img src={preview} alt="" className="size-full object-cover" /> : <span aria-hidden>📷</span>}
+            {preview ? <img src={preview} alt="" className="size-full object-cover" /> : <span aria-hidden><InlineIcon name="camera" /></span>}
           </button>
           <button type="button" className="btn-ghost" onClick={() => setSheet(true)} disabled={busy}>
             {uploading ? t("uploading") : preview ? t("photoChange") : t("photoAdd")}

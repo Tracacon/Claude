@@ -1,3 +1,4 @@
+import { InlineIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -94,7 +95,7 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
                   {r.nickname && <> · <Link href={`/u/${r.nickname}`} className="link">@{r.nickname}</Link></>}
                 </p>
                 <p className="text-xs text-cream/70">{r.event}</p>
-                <p className="text-xs">{r.booking ? `✅ ${t("pendingBooking", { name: r.booking })}` : `⚠️ ${t("pendingNoBooking")}`}</p>
+                <p className="text-xs">{r.booking ? <><InlineIcon name="done" /> {t("pendingBooking", { name: r.booking })}</> : <><InlineIcon name="warning" /> {t("pendingNoBooking")}</>}</p>
                 {r.note && <p className="break-words text-cream/85">„{r.note}“</p>}
                 <div className="grid gap-2 pt-2 min-[420px]:grid-cols-2 sm:flex">
                   <Decide user={r.user_id} event={r.event_id} approve label={t("approve")} />
@@ -135,7 +136,7 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
               <ul className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
                 {a.bookings.map((b, index) => (
                   <li key={`${b.odoo_partner_id ?? "booking"}-${index}`} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-cream/15 p-2">
-                    <span aria-hidden>{b.status === "approved" ? "✅" : b.nickname ? "🟡" : "⬜"}</span>
+                    <span aria-hidden>{b.status === "approved" ? <InlineIcon name="done" /> : b.nickname ? <InlineIcon name="clock" /> : <InlineIcon name="square" />}</span>
                     <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                       {b.name}
                       {mode !== "off" && <span className="block text-xs">{tp(`check_${b.portal ?? "unavailable"}`)}</span>}
@@ -155,7 +156,7 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
                 <ul className="space-y-1 text-sm">
                   {a.invites.map((i) => (
                     <li key={i.code} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-cream/15 p-2">
-                      <span aria-hidden>{i.nickname ? "✅" : "✉️"}</span>
+                      <span aria-hidden>{i.nickname ? <InlineIcon name="done" /> : <InlineIcon name="mail" />}</span>
                       <span>{i.name}</span>
                       {i.nickname ? (
                         <Link href={`/u/${i.nickname}`} className="link max-w-full text-xs [overflow-wrap:anywhere]">@{i.nickname}</Link>
@@ -173,7 +174,7 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
                 <ul className="space-y-1 text-sm">
                   {a.approvals!.map((x) => (
                     <li key={x.user_id} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-cream/15 p-2">
-                      <span aria-hidden>{x.status === "approved" ? "✅" : "✖️"}</span>
+                      <span aria-hidden>{x.status === "approved" ? <InlineIcon name="done" /> : <InlineIcon name="close" />}</span>
                       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                         {x.name}
                         <span className="text-xs text-cream/60"> · {t(`status_${x.status}`)} · {t(`source_${x.source}`)}</span>

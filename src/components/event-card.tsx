@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- Titelbild kommt direkt von tracacon.de */
+import { InlineIcon } from "@/components/area-icons";
 import { Link } from "@/i18n/navigation";
 import { eventSheet, eventWhen } from "@/lib/event-format";
 
@@ -37,14 +38,14 @@ export function EventCard({
         <span className="text-2xl font-black leading-none">{sheet.day}</span>
       </span>
       <span className="relative min-w-0 flex-1">
-        <span className="block font-display text-lg font-extrabold uppercase leading-tight [overflow-wrap:anywhere] sm:text-xl">{event.name}</span>
+        <span className="block font-display text-lg font-extrabold leading-tight [overflow-wrap:anywhere] sm:text-xl">{event.name}</span>
         <span className="block text-sm text-cream/70">{eventWhen(event, locale)}</span>
         {(event.venue || event.city) && (
           <span className="block text-sm text-cream/75 [overflow-wrap:anywhere]">{[event.venue, event.city].filter(Boolean).join(" · ")}</span>
         )}
         <span className="mt-2 flex flex-wrap gap-2 text-xs">
           {event.listing_count ? (
-            <span className="rounded-full bg-tint/10 px-2 py-0.5">🃏 {labels.listings}</span>
+            <span className="rounded-full bg-tint/10 px-2 py-0.5"><InlineIcon name="cards" /> {labels.listings}</span>
           ) : null}
           {labels.tables && <span className="rounded-full bg-tint/10 px-2 py-0.5">{labels.tables}</span>}
           {event.checked_in && <span className="rounded-full bg-ok/20 px-2 py-0.5 text-ok">✓ {labels.checkedIn}</span>}

@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- lokale Vorschau */
 
+import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 import { FormError } from "@/components/form-error";
@@ -104,7 +105,7 @@ export function PostComposer({ userId, privateProfile, sourceFile, sourceUrl, in
           onClick={() => setSheet(true)}
           className="flex aspect-[4/5] w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-line text-cream/70 hover:border-brand hover:text-brand-ink"
         >
-          <span className="text-5xl" aria-hidden>📷</span>
+          <span className="text-5xl" aria-hidden><InlineIcon name="camera" /></span>
           <span className="font-semibold">{t("choosePhotos")}</span>
           <span className="text-xs text-cream/50">{t("photosHint", { max: POST_PHOTOS_MAX })}</span>
         </button>
@@ -163,7 +164,7 @@ export function PostComposer({ userId, privateProfile, sourceFile, sourceUrl, in
 
       {/* Wer sieht den Beitrag? Privates Profil: ohnehin nur Follower */}
       {privateProfile ? (
-        <p className="rounded-xl bg-night-3 p-3 text-sm text-cream/80">🔒 {t("audiencePrivateProfile")}</p>
+        <p className="rounded-xl bg-night-3 p-3 text-sm text-cream/80"><InlineIcon name="lock" /> {t("audiencePrivateProfile")}</p>
       ) : (
         <fieldset>
           <legend className="label">{t("audience")}</legend>
@@ -179,7 +180,7 @@ export function PostComposer({ userId, privateProfile, sourceFile, sourceUrl, in
                   onClick={() => setAudience(a)}
                   className={`rounded-2xl border-2 px-3 py-2.5 text-left ${on ? "border-ink bg-brand text-on-brand" : "border-line"}`}
                 >
-                  <span className="block font-bold">{a === "public" ? "🌍" : "👥"} {t(a === "public" ? "audiencePublic" : "audienceFollowers")}</span>
+                  <span className="block font-bold">{a === "public" ? <InlineIcon name="globe" /> : <InlineIcon name="team" />} {t(a === "public" ? "audiencePublic" : "audienceFollowers")}</span>
                   <span className={`block text-xs ${on ? "text-on-brand/80" : "text-cream/60"}`}>
                     {t(a === "public" ? "audiencePublicHint" : "audienceFollowersHint")}
                   </span>

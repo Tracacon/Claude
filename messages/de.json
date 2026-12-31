@@ -1054,7 +1054,7 @@
   "Moderation": {
     "title": "Moderation",
     "intro": "Offene Meldungen, die älteste zuerst. Beim Entfernen sieht der Anbieter deine Begründung.",
-    "empty": "Keine offenen Meldungen. 🎉",
+    "empty": "Keine offenen Meldungen.",
     "listing": "Inserat",
     "profile": "Profil",
     "reportedBy": "Gemeldet von {nickname} am {date}",
@@ -1681,7 +1681,7 @@
     "pageText": "Lege die App als Symbol auf deinen Startbildschirm. Dann öffnet sie sich ohne Browserleiste.",
     "yourDevice": "So geht's auf deinem Handy",
     "desktop": "Du bist gerade am Computer. Scanne den QR-Code mit dem Handy oder öffne diese Seite dort – die Anleitung für iPhone und Android steht unten.",
-    "installed": "Die App ist auf diesem Gerät schon installiert. 🎉",
+    "installed": "Die App ist auf diesem Gerät schon installiert.",
     "continue": "Weiter zur App",
     "continueBrowser": "Ohne Installation im Browser weiter",
     "otherDevices": "Anleitung für andere Geräte",
@@ -2186,7 +2186,7 @@
     "newCount": "{count, plural, one {# neue Einsendung} other {# neue Einsendungen}}",
     "tabOpen": "Offen",
     "tabDone": "Erledigt",
-    "emptyOpen": "Keine offenen Einsendungen. 🎉",
+    "emptyOpen": "Keine offenen Einsendungen.",
     "emptyDone": "Noch nichts erledigt.",
     "status": {
       "new": "Neu",

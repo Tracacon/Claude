@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- Titelbild kommt direkt von tracacon.de */
+import { InlineIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
@@ -121,7 +122,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
           <p aria-hidden className="text-5xl">✓</p>
           <h2 className="mt-2 text-xl font-bold">{sp.eingecheckt === "neu" ? t("checkedInTitle") : t("alreadyCheckedIn")}</h2>
           <p className="text-cream/80">{t("checkedInText", { name: e.name, count: visits })}</p>
-          {newStep && <p className="mt-3 font-semibold text-brand-ink">🎖️ {t("newRegularBadge", { count: newStep })}</p>}
+          {newStep && <p className="mt-3 font-semibold text-brand-ink"><InlineIcon name="medal" /> {t("newRegularBadge", { count: newStep })}</p>}
           <p className="mt-2 text-sm text-cream/70">{t("checkedInHint")}</p>
         </section>
       )}
@@ -152,7 +153,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                📍 {where}
+                <InlineIcon name="pin" /> {where}
               </a>
             )}
           </div>
@@ -162,12 +163,12 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
           <div className="grid gap-2 min-[420px]:grid-cols-2 sm:flex sm:flex-wrap">
             {e.ticket_url && !e.is_past && (
               <a href={e.ticket_url} target="_blank" rel="noopener noreferrer" className="btn-primary min-h-11 text-center">
-                <span aria-hidden>🎟️</span> {t("tickets")}
+                <span aria-hidden><InlineIcon name="ticket" /></span> {t("tickets")}
               </a>
             )}
             {planLabel && <a href="#hallenplan" className="btn-ghost min-h-11 text-center">{planLabel}</a>}
             {tourLabel && <EventWalkthroughLink label={tourLabel} eventId={id} className="btn-ghost min-h-11 text-center" />}
-            {entryStatus && entryLabels && <Link href={`/einlass/${id}`} className="btn-ghost min-h-11 text-center">🚪 {entryLabels("guest")}</Link>}
+            {entryStatus && entryLabels && <Link href={`/einlass/${id}`} className="btn-ghost min-h-11 text-center"><InlineIcon name="door" /> {entryLabels("guest")}</Link>}
             {deskStatus && entryLabels && <Link href={`/einlass/${id}?tageskasse=1`} className="btn-ghost min-h-11 text-center">{entryLabels("deskGuest")}</Link>}
           </div>
         )}

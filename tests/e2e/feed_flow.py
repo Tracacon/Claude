@@ -65,9 +65,9 @@ def make_post(page, files, caption, followers_only=False):
     expect(page.get_by_text("Wird hochgeladen …")).to_have_count(0, timeout=15000)
     page.get_by_label("Text").fill(caption)
     # Standard: für alle sichtbar
-    expect(page.get_by_role("button", name=re.compile("^🌍 Alle"))).to_have_attribute("aria-pressed", "true")
+    expect(page.get_by_role("button", name=re.compile("^Alle"))).to_have_attribute("aria-pressed", "true")
     if followers_only:
-        page.get_by_role("button", name=re.compile("^👥 Nur Follower")).click()
+        page.get_by_role("button", name=re.compile("^Nur Follower")).click()
     page.get_by_role("button", name="Teilen", exact=True).click()
     expect(page).to_have_url(re.compile(r"/de/p/[0-9a-f-]{36}$"))
     return page.url
@@ -234,7 +234,7 @@ with sync_playwright() as p:
     ben.get_by_role("button", name="Folgen", exact=True).click()
     expect(ben.get_by_role("button", name="Folge ich")).to_be_visible()
     make_post(admin, [picture("c0.jpg", (90, 60, 210))], "Nur für meine Follower", followers_only=True)
-    expect(admin.get_by_text("👥 Nur Follower")).to_be_visible()
+    expect(admin.get_by_text("Nur Follower")).to_be_visible()
     ben.goto(f"{BASE}/de")
     expect(ben.get_by_role("article", name="Beitrag von Ana")).to_be_visible()
     expect(ben.get_by_role("article", name="Beitrag von Chefin")).to_have_count(0)

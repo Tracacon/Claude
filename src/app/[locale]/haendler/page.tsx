@@ -1,3 +1,4 @@
+import { InlineIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link, redirect } from "@/i18n/navigation";
@@ -75,7 +76,7 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
       </section>}
       <ul className="card space-y-2 text-[15px]">
         {(["hubPoint1", "hubPoint2", "hubPoint3", "hubPoint4"] as const).map((k) => (
-          <li key={k} className="flex gap-2"><span aria-hidden>✅</span><span>{t(k)}</span></li>
+          <li key={k} className="flex gap-2"><span aria-hidden><InlineIcon name="done" /></span><span>{t(k)}</span></li>
         ))}
       </ul>
 
@@ -87,7 +88,7 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
             <ul className="space-y-1 text-sm">
               {requests.map((r) => (
                 <li key={r.event_id} className="flex gap-2">
-                  <span aria-hidden>{r.status === "approved" ? "✅" : r.status === "rejected" ? "✖️" : "⏳"}</span>
+                  <span aria-hidden>{r.status === "approved" ? <InlineIcon name="done" /> : r.status === "rejected" ? <InlineIcon name="close" /> : <InlineIcon name="clock" />}</span>
                   <span>{ta(`requestStatus_${r.status}`, { name: r.name, event: r.event })}</span>
                 </li>
               ))}

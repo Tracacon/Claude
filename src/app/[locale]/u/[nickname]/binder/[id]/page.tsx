@@ -1,3 +1,4 @@
+import { InlineIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -106,7 +107,7 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
             {" · "}
             {tC("count", { count: cards.reduce((sum, card) => sum + card.quantity, 0) })}
             {!loose && ` · ${t("pocketsUsed", { count: cards.length })}`}
-            {binder && binder.visibility !== "public" && ` · ${binder.visibility === "private" ? "🔒" : "👥"} ${t(`visibility_${binder.visibility}`)}`}
+            {binder && binder.visibility !== "public" && <> · {binder.visibility === "private" ? <InlineIcon name="lock" /> : <InlineIcon name="team" />} {t(`visibility_${binder.visibility}`)}</>}
           </p>
           {loose && profile.is_me && <p className="hint">{t("looseHint")}</p>}
         </div>
@@ -123,13 +124,13 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
           />
         )}
         {profile.is_me && (
-          <div className="flex gap-2">
+          <div className="relative flex gap-2">
             {binder ? (
               <>
                 <Link href={`/binder/${binder.id}/bearbeiten`} className="btn-ghost min-h-11">{t("binderSettings")}</Link>
-                <details className="relative">
+                <details className="sm:relative">
                   <summary className="btn-ghost min-h-11 cursor-pointer list-none" aria-label={t("moreOptions")} title={t("moreOptions")}>•••</summary>
-                  <div className="absolute right-0 top-full z-30 mt-2 w-[min(18rem,calc(100vw-2rem))]">
+                  <div className="absolute left-0 top-full z-30 sm:left-auto sm:right-0 mt-2 w-[min(18rem,calc(100vw-2rem))]">
                     <DeleteBinder id={binder.id} isPublic={binder.visibility === "public"} cardCount={cards.length} />
                   </div>
                 </details>

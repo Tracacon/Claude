@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- Bilder kommen direkt aus Supabase Storage */
+import { InlineIcon } from "@/components/area-icons";
 import { getTranslations } from "next-intl/server";
 import { OfferIcon } from "@/components/offer-icon";
 import { CollectionValueCard } from "@/components/collection/collection-value-card";
@@ -91,10 +92,10 @@ export async function BinderShelf({
       </header>
 
       {(items.length > 0 || active) && (
-        <details open={active} className="group rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop">
+        <details open={active} className="group panel">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
             <span className="flex min-w-0 items-center gap-2">
-              <span aria-hidden>⚙</span>
+              <span aria-hidden><InlineIcon name="sliders" /></span>
               <span className="font-semibold">{t("filter")}</span>
               <span className="truncate text-sm text-cream/60">{active ? summary : t("filterAll")}</span>
             </span>
@@ -117,7 +118,7 @@ export async function BinderShelf({
                 <div className="-mx-1 flex flex-wrap gap-2 px-1" role="group" aria-label={t("filterBinder")}>
                   <Link href={href(mark, null)} className={chip(validBinder === null)}>{t("allBinders")}</Link>
                   {binders.map((b) => (
-                    <Link key={b.id} href={href(mark, b.id)} className={chip(validBinder === b.id)}>📁 {b.name}</Link>
+                    <Link key={b.id} href={href(mark, b.id)} className={chip(validBinder === b.id)}><InlineIcon name="folder" /> {b.name}</Link>
                   ))}
                   {loose.length > 0 && (
                     <Link href={href(mark, NO_BINDER)} className={chip(validBinder === NO_BINDER)}>{t("noBinder")}</Link>
@@ -165,7 +166,7 @@ export async function BinderShelf({
                     </span>
                     <span className="mt-1 block truncate text-xs">{c.title}</span>
                     <span className="block truncate text-[11px] text-cream/55">
-                      📁 {c.binder_id ? binderName.get(c.binder_id) ?? t("noBinder") : t("noBinder")}
+                      <InlineIcon name="folder" /> {c.binder_id ? binderName.get(c.binder_id) ?? t("noBinder") : t("noBinder")}
                     </span>
                   </Link>
                 </li>
@@ -175,7 +176,7 @@ export async function BinderShelf({
         )
       ) : emptyShelf ? (
         <div className="card space-y-2 py-10 text-center">
-          <p className="text-3xl" aria-hidden>📁</p>
+          <p className="text-3xl" aria-hidden><InlineIcon name="folder" /></p>
           <p className="font-semibold">{isMe ? t("emptyMe") : t("empty")}</p>
           {isMe && <p className="text-sm text-cream/70">{t("emptyMeHint")}</p>}
           {isMe && (
