@@ -34,19 +34,21 @@ def picture(name, slab):
     return path
 
 
-def back():
-    """Rückseite eines CGC-Slabs mit QR-Code (Nummer erfunden)"""
+def back(name, link):
+    """Rückseite eines Slabs mit QR-Code (Nummer erfunden)"""
     code = os.path.join(folder, "qr.png")
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
-    subprocess.run(["node", "-e", "require('qrcode').toFile(process.argv[1], process.argv[2], { width: 260 })", code, "https://www.cgccards.com/certlookup/4089466001/9_5/"], cwd=root, check=True)
-    im = Image.open(picture("rueckseite.jpg", False))
+    subprocess.run(["node", "-e", "require('qrcode').toFile(process.argv[1], process.argv[2], { width: 260 })", code, link], cwd=root, check=True)
+    im = Image.open(picture(name, False))
     im.paste(Image.open(code).convert("RGB"), (620, 190))
-    path = os.path.join(folder, "rueckseite.jpg")
+    path = os.path.join(folder, name)
     im.save(path, "JPEG", quality=90)
     return path
 
 
-slab, plain, reverse = picture("slab.jpg", True), picture("karte.jpg", False), back()
+slab, plain = picture("slab.jpg", True), picture("karte.jpg", False)
+reverse = back("cgc.jpg", "https://www.cgccards.com/certlookup/4089466001/9_5/")
+reverse_psa = back("psa.jpg", "https://www.psacard.com/cert/81234568/")
 
 
 def shot(page, name):
@@ -95,6 +97,10 @@ with sync_playwright() as p:
     ebay = result.get_by_role("link", name="Verkaufte Angebote bei eBay ansehen")
     expect(ebay).to_have_attribute("href", "https://www.ebay.de/sch/i.html?_nkw=PSA+10+Sableye+060%2F103&LH_Sold=1&LH_Complete=1")
     expect(result.get_by_role("link", name="Nummer und POP-Zahl bei PSA ansehen")).to_have_attribute("href", "https://www.psacard.com/cert/81234567")
+    sources = page.get_by_test_id("slab-sources")
+    expect(sources.get_by_role("link", name="Bei Cardmarket ansehen")).to_have_attribute("href", re.compile(r"cardmarket\.com/de/Pokemon/Products"))
+    expect(sources.get_by_role("link", name="Bei PriceCharting ansehen")).to_have_attribute("href", "https://www.pricecharting.com/search-products?type=prices&q=Sableye+60")
+    expect(sources).to_contain_text("PSA 10 Sableye 060/103")
     result.get_by_role("group", name="Stimmt die Note?").get_by_role("button", name="9", exact=True).click()
     result.get_by_label("Sprache").select_option("de")
     expect(ebay).to_have_attribute("href", re.compile(r"_nkw=PSA\+9\+Zobiris\+060"))
@@ -136,13 +142,29 @@ with sync_playwright() as p:
     expect(page.get_by_test_id("slab-qr").get_by_role("link")).to_have_attribute("href", "https://www.cgccards.com/certlookup/4089466001/")
     expect(form.get_by_label("Nummer auf dem Etikett")).to_have_value("4089466001")
     shot(page, "rueckseite.png")
+    form.get_by_text("Lieber selbst eintippen").click()
     form.get_by_label("Karte und Note").fill("Glurak ex 199/165")
     form.get_by_role("button", name="Preis suchen").click()
     expect(page.get_by_test_id("slab-label")).to_have_text("CGC 9.5")
     assert not scans, f"QR-Code hat einen Scan ausgelöst: {scans}"
     print("  ✓ QR-Code auf der Rückseite: Firma, Note und Nummer eingetragen, kein Scan")
 
+    # Rückseite, dann umdrehen: Karte kommt vom Scan der Vorderseite, nichts wird eingetippt
     page.get_by_role("button", name="Nächste Karte").click()
+    photo.set_input_files([reverse_psa])
+    expect(page.get_by_test_id("slab-qr")).to_contain_text("PSA, Nummer 81234568", timeout=15000)
+    form.get_by_role("button", name="Vorderseite scannen").click()
+    expect(page.get_by_test_id("slab-front")).to_contain_text("PSA, Nummer 81234568")
+    shot(page, "umdrehen.png")
+    photo.set_input_files([slab])
+    expect(result).to_be_visible(timeout=15000)
+    expect(page.get_by_test_id("slab-label")).to_have_text("PSA 10")
+    expect(result.get_by_text("81234568")).to_be_visible()  # die Nummer aus dem Code gilt, nicht die gelesene 81234567
+    expect(ebay).to_have_attribute("href", re.compile(r"_nkw=PSA\+10\+Sableye\+060"))
+    print("  ✓ Rückseite, dann Vorderseite: Karte und Note erkannt, Nummer aus dem QR-Code")
+
+    page.get_by_role("button", name="Nächste Karte").click()
+    expect(page.get_by_test_id("slab-front")).to_have_count(0)
     # Danach wieder normal von Hand: nichts vom vorigen Slab übrig
     dialog.get_by_role("button", name="Nummer eintippen").click()
     expect(page.get_by_test_id("slab-qr")).to_have_count(0)

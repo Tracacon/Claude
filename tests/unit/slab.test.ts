@@ -1,6 +1,6 @@
 // Slabs im Preis-Check: Etikett prüfen, mit der Kartenerkennung abgleichen, Links und Verhandlungshilfe.
 import { describe, expect, it } from "vitest";
-import { applyLabel, certUrl, cleanCert, cleanGrade, ebaySoldUrl, gradesFor, haggle, labelArea, parseCardAndGrade, parseLabel, slabFromQr, textShare, type Slab } from "@/lib/slab";
+import { applyLabel, certUrl, cleanCert, cleanGrade, ebaySoldUrl, gradesFor, haggle, joinSides, labelArea, parseCardAndGrade, parseLabel, priceChartingUrl, slabFromQr, textShare, type Slab } from "@/lib/slab";
 
 const slab = (x: Partial<Slab> = {}): Slab => ({ company: "PSA", grade: "10", cert: "12345678", name: "CHARIZARD EX", number: "199", language: null, ...x });
 
@@ -109,5 +109,29 @@ describe("Etikett im Foto", () => {
     const stripes = Array.from({ length: 100 * 40 }, (_, i) => (i % 100) % 6 < 3 ? 20 : 230);
     expect(textShare(stripes, 100, 40)).toBeGreaterThan(0.2);
     expect(textShare(new Uint8Array(4000).fill(120), 100, 40)).toBe(0);
+  });
+});
+
+describe("Rückseite und Vorderseite", () => {
+  const back = slab({ company: "PSA", grade: null, cert: "81234568", name: null, number: null });
+  it("nimmt die Nummer aus dem QR-Code und den Rest vom Etikett", () => {
+    expect(joinSides(back, slab({ cert: "81234567", name: "SABLEYE" }))).toMatchObject({ cert: "81234568", grade: "10", name: "SABLEYE" });
+    expect(joinSides(back, slab({ cert: null }))).toMatchObject({ cert: "81234568", grade: "10" });
+    expect(joinSides({ ...back, company: "CGC", grade: "9.5" }, slab({ company: "CGC", cert: null, grade: "9" })).grade).toBe("9.5");
+  });
+  it("vermischt keine zwei Slabs und kommt ohne lesbares Etikett aus", () => {
+    const other = slab({ cert: "55512345" });
+    expect(joinSides(back, other)).toBe(other);
+    const cgc = slab({ company: "CGC", cert: null });
+    expect(joinSides(back, cgc)).toBe(cgc);
+    expect(joinSides(back, undefined)).toBe(back);
+  });
+});
+
+describe("Preisquellen", () => {
+  it("sucht bei PriceCharting mit kurzer Nummer und Sprache", () => {
+    expect(priceChartingUrl("Sableye", "060/103", "de")).toBe("https://www.pricecharting.com/search-products?type=prices&q=Sableye+60");
+    expect(priceChartingUrl("Mew ex", "205", "ja")).toBe("https://www.pricecharting.com/search-products?type=prices&q=Mew+ex+205+japanese");
+    expect(priceChartingUrl("Marco", "OP01-023", null)).toContain("q=Marco+OP01-023");
   });
 });

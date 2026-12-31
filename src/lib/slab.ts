@@ -163,6 +163,34 @@ export function slabFromQr(content: string): Slab | null {
   return { company, grade, cert, name: null, number: null, language: null };
 }
 
+/**
+ * Suche bei PriceCharting: Preise je Note und Preisverlauf aus eBay-Verkäufen. Dort stehen die Karten englisch
+ * mit kurzer Nummer („Sableye #60“) und bei asiatischen Karten mit der Sprache im Namen des Sets.
+ */
+export function priceChartingUrl(name: string, number: string | null, language: string | null): string {
+  const short = (number ?? "").split("/")[0].replace(/^0+(?=\d)/, "");
+  const lang = { ja: "japanese", zh: "chinese", ko: "korean" }[language ?? ""];
+  const q = [name, short, lang].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+  return `https://www.pricecharting.com/search-products?${new URLSearchParams({ type: "prices", q })}`;
+}
+
+/** 130point zeigt auch angenommene Preisvorschläge. Eine feste Adresse für eine Suche ist nicht bekannt, daher nur die Seite */
+export const POINT130_URL = "https://130point.com/sales/";
+
+/**
+ * Erst die Rückseite (QR-Code), dann die Vorderseite gescannt: Firma und Nummer aus dem Code sind genau, Name und
+ * Sprache stehen nur vorn. Nennt das Etikett eine klar andere Nummer oder Firma, ist es ein anderer Slab: dann gilt nur die Vorderseite.
+ */
+export function joinSides(back: Slab, front: Slab | null | undefined): Slab {
+  if (!front) return back;
+  const a = back.cert ?? "";
+  const b = front.cert ?? a;
+  // Bis zu zwei falsch gelesene Ziffern sind ein Lesefehler
+  const same = a.length === b.length && [...a].filter((c, i) => c !== b[i]).length <= 2;
+  if (front.company !== back.company || !same) return front;
+  return { ...front, cert: back.cert, grade: back.grade ?? front.grade };
+}
+
 type Hit = { id: string; name: string; name_en: string | null; number: string };
 
 /**
