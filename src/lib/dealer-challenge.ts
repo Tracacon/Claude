@@ -29,8 +29,8 @@ export type ApplyError = (typeof APPLY_ERRORS)[number] | "generic";
 /** Für den Hallenplan: Standnummer → Charakterbild und ob der Besucher den Stand schon hat */
 export type FloorCharacters = Record<number, { src: string; done: boolean }>;
 
-export function floorCharacters(board: ChallengeBoard | null): FloorCharacters {
+export function floorCharacters(board: ChallengeBoard | null, showProgress = true): FloorCharacters {
   const out: FloorCharacters = {};
-  for (const d of board?.dealers ?? []) out[d.stand_nr] = { src: dealerAvatarUrl(d.avatar), done: d.done };
+  for (const d of board?.dealers ?? []) out[d.stand_nr] = { src: dealerAvatarUrl(d.avatar), done: showProgress && d.done };
   return out;
 }
