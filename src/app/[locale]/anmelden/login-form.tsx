@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useActionState, type ReactNode } from "react";
 import { BotCheck } from "@/components/bot-check";
+import { DealerHint } from "@/components/dealer-entry";
 import { FormError } from "@/components/form-error";
 import { PasswordField } from "@/components/password-field";
 import { Link } from "@/i18n/navigation";
@@ -28,6 +29,7 @@ export function LoginForm({ google, hint, guestSearch = false, botKey }: { botKe
         <span className="text-cream/80">{t("noAccount")}</span>
         <Link href="/registrieren" className="link inline-flex min-h-11 items-center font-semibold">{t("register")}</Link>
       </div>
+      <DealerHint />
       <Link href="/" className="link inline-flex min-h-11 items-center text-sm">{t("continueGuest")}</Link>
       {google && (
         <div className="space-y-3">

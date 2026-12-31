@@ -10,7 +10,7 @@ import { getEvents } from "@/lib/events";
 import { getMyDealerOverview } from "@/lib/dealer-demo";
 import { createClient } from "@/lib/supabase/server";
 import { DealerRequestForm } from "./request-form";
-import { AreaHeader } from "@/components/area-navigation";
+import { AreaHeader, AreaLinkGroup } from "@/components/area-navigation";
 
 type MyRequest = { event_id: string; event: string; name: string; status: "pending" | "approved" | "rejected" };
 
@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/haendler
  * Einstieg für Händler, z. B. vom Knopf „Für Händler“ auf tracacon.de.
  * Händler landen direkt in ihrem Händlerprofil. Alle anderen sehen, was das Händlerprofil kann,
  * (mit ?weitere=1 bleiben sie hier und beantragen die nächste Messe),
- * können „Händler werden“ beantragen (das Team gibt frei) und sehen, auf welchen Messen noch Tische frei sind.
+ * können „Händler werden“ beantragen (das Team gibt frei). Oben stehen für alle die kommenden Messen mit freien Tischen.
  */
 export default async function DealerHubPage({ params, searchParams }: PageProps<"/[locale]/haendler">) {
   const { locale } = await params;
@@ -47,7 +47,6 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
   // Beispiel-Messen der Händler-Ansicht des Teams zählen nicht als Freigabe
   const approved = mine.demo ? [] : mine.events;
   const again = approved.length > 0 || Boolean(linked?.length);
-  const events = upcoming.filter((e) => e.tables?.on_sale && e.tables.free > 0).slice(0, 5);
   const ta = await getTranslations("DealerAccounts");
   let requests: MyRequest[] = [];
   if (me?.nickname) {
@@ -63,6 +62,33 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
   return (
     <div className="mx-auto max-w-md space-y-5">
       <AreaHeader eyebrow={tp("area")} title={t("hubTitle")} intro={t("hubIntro")} />
+
+      {again && <AreaLinkGroup title={t("hubMine")} items={[
+        { href: linked?.length ? "/haendler/profil" : "/profil", icon: "shop", label: t("hubMineProfile"), hint: t("hubMineProfileHint") },
+        { href: "/meine-inserate", icon: "bag", label: t("hubMineShop"), hint: t("hubMineShopHint") },
+      ]} />}
+
+      <section className="space-y-3" aria-labelledby="haendler-messen" data-testid="dealer-events">
+        <div>
+          <h2 id="haendler-messen" className="text-xl font-bold">{t("hubEventsTitle")}</h2>
+          <p className="text-sm text-cream/75">{upcoming.length > 0 ? t("hubEventsIntro") : t("hubEventsEmpty")}</p>
+        </div>
+        <ul className="space-y-2">
+          {upcoming.map((e) => {
+            const free = e.tables?.on_sale ? e.tables.free : 0;
+            return (
+              <li key={e.id} className="card flex flex-wrap items-center gap-3">
+                <span className="min-w-0 flex-1 basis-40">
+                  <span className="block break-words font-semibold">{e.name}</span>
+                  <span className="block text-xs text-cream/75">{[eventDay(e, locale), e.city].filter(Boolean).join(" · ")}</span>
+                  <span className={`block text-sm font-bold ${free > 0 ? "text-brand-ink" : "text-cream/75"}`}>{free > 0 ? t("tablesFree", { count: free }) : t("tablesNone")}</span>
+                </span>
+                <Link href={`/termine/${e.id}#haendler`} className={`${free > 0 ? "btn-primary" : "btn-ghost"} min-h-11`}>{free > 0 ? t("book") : t("tablesNoneShort")}</Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
       {portal && !linked?.length && <section className="card space-y-3">
         <h2 className="text-xl">{tp("booking")}</h2>
@@ -111,28 +137,6 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
             <a href={`/${locale}/weiter/haendler${invitedFor ? `-${invitedFor.id}` : ""}?registrieren=1`} className="btn-ghost flex-1">{t("hubRegister")}</a>
           </div>
           <p className="hint mt-0">{t("hubLoginHint")}</p>
-        </section>
-      )}
-
-      {events.length > 0 && (
-        <section className="space-y-3">
-          <div>
-            <span className="kicker">{t("bookKicker")}</span>
-            <h2 className="text-xl font-bold">{t("hubBookTitle")}</h2>
-          </div>
-          <ul className="space-y-2">
-            {events.map((e) => (
-              <li key={e.id} className="card flex flex-wrap items-center gap-3">
-                <span className="min-w-0 flex-1 basis-40">
-                  <span className="block truncate font-semibold">{e.name}</span>
-                  <span className="block text-xs text-cream/60">
-                    {[eventDay(e, locale), e.city, e.tables ? t("tablesFree", { count: e.tables.free }) : null].filter(Boolean).join(" · ")}
-                  </span>
-                </span>
-                <Link href={`/termine/${e.id}#haendler`} className="btn-primary">{t("book")}</Link>
-              </li>
-            ))}
-          </ul>
         </section>
       )}
     </div>

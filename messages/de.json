@@ -550,7 +550,8 @@
     "viewDealer": "Händler",
     "viewVisitor": "Besucher",
     "teamRoles": "Rollen und Abzeichen",
-    "darkMode": "Dunkle Ansicht"
+    "darkMode": "Dunkle Ansicht",
+    "dealers": "Für Händler"
   },
   "Home": {
     "guestTitle": "Was möchtest du machen?",
@@ -576,7 +577,9 @@
     "notConfigured": "Supabase ist noch nicht verbunden. Anmelden funktioniert erst, wenn die Zugangsdaten hinterlegt sind.",
     "toMarket": "Zum Marktplatz",
     "sell": "Karte inserieren",
-    "ctaRegister": "Registrieren"
+    "ctaRegister": "Registrieren",
+    "dealerEntry": "Für Händler",
+    "dealerEntryHint": "Freie Tische, alle Messen und dein Händlerprofil"
   },
   "GoogleAuth": {
     "continue": "Mit Google fortfahren",
@@ -595,7 +598,9 @@
     "noAccount": "Noch kein Konto bei Tracacon?",
     "register": "Konto erstellen",
     "hint": "Du bleibst auf diesem Gerät angemeldet, bis du dich abmeldest.",
-    "roleNote": "Deine Rolle (Besucher, Händler, Sponsor oder Creator) wählst du erst nach der Anmeldung."
+    "roleNote": "Deine Rolle (Besucher, Händler, Sponsor oder Creator) wählst du erst nach der Anmeldung.",
+    "dealerQuestion": "Du bist Händler?",
+    "dealerLink": "Zum Händlerbereich"
   },
   "PasswordField": {
     "show": "Passwort anzeigen",
@@ -3104,7 +3109,6 @@
     "hubLoginButton": "Anmelden",
     "hubRegister": "Registrieren",
     "hubLoginHint": "Nimm am besten dieselbe E-Mail-Adresse wie bei deiner Tischbuchung auf tracacon.de. Danach beantragst du hier das Händlerprofil, und das Tracacon-Team schaltet dich frei. Das Konto der Homepage und das Konto der App sind getrennt.",
-    "hubBookTitle": "Händlertisch buchen",
     "demoHint": "Händler-Ansicht fürs Team: Die Messen hier sind Beispiele aus den echten Terminen. Du kannst alles ausprobieren, Logo und „Das bringe ich mit“ werden gespeichert. Andere sehen davon nichts.",
     "fieldCity": "Woher kommst du?",
     "fieldCityPlaceholder": "z. B. Stuttgart",
@@ -3124,7 +3128,17 @@
     "editNotDealerAction": "Händler werden beantragen",
     "privateWarningTitle": "Dein Profil ist gerade privat",
     "privateWarningText": "Weil dein Profil auf „Nur meine Follower“ steht, sind dein verknüpftes App-Profil, dein Profillink und deine App-Daten am Stand für nicht berechtigte Besucher ausgeblendet (Standfläche und öffentliche Angaben von tracacon.de bleiben unberührt). Stelle dein Profil als Händler am besten auf Öffentlich.",
-    "privateWarningAction": "Privatsphäre öffnen"
+    "privateWarningAction": "Privatsphäre öffnen",
+    "hubEventsTitle": "Messen und Händlertische",
+    "hubEventsIntro": "Alle kommenden Messen mit den freien Tischen.",
+    "tablesNone": "Gerade keine Tische buchbar",
+    "tablesNoneShort": "Zur Messe",
+    "hubEventsEmpty": "Gerade steht keine Messe im Kalender.",
+    "hubMine": "Dein Händlerbereich",
+    "hubMineProfile": "Mein Händlerprofil",
+    "hubMineProfileHint": "So sehen dich Besucher",
+    "hubMineShop": "Meine Inserate",
+    "hubMineShopHint": "Karten für deinen Shop einstellen und ändern"
   },
   "ViewMode": {
     "banner_haendler": "Du siehst die App gerade als Händler (mit Beispiel-Messen).",

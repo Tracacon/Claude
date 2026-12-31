@@ -550,7 +550,8 @@
     "viewDealer": "Dealer",
     "viewVisitor": "Visitor",
     "teamRoles": "Roles and badges",
-    "darkMode": "Dark mode"
+    "darkMode": "Dark mode",
+    "dealers": "For dealers"
   },
   "Home": {
     "guestTitle": "What would you like to do?",
@@ -576,7 +577,9 @@
     "notConfigured": "Supabase is not connected yet. Sign-in works once the credentials are set.",
     "toMarket": "Go to marketplace",
     "sell": "List a card",
-    "ctaRegister": "Sign up"
+    "ctaRegister": "Sign up",
+    "dealerEntry": "For dealers",
+    "dealerEntryHint": "Available tables, all shows and your dealer profile"
   },
   "GoogleAuth": {
     "continue": "Continue with Google",
@@ -595,7 +598,9 @@
     "noAccount": "No Tracacon account yet?",
     "register": "Create account",
     "hint": "You stay signed in on this device until you sign out.",
-    "roleNote": "You choose your role (visitor, dealer, sponsor or creator) after signing in."
+    "roleNote": "You choose your role (visitor, dealer, sponsor or creator) after signing in.",
+    "dealerQuestion": "Are you a dealer?",
+    "dealerLink": "Go to the dealer area"
   },
   "PasswordField": {
     "show": "Show password",
@@ -3104,7 +3109,6 @@
     "hubLoginButton": "Sign in",
     "hubRegister": "Register",
     "hubLoginHint": "Ideally use the same e-mail address as for your table booking on tracacon.de. Then request the dealer profile here and the Tracacon team will approve you. The homepage account and the app account are separate.",
-    "hubBookTitle": "Book a dealer table",
     "demoHint": "Dealer view for the team: the shows here are samples taken from real dates. You can try everything, logo and “What I bring” are saved. Nobody else sees any of this.",
     "fieldCity": "Where are you from?",
     "fieldCityPlaceholder": "e.g. Stuttgart",
@@ -3124,7 +3128,17 @@
     "editNotDealerAction": "Apply as a dealer",
     "privateWarningTitle": "Your profile is currently private",
     "privateWarningText": "Because your profile is set to “Followers only”, your linked app profile, profile link, and app details at your stand are hidden for unauthorized visitors (the stand itself and public tracacon.de info remain). As a dealer, keep your profile public.",
-    "privateWarningAction": "Open privacy settings"
+    "privateWarningAction": "Open privacy settings",
+    "hubEventsTitle": "Shows and dealer tables",
+    "hubEventsIntro": "All upcoming shows with their available tables.",
+    "tablesNone": "No tables available right now",
+    "tablesNoneShort": "View show",
+    "hubEventsEmpty": "There are no upcoming shows right now.",
+    "hubMine": "Your dealer area",
+    "hubMineProfile": "My dealer profile",
+    "hubMineProfileHint": "How visitors see you",
+    "hubMineShop": "My listings",
+    "hubMineShopHint": "Add and edit cards in your shop"
   },
   "ViewMode": {
     "banner_haendler": "You are viewing the app as a dealer (with sample shows).",

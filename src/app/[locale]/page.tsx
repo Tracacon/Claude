@@ -1,6 +1,7 @@
 import { MessepassEntryCard } from "@/components/event-pass/entry-card";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { connection } from "next/server";
+import { DealerEntry } from "@/components/dealer-entry";
 import { FeedList } from "@/components/feed/feed-list";
 import { NewMembersBar } from "@/components/feed/new-members-bar";
 import { EventStrip } from "@/components/feed/event-strip";
@@ -66,6 +67,7 @@ export default async function FeedPage({ params }: PageProps<"/[locale]">) {
             <Link href="/marktplatz" className="card flex min-h-14 items-center gap-3 p-3" data-testid="guest-market-entry">
               <MarketIcon className="size-7 shrink-0 text-brand-ink" /><span className="flex-1"><span className="block font-bold">{tHome("guestMarket")}</span><span className="text-xs text-cream/75">{tHome("guestMarketHint")}</span></span><span aria-hidden>→</span>
             </Link>
+            <DealerEntry />
           </div>
           <div className="rounded-xl border border-line bg-night-2 p-3 text-sm">
             <p className="font-bold">{tHome("guestAccountTitle")}</p>
@@ -82,6 +84,8 @@ export default async function FeedPage({ params }: PageProps<"/[locale]">) {
       )}
 
       {worldMaps.length > 0 && events.length > 0 && <EventStrip events={events} locale={locale} allLabel={t("allEvents")} />}
+
+      {profile && <DealerEntry />}
 
       <WorldPreview maps={worldMaps} locale={locale} />
 
