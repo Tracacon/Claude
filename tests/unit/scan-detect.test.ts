@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrast, detect, sharpness, difference, frameRect, initialDetector, markBlank, pocketQuads, quadMapper, warpQuad, CARD_RATIO, SIG_H, SIG_W } from "@/lib/scan-detect";
+import { contrast, detect, emptyPocket, sharpness, difference, frameRect, initialDetector, markBlank, pocketQuads, quadMapper, warpQuad, CARD_RATIO, SIG_H, SIG_W } from "@/lib/scan-detect";
 
 const N = SIG_W * SIG_H;
 /** Testbild: Muster mit Startwert, damit sich zwei Karten deutlich unterscheiden */
@@ -128,5 +128,20 @@ describe("Rahmen und Binder-Seite", () => {
     for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) data.fill(x >= 2 ? 255 : 0, (y * w + x) * 4, (y * w + x) * 4 + 3);
     const out = warpQuad({ data, width: w, height: w }, [{ x: 2, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 4 }, { x: 2, y: 4 }], 2, 2);
     expect([...out.filter((_, i) => i % 4 === 0)]).toEqual([255, 255, 255, 255]);
+  });
+});
+
+describe("Leeres Fach einer Binder-Seite", () => {
+  const W = 240, H = 336;
+  const image = (at: (x: number, y: number) => number) => {
+    const data = new Uint8ClampedArray(W * H * 4).fill(255);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) data.fill(at(x, y), (y * W + x) * 4, (y * W + x) * 4 + 3);
+    return data;
+  };
+  it("erkennt geprägte Folie mit hellen Punkten, schwacher Spiegelung und Naht am Rand als leer", () => {
+    expect(emptyPocket(image((x, y) => (x < 12 ? 230 : x % 5 === 0 && y % 5 === 0 ? 190 : 45 + (x / W) * 35)), W, H)).toBe(true);
+  });
+  it("hält eine dunkle Karte nicht für ein leeres Fach", () => {
+    expect(emptyPocket(image((x, y) => (y < H * 0.5 ? 60 + ((x >> 5) % 3) * 45 : 55)), W, H)).toBe(false);
   });
 });

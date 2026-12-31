@@ -2416,6 +2416,8 @@
     "takePhoto": "Foto machen",
     "cornersTitle": "Ecken anpassen",
     "cornersHint": "Zieh die 4 runden Punkte an die äußeren Kanten der Eckkarten, nicht an den Rand der Plastikseite. In jedem gestrichelten Feld soll genau eine Karte liegen.",
+    "turnPhoto": "Drehen",
+    "turnHint": "Stehen die Karten nicht aufrecht? Dann drehe das Foto.",
     "pageCredit": "Eine volle Seite braucht 9 Scans. Dein Rest reicht für {count, plural, one {# Karte} other {# Karten}}.",
     "pageRest": "{count, plural, one {# Fach wurde} other {# Fächer wurden}} nicht gescannt.",
     "yourPhoto": "Dein Foto der Binder-Seite",

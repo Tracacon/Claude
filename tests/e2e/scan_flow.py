@@ -336,6 +336,27 @@ with sync_playwright() as p:
     expect(page.get_by_role("button", name="6 Karten speichern")).to_be_visible()
     step("Karte durch Wischen nach rechts entfernt (mit Nachfrage)")
 
+    # --- Quer gespeichertes Foto wird aufgerichtet und lässt sich von Hand weiterdrehen ---
+    sideways = os.path.join(tmp, "quer.jpg")
+    sheet_img.transpose(Image.Transpose.ROTATE_90).save(sideways, "JPEG")
+    page.evaluate("sessionStorage.clear()")
+    page.goto(f"{BASE}/de/scannen?modus=seite")
+    page.get_by_role("button", name="Seite fotografieren").click()
+    page.get_by_role("dialog", name="Binder-Seite scannen").locator("input[type=file]").set_input_files([sideways])
+    upright = "() => { const i = document.querySelector('.touch-none img'); return i && i.naturalWidth > 0 && i.naturalHeight > i.naturalWidth; }"
+    page.wait_for_function(upright)
+    shot(page, "scan-10a-seite-gedreht")
+    page.get_by_role("button", name="Drehen").click()
+    page.wait_for_function("() => { const i = document.querySelector('.touch-none img'); return i && i.naturalWidth > i.naturalHeight; }")
+    for _ in range(3):
+        src = page.locator(".touch-none img").get_attribute("src")
+        page.get_by_role("button", name="Drehen").click()
+        expect(page.locator(".touch-none img")).not_to_have_attribute("src", src)
+    page.wait_for_function(upright)
+    page.get_by_role("button", name="9 Fächer erkennen").click()
+    expect(page.get_by_role("heading", name="Karten prüfen")).to_be_visible(timeout=30000)
+    step("Binder-Seite: quer gespeichertes Foto steht aufrecht, Drehen von Hand geht")
+
     # --- Binder-Seite: nicht lesbare Karte bleibt in der Liste, leeres Guthaben wird erklärt ---
     answers = []
 
