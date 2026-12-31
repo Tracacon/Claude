@@ -39,7 +39,8 @@ export type ScanMatch = {
 
 type ScanImage = { base64: string; mime: string };
 
-async function ask(ai: AiBinding, model: string, prompt: string, image: ScanImage) {
+/** Eine Frage zu einem Bild stellen (auch für das Etikett von Slabs, siehe slab.ts) */
+export async function askAboutImage(ai: AiBinding, model: string, prompt: string, image: ScanImage) {
   const out = await ai.run(model, {
     messages: [
       {
@@ -64,8 +65,8 @@ async function ask(ai: AiBinding, model: string, prompt: string, image: ScanImag
  */
 export async function readCard(ai: AiBinding, image: ScanImage, model = DEFAULT_SCAN_MODEL, detail?: ScanImage | null) {
   const [main, extra] = await Promise.all([
-    ask(ai, model, PROMPT, image),
-    detail ? ask(ai, model, DETAIL_PROMPT, detail).catch(() => "") : Promise.resolve(""),
+    askAboutImage(ai, model, PROMPT, image),
+    detail ? askAboutImage(ai, model, DETAIL_PROMPT, detail).catch(() => "") : Promise.resolve(""),
   ]);
   return mergeDetail(parseReading(main), parseDetail(extra));
 }
@@ -80,8 +81,8 @@ export async function readCard(ai: AiBinding, image: ScanImage, model = DEFAULT_
  */
 export async function readAndMatch(ai: AiBinding, image: ScanImage, model = DEFAULT_SCAN_MODEL, detail?: ScanImage | null): Promise<ScanMatch | null> {
   const [main, extra] = await Promise.all([
-    ask(ai, model, PROMPT, image),
-    detail ? ask(ai, model, DETAIL_PROMPT, detail).catch(() => "") : Promise.resolve(""),
+    askAboutImage(ai, model, PROMPT, image),
+    detail ? askAboutImage(ai, model, DETAIL_PROMPT, detail).catch(() => "") : Promise.resolve(""),
   ]);
   const reading = parseReading(main);
   if (!reading) return null;

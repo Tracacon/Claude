@@ -1,0 +1,212 @@
+"use client";
+/* eslint-disable @next/next/no-img-element -- eigene Scan-Fotos (Daten-Adressen) und Kartenbilder aus der Kartendatenbank */
+
+import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
+import { Link } from "@/i18n/navigation";
+import type { ScanHit } from "@/lib/card-scan";
+import { isOnePieceId } from "@/lib/card-game-pick";
+import { CARD_LANGUAGES } from "@/lib/marketplace";
+import { SLAB_COMPANIES, certUrl, cleanCert, ebaySoldUrl, gradesFor, haggle, parseCardAndGrade, type Slab, type SlabCompany } from "@/lib/slab";
+import { guestAccountHref } from "./guest-offer";
+import { HitPicker } from "./scan-review";
+import type { ScanItem } from "./scan-types";
+
+const chip = (on: boolean) => `min-h-11 rounded-full border-2 text-base font-bold ${on ? "border-ink bg-brand text-on-brand" : "border-line text-cream/80"}`;
+
+/** Suchwörter der Karte für eBay: deutscher Name nur bei deutschen Karten, sonst der englische */
+function cardWords(h: ScanHit | null, slab: Slab, language: string | null) {
+  if (!h) return [slab.name, slab.number].filter(Boolean).join(" ");
+  // Japanische Karten haben oft keinen englischen Namen in der Kartendatenbank, das Etikett schon
+  return [language === "de" ? h.name : (h.name_en ?? slab.name ?? h.name), h.number].filter(Boolean).join(" ");
+}
+
+/**
+ * Preis-Check für einen Slab: Angaben vom Etikett zum Prüfen, verkaufte Artikel bei eBay, Prüfseite der
+ * Bewertungsfirma und Verhandlungshilfe mit dem selbst eingetippten Preis.
+ */
+export function ScanSlab({ item, slab, guest = false, messe = false, onChange, onNext, onShare }: {
+  item: ScanItem;
+  slab: Slab;
+  guest?: boolean;
+  messe?: boolean;
+  onChange: (patch: Partial<ScanItem>) => void;
+  onNext: () => void;
+  onShare?: () => void;
+}) {
+  const t = useTranslations("Slab");
+  const tScan = useTranslations("ScanMode");
+  const tPrice = useTranslations("PriceCheck");
+  const tLang = useTranslations("CardLanguage");
+  const tFeed = useTranslations("Feed");
+  const locale = useLocale();
+  const format = useFormatter();
+  const [price, setPrice] = useState("");
+
+  const h = item.picked >= 0 ? (item.hits[item.picked] ?? null) : null;
+  const nameOf = (x: ScanHit) => (locale === "de" ? x.name : (x.name_en ?? x.name));
+  const title = h ? nameOf(h) : (slab.name ?? tScan("unknown"));
+  const words = cardWords(h, slab, item.language);
+  const check = certUrl(slab);
+  const parts = haggle(price);
+  const img = h?.image ?? item.thumb;
+  const label = [slab.company, slab.grade].filter(Boolean).join(" ");
+  const form = (extra: Record<string, string>) => `/marktplatz/neu?${new URLSearchParams({
+    hand: "1", scan: "1", art: "slab", bewertung: label, karte: h?.id ?? "", name: title, code: h?.code ?? "", nummer: h?.number ?? slab.number ?? "",
+    spiel: h && isOnePieceId(h.id) ? "one_piece" : "pokemon", sprache: item.language ?? "", ...extra,
+  })}`;
+
+  return (
+    <div className="mx-auto max-w-lg space-y-4 pb-32" data-testid="slab-result">
+      <h1 className="text-2xl font-bold">{tScan("priceTitle")}</h1>
+
+      <section className="card space-y-3" aria-label={title}>
+        <div className="flex items-start gap-3">
+          {img && <img src={img} alt="" className="h-32 w-[92px] shrink-0 rounded-md border-2 border-ink object-cover" />}
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="text-xl font-bold leading-tight">{title}</p>
+            {(h || slab.number) && <p className="text-sm text-cream/70">{h ? [h.set, h.number].filter(Boolean).join(" · ") : slab.number}</p>}
+            <p className="inline-block rounded-lg border-2 border-ink bg-sun px-2.5 font-display text-2xl font-extrabold text-ink" data-testid="slab-label">{label}</p>
+            {slab.cert && <p className="text-sm">{t("cert")} <strong className="select-all">{slab.cert}</strong></p>}
+            {h && !item.sure && <p className="text-sm font-bold text-sun">{tScan("check")}</p>}
+          </div>
+        </div>
+        {item.hits.length > 1 && !item.sure && (
+          <HitPicker label={tScan("whichCard")} hits={item.hits} picked={item.picked} nameOf={nameOf} onPick={(i) => onChange({ picked: i, sure: true })} />
+        )}
+        <div role="group" aria-labelledby="slab-grade-label">
+          <p id="slab-grade-label" className="label">{slab.grade ? t("gradeRight") : t("gradeMissing")}</p>
+          <div className="grid grid-cols-5 gap-1.5">
+            {gradesFor(slab.company, slab.grade).map((g) => (
+              <button key={g} type="button" aria-pressed={slab.grade === g} onClick={() => onChange({ slab: { ...slab, grade: g } })} className={chip(slab.grade === g)}>
+                {format.number(Number(g))}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <label htmlFor="slab-language" className="label">{tScan("language")}</label>
+          <select id="slab-language" value={item.language ?? ""} onChange={(e) => onChange({ language: e.target.value || null })} className="input py-2 text-sm">
+            <option value="">–</option>
+            {CARD_LANGUAGES.map((l) => <option key={l} value={l}>{tLang(l)}</option>)}
+          </select>
+        </div>
+      </section>
+
+      <div className="space-y-2.5">
+        {words ? (
+          <>
+            <a href={ebaySoldUrl(slab, words)} target="_blank" rel="noopener noreferrer" className="btn btn-primary min-h-14 w-full">{t("ebay")}</a>
+            <p className="text-sm text-cream/70">{t("ebayHint")}</p>
+          </>
+        ) : <p className="error">{t("cardMissing")}</p>}
+        <a href={check.href} target="_blank" rel="noopener noreferrer" className="btn btn-ghost w-full">{t(slab.company === "PSA" ? "checkPsa" : "check", { company: slab.company })}</a>
+        <p className="text-sm text-cream/70">{t("certHint")}</p>
+        {!check.direct && slab.cert && <p className="text-sm text-cream/70">{t("typeCert", { cert: slab.cert })}</p>}
+      </div>
+
+      <section className="card space-y-3" aria-labelledby="slab-haggle">
+        <h2 id="slab-haggle" className="text-xl font-bold">{t("haggle")}</h2>
+        <div className="flex items-center gap-3">
+          <label htmlFor="slab-price" className="flex-1 text-sm font-bold">{t("haggleAsk")}</label>
+          <div className="flex items-center gap-1.5 font-bold">
+            <input id="slab-price" inputMode="decimal" autoComplete="off" maxLength={12} value={price} onChange={(e) => setPrice(e.target.value)} className="input w-28 text-right text-lg font-bold" />€
+          </div>
+        </div>
+        {parts && (
+          <dl className="grid grid-cols-3 gap-2" data-testid="slab-haggle-values" aria-live="polite">
+            {parts.map((p) => (
+              <div key={p.percent} className="rounded-xl bg-brand/20 px-1 py-2 text-center">
+                <dt className="text-sm font-bold">{p.percent} %</dt>
+                <dd className="font-display text-xl font-extrabold">{format.number(p.value, { style: "currency", currency: "EUR", minimumFractionDigits: Number.isInteger(p.value) ? 0 : 2 })}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </section>
+
+      {h && onShare && (
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" className="btn-ghost min-h-11 text-sm" onClick={onShare}>{tFeed("cardPostShow")}</button>
+          <Link href={form({})} className="btn-ghost min-h-11 text-center text-sm">{tFeed("cardPostOffer")}</Link>
+        </div>
+      )}
+      {/* Falsch als Slab erkannt: zurück zum normalen Preis der Karte */}
+      {h && <button type="button" onClick={() => onChange({ slab: undefined })} className="link mx-auto block min-h-11 text-sm">{t("notSlab")}</button>}
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-ink bg-night-2 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3">
+        <div className="mx-auto flex max-w-lg gap-2">
+          <button type="button" onClick={onNext} className="btn btn-primary flex-1">{tPrice("next")}</button>
+          {!messe && (guest
+            ? <a href={guestAccountHref(locale, "neu")} className="btn btn-ghost">{tPrice("guestCollect")}</a>
+            : <Link href={form({ sammlung: "1" })} className="btn btn-ghost">{tPrice("collect")}</Link>)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Slab von Hand eingeben (ältere Slabs, spiegelndes Etikett). Kostet keinen Scan.
+ * initial: Firma und Nummer vom QR-Code auf der Rückseite.
+ */
+export function SlabForm({ initial = null, onBack, onDone }: { initial?: Slab | null; onBack: () => void; onDone: (slab: Slab) => void }) {
+  const t = useTranslations("Slab");
+  const [company, setCompany] = useState<SlabCompany>(initial?.company ?? "PSA");
+  const [error, setError] = useState<"cert" | "card" | null>(null);
+  return (
+    <form
+      noValidate
+      className="mx-auto max-w-lg space-y-4 pb-32"
+      data-testid="slab-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        const typed = String(data.get("cert") ?? "").trim();
+        const cert = cleanCert(typed);
+        const { card, grade } = parseCardAndGrade(String(data.get("card") ?? ""));
+        if (typed && !cert) return setError("cert");
+        if (!card) return setError("card");
+        // Die Note aus dem QR-Code (CGC) gilt nur für diesen Slab
+        const same = initial && company === initial.company && cert === initial.cert;
+        onDone({ company, grade: grade ?? (same ? initial.grade : null), cert, name: card, number: null, language: null });
+      }}
+    >
+      <h1 className="text-2xl font-bold">{t("formTitle")}</h1>
+      {initial?.cert ? (
+        <div className="card space-y-3" role="status" data-testid="slab-qr">
+          <p className="font-bold">{t("qrRead", { slab: [initial.company, initial.grade].filter(Boolean).join(" "), cert: initial.cert })}</p>
+          <a href={certUrl(initial).href} target="_blank" rel="noopener noreferrer" className="btn btn-primary w-full">{t(initial.company === "PSA" ? "checkPsa" : "check", { company: initial.company })}</a>
+          <p className="text-sm">{t("certHint")}</p>
+          <p className="text-sm">{t("qrNext")}</p>
+        </div>
+      ) : <p>{t("formIntro")}</p>}
+      <div className="card space-y-4">
+        <div role="group" aria-labelledby="slab-company-label">
+          <p id="slab-company-label" className="label">{t("company")}</p>
+          <div className="grid grid-cols-3 gap-2">
+            {SLAB_COMPANIES.map((c) => <button key={c} type="button" aria-pressed={company === c} onClick={() => setCompany(c)} className={chip(company === c)}>{c}</button>)}
+          </div>
+        </div>
+        <div>
+          <label htmlFor="slab-card" className="label">{t("card")}</label>
+          <input id="slab-card" name="card" maxLength={100} autoComplete="off" placeholder={t("cardExample")} aria-invalid={error === "card"} aria-describedby="slab-card-hint" className="input" />
+          <p id="slab-card-hint" className="mt-1 text-sm text-cream/70">{t("cardHint")}</p>
+          {error === "card" && <p role="alert" className="error mt-1">{t("cardError")}</p>}
+        </div>
+        <div>
+          <label htmlFor="slab-cert" className="label">{t("certField")}</label>
+          <input id="slab-cert" name="cert" defaultValue={initial?.cert ?? ""} maxLength={20} autoComplete="off" inputMode={company === "TAG" ? "text" : "numeric"} placeholder={t("certExample")} aria-invalid={error === "cert"} className="input" />
+          {error === "cert" && <p role="alert" className="error mt-1">{t("certError")}</p>}
+        </div>
+      </div>
+      <p className="rounded-2xl border-2 border-line p-3 text-sm font-semibold">{t("tip")}</p>
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-ink bg-night-2 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3">
+        <div className="mx-auto flex max-w-lg gap-2">
+          <button type="button" onClick={onBack} className="btn btn-ghost">{t("back")}</button>
+          <button type="submit" className="btn btn-primary flex-1">{t("search")}</button>
+        </div>
+      </div>
+    </form>
+  );
+}

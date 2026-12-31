@@ -39,10 +39,12 @@ import { appendGray, cardFromFile, cardShot, findCardIn, grayForMatch } from "./
 import { GuestCounter, GuestWall, guestAccountHref } from "./guest-offer";
 import { ScanPriceCheck } from "./scan-prices";
 import { ScanReview } from "./scan-review";
-import { useStationQr } from "./station-qr";
+import { SlabForm } from "./scan-slab";
+import type { Slab } from "@/lib/slab";
+import { slabQrIn, slabQrInFile, useStationQr } from "./station-qr";
 import { QUICK_LANGUAGES, QUICK_VARIANTS, loadStack, saveStack, type ItemTiming, type ScanItem, type ScanStack } from "./scan-types";
 
-type Phase = "intro" | "live" | "pagePhoto" | "corners" | "pageScan" | "review";
+type Phase = "intro" | "live" | "pagePhoto" | "corners" | "pageScan" | "slab" | "review";
 type Quad = [Point, Point, Point, Point];
 
 /** Seitenverhältnis einer Binder-Seite mit 3 × 3 Fächern */
@@ -62,6 +64,7 @@ const DETAIL_FROM = 0.78;
 /** Größenvorgaben passend zum Server (src/lib/actions/cards.ts) */
 const MAIN_BYTES = 900_000;
 const DETAIL_BYTES = 500_000;
+const LABEL_BYTES = 400_000;
 /** Rand um den Rahmen für das Kartenfoto ohne Umriss (Anteil je Seite) */
 const FRAME_MARGIN = 0.06;
 /** Rand um den Rahmen für die Umriss-Suche (Anteil je Seite) */
@@ -148,7 +151,7 @@ async function scanPocketPhoto(locale: string, body: FormData): Promise<ScanActi
 /** Eine fotografierte Karte, die auf die Erkennung wartet (shot/queued: Zeitpunkte für die Tempo-Messung) */
 const PostComposer = dynamic(() => import("@/app/[locale]/beitrag/neu/composer").then(m=>m.PostComposer), { ssr:false });
 
-type Job = { blob: Blob; detail: Blob | null; gray: ReturnType<typeof grayForMatch> | null; thumb: string; sig: Uint8ClampedArray; shot: number; queued: number };
+type Job = { blob: Blob; detail: Blob | null; label: Blob | null; gray: ReturnType<typeof grayForMatch> | null; thumb: string; sig: Uint8ClampedArray; shot: number; queued: number };
 
 type ImageCaptureLike = { takePhoto(): Promise<Blob> };
 
@@ -205,6 +208,7 @@ export function ScanMode(props: ScanModeProps) {
   const t = useTranslations("ScanMode");
   const tErr = useTranslations("Scan.error");
   const tGuest = useTranslations("GuestScan");
+  const tSlab = useTranslations("Slab");
   const tVariant = useTranslations("Variant");
   const format = useFormatter();
   const locale = useLocale();
@@ -223,6 +227,8 @@ export function ScanMode(props: ScanModeProps) {
   const [share,setShare] = useState<{file?:File;caption:string}|null>(null);
   const tFeed=useTranslations("Feed");
   const priceMode = props.mode === "price";
+  /** Etikett von Slabs mitschicken: nur Preis-Check, nicht beim Messe-Preischeck (dort reicht die KI-Freigabe nur für die Karte) */
+  const readLabels = priceMode && !props.messe;
   const [left, setLeft] = useState<number | null>(props.left);
   const [error, setError] = useState<ScanError | "camera" | null>(null);
   const [status, setStatus] = useState<{ kind: "wait" | "shot" | "reading" | "ok" | "none"; text?: string }>({ kind: "wait" });
@@ -417,6 +423,17 @@ export function ScanMode(props: ScanModeProps) {
     return toGray(g.getImageData(0, 0, SIG_W, SIG_H).data);
   }
 
+  const [qrSlab, setQrSlab] = useState<Slab | null>(null);
+
+  /** slab: Firma und Nummer vom QR-Code auf der Rückseite; Karte und Note fehlen dort und werden eingetippt */
+  function showSlabForm(slab: Slab | null) {
+    setQrSlab(slab);
+    stopped.current = true;
+    setError(null);
+    holdCamera();
+    setPhase("slab");
+  }
+
   /**
    * Karte fotografieren: mehrere Bilder kurz nacheinander in voller Auflösung, das schärfste gewinnt
    * (gemessen am unteren Rand, wo die kleine Schrift steht). Dazu eine Nahaufnahme dieses Rands.
@@ -425,8 +442,12 @@ export function ScanMode(props: ScanModeProps) {
     if (capturing.current) return;
     capturing.current = true;
     const shotStart = now();
-    let best: { main: HTMLCanvasElement; detail: HTMLCanvasElement; score: number } | null = null;
+    let best: { main: HTMLCanvasElement; detail: HTMLCanvasElement; label: HTMLCanvasElement | null; score: number } | null = null;
     try {
+      // Rückseite eines Slabs: Der QR-Code nennt Firma und Nummer, dann braucht es kein Foto und keinen Scan
+      const v = priceMode ? video.current : null;
+      const slab = v?.videoWidth ? await slabQrIn(v, v.videoWidth, v.videoHeight, [640]) : null;
+      if (slab && !stopped.current) return showSlabForm(slab);
       for (let i = 0; i < SHOTS && !stopped.current; i++) {
         if (i > 0) await sleep(SHOT_GAP_MS);
         const f = grabFrame();
@@ -437,14 +458,15 @@ export function ScanMode(props: ScanModeProps) {
         const shot = cardShot(f.v, s.x, s.y, s.w, s.h, { card: MAIN_MAX, edge: DETAIL_MAX_W }, {
           fallback: { x: f.x, y: f.y, w: f.w, h: f.h },
           minHeight: SEARCH_MIN_HEIGHT,
+          label: readLabels ? { width: f.v.videoWidth, height: f.v.videoHeight } : undefined,
         });
         const score = sharpnessOf(shot.edge, 0, 0, shot.edge.width, shot.edge.height);
         if (best && score <= best.score) {
-          release(shot.card, shot.edge);
+          release(shot.card, shot.edge, shot.label);
           continue;
         }
-        if (best) release(best.main, best.detail);
-        best = { main: shot.card, detail: shot.edge, score };
+        if (best) release(best.main, best.detail, best.label);
+        best = { main: shot.card, detail: shot.edge, label: shot.label, score };
       }
       if (!best || stopped.current) return;
       // Foto ist im Kasten: sofort Bescheid geben, die nächste Karte kann kommen (Erkennung läuft im Hintergrund)
@@ -456,8 +478,8 @@ export function ScanMode(props: ScanModeProps) {
       release(thumbC);
       // Graustufenbild für den Bildvergleich (Feinvergleich auf dem Server)
       const gray = grayForMatch(best.main);
-      const [blob, detailBlob] = await Promise.all([toBlobUnder(best.main, MAIN_BYTES), toBlobUnder(best.detail, DETAIL_BYTES)]);
-      queue.current.push({ blob, detail: detailBlob, gray, thumb, sig, shot: now() - shotStart, queued: now() });
+      const [blob, detailBlob, label] = await Promise.all([toBlobUnder(best.main, MAIN_BYTES), toBlobUnder(best.detail, DETAIL_BYTES), best.label && toBlobUnder(best.label, LABEL_BYTES)]);
+      queue.current.push({ blob, detail: detailBlob, label, gray, thumb, sig, shot: now() - shotStart, queued: now() });
       setBusy(queue.current.length + running.current);
       void work();
     } catch (e) {
@@ -465,7 +487,7 @@ export function ScanMode(props: ScanModeProps) {
       console.error("Scan-Modus: Foto", e);
       setStatus({ kind: "none" });
     } finally {
-      if (best) release(best.main, best.detail);
+      if (best) release(best.main, best.detail, best.label);
       capturing.current = false;
     }
   }
@@ -478,7 +500,9 @@ export function ScanMode(props: ScanModeProps) {
     if (!file || capturing.current || priceBusy()) return;
     capturing.current = true;
     try {
-      const shot = await cardFromFile(file, MAIN_MAX, DETAIL_MAX_W);
+      const slab = priceMode ? await slabQrInFile(file) : null;
+      if (slab) return showSlabForm(slab);
+      const shot = await cardFromFile(file, MAIN_MAX, DETAIL_MAX_W, { label: readLabels });
       if (!shot) {
         setError("scan_image_invalid");
         return;
@@ -488,12 +512,12 @@ export function ScanMode(props: ScanModeProps) {
         const thumb = thumbC.toDataURL("image/jpeg", 0.6);
         release(thumbC);
         const gray = grayForMatch(shot.card);
-        const [blob, detail] = await Promise.all([toBlobUnder(shot.card, MAIN_BYTES), toBlobUnder(shot.edge, DETAIL_BYTES)]);
-        queue.current.push({ blob, detail, gray, thumb, sig: new Uint8ClampedArray(SIG_W * SIG_H), shot: 0, queued: now() });
+        const [blob, detail, label] = await Promise.all([toBlobUnder(shot.card, MAIN_BYTES), toBlobUnder(shot.edge, DETAIL_BYTES), shot.label && toBlobUnder(shot.label, LABEL_BYTES)]);
+        queue.current.push({ blob, detail, label, gray, thumb, sig: new Uint8ClampedArray(SIG_W * SIG_H), shot: 0, queued: now() });
         setBusy(queue.current.length + running.current);
         void work();
       } finally {
-        release(shot.card, shot.edge);
+        release(shot.card, shot.edge, shot.label);
       }
     } finally {
       capturing.current = false;
@@ -540,6 +564,7 @@ export function ScanMode(props: ScanModeProps) {
     const fd = new FormData();
     fd.set("photo", job.blob, "karte.jpg");
     if (job.detail && job.detail.size <= DETAIL_BYTES) fd.set("detail", job.detail, "rand.jpg");
+    if (job.label && job.label.size <= LABEL_BYTES) fd.set("label", job.label, "etikett.jpg");
     appendGray(fd, job.gray);
     appendLearn(fd);
     // Preis-Check erkennt auch One Piece
@@ -583,26 +608,28 @@ export function ScanMode(props: ScanModeProps) {
       hits: m.hits,
       picked: hit ? 0 : -1,
       sure: m.sure,
-      language: defaultLanguage(m.reading.language),
+      // Slab: Die Etiketten nennen eine Sprache nur bei nicht englischen Karten
+      language: r.slab ? (r.slab.language ?? "en") : defaultLanguage(m.reading.language),
       variant: nextVariantRef.current,
       condition: null,
       quantity: 1,
       pocket: firstPocket.current,
       learn: r.learn,
       timing,
+      slab: r.slab,
     };
     firstPocket.current = null;
     if (priceMode) {
       // Preis-Check: immer nur eine Karte. Erkannt → Kamera anhalten und sofort der Preis (Variante, Zustand, Sprache änderbar).
       // Nicht erkannt → weiter scannen.
-      if (!hit) {
+      if (!hit && !r.slab) {
         signal("fail");
         showSeen("fail");
         setStatus({ kind: "none" });
         return;
       }
       signal("ok");
-      showSeen(m.sure ? "ok" : "check", nameOf(hit));
+      showSeen(m.sure ? "ok" : "check", [r.slab && [r.slab.company, r.slab.grade].filter(Boolean).join(" "), hit ? nameOf(hit) : r.slab?.name].filter(Boolean).join(" · "));
       sharePhoto.current={key:item.key,file:new File([job.blob],"Scan-Karte.jpg",{type:"image/jpeg"})};
       setStack((s) => ({ ...s, items: [{ ...item, variant: null }] }));
       stopped.current = true;
@@ -694,6 +721,7 @@ export function ScanMode(props: ScanModeProps) {
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(`/${locale}/qr/${code}`);
     },
+    onSlab: priceMode ? (slab) => showSlabForm(slab) : undefined,
   });
 
   async function startLive() {
@@ -709,6 +737,17 @@ export function ScanMode(props: ScanModeProps) {
     held.current = false;
     detector.current = initialDetector();
     if (!(await startCamera())) setPhase("intro");
+  }
+
+  /** Slab von Hand eingeben: Kamera nur anhalten, danach geht es ohne neue Nachfrage weiter */
+  function openSlabForm() {
+    if (!priceBusy()) showSlabForm(null);
+  }
+
+  function slabByHand(slab: Slab) {
+    sharePhoto.current = null;
+    setStack((s) => ({ ...s, items: [{ key: newKey(), thumb: null, reading: null, hits: [], picked: -1, sure: false, language: null, variant: null, condition: null, quantity: 1, pocket: null, slab }] }));
+    setPhase("review");
   }
 
   function stopLive() {
@@ -730,7 +769,7 @@ export function ScanMode(props: ScanModeProps) {
   }, []);
 
   // Preis-Check: Die angehaltene Kamera geht nach zwei Minuten ganz aus, und sofort, wenn kein Scan mehr folgt
-  const holding = phase === "review" && priceMode;
+  const holding = (phase === "review" || phase === "slab") && priceMode;
   const noNextScan = collect || share !== null || left === 0;
   useEffect(() => {
     if (!holding) return;
@@ -933,6 +972,8 @@ export function ScanMode(props: ScanModeProps) {
 
   // --- Ansicht --------------------------------------------------------------------------
   const errorText = error === "camera" ? t("cameraError") : error ? tErr(error) : null;
+
+  if (phase === "slab") return <SlabForm initial={qrSlab} onBack={() => void startLive()} onDone={slabByHand} />;
 
   if (phase === "review" && priceMode && !collect) {
     return <>
@@ -1276,11 +1317,12 @@ export function ScanMode(props: ScanModeProps) {
                 <span className="size-9 rounded-full bg-cream" aria-hidden />
               </button>
               {priceMode ? (
-                <p className="flex-1 self-center text-sm text-cream/70">{t("priceOneCard")}</p>
+                <button type="button" onClick={openSlabForm} disabled={busy > 0} className="btn btn-ghost flex-1 px-2">{tSlab("byHand")}</button>
               ) : (
                 <button type="button" onClick={stopLive} className="btn btn-primary flex-1">{t("done", { count })}</button>
               )}
             </div>
+            {priceMode && <p className="text-sm text-cream/70">{t("priceOneCard")} {!props.messe && tSlab("holdHint")}</p>}
             <p id="scan-photo-quality" className="text-xs text-cream/70">{t("cameraPhotoHint")}</p>
           </>
         )}

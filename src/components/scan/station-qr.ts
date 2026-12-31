@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
+import { slabFromQr, type Slab } from "@/lib/slab";
 import { stationCodeFromQr } from "@/lib/stations-shared";
 
 /** Alle so viele ms ein Bild nach QR-Codes absuchen (neben der Kartenerkennung, daher selten und klein) */
@@ -40,21 +41,69 @@ export async function makeQrDetector(): Promise<Detector> {
   };
 }
 
+let shared: Promise<Detector> | null = null;
+
+/**
+ * QR-Code von der Rückseite eines Slabs im ganzen Bild (PSA, CGC). sizes: längste Seite der verkleinerten Bilder, die
+ * nacheinander probiert werden (gemessen: 640 und 800 lesen zusammen am meisten, siehe docs/SCANNER.md). Nichts gefunden → null.
+ */
+export async function slabQrIn(src: CanvasImageSource, width: number, height: number, sizes: number[]): Promise<Slab | null> {
+  const canvas = document.createElement("canvas");
+  try {
+    const detect = await (shared ??= makeQrDetector());
+    for (const size of sizes) {
+      const scale = Math.min(1, size / Math.max(width, height));
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
+      const g = canvas.getContext("2d", { willReadFrequently: true });
+      if (!g) return null;
+      g.imageSmoothingQuality = "high";
+      g.drawImage(src, 0, 0, canvas.width, canvas.height);
+      for (const content of await detect(canvas)) {
+        const slab = slabFromQr(content);
+        if (slab) return slab;
+      }
+    }
+  } catch {
+    // Ohne QR-Code geht es mit der normalen Erkennung weiter
+    shared = null;
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+  return null;
+}
+
+/** Wie slabQrIn, für ein Foto aus der Kamera-App */
+export async function slabQrInFile(file: File): Promise<Slab | null> {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => null);
+  if (!bitmap) return null;
+  try {
+    return await slabQrIn(bitmap, bitmap.width, bitmap.height, [640, 800]);
+  } finally {
+    bitmap.close();
+  }
+}
+
 /**
  * Sucht im laufenden Kamerabild nach QR-Codes von Messe-Stationen dieser App.
  * Nur eigene Stations-Links lösen aus (siehe stationCodeFromQr); alle anderen QR-Codes werden ignoriert.
+ * onSlab (nur Preis-Check): zusätzlich QR-Codes auf der Rückseite von Slabs (siehe slabFromQr).
  */
-export function useStationQr({ video, active, busy, onStation }: {
+export function useStationQr({ video, active, busy, onStation, onSlab }: {
   video: RefObject<HTMLVideoElement | null>;
   active: boolean;
   /** Gerade wird eine Karte verarbeitet: dann nicht wegspringen */
   busy: () => boolean;
   onStation: (code: string) => void;
+  onSlab?: (slab: Slab) => void;
 }) {
   const handler = useRef(onStation);
+  const slabHandler = useRef(onSlab);
   const isBusy = useRef(busy);
   useEffect(() => {
     handler.current = onStation;
+    slabHandler.current = onSlab;
     isBusy.current = busy;
   });
 
@@ -79,6 +128,13 @@ export function useStationQr({ video, active, busy, onStation }: {
           if (code && !stop) {
             stop = true;
             handler.current(code);
+            break;
+          }
+          const slab = slabHandler.current ? slabFromQr(text) : null;
+          // Inzwischen läuft eine Aufnahme: Die sucht selbst nach dem QR-Code
+          if (slab && !stop && !isBusy.current()) {
+            stop = true;
+            slabHandler.current?.(slab);
             break;
           }
         }

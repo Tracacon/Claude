@@ -1,0 +1,113 @@
+// Slabs im Preis-Check: Etikett prüfen, mit der Kartenerkennung abgleichen, Links und Verhandlungshilfe.
+import { describe, expect, it } from "vitest";
+import { applyLabel, certUrl, cleanCert, cleanGrade, ebaySoldUrl, gradesFor, haggle, labelArea, parseCardAndGrade, parseLabel, slabFromQr, textShare, type Slab } from "@/lib/slab";
+
+const slab = (x: Partial<Slab> = {}): Slab => ({ company: "PSA", grade: "10", cert: "12345678", name: "CHARIZARD EX", number: "199", language: null, ...x });
+
+describe("Etikett", () => {
+  it("bringt die Antwort der KI in Form", () => {
+    expect(parseLabel('ok {"company":"psa","grade":"GEM MT 10","cert":"1234 5678","name":"Charizard ex","number":"#199","language":"JA"}'))
+      .toEqual({ company: "PSA", grade: "10", cert: "12345678", name: "Charizard ex", number: "199", language: "ja" });
+    expect(parseLabel('{"company":"Beckett","grade":9.5,"cert":null,"name":"Umbreon"}')).toMatchObject({ company: "BGS", grade: "9.5", cert: null });
+  });
+
+  it("ohne klares Etikett bleibt es beim normalen Preis-Check", () => {
+    for (const a of ['{"company":null}', '{"company":"Pokémon","grade":10}', '{"company":"PSA"}', '{"company":"PSA","grade":"10"}', '{"company":"PSA","name":"Mew"}', "nichts", '{"company":'])
+      expect(parseLabel(a)).toBeNull();
+  });
+
+  it("prüft Note und Nummer", () => {
+    expect([cleanGrade("9,5"), cleanGrade("10.0"), cleanGrade("11"), cleanGrade("9.7"), cleanGrade("110"), cleanGrade(null)]).toEqual(["9.5", "10", null, null, null, null]);
+    expect([cleanCert("12-345 678"), cleanCert("K9517374"), cleanCert("12"), cleanCert("<script>12345")]).toEqual(["12345678", "K9517374", null, null]);
+    expect(gradesFor("PSA", "1.5")).toContain("1.5");
+    expect(gradesFor("CGC", "9.5")).toHaveLength(10);
+  });
+});
+
+describe("Echte Etiketten und QR-Codes (Fotos vom 31.12.)", () => {
+  const read = (o: object) => parseLabel(JSON.stringify({ company: "PSA", grade: "10", cert: "81234567", ...o }))!;
+  it("lässt die Art der Folie weg, aber keine Namen mit Bindestrich", () => {
+    expect(read({ name: "SNORLAX-HOLO" }).name).toBe("SNORLAX");
+    expect(read({ name: "CHARIZARD-REV.FOIL" }).name).toBe("CHARIZARD");
+    expect(read({ name: "HO-OH" }).name).toBe("HO-OH");
+    expect(read({ name: "PORYGON-Z" }).name).toBe("PORYGON-Z");
+  });
+  it("versteht abgeschriebene Sprachen", () => {
+    expect(["JPN.", "JP", "Japanese", "S. Chinese", "DE", "German", "Klingonisch", null].map((language) => read({ language }).language)).toEqual(["ja", "ja", "ja", "zh", "de", "de", null, null]);
+  });
+  it("liest den QR-Code der Rückseite", () => {
+    expect(slabFromQr("https://www.psacard.com/cert/81234567/")).toMatchObject({ company: "PSA", cert: "81234567", grade: null });
+    expect(slabFromQr("https://www.cgccards.com/certlookup/4089466001/9_5/")).toMatchObject({ company: "CGC", cert: "4089466001", grade: "9.5" });
+    expect(slabFromQr("https://www.cgccards.com/certlookup/4089466001/10_0/")?.grade).toBe("10");
+  });
+  it("lässt andere QR-Codes in Ruhe", () => {
+    for (const x of ["", "81234567", "https://psacard.com.example.org/cert/81234567", "https://www.psacard.com/pop/81234567", "javascript:alert(1)", "https://www.psacard.com/cert/"]) expect(slabFromQr(x)).toBeNull();
+  });
+});
+
+describe("Abgleich mit der Kartenerkennung", () => {
+  const hit = (id: string, name: string, number: string, name_en: string | null = null) => ({ id, name, name_en, number });
+  it("holt die Karte mit Nummer und Name vom Etikett nach vorn, auch auf Deutsch", () => {
+    const m = applyLabel({ hits: [hit("a", "Glurak ex", "125/197"), hit("b", "Glurak ex", "199/165")], sure: false }, slab());
+    expect(m.hits[0].id).toBe("b");
+    expect(m.sure).toBe(true);
+  });
+  it("findet Trainer über den englischen Namen", () => {
+    const m = applyLabel({ hits: [hit("a", "Mew", "1/2"), hit("b", "Lilly", "147/149", "Lillie")], sure: false }, slab({ name: "LILLIE", number: "147" }));
+    expect(m.hits[0].id).toBe("b");
+  });
+  it("widerspricht die Nummer, soll man nachsehen", () => {
+    expect(applyLabel({ hits: [hit("a", "Glurak", "4/102")], sure: true }, slab()).sure).toBe(false);
+    expect(applyLabel({ hits: [hit("a", "Glurak", "4/102")], sure: true }, slab({ number: null })).sure).toBe(true);
+  });
+});
+
+describe("Links", () => {
+  it("sucht bei eBay.de nur verkaufte Artikel", () => {
+    const u = new URL(ebaySoldUrl(slab(), "Glurak ex 199/165"));
+    expect(u.origin).toBe("https://www.ebay.de");
+    expect(Object.fromEntries(u.searchParams)).toEqual({ _nkw: "PSA 10 Glurak ex 199/165", LH_Sold: "1", LH_Complete: "1" });
+    expect(new URL(ebaySoldUrl(slab({ grade: null }), "Mew")).searchParams.get("_nkw")).toBe("PSA Mew");
+  });
+  it("öffnet die Prüfseite, wo möglich gleich mit Nummer", () => {
+    expect(certUrl(slab())).toEqual({ href: "https://www.psacard.com/cert/12345678", direct: true });
+    expect(certUrl(slab({ cert: null })).direct).toBe(false);
+    expect(certUrl(slab({ company: "BGS" })).direct).toBe(false);
+  });
+});
+
+describe("Eingabe von Hand", () => {
+  it("trennt Karte und Note, ohne die Kartennummer zu verwechseln", () => {
+    expect(parseCardAndGrade("Glurak ex 199/165, Note 9,5")).toEqual({ card: "Glurak ex 199/165", grade: "9.5" });
+    expect(parseCardAndGrade("Mew 151 PSA 10")).toEqual({ card: "Mew 151", grade: "10" });
+    expect(parseCardAndGrade("Glurak 4/102")).toEqual({ card: "Glurak 4/102", grade: null });
+    expect(parseCardAndGrade("Note 10")).toEqual({ card: "", grade: "10" });
+  });
+  it("rechnet 80, 90 und 100 % aus", () => {
+    expect(haggle("120")?.map((x) => x.value)).toEqual([96, 108, 120]);
+    expect(haggle("1.250,50 €")?.[2].value).toBe(1250.5);
+    expect(haggle("1.250")?.[2].value).toBe(1250);
+    expect(haggle("120.50")?.[2].value).toBe(120.5);
+    expect([haggle(""), haggle("abc"), haggle("-5"), haggle("0")]).toEqual([null, null, null, null]);
+  });
+});
+
+describe("Etikett im Foto", () => {
+  const card = { x: 300, y: 600, w: 500, h: 700 };
+  it("liegt über der Karte, wenn dort Platz ist", () => {
+    const a = labelArea(card, true, 1200, 1600)!;
+    expect(a.y).toBeLessThan(card.y);
+    expect(a.y + a.h).toBeGreaterThan(card.y);
+    expect(labelArea({ ...card, y: 100 }, true, 1200, 1600)).toBeNull();
+    // Nahes Foto: weniger Platz reicht, aber nur mit viel Schrift; der Ausschnitt reicht etwas tiefer
+    const near = labelArea({ ...card, y: card.h * 0.2 }, true, 1200, 1600)!;
+    expect(near.minText).toBeGreaterThan(a.minText);
+    expect(near.h).toBeCloseTo(card.h * 0.3);
+    expect(near.check).toBeCloseTo(card.h * 0.2);
+  });
+  it("erkennt Schrift, nicht die leere Tischplatte", () => {
+    const stripes = Array.from({ length: 100 * 40 }, (_, i) => (i % 100) % 6 < 3 ? 20 : 230);
+    expect(textShare(stripes, 100, 40)).toBeGreaterThan(0.2);
+    expect(textShare(new Uint8Array(4000).fill(120), 100, 40)).toBe(0);
+  });
+});

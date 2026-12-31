@@ -1,0 +1,161 @@
+"""Preis-Check mit Slab (bewertete Karte): Etikett erkannt, Note ändern, eBay-Link, Verhandlungshilfe, Eingabe von Hand.
+
+Server wie bei scan_flow.py starten, zusätzlich CARD_SCAN_TEST_SLAB (siehe README.md).
+Aufruf: python3 tests/e2e/slab_flow.py http://localhost:3005 [screenshot-ordner]
+"""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+from PIL import Image, ImageDraw
+from playwright.sync_api import expect, sync_playwright
+
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:3005"
+SHOTS = sys.argv[2] if len(sys.argv) > 2 else None
+CHROME = os.environ.get("CHROME_PATH", "/usr/bin/google-chrome")
+folder = tempfile.mkdtemp()
+
+
+def picture(name, slab):
+    """Karte auf einem Tisch, beim Slab mit Halter und Etikett darüber"""
+    im = Image.new("RGB", (1200, 1600), (120, 90, 60))
+    d = ImageDraw.Draw(im)
+    if slab:
+        d.rectangle((210, 180, 990, 1480), fill=(225, 232, 235))
+        d.rectangle((260, 215, 940, 430), fill="white", outline=(200, 32, 47), width=8)
+        for i, line in enumerate(("2026 POKEMON DELTA-HERRSCHAFT   #060", "SABLEYE                   GEM MT", "81234567                      10")):
+            d.text((290, 240 + i * 58), line, fill=(15, 15, 15), font_size=34)
+    d.rectangle((300, 500, 900, 1338), fill=(240, 205, 70))
+    d.rectangle((335, 560, 865, 900), fill=(40, 110, 130))
+    path = os.path.join(folder, name)
+    im.save(path, "JPEG", quality=90)
+    return path
+
+
+def back():
+    """Rückseite eines CGC-Slabs mit QR-Code (Nummer erfunden)"""
+    code = os.path.join(folder, "qr.png")
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+    subprocess.run(["node", "-e", "require('qrcode').toFile(process.argv[1], process.argv[2], { width: 260 })", code, "https://www.cgccards.com/certlookup/4089466001/9_5/"], cwd=root, check=True)
+    im = Image.open(picture("rueckseite.jpg", False))
+    im.paste(Image.open(code).convert("RGB"), (620, 190))
+    path = os.path.join(folder, "rueckseite.jpg")
+    im.save(path, "JPEG", quality=90)
+    return path
+
+
+slab, plain, reverse = picture("slab.jpg", True), picture("karte.jpg", False), back()
+
+
+def shot(page, name):
+    if SHOTS:
+        os.makedirs(SHOTS, exist_ok=True)
+        page.wait_for_timeout(1500)
+        page.screenshot(path=os.path.join(SHOTS, name), full_page=name.startswith("ganz"))
+
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"])
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="de-DE", permissions=["camera"], has_touch=True)
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(f"{BASE}/de/registrieren")
+    page.get_by_label("E-Mail-Adresse").fill("slab@example.com")
+    page.get_by_label("Nickname").fill("slabtest")
+    page.get_by_label("Passwort", exact=True).fill("Sammeln-2026!")
+    page.locator('input[name="confirmAge"]').check()
+    page.locator('input[name="acceptTerms"]').check()
+    page.get_by_role("button", name="Konto erstellen").click()
+    page.get_by_label("Bestätigungscode").fill("123456")
+    page.get_by_role("button", name="Konto aktivieren").click()
+    expect(page).to_have_url(re.compile(r"/de/profil$"), timeout=25000)
+
+    page.goto(f"{BASE}/de/scannen?modus=preis")
+    dialog = page.get_by_role("dialog", name="Preis-Check")
+    expect(dialog).to_be_visible(timeout=15000)
+    dialog.get_by_role("button", name="Pause").click()
+    shot(page, "kamera.png")
+
+    # Normale Karte: kein Etikett, der Preis-Check bleibt wie bisher
+    photo = dialog.locator("input[type=file][capture]")
+    photo.set_input_files([plain])
+    expect(page.get_by_test_id("price-result")).to_be_visible(timeout=15000)
+    expect(page.get_by_test_id("slab-result")).to_have_count(0)
+    page.get_by_role("button", name="Nächste Karte").click()
+    print("  ✓ Karte ohne Halter: normaler Preis wie bisher")
+
+    photo.set_input_files([slab])
+    result = page.get_by_test_id("slab-result")
+    expect(result).to_be_visible(timeout=15000)
+    expect(page.get_by_test_id("slab-label")).to_have_text("PSA 10")
+    expect(result.get_by_text("81234567")).to_be_visible()
+    ebay = result.get_by_role("link", name="Verkaufte Angebote bei eBay ansehen")
+    expect(ebay).to_have_attribute("href", "https://www.ebay.de/sch/i.html?_nkw=PSA+10+Sableye+060%2F103&LH_Sold=1&LH_Complete=1")
+    expect(result.get_by_role("link", name="Nummer und POP-Zahl bei PSA ansehen")).to_have_attribute("href", "https://www.psacard.com/cert/81234567")
+    result.get_by_role("group", name="Stimmt die Note?").get_by_role("button", name="9", exact=True).click()
+    result.get_by_label("Sprache").select_option("de")
+    expect(ebay).to_have_attribute("href", re.compile(r"_nkw=PSA\+9\+Zobiris\+060"))
+    result.get_by_label("Welchen Preis hast du bei eBay gesehen?").fill("120")
+    values = page.get_by_test_id("slab-haggle-values")
+    for v in ("96", "108", "120"):
+        expect(values).to_contain_text(v)
+    shot(page, "ergebnis.png")
+    shot(page, "ganz-ergebnis.png")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "ragt seitlich heraus"
+    print("  ✓ Slab: Etikett, Note und Sprache ändern den eBay-Link, Prüfseite, Verhandlungshilfe")
+
+    # Falsch erkannt: zurück zum normalen Preis
+    result.get_by_role("button", name="Kein Slab? Zum normalen Preis").click()
+    expect(page.get_by_test_id("price-result")).to_be_visible(timeout=15000)
+    page.get_by_role("button", name="Nächste Karte").click()
+
+    dialog.get_by_role("button", name="Nummer eintippen").click()
+    form = page.get_by_test_id("slab-form")
+    form.get_by_role("button", name="Preis suchen").click()
+    expect(form.get_by_role("alert")).to_be_visible()
+    form.get_by_role("button", name="CGC").click()
+    form.get_by_label("Karte und Note").fill("Glurak ex 199/165, Note 9,5")
+    form.get_by_label("Nummer auf dem Etikett").fill("4089 466001")
+    shot(page, "von-hand.png")
+    form.get_by_role("button", name="Preis suchen").click()
+    expect(page.get_by_test_id("slab-label")).to_have_text("CGC 9.5")
+    expect(ebay).to_have_attribute("href", re.compile(r"_nkw=CGC\+9\.5\+Glurak\+ex\+199%2F165&LH_Sold=1"))
+    expect(result.get_by_role("link", name="Nummer bei CGC nachsehen")).to_have_attribute("href", "https://www.cgccards.com/certlookup/4089466001/")
+    shot(page, "von-hand-ergebnis.png")
+    print("  ✓ Von Hand eingegeben: ohne Scan zum Ergebnis")
+
+    # Rückseite: QR-Code öffnet die Eingabe mit Firma, Note und Nummer, ohne Scan
+    page.get_by_role("button", name="Nächste Karte").click()
+    scans = []
+    page.on("request", lambda r: scans.append(r.url) if r.method == "POST" and "/scannen" in r.url else None)
+    photo.set_input_files([reverse])
+    expect(page.get_by_test_id("slab-qr")).to_contain_text("CGC 9.5, Nummer 4089466001", timeout=15000)
+    expect(page.get_by_test_id("slab-qr").get_by_role("link")).to_have_attribute("href", "https://www.cgccards.com/certlookup/4089466001/")
+    expect(form.get_by_label("Nummer auf dem Etikett")).to_have_value("4089466001")
+    shot(page, "rueckseite.png")
+    form.get_by_label("Karte und Note").fill("Glurak ex 199/165")
+    form.get_by_role("button", name="Preis suchen").click()
+    expect(page.get_by_test_id("slab-label")).to_have_text("CGC 9.5")
+    assert not scans, f"QR-Code hat einen Scan ausgelöst: {scans}"
+    print("  ✓ QR-Code auf der Rückseite: Firma, Note und Nummer eingetragen, kein Scan")
+
+    page.get_by_role("button", name="Nächste Karte").click()
+    # Danach wieder normal von Hand: nichts vom vorigen Slab übrig
+    dialog.get_by_role("button", name="Nummer eintippen").click()
+    expect(page.get_by_test_id("slab-qr")).to_have_count(0)
+    expect(form.get_by_label("Nummer auf dem Etikett")).to_have_value("")
+    form.get_by_role("button", name="Zurück").click()
+
+    photo.set_input_files([slab])
+    expect(result).to_be_visible(timeout=15000)
+    result.get_by_role("link", name="In die Sammlung").click()
+    expect(page).to_have_url(re.compile(r"art=slab"), timeout=15000)
+    assert page.locator('[name="grading"]').input_value() == "PSA 10"
+    shot(page, "ganz-sammlung.png")
+    print("  ✓ In die Sammlung: Formular mit Slab, Note und Karte vorausgefüllt")
+    assert not errors, errors
+    browser.close()
+print("Slab im Preis-Check: alles in Ordnung")

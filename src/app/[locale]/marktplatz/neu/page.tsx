@@ -41,7 +41,9 @@ export default async function NewListingPage({ params, searchParams }: PageProps
   const t = await getTranslations("Listing");
   // Scan-Vorauswahl ist nur ein editierbarer Entwurf. Die bestehende
   // Listing-Aktion prüft die gewählte Karten-ID und alle weiteren Angaben.
-  const scan=sp.scan==="1" && !toCollection;
+  // Slab aus dem Preis-Check (?art=slab&bewertung=PSA 10): auch für die Sammlung vorausgefüllt
+  const slab=sp.scan==="1" && sp.art==="slab";
+  const scan=sp.scan==="1" && (!toCollection || slab);
   const field=(v:unknown,n:number)=>typeof v==="string"?v.trim().slice(0,n):"";
   const allowed=(v:unknown,list:readonly string[])=>typeof v==="string"&&list.includes(v)?v:"";
   const scanGame=sp.spiel==="one_piece"?"one_piece":"pokemon";
@@ -76,7 +78,7 @@ export default async function NewListingPage({ params, searchParams }: PageProps
           title: scan?field(sp.name,100):"",
           description: "",
           tcg: scan?scanGame:"pokemon",
-          kind: "single",
+          kind: slab?"slab":"single",
           offer: toCollection ? "collection" : preset.length ? "trade" : "sell",
           quantity: scan?String(qty):"1",
           price: "",
@@ -84,7 +86,7 @@ export default async function NewListingPage({ params, searchParams }: PageProps
           condition: scan?allowed(sp.zustand,CONDITIONS):"",
           card_language: scan?allowed(sp.sprache,CARD_LANGUAGES):(locale === "de" ? "de" : "en"),
           variant: scan?allowed(sp.variante,VARIANTS):"",
-          grading: "",
+          grading: slab?field(sp.bewertung,40):"",
           city: profile.city ?? "",
           handover_event: true,
           handover_pickup: false,
