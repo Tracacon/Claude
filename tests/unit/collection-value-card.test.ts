@@ -119,7 +119,8 @@ describe("CollectionValueCard Rollen- & Sichtbarkeitsdarstellung (Paket C)", () 
     expect(html).toContain("Eigenen Schätzwert für Sonderfälle eintragen");
     expect(html).toContain("One Piece Marco");
     // 2 getrennte Linien-Pfade wegen Lücke vom 12.-14.12.
-    expect(html.match(/<path /g)?.length).toBe(2);
+    // (Symbole im 24er-Raster zählen nicht mit)
+    expect(html.replace(/<svg[^>]*viewBox="0 0 24 24"[\s\S]*?<\/svg>/g, "").match(/<path /g)?.length).toBe(2);
     // Weil sich basisHash (h1 → h2) geändert hat und 3/4 bewertet sind, darf KEINE Rendite (↗/↘) erscheinen
     expect(html).not.toContain("↗");
     expect(html).not.toContain("↘");

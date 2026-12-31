@@ -79,6 +79,8 @@ with sync_playwright() as p:
     login.get_by_role("button", name="Passwort anzeigen").click()
     login.get_by_role("button", name="Anmelden", exact=True).last.click()
     expect(field).to_have_attribute("type", "password")
+    # Erst die Antwort abwarten: Danach leert sich das Feld, sonst ginge das neue Passwort verloren
+    expect(login.locator("main [role=alert]")).to_be_visible()
     field.fill(SECRET)
     shot(login, "anmelden")
     login.get_by_role("button", name="Anmelden", exact=True).last.click()

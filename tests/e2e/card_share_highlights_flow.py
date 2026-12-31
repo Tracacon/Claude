@@ -44,7 +44,7 @@ with sync_playwright() as p:
     page.get_by_role("button",name="Übernehmen",exact=True).click()
     expect(page.get_by_role("button",name="Teilen",exact=True)).to_be_enabled(timeout=20000)
     page.get_by_label("Text").fill("Mein eigenes Kartenfoto")
-    page.get_by_role("button",name=re.compile("^👥 Nur Follower")).click()
+    page.get_by_role("button",name=re.compile("^Nur Follower")).click()
     page.screenshot(path="/tmp/cardshare-composer.png")
     page.get_by_role("button",name="Teilen",exact=True).click()
     expect(page).to_have_url(re.compile(r"/de/p/[0-9a-f-]{36}$"),timeout=30000)

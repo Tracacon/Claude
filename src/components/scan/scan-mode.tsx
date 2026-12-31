@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Fotos aus der Kamera (nur im Browser) */
 
+import { InlineIcon } from "@/components/area-icons";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
@@ -1062,7 +1063,7 @@ export function ScanMode(props: ScanModeProps) {
       <video ref={attachVideo} playsInline muted className="absolute inset-0 h-full w-full object-cover" />
       {station && (
         <p role="status" className="absolute inset-x-4 top-1/3 z-10 rounded-2xl bg-black/80 p-4 text-center font-display text-xl font-bold">
-          📍 {t("stationFound")}
+          <InlineIcon name="pin" /> {t("stationFound")}
         </p>
       )}
       {/* Rahmen */}

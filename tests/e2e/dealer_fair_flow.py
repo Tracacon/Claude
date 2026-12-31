@@ -81,7 +81,7 @@ with sync_playwright() as p:
     expect(a.get_by_text("Status geändert.")).to_be_visible()
 
     a.goto(f"{BASE}/de/profil")
-    a.get_by_role("link", name="🛍️ Meine Inserate").click()
+    a.get_by_role("link", name="Meine Inserate").click()
     expect(a).to_have_url(re.compile(r"/de/meine-inserate$"))
     views = a.get_by_role("navigation", name="Ansicht")
     expect(views.get_by_role("link", name="Inserate (29)")).to_have_attribute("aria-current", "page")

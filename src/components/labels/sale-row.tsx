@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineIcon } from "@/components/area-icons";
 import { useFormatter, useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { FormError } from "@/components/form-error";
@@ -41,7 +42,7 @@ export function SaleRow({ sale }: { sale: Sale }) {
           <FormError code={price.error ? `labels_${price.error}` : undefined} />
           <form action={undoAction} onSubmit={(e) => { if (!confirm(t("undoConfirm"))) e.preventDefault(); }}>
             <input type="hidden" name="id" value={sale.id} />
-            <button className="btn-ghost w-full" disabled={undoing}>↩️ {sale.listing_exists ? t("undo") : t("undoEntryOnly")}</button>
+            <button className="btn-ghost w-full" disabled={undoing}><InlineIcon name="undo" /> {sale.listing_exists ? t("undo") : t("undoEntryOnly")}</button>
           </form>
           <FormError code={undo.error ? `labels_${undo.error}` : undefined} />
         </div>

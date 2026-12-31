@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- Bilder kommen direkt aus Supabase Storage */
+import { InlineIcon } from "@/components/area-icons";
 import { BINDER_COLOR_STYLES, type BinderColor, type BinderEffect } from "@/lib/binder-shared";
 
 /**
@@ -65,12 +66,12 @@ export function BinderCover({
       {!dashed && !imageUrl && (
         <span aria-hidden className="absolute left-[26%] right-[12%] top-[14%] bottom-[30%] rounded-lg border border-white/15 shadow-[inset_0_1px_3px_rgba(0,0,0,0.45),0_1px_0_rgba(255,255,255,0.08)]" />
       )}
-      {dashed && <span aria-hidden className="absolute inset-0 flex items-center justify-center pb-[20%] text-4xl opacity-40">🃏</span>}
+      {dashed && <span aria-hidden className="absolute inset-0 flex items-center justify-center pb-[20%] text-4xl opacity-40"><InlineIcon name="cards" /></span>}
       {/* Namensschild */}
       <span className="absolute bottom-[6%] left-[20%] right-[6%] rounded-md bg-black/35 px-2 py-1.5 backdrop-blur-sm">
         <span className="block truncate text-sm font-bold leading-tight text-white">{name}</span>
         <span className="block truncate text-[11px] text-white/75">
-          {locked === "private" ? "🔒 " : locked === "followers" ? "👥 " : ""}
+          {locked && <>{locked === "private" ? <InlineIcon name="lock" /> : <InlineIcon name="team" />} </>}
           {subtitle}
         </span>
       </span>

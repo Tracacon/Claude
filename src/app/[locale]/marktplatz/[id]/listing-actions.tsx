@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 import { FormError } from "@/components/form-error";
@@ -97,7 +98,7 @@ export function ReportForm({ listingId, profileId, label }: { listingId?: string
   if (state.ok) return <p role="status" className="card text-sm text-ok">{t("reportSent")}</p>;
   return (
     <details className="card">
-      <summary className="cursor-pointer text-sm text-cream/70">⚑ {label}</summary>
+      <summary className="cursor-pointer text-sm text-cream/70"><InlineIcon name="flag" /> {label}</summary>
       <form action={action} className="mt-3 space-y-3" noValidate>
         {listingId && <input type="hidden" name="listingId" value={listingId} />}
         {profileId && <input type="hidden" name="profileId" value={profileId} />}
@@ -155,7 +156,7 @@ export function StartConversation({ listingId, label }: { listingId: string; lab
   return (
     <form action={action} className="space-y-2">
       <input type="hidden" name="listingId" value={listingId} />
-      <button type="submit" className="btn-primary w-full" disabled={pending}>✉ {label}</button>
+      <button type="submit" className="btn-primary w-full" disabled={pending}><InlineIcon name="mail" /> {label}</button>
       <FormError code={state.error} />
     </form>
   );

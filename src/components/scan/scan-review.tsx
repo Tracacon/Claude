@@ -181,7 +181,7 @@ export function ScanReview({
       {items.length === 0 ? (
         <p className="text-cream/70">{t("empty")}</p>
       ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-2xl border-[3px] border-ink bg-night-2">
+        <ul className="divide-y divide-line panel overflow-hidden">
           {sorted.map((it) => {
             const h = hitOf(it);
             const isOpen = open === it.key;

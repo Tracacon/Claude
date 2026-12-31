@@ -3,7 +3,7 @@
 @import "./winner-signal.css";
 
 /* Tracacon-Design wie auf tracacon.de (Kritzel-Messe von Zebi Art):
-   Papier-Weiß, Tinten-Schwarz, Türkis und Gelb, dicke schwarze Rahmen mit versetztem Schatten,
+   Papier-Weiß, Tinten-Schwarz, Türkis und Gelb, kräftige Rahmen mit versetztem Schatten nur für Wichtiges, sonst feine Linien,
    Überschriften Barlow Condensed, Fließtext Nunito. Tagmodus ist der Grundzustand der Homepage,
    der Nachtmodus entspricht ihren dunklen Abschnitten. */
 @theme {
@@ -122,8 +122,11 @@ body::before {
   h4 {
     font-family: var(--font-display);
     font-weight: 800;
-    text-transform: uppercase;
     line-height: 1.05;
+  }
+  /* Nur der Seitentitel steht in Großbuchstaben; kleinere Überschriften lesen sich so schneller */
+  h1 {
+    text-transform: uppercase;
     letter-spacing: 0.01em;
   }
   /* Gruppen von Feldern dürfen nicht breiter als der Bildschirm werden (lange Eventnamen) */
@@ -133,8 +136,14 @@ body::before {
 }
 
 /* Bausteine der Oberfläche */
+/* Ruhiger Kasten für Listen, Formulare und Hinweise. Der kräftige Rahmen mit Schatten bleibt
+   Titelkästen, Marktplatz-Karten und Bindern vorbehalten. */
+@utility panel {
+  @apply rounded-2xl border-[1.5px] border-line bg-night-2;
+}
+
 @utility card {
-  @apply rounded-2xl border-[3px] border-ink bg-night-2 p-5 shadow-pop sm:p-6;
+  @apply panel p-5 sm:p-6;
 }
 
 /* Gelber Aufkleber über Überschriften, wie "Trade · Card · Convention" auf der Homepage */
@@ -151,11 +160,11 @@ body::before {
 }
 
 @utility input {
-  @apply w-full rounded-lg border-2 border-ink bg-night-3 px-3 py-2.5 text-base text-cream placeholder:text-cream/45 focus:border-brand-ink focus:outline-none focus:ring-2 focus:ring-brand/50;
+  @apply w-full rounded-lg border-[1.5px] border-ink/45 bg-night-3 px-3 py-2.5 text-base text-cream placeholder:text-cream/45 focus:border-brand-ink focus:outline-none focus:ring-2 focus:ring-brand/50;
 }
 
 @utility btn {
-  @apply inline-flex items-center justify-center gap-1.5 rounded-[10px] border-[3px] border-[#120d17] px-4 py-2 font-display text-[17px] font-extrabold uppercase tracking-wide transition active:translate-x-px active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60;
+  @apply inline-flex items-center justify-center gap-1.5 rounded-[10px] border-2 border-[#120d17] px-4 py-2 font-display text-[17px] font-extrabold uppercase tracking-wide transition active:translate-x-px active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60;
 }
 
 @utility btn-primary {
@@ -163,7 +172,7 @@ body::before {
 }
 
 @utility btn-ghost {
-  @apply btn border-ink bg-night-2 text-cream shadow-[4px_4px_0_var(--color-ink)] hover:-translate-y-px hover:text-brand-ink;
+  @apply btn border-[1.5px] border-ink bg-night-2 normal-case tracking-normal text-cream hover:text-brand-ink;
 }
 
 @utility btn-danger {

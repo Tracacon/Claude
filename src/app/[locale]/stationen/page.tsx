@@ -1,3 +1,4 @@
+import { InlineIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -19,7 +20,7 @@ export default async function StationsPage({ params, searchParams }: PageProps<"
   return (
     <div className="mx-auto max-w-md space-y-4">
       <div className="card space-y-2 text-center">
-        <p className="text-5xl" aria-hidden>🔍</p>
+        <p className="text-5xl" aria-hidden><InlineIcon name="search" /></p>
         <h1 className="text-2xl font-bold">{t("title")}</h1>
         <p>{t(`error_${error}`)}</p>
       </div>

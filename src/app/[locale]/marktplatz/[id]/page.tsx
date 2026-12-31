@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- Bilder kommen direkt aus Supabase Storage */
+import { InlineIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -84,7 +85,7 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
       <InterestButton listingId={l.id} ownerId={l.owner_id} initial={interest.mine} />
     ) : (
       <a href={`/${locale}/weiter/karte-${l.id}`} className="rounded-full border border-tint/25 bg-night/80 px-4 py-2.5 text-sm font-bold text-cream shadow-lg backdrop-blur">
-        🔁 {tInt("button")}
+        <InlineIcon name="swap" /> {tInt("button")}
       </a>
     )
   ) : null;
@@ -161,7 +162,7 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
         <h1 className="text-2xl font-bold leading-tight"><BrandText text={l.title} /></h1>
         {data.binder && (
           <Link href={`/u/${owner.nickname}/binder/${data.binder.id}`} className="inline-flex items-center gap-1.5 text-sm text-brand-ink hover:underline">
-            📁 {t("inBinder", { name: data.binder.name })}
+            <InlineIcon name="folder" /> {t("inBinder", { name: data.binder.name })}
           </Link>
         )}
         {(publicVisible || inCollection) && (
@@ -234,7 +235,7 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
             <dd className="mt-1 flex flex-wrap gap-2">
               {bringTo.map((ev) => (
                 <Link key={ev.id} href={`/termine/${ev.id}`} className="rounded-full border border-brand/50 bg-brand/10 px-3 py-1 text-sm text-brand-ink hover:bg-brand/20">
-                  📅 {ev.name} · {eventDay({ ...ev, timezone: null }, locale)}
+                  <InlineIcon name="calendar" /> {ev.name} · {eventDay({ ...ev, timezone: null }, locale)}
                 </Link>
               ))}
             </dd>
@@ -274,14 +275,14 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
           ) : (
             <StartConversation listingId={l.id} label={t("writeMessage")} />
           )}
-          {tradable && interest.count > 0 && <p className="text-sm text-cream/70">🔁 {tInt("count", { count: interest.count })}</p>}
+          {tradable && interest.count > 0 && <p className="text-sm text-cream/70"><InlineIcon name="swap" /> {tInt("count", { count: interest.count })}</p>}
           <p className="text-xs text-cream/60">{t("safety")}</p>
         </section>
       )}
 
       {isOwner && l.status !== "removed" && (tradable || interested.length > 0) && (
         <section id="tauschinteresse" className="card scroll-mt-28 space-y-3">
-          <h2 className="font-semibold">🔁 {tInt("ownerTitle", { count: interested.length })}</h2>
+          <h2 className="font-semibold"><InlineIcon name="swap" /> {tInt("ownerTitle", { count: interested.length })}</h2>
           {interested.length === 0 ? (
             <p className="text-sm text-cream/70">{tInt("ownerEmpty")}</p>
           ) : (

@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Vorschau des eigenen Logos */
 
+import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 import { DealerTagPicker } from "@/components/dealer-offer-form";
@@ -83,7 +84,7 @@ export function DealerShopForm({ userId, initial }: {
             className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-2xl border-[3px] border-[#120d17] bg-white text-4xl shadow-[4px_4px_0_#120d17]"
             aria-label={preview ? t("logoChange") : t("logoAdd")}
           >
-            {preview ? <img src={preview} alt="" className="size-full object-cover" /> : <span aria-hidden>🏪</span>}
+            {preview ? <img src={preview} alt="" className="size-full object-cover" /> : <span aria-hidden><InlineIcon name="shop" /></span>}
           </button>
           <button type="button" className="btn-ghost" onClick={() => setSheet(true)} disabled={busy}>
             {uploading ? t("uploading") : preview ? t("logoChange") : t("logoAdd")}

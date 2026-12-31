@@ -1,3 +1,4 @@
+import { InlineIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -72,7 +73,7 @@ export default async function DealerChallengeApplyPage({ params }: PageProps<"/[
           {mine && <h2 className="font-semibold">{t("changeTitle")}</h2>}
           {mine?.status === "approved" && (
             <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 p-3 text-sm">
-              ⚠️ {t("changeApprovedWarning")}
+              <InlineIcon name="warning" /> {t("changeApprovedWarning")}
             </p>
           )}
           <ApplyForm

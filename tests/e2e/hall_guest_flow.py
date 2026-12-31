@@ -46,6 +46,17 @@ with sync_playwright() as pw:
         expect(guest.get_by_test_id("hall-guest-count")).to_have_text("5")
         assert guest.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert any(c["name"]=="tc_hall_guest" and c["httpOnly"] for c in guest.context.cookies())
+        # Side exits are separate count points, not duplicate main exits.
+        guest.get_by_role("button",name="Position wechseln").click()
+        expect(guest.get_by_text("Notausgänge · nur Sonderabgänge")).to_be_visible()
+        for place in ["Restaurant-Seitenausgang","Chillout-Ausgang"]:
+            guest.get_by_role("button",name=re.compile(place)).last.click()
+            expect(guest.get_by_test_id("hall-guest-count")).to_have_text("0")
+            guest.get_by_role("button",name="Eine Person zählen").click()
+            expect(guest.get_by_test_id("hall-guest-count")).to_have_text("1")
+            guest.get_by_role("button",name="Position wechseln").click()
+        guest.get_by_role("button",name=re.compile("Hauptausgang")).last.click()
+        expect(guest.get_by_test_id("hall-guest-count")).to_have_text("5")
         other.goto(invite)
         expect(other.get_by_test_id("hall-guest").get_by_role("alert")).to_contain_text("abgelaufen")
         expect(other.get_by_test_id("hall-guest-count")).to_have_count(0)

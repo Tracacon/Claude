@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineIcon } from "@/components/area-icons";
 import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PhotoSourceSheet } from "@/components/photo-source-sheet";
@@ -276,7 +277,7 @@ export function ChatThread({
               aria-label={t("addPhoto")}
               title={t("addPhoto")}
             >
-              <span aria-hidden>📷</span>
+              <span aria-hidden><InlineIcon name="camera" /></span>
             </button>
             <label htmlFor="message" className="sr-only">{t("message")}</label>
             <textarea

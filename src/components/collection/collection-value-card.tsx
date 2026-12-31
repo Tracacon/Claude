@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Kartenbilder kommen aus Supabase Storage oder TCGdex */
 
+import { InlineIcon } from "@/components/area-icons";
 import { useFormatter, useTranslations } from "next-intl";
 import { useActionState, useMemo, useState } from "react";
 import { FormError } from "@/components/form-error";
@@ -138,7 +139,7 @@ export function CollectionValueCard({
   return (
     <section
       aria-labelledby="collection-value-heading"
-      className="card space-y-3 border-[3px] border-ink bg-night-2 shadow-pop"
+      className="card space-y-3"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
@@ -154,7 +155,7 @@ export function CollectionValueCard({
             href="/einstellungen/privatsphaere"
             className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-night/70 px-3 py-1 text-xs font-semibold text-cream/85 hover:border-brand/60 hover:text-cream"
           >
-            <span aria-hidden>{valuation.publicEnabled ? "👁" : "🔒"}</span>
+            <span aria-hidden>{valuation.publicEnabled ? <InlineIcon name="eye" /> : <InlineIcon name="lock" />}</span>
             <span>{valuation.publicEnabled ? t("visibilityPublic") : t("visibilityPrivate")}</span>
           </Link>
         )}
@@ -305,7 +306,7 @@ export function CollectionValueCard({
                   {valuation.byBinder.map((b) => (
                     <li key={b.binderId ?? "__none"} className="flex items-center justify-between gap-3 py-1.5">
                       <span className="min-w-0 truncate">
-                        📁 {b.binderId ? (binderNames.get(b.binderId) ?? t("noBinder")) : t("noBinder")}
+                        <InlineIcon name="folder" /> {b.binderId ? (binderNames.get(b.binderId) ?? t("noBinder")) : t("noBinder")}
                         <span className="ml-1.5 text-xs text-cream/55">({b.cardCount})</span>
                       </span>
                       <span className="shrink-0 font-bold">

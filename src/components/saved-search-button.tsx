@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { FormError } from "@/components/form-error";
@@ -20,7 +21,7 @@ export function SavedSearchButton({ params, active, loggedIn }: { params: Params
   if (!loggedIn) {
     return (
       <p className="card flex flex-wrap items-center justify-between gap-2 p-3 text-sm sm:p-3">
-        <span>🔔 {t("loginHint")}</span>
+        <span><InlineIcon name="bell" /> {t("loginHint")}</span>
         <Link href="/anmelden" className="link shrink-0">{t("login")}</Link>
       </p>
     );
@@ -45,7 +46,7 @@ export function SavedSearchButton({ params, active, loggedIn }: { params: Params
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm text-cream/80">{t("hint")}</span>
         <button type="submit" disabled={pending} className="btn-primary shrink-0">
-          🔔 {t("button")}
+          <InlineIcon name="bell" /> {t("button")}
         </button>
       </div>
       <FormError code={state.error} />

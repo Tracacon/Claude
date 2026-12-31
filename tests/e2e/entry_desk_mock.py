@@ -19,10 +19,10 @@ class EntryHandler(Handler):
         user = self.me()
         team = bool(user and is_team(user["id"]))
         if name == "monitor_figures_shown":
-            return self.send(200, [{"id": f["id"], "name": f["name"]} for f in self.figures.values() if f["status"] == "approved"])
-        if name == "monitor_figure_picture":
+            return self.send(200, [{"id": f["id"], "name": f["name"]} for f in self.figures.values() if team and f["status"] == "approved"])
+        if name in ("monitor_figure_picture", "monitor_figure_picture_display"):
             found = next((f for f in self.figures.values() if f["id"] == data["p_figure"]), None)
-            return self.send(200, found["picture"] if found and (team or found["status"] == "approved") else None)
+            return self.send(200, found["picture"] if found and team and (name == "monitor_figure_picture" or found["status"] == "approved") else None)
         if not user:
             return self.send(401, {"code": "28000", "message": "not_authenticated"})
         if name in ("monitor_figures_team", "monitor_figure_review") and not team:

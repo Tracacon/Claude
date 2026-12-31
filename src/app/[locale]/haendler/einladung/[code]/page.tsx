@@ -1,3 +1,4 @@
+import { InlineIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -48,7 +49,7 @@ export default async function DealerInvitePage({ params }: PageProps<"/[locale]/
         <p className="card text-sm">{t("inviteInvalid")}</p>
       ) : info.mine ? (
         <section className="card space-y-3">
-          <p>✅ {t("inviteDone", { name: info.name, event: info.event })}</p>
+          <p><InlineIcon name="done" /> {t("inviteDone", { name: info.name, event: info.event })}</p>
           <Link href={hasChallenge ? `/termine/${info.event_id}/haendler-challenge` : "/profil"} className="btn-primary">
             {hasChallenge ? t("toChallenge") : t("toDealerProfile")}
           </Link>
