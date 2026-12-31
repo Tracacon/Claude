@@ -65,6 +65,20 @@ Jedes Mal in einem neuen privaten Browserfenster:
 
 Google zeigt beim Anmelden eventuell die Adresse `kdhyutvqinjwzzcyqjgo.supabase.co` statt „Tracacon“. Das ist richtig so.
 
+## Handy, installierte Web-App und Instagram
+Die aktuelle App ist eine Web-App. Android Chrome, iOS Safari, normale Desktopbrowser und installierte Web-App verwenden denselben HTTPS-Web-OAuth-Client. Die externen Redirects funktionieren ohne eingebettetes Google-SDK; spätere native Store-Apps benötigen eigene OAuth-Clients.
+Google verweigert Anmeldungen in eingebetteten Browsern. Erkannte Instagram-/Facebook-/sonstige In-App-Browser zeigen deshalb direkt einen kopierbaren Link für Safari oder Chrome und starten Google nicht. Der Link enthält nur einen festen öffentlichen App-Einstieg; nach dem Wechsel wird die Preischeck-Rückkehr im neuen Browser wiederhergestellt, **keine Cookies, Sitzungen oder OAuth-Daten werden übertragen**. Die E-Mail-Anmeldung bleibt verfügbar.
+Auf dem iOS-Home-Bildschirm sind Cookies/Sitzungen von Safari getrennt. Falls der OAuth-Dialog auf einem konkreten Gerät nicht in die installierte Web-App zurückkehrt, kann der Nutzer im normalen Browser fortfahren, dann ein Tracacon-Passwort setzen und sich auch in der installierten App anmelden. Alternativ die Web-App nach erfolgreicher Browseranmeldung neu zum Home-Bildschirm hinzufügen (iOS kann beim Hinzufügen Cookies übernehmen; Gerät prüfen). Nicht behaupten, dass das ursprüngliche installierte Symbol danach automatisch angemeldet ist.
+
+Geräte-Abnahme vor Freigabe:
+- Android Chrome und iOS Safari: neues Google-Konto, 16+/Regelbestätigung, vorhandenes Konto mit gleicher bestätigter Mail, Preischeck-Link und Abbruch.
+- Android installierte PWA und iOS Home-Screen: Google Dialog beendet sich, App kehrt zurück, Sitzung bleibt nach Schließen/Öffnen gültig; falls nicht, angezeigter Browser-/E-Mail-Fallback.
+- Instagram auf iOS und Android: Google-Link wird nicht angeboten, sichere Link-Kopie -> externer Browser -> neu gestarteter OAuth -> Preischeck-Rückkehr; E-Mail weiterhin sichtbar. Auch direkte alte OAuth-URL muss bei erkanntem In-App Browser zurück zur Anleitung leiten.
+- Bei unbekanntem In-App Browser kann der Nutzer weiterhin Googles Fehlermeldung sehen. Dann Link im echten Browser öffnen; keine User-Agent-Manipulation.
+- Keine echte Anmeldung oder Speicher-/Sitzungsteilung ohne Test mit realem Gerät und dafür vorgesehenem Konto als erfolgreich markieren.
+
+Quellen: [Google OAuth Best Practices](https://developers.google.com/identity/protocols/oauth2/resources/best-practices), [Google OAuth-Richtlinien](https://developers.google.com/identity/protocols/oauth2/policies), [Supabase PKCE](https://supabase.com/docs/guides/auth/sessions/pkce-flow), [Apple Home-Screen-Apps und OAuth (WWDC23)](https://developer.apple.com/videos/play/wwdc2023/10120/?time=884), [WebKit 17.2 Login-Cookies beim Hinzufügen](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/).
+
 ## Wenn etwas nicht klappt
 Bei Cloudflare `TRACACON_GOOGLE_AUTH` auf `0` setzen und mit **Deploy** speichern. Der Knopf verschwindet, die Anmeldung per E-Mail läuft weiter.
 Wer sich nur mit Google angemeldet hat, kommt dann über „Passwort vergessen“ in sein Konto.

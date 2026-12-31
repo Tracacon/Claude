@@ -50,6 +50,48 @@ with sync_playwright() as pw:
         page.locator('button[type="submit"]').first.click()
         expect(page).to_have_url(re.compile(r"/de/scannen\?modus=preis$"), timeout=15_000)
 
+    # Android/Instagram: no Google authorization request through an embedded user-agent.
+    android = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+    instagram = android + " Instagram 360.0"
+    with browser.new_context(**mobile, user_agent=instagram) as context:
+        page = context.new_page()
+        page.goto(f"{base}/de/messepass/preis?konto=neu")
+        expect(page).to_have_url(re.compile(r"/de/registrieren\?weiter=preis$"))
+        expect(page.get_by_role("link", name=google)).to_have_count(0)
+        expect(page.get_by_test_id("google-browser-help")).to_be_visible()
+        expect(page.get_by_label("E-Mail-Adresse")).to_be_visible()
+        handoff = page.get_by_label("Link für Safari oder Chrome").input_value()
+        assert handoff.endswith("/de/messepass/preis?konto=neu"), handoff
+        page.goto(f"{base}/de/anmelden/google?weiter=preis")
+        expect(page).to_have_url(re.compile(r"/de/anmelden\?google=browser&weiter=preis$"))
+        expect(page.get_by_role("link", name=google)).to_have_count(0)
+
+    # A new real browser has no cookies from Instagram. The copied URL restores price-return intent.
+    with browser.new_context(**mobile, user_agent=android) as context:
+        page = context.new_page()
+        page.goto(handoff)
+        expect(page).to_have_url(re.compile(r"/de/registrieren\?weiter=preis$"))
+        expect(page.get_by_role("link", name=google)).to_be_visible()
+        expect(page.get_by_role("link", name=google)).to_have_attribute("href", "/de/anmelden/google?weiter=preis")
+        assert any(c["name"] == "tc_preis_nach_login" for c in context.cookies())
+        expect(page.get_by_test_id("google-browser-help")).to_have_count(0)
+
+    # iOS Safari is not treated as an embedded browser.
+    safari = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+    with browser.new_context(**mobile, user_agent=safari) as context:
+        page = context.new_page()
+        page.goto(f"{base}/de/anmelden?weiter=preis")
+        expect(page.get_by_role("link", name=google)).to_be_visible()
+        expect(page.get_by_role("link", name=google)).to_have_attribute("href", "/de/anmelden/google?weiter=preis")
+
+    # iOS standalone: provide a fallback, but do not suppress the intended OAuth flow.
+    with browser.new_context(**mobile, user_agent=safari) as context:
+        context.add_init_script("Object.defineProperty(navigator, 'standalone', { get: () => true })")
+        page = context.new_page()
+        page.goto(f"{base}/de/anmelden")
+        expect(page.get_by_role("link", name=google)).to_be_visible()
+        expect(page.get_by_test_id("google-browser-help")).to_be_visible()
+
     # Website und App landen bei derselben Anmeldung. Ein neuer Browser sieht
     # über denselben OAuth-Nutzer das vorhandene Profil, ohne zweite Begrüßung.
     with browser.new_context(**mobile) as context:

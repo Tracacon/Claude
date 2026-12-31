@@ -13,11 +13,12 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/registri
   return { title: t("title") };
 }
 
-export default async function RegisterPage({ params }: PageProps<"/[locale]/registrieren">) {
+export default async function RegisterPage({ params, searchParams }: PageProps<"/[locale]/registrieren">) {
   const { locale } = await params;
+  const priceReturn = (await searchParams).weiter === "preis";
   setRequestLocale(locale);
   const profile = await getMyProfile();
   if (profile) redirect({ href: profile.nickname ? "/profil" : "/willkommen", locale });
 
-  return <RegisterForm botKey={botCheckKey()} google={googleAuthEnabled() ? <GoogleAuthButton /> : undefined} />;
+  return <RegisterForm botKey={botCheckKey()} priceReturn={priceReturn} google={googleAuthEnabled() ? <GoogleAuthButton entry="neu" priceReturn={priceReturn} /> : undefined} />;
 }

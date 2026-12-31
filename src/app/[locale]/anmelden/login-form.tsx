@@ -10,7 +10,7 @@ import { Link } from "@/i18n/navigation";
 import { signInWithPassword, type PasswordLoginState } from "@/lib/actions/auth";
 
 /** Klassische Anmeldung mit E-Mail und Passwort. */
-export function LoginForm({ google, hint, guestSearch = false, botKey }: { botKey?: string | null; google?: ReactNode; hint?: string; guestSearch?: boolean }) {
+export function LoginForm({ google, hint, guestSearch = false, priceReturn = false, botKey }: { botKey?: string | null; google?: ReactNode; hint?: string; guestSearch?: boolean }) {
   const t = useTranslations("Login");
   const n = useTranslations("Nav");
   const [state, action, pending] = useActionState<PasswordLoginState, FormData>(signInWithPassword, {});
@@ -27,7 +27,7 @@ export function LoginForm({ google, hint, guestSearch = false, botKey }: { botKe
       </header>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
         <span className="text-cream/80">{t("noAccount")}</span>
-        <Link href="/registrieren" className="link inline-flex min-h-11 items-center font-semibold">{t("register")}</Link>
+        <Link href={priceReturn ? "/registrieren?weiter=preis" : "/registrieren"} className="link inline-flex min-h-11 items-center font-semibold">{t("register")}</Link>
       </div>
       <DealerHint />
       <Link href="/" className="link inline-flex min-h-11 items-center text-sm">{t("continueGuest")}</Link>
@@ -42,6 +42,7 @@ export function LoginForm({ google, hint, guestSearch = false, botKey }: { botKe
         </div>
       )}
       <form action={action} className="card space-y-4" noValidate>
+        {priceReturn && <input type="hidden" name="weiter" value="preis" />}
         <div>
           <label htmlFor="email" className="label">{t("email")}</label>
           <input
