@@ -10,6 +10,20 @@ export function tick() {
   } catch {
     // weiter mit dem iPhone-Weg
   }
+  flipSwitch();
+}
+
+/** Spürbare Vibration (Millisekunden oder Muster). iPhone: nur das feine Klicken, und auch das nicht auf jedem Gerät */
+export function buzz(pattern: number | number[]) {
+  try {
+    if ("vibrate" in navigator && navigator.vibrate(pattern)) return;
+  } catch {
+    // weiter mit dem iPhone-Weg
+  }
+  flipSwitch();
+}
+
+function flipSwitch() {
   try {
     const label = document.createElement("label");
     label.ariaHidden = "true";

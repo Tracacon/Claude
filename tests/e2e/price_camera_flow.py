@@ -19,6 +19,10 @@ Image.new("RGB", (900, 1260), (200, 60, 60)).save(photo, "JPEG")
 
 # Zählt die Kamera-Anfragen und merkt sich alle Kameraspuren; optional verspätete Erlaubnis
 SPY = """
+window.__buzz = []; window.__notes = 0;
+navigator.vibrate = (p) => { window.__buzz.push(p); return true; };
+const osc = AudioContext.prototype.createOscillator;
+AudioContext.prototype.createOscillator = function () { window.__notes++; return osc.call(this); };
 window.__asks = 0; window.__tracks = []; window.__delay = 0;
 const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
 navigator.mediaDevices.getUserMedia = async (c) => {
@@ -58,7 +62,16 @@ with sync_playwright() as p:
     playing = "() => { const v = document.querySelector('video'); return !!v && v.videoWidth > 0 && !v.paused && v.srcObject?.getVideoTracks()[0]?.enabled }"
     for i in range(3):
         page.wait_for_function(playing)
+        page.evaluate("window.__buzz = []; window.__notes = 0")
         dialog.locator("input[type=file][capture]").set_input_files([photo])
+        expect(page.get_by_test_id("scan-seen")).to_be_visible(timeout=15000)
+        assert page.get_by_test_id("scan-seen").get_attribute("data-kind") in ("ok", "check")
+        if i == 0 and SHOTS:
+            os.makedirs(SHOTS, exist_ok=True)
+            page.wait_for_timeout(250)
+            page.screenshot(path=os.path.join(SHOTS, "erkannt.png"))
+        page.wait_for_function("__notes >= 2 && __buzz.includes(90)")
+        expect(page.get_by_test_id("scan-seen")).to_have_count(0)
         expect(page.get_by_test_id("price-result")).to_be_visible(timeout=15000)
         assert page.evaluate("__tracks.length === 1 && !__tracks[0].enabled && __tracks[0].readyState === 'live'"), "Kamera soll nur angehalten sein"
         if i == 0:
@@ -75,16 +88,17 @@ with sync_playwright() as p:
         expect(dialog).to_be_visible()
     page.wait_for_function(playing)
     assert page.evaluate("__asks") == 1, page.evaluate("__asks")
+    print("  ✓ Jede erkannte Karte: Ton, Vibration und großes Zeichen")
     print("  ✓ Drei Karten nacheinander: Kamera nur einmal angefragt, Bild läuft weiter")
 
-    # In die Sammlung übernehmen: danach kommt kein Scan mehr, die Kamera geht ganz aus
+    # In die Sammlung übernehmen: danach kommt kein Scan mehr, die Kamera ist angehalten
     dialog.locator("input[type=file][capture]").set_input_files([photo])
     collect = page.get_by_role("button", name="In die Sammlung")
     expect(page.get_by_test_id("price-result")).to_be_visible(timeout=15000)
     if collect.count():
         collect.click()
-        page.wait_for_function("__tracks.every((t) => t.readyState === 'ended')")
-        print("  ✓ Beim Übernehmen in die Sammlung geht die Kamera aus")
+        page.wait_for_function("__tracks.every((t) => !t.enabled)")
+        print("  ✓ Beim Übernehmen in die Sammlung ist die Kamera angehalten")
 
     # Schnell wieder weg, bevor die Kamera erlaubt ist: sie darf danach nicht an bleiben
     page.goto(f"{BASE}/de")
@@ -92,8 +106,14 @@ with sync_playwright() as p:
     page.get_by_role("navigation").get_by_role("link", name="Scannen", exact=True).locator("visible=true").click()
     page.wait_for_function("__asks === 1")
     page.go_back()
-    page.wait_for_function("__tracks.length === 1 && __tracks[0].readyState === 'ended'", timeout=10000)
-    print("  ✓ Schnell verlassen: Kamera bleibt nicht an")
+    page.wait_for_function("__tracks.length === 1 && !__tracks[0].enabled", timeout=10000)
+    print("  ✓ Schnell verlassen: Kamera ist angehalten")
+
+    # Wieder in den Scanner: dieselbe Kamera läuft weiter, keine neue Frage nach der Erlaubnis
+    page.get_by_role("navigation").get_by_role("link", name="Scannen", exact=True).locator("visible=true").click()
+    page.wait_for_function(playing)
+    assert page.evaluate("__asks === 1 && __tracks.length === 1"), page.evaluate("__asks")
+    print("  ✓ Zurück in den Scanner: Kamera läuft weiter ohne neue Anfrage")
     assert not errors, errors
     browser.close()
 print("Preis-Check Kamera: alles in Ordnung")

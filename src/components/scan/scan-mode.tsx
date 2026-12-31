@@ -32,6 +32,8 @@ import {
   type DetectorState,
   type Point,
 } from "@/lib/scan-detect";
+import { openCamera, parkCamera } from "@/lib/scan-camera";
+import { listenForTouch, setSoundOn, signal, soundOn, unlockSound } from "@/lib/scan-signal";
 import { PAGE_SURE, findPage } from "@/lib/scan-page";
 import { appendGray, cardFromFile, cardShot, findCardIn, grayForMatch } from "./gray";
 import { GuestCounter, GuestWall, guestAccountHref } from "./guest-offer";
@@ -150,36 +152,23 @@ type Job = { blob: Blob; detail: Blob | null; gray: ReturnType<typeof grayForMat
 
 type ImageCaptureLike = { takePhoto(): Promise<Blob> };
 
-/**
- * Rückmeldung wie bei Profi-Scan-Apps: Klick und kurze Vibration sofort beim Foto (nächste Karte kann kommen),
- * danach ein leiser Ton, wenn die Karte erkannt ist, oder ein tiefer Doppelton, wenn nicht.
- */
-function useFeedback() {
-  const ctx = useRef<AudioContext | null>(null);
-  const unlock = useCallback(() => {
-    try {
-      ctx.current ??= new AudioContext();
-      void ctx.current.resume();
-    } catch {
-      // kein Ton möglich
-    }
-  }, []);
-  const ping = useCallback((kind: "shot" | "ok" | "fail") => {
-    if ("vibrate" in navigator) {
-      if (kind === "shot") navigator.vibrate(35);
-      else if (kind === "fail") navigator.vibrate([40, 60, 40]);
-    }
-    const a = ctx.current;
-    if (!a) return;
-    const osc = a.createOscillator();
-    const gain = a.createGain();
-    osc.frequency.value = kind === "shot" ? 1500 : kind === "ok" ? 880 : 300;
-    gain.gain.value = kind === "ok" ? 0.05 : 0.08;
-    osc.connect(gain).connect(a.destination);
-    osc.start();
-    osc.stop(a.currentTime + (kind === "shot" ? 0.03 : 0.09));
-  }, []);
-  return { unlock, ping };
+/** Großer Haken über dem Bild, sobald eine Karte erkannt ist (gelb: bitte prüfen, rot: nicht erkannt). Blendet sich selbst aus */
+type Seen = { n: number; kind: "ok" | "check" | "fail"; name: string };
+function SeenSignal({ seen, onDone }: { seen: Seen | null; onDone: () => void }) {
+  const t = useTranslations("ScanMode");
+  if (!seen) return null;
+  const color = seen.kind === "ok" ? "border-ok text-ok" : seen.kind === "check" ? "border-sun text-sun" : "border-danger text-danger";
+  return (
+    <div key={seen.n} onAnimationEnd={onDone} data-testid="scan-seen" data-kind={seen.kind} aria-hidden className={`scan-seen pointer-events-none fixed inset-0 z-[60] flex items-center justify-center border-[10px] ${color}`}>
+      <div className="flex max-w-[75%] flex-col items-center gap-2 rounded-3xl bg-black/85 px-6 py-5 text-center">
+        <svg viewBox="0 0 24 24" className="size-20" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+          {seen.kind === "fail" ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 12.5l5.5 5.5L20 7" />}
+        </svg>
+        <p className="text-lg font-bold leading-tight text-white">{seen.kind === "fail" ? t("unknown") : seen.name}</p>
+        {seen.kind === "check" && <p className="text-sm font-bold">{t("check")}</p>}
+      </div>
+    </div>
+  );
 }
 
 export type ScanModeProps = {
@@ -257,7 +246,16 @@ export function ScanMode(props: ScanModeProps) {
   const capturing = useRef(false);
   const stopped = useRef(false);
   const firstPocket = useRef<number | null>(props.pocket);
-  const { unlock, ping } = useFeedback();
+  const [sound, setSound] = useState(true);
+  const [seen, setSeen] = useState<Seen | null>(null);
+  const seenCount = useRef(0);
+  const showSeen = (kind: Seen["kind"], name = "") => setSeen({ n: ++seenCount.current, kind, name });
+  // Jede Berührung im Scanner weckt den Ton (iPhone schaltet ihn nach Kamera oder App-Wechsel wieder stumm)
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- die Einstellung liegt nur im Browser
+    setSound(soundOn());
+    return listenForTouch();
+  }, []);
   /** Liegt gerade eine Karte im Rahmen? (Rahmen wird grün) */
   const [cardSeen, setCardSeen] = useState(false);
   /** Variante für die nächsten Karten (wie der Foil-Schalter großer Scan-Apps); Ref, weil die Erkennung im Hintergrund läuft */
@@ -311,8 +309,9 @@ export function ScanMode(props: ScanModeProps) {
   const stopCamera = useCallback(() => {
     cameraRun.current++;
     held.current = false;
-    stream.current?.getTracks().forEach((tr) => tr.stop());
     stream.current = null;
+    // Nur anhalten: Beim nächsten Scan muss das Handy dann nicht wieder um Erlaubnis fragen
+    parkCamera();
   }, []);
 
   /** Kamera anhalten statt beenden: Sonst fragt das iPhone bei der nächsten Karte womöglich wieder um Erlaubnis */
@@ -350,17 +349,13 @@ export function ScanMode(props: ScanModeProps) {
     setError(null);
     const run = ++cameraRun.current;
     try {
-      const s = await navigator.mediaDevices.getUserMedia({
+      const s = await openCamera({
         // Hoch aufgelöst (bis 2560 × 1440), damit die kleine Schrift lesbar ist – 4K ist auf vielen Handys zu schwer
         video: { facingMode: { ideal: "environment" }, width: { ideal: 2560 }, height: { ideal: 1440 } },
         audio: false,
       });
-      // Inzwischen geschlossen oder verlassen: Kamera sofort wieder freigeben
-      if (run !== cameraRun.current) {
-        s.getTracks().forEach((tr) => tr.stop());
-        return true;
-      }
-      stream.current?.getTracks().forEach((tr) => tr.stop());
+      // Inzwischen geschlossen oder verlassen: openCamera hält sie dann selbst an
+      if (run !== cameraRun.current) return true;
       stream.current = s;
       const track = s.getVideoTracks()[0];
       // Karte wurde währenddessen schon erkannt (Foto aus der Kamera-App): angehalten lassen
@@ -453,7 +448,7 @@ export function ScanMode(props: ScanModeProps) {
       }
       if (!best || stopped.current) return;
       // Foto ist im Kasten: sofort Bescheid geben, die nächste Karte kann kommen (Erkennung läuft im Hintergrund)
-      ping("shot");
+      signal("shot");
       setFlash((n) => n + 1);
       setStatus({ kind: "shot" });
       const thumbC = cropTo(best.main, 0, 0, best.main.width, best.main.height, 90 / best.main.width);
@@ -512,7 +507,7 @@ export function ScanMode(props: ScanModeProps) {
    * Stück der Karte verdeckt. Diese Karte gilt danach als gescannt und wird nicht gleich noch einmal fotografiert.
    */
   function shootNow() {
-    unlock();
+    unlockSound();
     if (priceBusy()) return;
     const sig = signature();
     if (!sig || capturing.current || queue.current.length >= MAX_QUEUE) return;
@@ -574,7 +569,8 @@ export function ScanMode(props: ScanModeProps) {
         stopLive();
         return;
       }
-      ping("fail");
+      signal("fail");
+      showSeen("fail");
       setStatus({ kind: "none" });
       return;
     }
@@ -600,11 +596,13 @@ export function ScanMode(props: ScanModeProps) {
       // Preis-Check: immer nur eine Karte. Erkannt → Kamera anhalten und sofort der Preis (Variante, Zustand, Sprache änderbar).
       // Nicht erkannt → weiter scannen.
       if (!hit) {
-        ping("fail");
+        signal("fail");
+        showSeen("fail");
         setStatus({ kind: "none" });
         return;
       }
-      ping("ok");
+      signal("ok");
+      showSeen(m.sure ? "ok" : "check", nameOf(hit));
       sharePhoto.current={key:item.key,file:new File([job.blob],"Scan-Karte.jpg",{type:"image/jpeg"})};
       setStack((s) => ({ ...s, items: [{ ...item, variant: null }] }));
       stopped.current = true;
@@ -616,7 +614,8 @@ export function ScanMode(props: ScanModeProps) {
       return;
     }
     setStack((s) => ({ ...s, items: [...s.items, item] }));
-    ping(hit ? "ok" : "fail");
+    signal(hit ? "ok" : "fail");
+    showSeen(!hit ? "fail" : m.sure ? "ok" : "check", hit ? nameOf(hit) : "");
     setStatus({ kind: hit ? "ok" : "none", text: hit ? nameOf(hit) : undefined });
   }
 
@@ -698,7 +697,7 @@ export function ScanMode(props: ScanModeProps) {
   });
 
   async function startLive() {
-    unlock();
+    unlockSound();
     stopped.current = false;
     setStatus({ kind: "wait" });
     setCardSeen(false);
@@ -718,16 +717,14 @@ export function ScanMode(props: ScanModeProps) {
     setPhase(stack.items.length > 0 || queue.current.length > 0 ? "review" : "intro");
   }
 
-  // Direkt beim Öffnen starten. Ton für erkannte Karten schaltet das erste Antippen frei (iPhone).
+  // Direkt beim Öffnen starten.
   const autoStarted = useRef(false);
   useEffect(() => {
     if (autoStarted.current || phase !== "live") return;
     autoStarted.current = true;
     void startLive();
-    document.addEventListener("pointerdown", unlock, { once: true });
     return () => {
       autoStarted.current = false;
-      document.removeEventListener("pointerdown", unlock);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nur einmal beim Öffnen
   }, []);
@@ -747,7 +744,7 @@ export function ScanMode(props: ScanModeProps) {
 
   // --- Binder-Seite ---------------------------------------------------------------------
   async function startPagePhoto() {
-    unlock();
+    unlockSound();
     setPhase("pagePhoto");
     await startCamera();
   }
@@ -907,6 +904,7 @@ export function ScanMode(props: ScanModeProps) {
         };
         release(thumb);
         mark(i, hit ? "ok" : "none");
+        if (hit) signal("ok");
       } finally {
         release(c, shot?.card, shot?.edge);
       }
@@ -938,6 +936,7 @@ export function ScanMode(props: ScanModeProps) {
 
   if (phase === "review" && priceMode && !collect) {
     return <>
+      <SeenSignal seen={seen} onDone={() => setSeen(null)} />
       {share && <div className="mx-auto max-w-[470px] space-y-4">
     <button type="button" className="btn-ghost min-h-11" onClick={()=>setShare(null)}>← {tFeed("cardPostBack")}</button>
     <h1 className="text-2xl font-bold">{tFeed("cardPostShow")}</h1>
@@ -1111,7 +1110,7 @@ export function ScanMode(props: ScanModeProps) {
             <li
               key={i}
               className={`flex aspect-[63/88] items-center justify-center rounded-lg border-[3px] text-center text-xs font-bold ${
-                c === "ok" ? "border-ok bg-ok/15" : c === "reading" ? "animate-pulse border-brand bg-brand/15" : c === "none" ? "border-sun bg-sun/15" : c === "empty" ? "border-dashed border-line text-cream/50" : "border-line"
+                c === "ok" ? "border-ok bg-ok/40" : c === "reading" ? "animate-pulse border-brand bg-brand/15" : c === "none" ? "border-sun bg-sun/15" : c === "empty" ? "border-dashed border-line text-cream/50" : "border-line"
               }`}
             >
               {i + 1}
@@ -1133,6 +1132,7 @@ export function ScanMode(props: ScanModeProps) {
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label={pageMode ? t("pageTitle") : priceMode ? t("priceTitle") : t("title")}>
       <video ref={attachVideo} playsInline muted className="absolute inset-0 h-full w-full object-cover" />
+      <SeenSignal seen={seen} onDone={() => setSeen(null)} />
       {station && (
         <p role="status" className="absolute inset-x-4 top-1/3 z-10 rounded-2xl bg-black/80 p-4 text-center font-display text-xl font-bold">
           <InlineIcon name="pin" /> {t("stationFound")}
@@ -1216,6 +1216,23 @@ export function ScanMode(props: ScanModeProps) {
                   </button>
                 ))}
               </div>
+              <button
+                type="button"
+                aria-pressed={sound}
+                aria-label={t("sound")}
+                onClick={() => {
+                  setSoundOn(!sound);
+                  setSound(!sound);
+                  // Gleich vorspielen, damit man hört, wie „erkannt“ klingt
+                  if (!sound) signal("ok");
+                }}
+                className={`grid min-h-9 w-11 shrink-0 place-items-center rounded-full border-2 ${sound ? "border-ink bg-brand text-ink" : "border-line text-cream/80"}`}
+              >
+                <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M4 9v6h4l5 4V5L8 9z" />
+                  {sound ? <path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11" /> : <path d="M17 9.5l5 5M22 9.5l-5 5" />}
+                </svg>
+              </button>
               <button
                 type="button"
                 onClick={() => setPaused(!paused)}

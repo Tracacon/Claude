@@ -442,7 +442,7 @@ with sync_playwright() as p:
     expect(page.get_by_role("heading", name="Preis-Check")).to_be_visible(timeout=15000)
     expect(price_dialog).to_have_count(0)
     main = page.get_by_role("main")
-    expect(main.get_by_text("Zobiris", exact=True)).to_be_visible()
+    expect(main.get_by_role("region", name="Zobiris").get_by_text("Zobiris", exact=True)).to_be_visible()
     result = page.get_by_test_id("price-result")
     expect(result.get_by_text("0,18 €").first).to_be_visible()
     expect(page.get_by_test_id("price-scope")).to_contain_text("normale Ausgabe")
