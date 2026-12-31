@@ -25,6 +25,7 @@ export function KasseDesk({ eventId, rehearsal, initial, mode, user, digitalWait
   const t = useTranslations("Kasse");
   const locale = useLocale();
   const [state, setState] = useState(initial);
+  const [digitalEnabled,setDigitalEnabled]=useState(digitalWait);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const method: Method = "karte";
   const [cashAsk, setCashAsk] = useState(false);
@@ -117,6 +118,7 @@ export function KasseDesk({ eventId, rehearsal, initial, mode, user, digitalWait
 
   function changeDesk(action: "open"|"close"|"issue"|"next"|"miss"|"paid_call"|"paid_admit"|"paid_defer"|"paid_recall", number: number | null = null) {
     setError("");
+    if(action==="issue" && digitalEnabled){setError("digital_wait_required");return;}
     start(async () => {
       try {
         const key = `kasse.issue.${eventId}.${rehearsal}`;
@@ -267,12 +269,12 @@ export function KasseDesk({ eventId, rehearsal, initial, mode, user, digitalWait
         {!state.open && state.deskOpen && <p className="text-xs">{t(rehearsal ? "deskWaiting" : state.pricesConfirmed ? "closedHours" : "pricesUnconfirmed")}</p>}
         <p className="text-xs">{t("controlHint")}</p>
       </section>
-      <DeskWaitControl event={eventId} rehearsal={rehearsal} enabled={digitalWait} admin={state.isAdmin} afterChange={()=>void refresh()} />
+      <DeskWaitControl event={eventId} rehearsal={rehearsal} enabled={digitalEnabled} onEnabledChange={setDigitalEnabled} admin={state.isAdmin} afterChange={()=>void refresh()} />
       <details className="card space-y-2" open>
         <summary className="cursor-pointer font-bold">{t("queueEmergency")}</summary>
-        <p className="text-xs">{t("queueOnly")}</p>
+        <p className="text-xs">{t(digitalEnabled?"queueDigitalOnly":"queueOnly")}</p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-primary min-h-11" disabled={pending || !connected} onClick={()=>changeDesk("issue")}>{t("issue")}</button>
+          {!digitalEnabled&&<button type="button" className="btn-primary min-h-11" disabled={pending || !connected} onClick={()=>changeDesk("issue")}>{t("issue")}</button>}
           <button type="button" className="btn-ghost min-h-11" disabled={pending || !connected || !state.deskOpen || state.next!==null || (state.directReady && !waiting)} onClick={()=>changeDesk("next")}>{t("callNext")}</button>
           {state.next!==null && <button type="button" className="btn-ghost min-h-11" disabled={pending || !connected} onClick={()=>changeDesk("miss",state.next)}>{t("skip")}</button>}
         </div>

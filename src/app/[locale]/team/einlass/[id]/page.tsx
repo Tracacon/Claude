@@ -75,7 +75,7 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   const rechner = view === "pos" && !legacySale && !("error" in kasse) && (rehearsal || livePrices
     ? <KasseRechner eventId={id} rehearsal={rehearsal} tiers={tiers.length ? tiers : HOMEPAGE_PRICES} examplePrices={!tiers.length} initial={kasse} />
     : <p className="card border-danger font-bold" role="alert" data-testid="rechner-no-prices">{(await getTranslations("Rechner"))("pricesMissing")}</p>);
-  const kasseDesk = gate || rechner || !("error" in kasse) && <KasseDesk key={`kasse-${view}`} eventId={id} rehearsal={rehearsal} initial={kasse} mode={view} user={nickname} digitalWait={digitalWait}/>;
+  const kasseDesk = gate || rechner || !("error" in kasse) && <KasseDesk key={`kasse-${id}-${view}-${rehearsal}`} eventId={id} rehearsal={rehearsal} initial={kasse} mode={view} user={nickname} digitalWait={digitalWait}/>;
 
   const deskParam = view === "control" ? "tageskasse=steuerung" : view === "pos" ? "tageskasse=1" : "";
   const liveView = view === "control" && !admin ? "tageskasse=1" : deskParam;

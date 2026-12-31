@@ -208,7 +208,14 @@ export async function kasseDeskAction(input: z.input<typeof deskInput>): Promise
   // Bezahlte Gruppen am Eingang aufrufen und abhaken gehört zur Einlasssteuerung: nur Admins
   if (!x.success || !who || who !== "admin" && x.data.action.startsWith("paid_")) return { error: "forbidden" };
   const p = x.data;
-  const { data,error } = await (await createClient()).rpc("pos_desk_action", { p_event:p.event, p_rehearsal:p.rehearsal, p_action:p.action, p_number:p.number, p_request:p.request });
+  const db = await createClient();
+  // Ein veralteter Steuerungs-Tab darf keine neue Nummer ohne privaten QR vergeben.
+  if(p.action==="issue"){
+    const flag=await db.rpc("desk_wait_enabled",{p_event:p.event,p_rehearsal:p.rehearsal});
+    if(flag.data===true)return {error:"digital_wait_required"};
+    if(flag.error && flag.error.code!=="PGRST202")return {error:"unavailable"};
+  }
+  const { data,error } = await db.rpc("pos_desk_action", { p_event:p.event, p_rehearsal:p.rehearsal, p_action:p.action, p_number:p.number, p_request:p.request });
   if(!error && data?.ok && !p.rehearsal && ["next","miss"].includes(p.action)) pushDeskWait(p.event);
   return error || !data ? { error:"unavailable" } : data;
 }
