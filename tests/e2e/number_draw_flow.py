@@ -123,6 +123,16 @@ with sync_playwright() as p:
     expect(stage.get_by_text("Ton bereit")).to_be_visible(timeout=5000)
     stage.get_by_role("button", name="Sound testen").click()
     assert stage.evaluate("window.drawAudioStarts.some(d => Math.abs(d - 6) < .05)"), "Import-Ton fehlt"
+    # Zweites Fenster darf nicht zugleich dieselbe MP3 abspielen.
+    c.set_offline(False)
+    stage2 = c.new_page()
+    stage2.goto(stage.url)
+    expect(stage2.get_by_text("Eigene Tonspur: tonspur-probe.wav")).to_be_visible(timeout=5000)
+    stage2.get_by_role("button", name="Ton aktivieren").click()
+    expect(stage2.get_by_text("Ton nicht verfügbar – anderes Beamerfenster schließen und erneut versuchen")).to_be_visible(timeout=5000)
+    assert stage2.evaluate("window.drawAudioStarts.length") == 0
+    stage2.close()
+    c.set_offline(True)
     first_sounds = stage.evaluate("window.drawAudioStarts.length")
     stage.get_by_role("button", name="Vollbild starten").click()
     # Headless-Chromium-Ausgaben ohne Fullscreen-API müssen den bestehenden
@@ -150,7 +160,7 @@ with sync_playwright() as p:
     expect(stage.get_by_text("Keine Tonspur geladen – die Ziehung bleibt stumm.")).to_be_visible()
     on_stage(second)
     assert ticket() == second
-    stage.get_by_role("button", name="Ton ausschalten").click()
+    expect(stage.get_by_role("button", name="Ton aktivieren")).to_be_disabled()
     muted_sounds = stage.evaluate("window.drawAudioStarts.length")
     a.get_by_role("button", name="Gewinn übergeben").click()
     expect(stage.get_by_text("Die nächste Ziehung folgt.")).to_be_visible()

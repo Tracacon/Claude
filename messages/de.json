@@ -3429,7 +3429,7 @@
     "soundVolume": "Lautstärke",
     "soundTest": "Sound testen",
     "soundReady": "Ton bereit",
-    "soundBlocked": "Ton nicht freigegeben – erneut versuchen",
+    "soundBlocked": "Ton nicht verfügbar – anderes Beamerfenster schließen und erneut versuchen",
     "soundHint": "Vor Vollbild den Ton aktivieren.",
     "customSoundChoose": "Tonspur auswählen",
     "customSoundReady": "Eigene Tonspur: {name}",

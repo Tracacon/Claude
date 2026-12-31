@@ -3429,7 +3429,7 @@
     "soundVolume": "Volume",
     "soundTest": "Test sound",
     "soundReady": "Sound ready",
-    "soundBlocked": "Sound blocked – try again",
+    "soundBlocked": "Sound unavailable – close the other stage window and try again",
     "soundHint": "Enable sound before entering fullscreen.",
     "customSoundChoose": "Choose audio track",
     "customSoundReady": "Custom audio: {name}",

@@ -101,6 +101,8 @@ export function NumberDrawMonitor({ draw, copy, displayCopy, drawingLabel, heade
   function clearSound() {
     ++restoreGeneration.current;
     sound.current?.clearCustom();
+    sound.current?.mute();
+    setSoundState("off");
     try { localStorage.removeItem(DRAW_SOUND_STORAGE_KEY); setCustomError(false); }
     catch { setCustomError(true); }
     setCustomName("");
@@ -126,7 +128,6 @@ export function NumberDrawMonitor({ draw, copy, displayCopy, drawingLabel, heade
     audio.setVolume(volume / 100);
     const ready = await audio.enable();
     setSoundState(ready ? "ready" : "blocked");
-
   }
   useEffect(() => {
     const currentStage = stage.current;

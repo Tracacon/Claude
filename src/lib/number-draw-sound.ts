@@ -13,6 +13,22 @@ export class NumberDrawSound {
   private level = .65;
   private custom: AudioBuffer | null = null;
   private loadGeneration = 0;
+  private activationGeneration = 0;
+  private releaseLock: (() => void) | null = null;
+
+  /** Genau ein Beamerfenster pro Browserprofil darf den Ton ausgeben. */
+  private async acquireLock(generation: number) {
+    if (!navigator.locks) return false;
+    return new Promise<boolean>(resolve => {
+      void navigator.locks.request("tracacon-number-draw-sound", { ifAvailable: true }, lock => {
+        if (!lock || generation !== this.activationGeneration) { resolve(false); return; }
+        return new Promise<void>(release => {
+          this.releaseLock = release;
+          resolve(true);
+        });
+      }).catch(() => resolve(false));
+    });
+  }
 
   async loadCustom(bytes: ArrayBuffer) {
     if (!bytes.byteLength || bytes.byteLength > MAX_DRAW_SOUND_BYTES) throw Error("invalid file");
@@ -29,13 +45,18 @@ export class NumberDrawSound {
 
   async enable() {
     try {
+      if (this.active) return true;
+      const generation = ++this.activationGeneration;
       this.context ??= new AudioContext();
       this.gain ??= this.context.createGain();
       this.gain.disconnect();
       this.gain.connect(this.context.destination);
       this.gain.gain.value = this.level;
       await this.context.resume();
-      this.enabled = this.context.state === "running";
+      if (generation !== this.activationGeneration || this.context.state !== "running") return false;
+      const acquired = await this.acquireLock(generation);
+      if (generation !== this.activationGeneration) return false;
+      this.enabled = acquired;
       return this.enabled;
     } catch { return false; }
   }
@@ -73,7 +94,13 @@ export class NumberDrawSound {
     }
   }
 
-  mute() { this.enabled = false; this.stop(); }
+  mute() {
+    this.activationGeneration++;
+    this.enabled = false;
+    this.stop();
+    this.releaseLock?.();
+    this.releaseLock = null;
+  }
 
   dispose() {
     this.mute();

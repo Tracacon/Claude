@@ -5,6 +5,12 @@ function audioFixture() {
   const sources: { buffer: unknown; start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn>; connect: ReturnType<typeof vi.fn> }[] = [];
   const first = { duration: 6.228 }, next = { duration: 7 };
   let decoded = first;
+  let locked = false;
+  vi.stubGlobal("navigator", { locks: { request: async (_name: string, _flags: unknown, fn: (lock: object | null) => Promise<void> | void) => {
+    if (locked) { await fn(null); return; }
+    locked = true;
+    try { await fn({}); } finally { locked = false; }
+  } } });
   vi.stubGlobal("AudioContext", class {
     state = "running";
     destination = {};
@@ -29,6 +35,7 @@ describe("Ausschließlich die gewählte Bühnen-Tonspur", () => {
     expect(await sound.enable()).toBe(true);
     expect(sound.play()).toBe(false);
     expect(sources).toHaveLength(0);
+    sound.mute();
   });
   it("wechselt die Tonspur ohne den laufenden Ton abzuschneiden; Entfernen schaltet stumm", async () => {
     const { sources, first, next, setNext } = audioFixture();
@@ -45,5 +52,18 @@ describe("Ausschließlich die gewählte Bühnen-Tonspur", () => {
     sound.clearCustom();
     expect(sound.play()).toBe(false);
     expect(sources).toHaveLength(2);
+    sound.mute();
+  });
+  it("verhindert zwei gleichzeitig aktive Beamerfenster", async () => {
+    audioFixture();
+    const a = new NumberDrawSound(), b = new NumberDrawSound();
+    await a.loadCustom(new ArrayBuffer(16)); await b.loadCustom(new ArrayBuffer(16));
+    expect(await a.enable()).toBe(true);
+    expect(await b.enable()).toBe(false);
+    expect(b.play()).toBe(false);
+    a.mute();
+    await Promise.resolve();
+    expect(await b.enable()).toBe(true);
+    b.mute();
   });
 });
