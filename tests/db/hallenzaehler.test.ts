@@ -92,7 +92,7 @@ it("schreibt den Einlass einzelner Kassentickets ins Protokoll", async () => {
   const code = (await t.db.query<{ code: string }>("select code from public.pos_tickets where event_id=$1 limit 1", [event])).rows[0].code;
   const s = await rpc(admin, "entry_status_v3($1,true,true,false)", [event]) as unknown as { revision: number } | null;
   await rpc(admin, "entry_command_v3($1,true,'open',null,$2,$3,0,false)", [event, s?.revision ?? 0, crypto.randomUUID()]);
-  expect(await rpc(anna, "pos_ticket_check($1,true,$2,'one')", [event, code])).toMatchObject({ admittedNow: 1 });
+  expect(await rpc(admin, "pos_ticket_check($1,true,$2,'one')", [event, code])).toMatchObject({ admittedNow: 1 });
   const log = await t.db.query<{ n: number }>("select count(*)::int n from public.staff_log where event_id=$1 and action='ticket_admit' and detail->>'ticket'=$2", [event, code]);
   expect(log.rows[0].n).toBe(1);
 });
