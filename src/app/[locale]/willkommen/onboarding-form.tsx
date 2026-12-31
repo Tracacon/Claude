@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { FormError } from "@/components/form-error";
+import { PasswordField } from "@/components/password-field";
 import { Link } from "@/i18n/navigation";
 import { completeOnboarding, type FormState } from "@/lib/actions/profile";
 
@@ -31,28 +32,7 @@ export function OnboardingForm({ requirePassword = true }: { requirePassword?: b
         <FormError id="nickname-error" code={state.errors?.nickname} />
       </div>
 
-      {requirePassword && <>
-      <div>
-        <label htmlFor="password" className="label">{t("password")}</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={8}
-          aria-describedby="password-hint"
-          className="input"
-        />
-        <p id="password-hint" className="hint">{t("passwordHint")}</p>
-        <FormError code={state.errors?.password} />
-      </div>
-      <div>
-        <label htmlFor="password2" className="label">{t("password2")}</label>
-        <input id="password2" name="password2" type="password" autoComplete="new-password" required className="input" />
-        <FormError code={state.errors?.password2} />
-      </div>
-      </>}
+      {requirePassword && <PasswordField id="password" label={t("password")} autoComplete="new-password" hint={t("passwordHint")} error={state.errors?.password} />}
 
       <div>
         <label className="flex items-start gap-3">

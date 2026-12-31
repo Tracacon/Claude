@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { BotCheck } from "@/components/bot-check";
 import { CodeInput } from "@/components/code-input";
 import { FormError } from "@/components/form-error";
+import { PasswordField } from "@/components/password-field";
 import { Link } from "@/i18n/navigation";
 import { requestResetCode, saveNewPassword, verifyResetCode, type ResetState } from "@/lib/actions/auth";
 
@@ -67,16 +68,7 @@ export function ResetForm({ botKey }: { botKey?: string | null }) {
           <form action={saveAction} className="card space-y-4" noValidate>
             <input type="hidden" name="email" value={email} />
             <input type="text" name="username" autoComplete="username" value={email} readOnly hidden />
-            <div>
-              <label htmlFor="password" className="label">{t("newPassword")}</label>
-              <input id="password" name="password" type="password" autoComplete="new-password" required minLength={8} className="input" />
-              <FormError code={saveState.errors?.password} />
-            </div>
-            <div>
-              <label htmlFor="password2" className="label">{tO("password2")}</label>
-              <input id="password2" name="password2" type="password" autoComplete="new-password" required className="input" />
-              <FormError code={saveState.errors?.password2} />
-            </div>
+            <PasswordField id="password" label={t("newPassword")} autoComplete="new-password" hint={tO("passwordHint")} error={saveState.errors?.password} />
             <FormError code={saveState.errors?._form} />
             <button type="submit" className="btn-primary w-full" disabled={saving}>{t("save")}</button>
           </form>

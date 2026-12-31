@@ -24,6 +24,8 @@ with sync_playwright() as pw:
         # Der Flyer darf vor dem Anlegen des Profils schon zum Preischeck führen.
         page.goto(f"{base}/de/messepass/preis?konto=login")
         expect(page).to_have_url(re.compile(r"/de/anmelden\?weiter=preis$"))
+        # „next start“ leitet lokal auf „localhost“ um. Der Rückweg braucht dieselbe Adresse wie der Start.
+        page.goto(f"{base}/de/anmelden?weiter=preis")
         page.get_by_role("link", name=google).click()
         expect(page).to_have_url(re.compile(r"/de/willkommen$"))
         expect(page.locator('input[type="password"]')).to_have_count(0)
@@ -55,7 +57,6 @@ with sync_playwright() as pw:
         page.get_by_label("E-Mail-Adresse").fill("stammgast@example.test")
         page.get_by_label("Nickname").fill("Stammgast")
         page.get_by_label("Passwort", exact=True).fill("Messekarten!2026")
-        page.get_by_label("Passwort wiederholen").fill("Messekarten!2026")
         page.locator('input[name="confirmAge"]').check()
         page.locator('input[name="acceptTerms"]').check()
         page.get_by_role("button", name="Konto erstellen").click()
@@ -70,5 +71,18 @@ with sync_playwright() as pw:
         page.get_by_role("link", name=google).click()
         expect(page).to_have_url(re.compile(r"/de/profil$"))
         expect(page.get_by_role("heading", name="Stammgast", exact=True)).to_be_visible()
+
+    # Ohne vorgemerktes Ziel geht es nach der Begrüßung direkt ins Profil, ohne Frage nach der Rolle.
+    with browser.new_context(**mobile) as context:
+        context.add_cookies([{"name": "tc_oauth_test_account", "value": "neu@example.test", "url": base}])
+        page = context.new_page()
+        page.goto(f"{base}/de/anmelden")
+        page.get_by_role("link", name=google).click()
+        expect(page).to_have_url(re.compile(r"/de/willkommen$"))
+        page.get_by_label("Nickname").fill("GoogleNeu")
+        page.locator('input[name="confirmAge"]').check()
+        page.locator('input[name="acceptTerms"]').check()
+        page.locator('button[type="submit"]').first.click()
+        expect(page).to_have_url(re.compile(r"/de/profil$"), timeout=15_000)
 
     print("Google: Aktivierung, PKCE, Wiederanmeldung, Rolle und Preischeck-Rückweg geprüft")

@@ -597,6 +597,10 @@
     "hint": "Du bleibst auf diesem Gerät angemeldet, bis du dich abmeldest.",
     "roleNote": "Deine Rolle (Besucher, Händler, Sponsor oder Creator) wählst du erst nach der Anmeldung."
   },
+  "PasswordField": {
+    "show": "Passwort anzeigen",
+    "hide": "Passwort verbergen"
+  },
   "Onboarding": {
     "introGoogle": "Wähle deinen Nickname und bestätige dein Alter und die Regeln. Ein zusätzliches Passwort brauchst du nicht.",
     "title": "Willkommen bei Tracacon",
@@ -608,9 +612,8 @@
     "submit": "Los geht's",
     "saving": "Wird gespeichert …",
     "password": "Passwort",
-    "passwordHint": "Mindestens 8 Zeichen. Damit meldest du dich künftig auf jedem Gerät an.",
-    "password2": "Passwort wiederholen",
-    "roleNote": "Danach wählst du deine Rolle: Besucher, Händler, Sponsor oder Creator."
+    "passwordHint": "Mindestens 8 Zeichen. Mit dem Auge kannst du es ansehen.",
+    "roleNote": "Bist du Händler, Sponsor oder Creator? Das kannst du später in deinem Profil angeben."
   },
   "Profile": {
     "title": "Mein Profil",
@@ -637,7 +640,6 @@
     "passwordTitle": "Passwort",
     "passwordIntro": "Lege ein Passwort fest oder ändere es. Damit meldest du dich auf jedem Gerät mit E-Mail-Adresse und Passwort an.",
     "newPassword": "Neues Passwort",
-    "repeatPassword": "Passwort wiederholen",
     "savePassword": "Passwort speichern",
     "passwordSaved": "Passwort gespeichert. Du kannst dich jetzt auf jedem Gerät damit anmelden.",
     "instagram": "Instagram",
@@ -723,7 +725,6 @@
     "photos_pending": "Bitte warte, bis alle Fotos hochgeladen sind.",
     "password_short": "Das Passwort braucht mindestens 8 Zeichen.",
     "password_long": "Das Passwort darf höchstens 72 Zeichen haben.",
-    "password_mismatch": "Die beiden Passwörter stimmen nicht überein.",
     "password_weak": "Dieses Passwort ist zu schwach. Bitte wähle ein längeres oder ein anderes.",
     "password_same": "Das ist bereits dein aktuelles Passwort.",
     "login_wrong": "E-Mail-Adresse oder Passwort ist falsch.",
@@ -1125,7 +1126,7 @@
     "stepEmail": "Schritt 1 von 2: Konto mit E-Mail erstellen",
     "stepConfirm": "Schritt 2 von 2: Bestätigungscode eingeben",
     "email": "E-Mail-Adresse",
-    "passwordHint": "Mindestens 8 Zeichen. Damit meldest du dich künftig an.",
+    "passwordHint": "Mindestens 8 Zeichen. Mit dem Auge kannst du es ansehen.",
     "submit": "Konto erstellen",
     "submitting": "Wird erstellt …",
     "haveAccount": "Schon registriert?",
@@ -1141,7 +1142,7 @@
     "resend": "Code erneut senden",
     "resent": "Neuer Code ist unterwegs.",
     "showSignup": "Andere dürfen sehen, dass ich neu dabei bin (Balken „Neu dabei“). Kannst du jederzeit in den Einstellungen ändern.",
-    "roleNote": "Deine Rolle (Besucher, Händler, Sponsor oder Creator) wählst du im nächsten Schritt, nach der Anmeldung.",
+    "roleNote": "Bist du Händler, Sponsor oder Creator? Das kannst du später in deinem Profil angeben.",
     "linkTitle": "E-Mail bestätigen",
     "linkBusy": "Deine E-Mail-Adresse wird bestätigt. Gleich geht es in der App weiter …",
     "linkInvalid": "Dieser Link ist abgelaufen oder wurde schon benutzt. Ist dein Konto schon bestätigt, melde dich einfach an. Sonst registriere dich noch einmal.",

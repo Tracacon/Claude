@@ -24,7 +24,6 @@ with sync_playwright() as pw:
     owner.get_by_label("E-Mail-Adresse").fill("binder-post@example.com")
     owner.get_by_label("Nickname").fill("BinderBeitrag")
     owner.get_by_label("Passwort",exact=True).fill(password)
-    owner.get_by_label("Passwort wiederholen").fill(password)
     owner.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
     owner.get_by_role("checkbox",name=re.compile("Community-Regeln")).check()
     owner.get_by_role("button",name="Konto erstellen").click()

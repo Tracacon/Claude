@@ -21,7 +21,6 @@ with sync_playwright() as pw:
         main.get_by_label("E-Mail-Adresse").fill("linktest@example.invalid")
         main.get_by_label("Nickname").fill("LinkSammler")
         main.get_by_label("Passwort", exact=True).fill(FIXTURE_PASSWORD)
-        main.get_by_label("Passwort wiederholen").fill(FIXTURE_PASSWORD)
         main.locator('input[name="confirmAge"]').check()
         main.locator('input[name="acceptTerms"]').check()
         main.get_by_role("button", name="Konto erstellen").click()

@@ -11,10 +11,9 @@ export async function rememberBring(id: string) {
   });
 }
 
-export async function takeBring(chooseRoleFirst = false) {
+export async function takeBring() {
   const jar = await cookies();
   const id = jar.get(KEY)?.value;
-  if (chooseRoleFirst && bringPath(id)) return "/rolle";
   if (id) jar.delete(KEY);
   return bringPath(id);
 }

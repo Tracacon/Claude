@@ -597,6 +597,10 @@
     "hint": "You stay signed in on this device until you sign out.",
     "roleNote": "You choose your role (visitor, dealer, sponsor or creator) after signing in."
   },
+  "PasswordField": {
+    "show": "Show password",
+    "hide": "Hide password"
+  },
   "Onboarding": {
     "introGoogle": "Choose your nickname and confirm your age and the rules. You do not need a separate password.",
     "title": "Welcome to Tracacon",
@@ -608,9 +612,8 @@
     "submit": "Let's go",
     "saving": "Saving …",
     "password": "Password",
-    "passwordHint": "At least 8 characters. You'll use it to sign in on any device.",
-    "password2": "Repeat password",
-    "roleNote": "Next you choose your role: visitor, dealer, sponsor or creator."
+    "passwordHint": "At least 8 characters. Tap the eye to see it.",
+    "roleNote": "Are you a dealer, sponsor or creator? You can add that later in your profile."
   },
   "Profile": {
     "title": "My profile",
@@ -637,7 +640,6 @@
     "passwordTitle": "Password",
     "passwordIntro": "Set or change your password. Use it to sign in on any device with your email address and password.",
     "newPassword": "New password",
-    "repeatPassword": "Repeat password",
     "savePassword": "Save password",
     "passwordSaved": "Password saved. You can now use it to sign in on any device.",
     "instagram": "Instagram",
@@ -723,7 +725,6 @@
     "photos_pending": "Please wait until all photos are uploaded.",
     "password_short": "The password needs at least 8 characters.",
     "password_long": "The password can have at most 72 characters.",
-    "password_mismatch": "The two passwords don't match.",
     "password_weak": "This password is too weak. Please choose a longer or different one.",
     "password_same": "That's already your current password.",
     "login_wrong": "Wrong email address or password.",
@@ -1125,7 +1126,7 @@
     "stepEmail": "Step 1 of 2: Create an account with email",
     "stepConfirm": "Step 2 of 2: Enter your confirmation code",
     "email": "Email address",
-    "passwordHint": "At least 8 characters. You'll use it to sign in.",
+    "passwordHint": "At least 8 characters. Tap the eye to see it.",
     "submit": "Create account",
     "submitting": "Creating …",
     "haveAccount": "Already registered?",
@@ -1141,7 +1142,7 @@
     "resend": "Send code again",
     "resent": "A new code is on its way.",
     "showSignup": "Others may see that I'm new (the “New” bar). You can change this anytime in settings.",
-    "roleNote": "You choose your role (visitor, dealer, sponsor or creator) in the next step, after signing up.",
+    "roleNote": "Are you a dealer, sponsor or creator? You can add that later in your profile.",
     "linkTitle": "Confirm email",
     "linkBusy": "Confirming your email address. The app opens in a moment …",
     "linkInvalid": "This link has expired or was already used. If your account is already confirmed, just sign in. Otherwise register again.",

@@ -37,7 +37,7 @@ Du wirst erst Händler, wenn **unser Team dich freigibt**. Das passiert nach Tis
 4. Ab dann siehst du in deinem Profil den Reiter **„Shop“**.
 
 ### Weg 2: Antrag in der App
-1. Tippe auf tracacon.de auf **„Für Händler“**. Oder wähle nach der Anmeldung bei „Rolle wählen“ den Punkt „Händler“.
+1. Tippe auf tracacon.de auf **„Für Händler“**. Oder tippe oben in deinem Profil auf „Rolle wählen“ und wähle „Händler“.
 2. Wähle die Messe, trage deinen Shop-Namen ein (bis 60 Zeichen) und schreibe uns, falls nötig, eine kurze Nachricht.
 3. Tippe „Händler werden beantragen“.
 4. Du siehst den Status: ⏳ wartet, ✅ freigegeben, ✖️ abgelehnt. Pro Messe ein Antrag.

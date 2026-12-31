@@ -17,7 +17,6 @@ with sync_playwright() as p:
     page.get_by_label("E-Mail-Adresse").fill("share@example.com")
     page.get_by_label("Nickname").fill("Kartenfan")
     page.get_by_label("Passwort",exact=True).fill("Sammeln-2026!")
-    page.get_by_label("Passwort wiederholen").fill("Sammeln-2026!")
     page.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
     page.get_by_role("checkbox",name=re.compile("Community-Regeln")).check()
     page.get_by_role("button",name="Konto erstellen").click()

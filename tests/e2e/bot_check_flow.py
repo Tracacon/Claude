@@ -54,13 +54,11 @@ with sync_playwright() as p:
     a.get_by_label("E-Mail-Adresse").fill("bot@example.invalid")
     a.get_by_label("Nickname").fill("Mensch")
     a.get_by_label("Passwort", exact=True).fill(PASSWORD)
-    a.get_by_label("Passwort wiederholen").fill(PASSWORD)
     a.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
     a.get_by_role("button", name="Konto erstellen").click()
     # Fehler im Formular (Regeln fehlen): danach läuft die Prüfung neu
     expect(a.get_by_text("Bitte akzeptiere die Community-Regeln.")).to_be_visible()
     a.get_by_label("Passwort", exact=True).fill(PASSWORD)
-    a.get_by_label("Passwort wiederholen").fill(PASSWORD)
     a.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
     a.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
     a.get_by_role("button", name="Konto erstellen").click()

@@ -73,17 +73,10 @@ export async function register(_prev: RegisterState, formData: FormData): Promis
   const parsed = registerSchema.safeParse({
     ...values,
     password: str(formData, "password"),
-    password2: str(formData, "password2"),
     confirmAge: formData.get("confirmAge") ?? undefined,
     acceptTerms: formData.get("acceptTerms") ?? undefined,
   });
-  if (!parsed.success) {
-    const errors = toFieldErrors(parsed.error);
-    if (!errors.password && !errors.password2 && str(formData, "password") !== str(formData, "password2")) {
-      errors.password2 = "password_mismatch";
-    }
-    return { step: "form", values, errors };
-  }
+  if (!parsed.success) return { step: "form", values, errors: toFieldErrors(parsed.error) };
 
   const locale = await getLocale();
   const supabase = await createClient();
@@ -218,7 +211,7 @@ export async function verifyResetCode(_prev: ResetState, formData: FormData): Pr
 
 export async function saveNewPassword(_prev: ResetState, formData: FormData): Promise<ResetState> {
   const email = str(formData, "email");
-  const parsed = newPasswordSchema.safeParse({ password: str(formData, "password"), password2: str(formData, "password2") });
+  const parsed = newPasswordSchema.safeParse({ password: str(formData, "password") });
   if (!parsed.success) return { step: "password", email, errors: toFieldErrors(parsed.error) };
 
   const supabase = await createClient();

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { attachPhysicalVisit } from "@/lib/event-pass/physical-visit";
+import { takeBring } from "@/lib/bring-login";
 import { takePendingCheckin } from "@/lib/checkin";
 import { takePendingStationOrReturn } from "@/lib/stations";
 import { takeFlyerPriceCheck } from "@/lib/event-pass/price-entry";
@@ -38,14 +39,8 @@ export async function completeOnboarding(_prev: FormState, formData: FormData): 
     const parsed = googleOnboardingSchema.safeParse(shared);
     if (!parsed.success) return { errors: toFieldErrors(parsed.error), values };
   } else {
-    const password = str(formData, "password");
-    const password2 = str(formData, "password2");
-    const parsed = onboardingSchema.safeParse({ ...shared, password, password2 });
-    if (!parsed.success) {
-      const errors = toFieldErrors(parsed.error);
-      if (!errors.password && !errors.password2 && password !== password2) errors.password2 = "password_mismatch";
-      return { errors, values };
-    }
+    const parsed = onboardingSchema.safeParse({ ...shared, password: str(formData, "password") });
+    if (!parsed.success) return { errors: toFieldErrors(parsed.error), values };
     const pw = await supabase.auth.updateUser({ password: parsed.data.password });
     if (pw.error && pw.error.code !== "same_password") {
       return { errors: { password: passwordErrorCode(pw.error.code) }, values };
@@ -66,7 +61,8 @@ export async function completeOnboarding(_prev: FormState, formData: FormData): 
   const locale = await getLocale();
   await attachPhysicalVisit(user.id).catch(() => undefined);
   const dealer = await enterPortal();
-  return redirect({ href: (await takePendingCheckin()) ?? (await takePendingStationOrReturn()) ?? (await takeFlyerPriceCheck()) ?? (dealer ? "/haendler" : "/rolle"), locale }, RedirectType.replace);
+  // Keine Rollen-Frage mehr am Anfang: Neue sind Besucher, die Rolle lässt sich im Profil angeben
+  return redirect({ href: (await takePendingCheckin()) ?? (await takePendingStationOrReturn()) ?? (await takeFlyerPriceCheck()) ?? (dealer ? "/haendler" : (await takeBring()) ?? "/profil"), locale }, RedirectType.replace);
 }
 
 function passwordErrorCode(code?: string) {
@@ -80,7 +76,7 @@ function passwordErrorCode(code?: string) {
 /** Passwort festlegen oder ändern (im Profil). */
 export async function setPassword(_prev: FormState, formData: FormData): Promise<FormState> {
   await requireUser();
-  const parsed = newPasswordSchema.safeParse({ password: str(formData, "password"), password2: str(formData, "password2") });
+  const parsed = newPasswordSchema.safeParse({ password: str(formData, "password") });
   if (!parsed.success) return { errors: toFieldErrors(parsed.error) };
 
   const supabase = await createClient();
