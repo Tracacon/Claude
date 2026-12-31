@@ -2,7 +2,7 @@
 
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getMyProfile, canUseScanner, usesScanCredit } from "@/lib/auth";
-import { matchReading, parseReading, readAndMatch, DEFAULT_SCAN_MODEL, type AiBinding, type ScanMatch } from "@/lib/card-scan";
+import { matchReading, parseReading, readAndMatch, askAboutImage, DEFAULT_SCAN_MODEL, type AiBinding, type ScanMatch } from "@/lib/card-scan";
 import { agree, filterByName, recognizeBest, recognizeEach, toOnePieceMatch, toScanMatch, validGray, type CatalogIndex, type RecognizeResult } from "@/lib/card-recognize";
 import { onePieceWins } from "@/lib/card-game-pick";
 import { STRONG_FINE } from "@/lib/card-name-match";
@@ -10,6 +10,7 @@ import { numberIsShared, pickByNumber } from "@/lib/card-number-match";
 import { searchByCode, searchCards, type CodeSearchResult } from "@/lib/cards";
 import { claimMesseScan, messeScanActive } from "@/lib/messe-scan";
 import { claimGuestScan, isScanGuest } from "@/lib/guest-scan";
+import { LABEL_PROMPT, applyLabel, parseLabel, type Slab } from "@/lib/slab";
 import { getCardPrices } from "@/lib/card-prices";
 import type { CardPrices } from "@/lib/card-prices-shared";
 import { mapDbError } from "@/lib/db-errors";
@@ -77,8 +78,9 @@ export type ScanTiming = {
 };
 /** left: freie Scans (Mitglieder: Scan-Guthaben, Team/Admin: heute noch frei bis zur Tagesgrenze) */
 /** alt: Der zweite Ausschnitt (Binder-Seite, Kartenumriss) passte besser und wurde verwendet */
+/** slab: Angaben vom Etikett einer bewerteten Karte (nur Preis-Check) */
 /** learn: Kennung des gespeicherten Fotos (nur mit Zustimmung, siehe scan-learning-store.ts), beim Speichern mitschicken */
-export type ScanActionResult = ({ match: ScanMatch } | { error: ScanError }) & { left: number | null; timing?: ScanTiming; learn?: string; alt?: boolean };
+export type ScanActionResult = ({ match: ScanMatch } | { error: ScanError }) & { left: number | null; timing?: ScanTiming; learn?: string; alt?: boolean; slab?: Slab };
 
 const SCAN_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_SCAN_BYTES = 2_200_000;
@@ -113,6 +115,9 @@ async function grayFrom(formData: FormData, prefix: "" | "alt" = "") {
   if (!(blob instanceof Blob) || blob.size === 0 || blob.size > 480 * 480) return null;
   return validGray(new Uint8Array(await blob.arrayBuffer()), Number(formData.get(`${prefix}gw`)), Number(formData.get(`${prefix}gh`)));
 }
+
+/** Angaben vom Etikett in der Form einer KI-Lesung der Karte */
+const slabReading = (s: Slab) => ({ name: s.name, name_en: s.name, language: s.language as ScanMatch["reading"]["language"], number: s.number });
 
 /** Mindestwert im Feinvergleich, damit ein unsicherer Bildvergleich-Treffer gezeigt wird, wenn die KI nichts liest */
 const SHOW_FINE = 0.4;
@@ -223,15 +228,40 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   }
   /** Lernfoto (nur bei unsicherem Bildvergleich und mit Zustimmung): Kennung zum Bestätigen beim Speichern */
   let learning: Promise<string | null> | null = null;
+  // Preis-Check: Etikett eines Slabs lesen. Das Handy schickt den Ausschnitt nur, wenn über der Karte Schrift zu sehen ist.
+  // Nicht beim Messe-Preischeck: Dort ist je Scan nur eine KI-Freigabe möglich, und die braucht die Kartenerkennung.
+  const labelEntry = priceMode && !messe ? formData.get("label") : null;
+  const label = validScanBlob(labelEntry, MAX_DETAIL_BYTES) ? labelEntry : null;
+  const testSlab = !ai && label ? process.env.CARD_SCAN_TEST_SLAB : undefined;
+  const slabTask: Promise<Slab | null> = !label
+    ? Promise.resolve(null)
+    : !ai
+      ? Promise.resolve(testSlab ? parseLabel(testSlab) : null)
+      : label.arrayBuffer()
+          .then((b) => askAboutImage(ai, process.env.CARD_SCAN_MODEL || DEFAULT_SCAN_MODEL, LABEL_PROMPT, { base64: Buffer.from(b).toString("base64"), mime: label.type }))
+          .then(parseLabel)
+          .catch((e: unknown) => {
+            console.error("Kartenscanner (Etikett)", e instanceof Error ? e.message : e);
+            return null;
+          });
+  /** Ergebnis mit dem Etikett abgleichen; ohne Treffer die Karte über Name und Nummer vom Etikett suchen */
+  const withSlab = async (r: { match: ScanMatch } | { error: ScanError }, slab: Slab): Promise<{ match: ScanMatch }> => {
+    if ("match" in r && r.match.hits.length > 0) return { match: applyLabel(r.match, slab) };
+    const reading = { ...slabReading(slab), set_code: null };
+    const found = slab.name ? await matchReading(reading).catch(() => null) : null;
+    return { match: found ? applyLabel(found, slab) : { reading, hits: [], sure: false } };
+  };
   /** Ergebnis mit Zeitmessung zurückgeben (Kartendaten-Zeit ab infoFrom) */
-  const done = async (r: { match: ScanMatch } | { error: ScanError }, infoFrom?: number): Promise<ScanActionResult> => {
+  const done = async (result: { match: ScanMatch } | { error: ScanError }, infoFrom?: number): Promise<ScanActionResult> => {
+    const slab = await slabTask;
+    const r = slab ? await withSlab(result, slab) : result;
     if (infoFrom !== undefined) timing.info = since(infoFrom);
     timing.total = since(started);
     const learn = learning ? await learning : null;
     // Gäste: Eine nicht erkannte Karte kostet keinen Gratis-Scan
-    const missed = !("match" in r) || r.match.hits.length === 0;
+    const missed = !slab && (!("match" in r) || r.match.hits.length === 0);
     const rest = guestClaim && missed ? ((await guestClaim.refund()) ?? guestClaim.left) : (left as number);
-    return { ...r, left: rest, timing, ...(usedAlt ? { alt: true } : {}), ...(learn && "match" in r ? { learn } : {}) };
+    return { ...r, left: rest, timing, ...(slab ? { slab } : {}), ...(usedAlt ? { alt: true } : {}), ...(learn && "match" in r ? { learn } : {}) };
   };
 
   if (!ai) {
@@ -272,6 +302,18 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
     const t = Date.now();
     const m = await toScanMatch(recognized).catch(() => null);
     if (m?.sure) return done({ match: m }, t);
+  }
+
+  // Slab: Name und Nummer vom Etikett bestätigen eine der vordersten Bild-Karten, dann braucht es keine KI-Lesung der Karte
+  const slab = label ? await slabTask : null;
+  if (slab && recognized) {
+    const reading = slabReading(slab);
+    const pick = pickByNumber(recognized.candidates, reading);
+    if (pick) {
+      const t = Date.now();
+      const m = await toScanMatch({ candidates: [pick, ...recognized.candidates.filter((c) => c !== pick)], sure: !numberIsShared(recognized.candidates, reading) }).catch(() => null);
+      if (m) return done({ match: m }, t);
+    }
   }
 
   // 2. Nur wenn der Bildvergleich unsicher ist: KI-Lesung (Name, Kürzel, Nummer) und mit dem Bildvergleich abgleichen.

@@ -248,6 +248,23 @@ Browsertest des Scan-Modus: `tests/e2e/scan_flow.py` (ohne echte KI, siehe `test
   halten das Speichern der anderen nicht mehr auf, sie bleiben in der Liste.
 - „Zustand für alle“ wird auf dem Gerät gemerkt und beim nächsten Mal vorgeschlagen. „Nächste Seite“ öffnet gleich die Kamera.
 
+## Slabs im Preis-Check (31.12., Stufe 1)
+
+- Bewertete Karten (PSA, BGS, CGC, SGC, TAG, ACE): Das Handy schneidet zusätzlich den Bereich **über** der Karte aus (`labelArea`,
+  `gray.ts`) und schickt ihn nur mit, wenn dort Platz für ein Etikett ist und Schrift zu sehen ist (`textShare`). Der Server
+  fragt die KI einmal nach Firma, Note, Nummer, Name (`LABEL_PROMPT`, `src/lib/slab.ts`), gleichzeitig mit dem Bildvergleich.
+  Ein Slab ist es nur mit bekannter Firma und dazu Zertifikatsnummer oder Note samt Name, sonst bleibt alles beim normalen Preis.
+- Das Etikett hilft der Kartenerkennung: Passt Nummer und Name zu einer der vordersten Bild-Karten, entfällt die KI-Lesung der
+  Karte. Widerspricht die Nummer, steht „Bitte prüfen“ dabei (`applyLabel`).
+- Ansicht `scan-slab.tsx`: Note und Sprache ändern, Link zu verkauften Artikeln bei eBay.de, Prüfseite der Firma, 80/90/100 % des
+  selbst eingetippten Preises. „Nummer eintippen“ öffnet die Eingabe von Hand (kein Scan). Die App ruft keine Preise von eBay ab.
+- „In die Sammlung“ öffnet das Formular mit Art Slab und Bewertung vorausgefüllt (`?art=slab&bewertung=PSA 10`).
+- Nicht beim Messe-Preischeck (`/scannen/messe`): `claim_messe_scan_ai` gibt je Scan nur eine KI-Freigabe, und die braucht die Karte.
+  Von Hand eintippen geht auch dort.
+- **Messung (nur der Teil auf dem Handy):** 107 echte Fotos normaler Karten (Zweig `messung-kamera`): bei 21 ginge eine zusätzliche
+  KI-Frage hinaus, davon 7 ohne gefundenen Umriss. 48 nachgebaute Slab-Bilder (4 Etikettfarben, 3 Hintergründe, 0 und 3 Grad): 48 bemerkt.
+  **Offen:** Wie gut die KI echte Etiketten liest, ist noch nicht gemessen. Dafür fehlen Fotos echter Slabs.
+
 ## Messe-Preischeck (Opt-in, kein Abzug von Scan-Guthaben)
 
 - Permanenter QR `/preis` bleibt erhalten. Der NYCS-Flyer kann `/de/preis?messe=<QR-Code>` verwenden. Außerhalb des freigegebenen Terminfensters oder ohne Migration wird der bisherige Preischeck angeboten (10 Gastscans beziehungsweise normales Mitgliedskonto). Ein freigegebener Event-QR tauscht den Code gegen eine kurzlebige signierte HttpOnly-Kennung und leitet ohne Code im URL an `/scannen/messe` weiter. Das ist **kein Standortnachweis**: ein weitergeleiteter QR ist ebenfalls in diesem Zeitfenster nutzbar. Es werden keine GPS-Daten gesammelt. Kein neues Konto erforderlich, keine Fotoaufbewahrung, kein Guthabenabzug (auch für Mitglieder auf dieser gesonderten Preischeck-Seite).

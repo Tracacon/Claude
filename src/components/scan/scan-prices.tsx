@@ -10,6 +10,7 @@ import { priceScope, referencePrice, type CardPrices } from "@/lib/card-prices-s
 import type { ScanHit } from "@/lib/card-scan";
 import { CARD_LANGUAGES, CONDITIONS, MAX_QUANTITY } from "@/lib/marketplace";
 import { HitPicker } from "./scan-review";
+import { ScanSlab } from "./scan-slab";
 import type { ScanItem, ScanStack } from "./scan-types";
 
 /** Varianten, die man beim Preis wählt (Reverse Holo hat eigene Preise, 1. Edition einen eigenen Cardmarket-Filter) */
@@ -66,6 +67,7 @@ export function ScanPriceCheck({
   const h: ScanHit | null = it.picked >= 0 ? (it.hits[it.picked] ?? null) : null;
   const nameOf = (x: ScanHit) => (locale === "de" ? x.name : (x.name_en ?? x.name));
   const update = (patch: Partial<ScanItem>) => onChange({ ...stack, items: stack.items.map((x) => (x.key === it.key ? { ...x, ...patch } : x)) });
+  if (it.slab) return <ScanSlab item={it} slab={it.slab} guest={guest} messe={messe} onChange={update} onNext={onNext} onShare={onShare} />;
   // One Piece und japanische Karten aus der offiziellen Liste: kein Preis in der App, nur der gefilterte Link zu Cardmarket
   const onepiece = !!h && isOnePieceId(h.id);
   const linkOnly = !!h && !hasPriceSource(h.id);

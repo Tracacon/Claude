@@ -1,6 +1,7 @@
 import type { ScanTiming } from "@/lib/actions/cards";
 import { CONDITIONS } from "@/lib/marketplace";
 import type { CardReading, ScanHit } from "@/lib/card-scan";
+import type { Slab } from "@/lib/slab";
 
 /** Tempo-Messung je Karte in ms (Scan-Modus) */
 export type ItemTiming = {
@@ -34,6 +35,8 @@ export type ScanItem = {
   pocket: number | null;
   /** Kennung des gespeicherten Fotos (nur wenn das Mitglied dem Lernen aus Fotos zugestimmt hat) */
   learn?: string;
+  /** Bewertete Karte im Halter: Angaben vom Etikett oder von Hand (nur Preis-Check) */
+  slab?: Slab;
   /** Tempo-Messung (nur Scan-Modus mit Kamera) */
   timing?: ItemTiming;
 };
