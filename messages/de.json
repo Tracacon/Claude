@@ -3616,7 +3616,10 @@
     "noticeQueue": "Warteliste anzeigen",
     "noticeHint": "Nur die Monitoranzeige ändert sich. Der Ticketverkauf bleibt geschlossen; auf diesem Rechner wird die Anzeige sofort übernommen.",
     "stripIssuing": "Wir rufen dich auf, sobald Tickets verfügbar sind.",
+    "handoffLabel": "QR-Code scannen",
+    "stripHandoff": "Dieser Code ist nur einmal einlösbar.",
     "head": {
+      "handoff": "Warteliste",
       "issuing": "Ticketverkauf pausiert",
       "check": "Einen Moment bitte",
       "before": "Willkommen!",
@@ -3628,6 +3631,7 @@
       "wait": "Gleich bist du dran"
     },
     "title": {
+      "handoff": "Dein Warteplatz",
       "issuing": "Warteliste",
       "check": "Bitte auf das Team achten",
       "before": "Gleich geht’s los",
@@ -3638,6 +3642,7 @@
       "wait": "Nummer abwarten"
     },
     "sub": {
+      "handoff": "Scanne jetzt deinen persönlichen QR-Code.",
       "issuing": "Sichere dir deinen Platz auf der Liste beim Team.",
       "check": "Das Team hilft dir weiter.",
       "before": "Die Tageskasse öffnet in Kürze.",
@@ -3921,6 +3926,14 @@
     "pricesMissing": "Für dieses Event sind noch keine Tageskassenpreise freigegeben. Ein Admin speichert und bestätigt sie an der Tageskassen-Steuerung (Kasseneinstellungen)."
   },
   "DeskWait": {
+    "clearDisplay": "QR ausblenden · Aufrufmodus",
+    "estimateLabel": "Geschätzte Wartezeit (Minuten)",
+    "saveEstimate": "Wartezeit anzeigen",
+    "clearEstimate": "Schätzung ausblenden",
+    "estimateSaved": "Wartezeit aktualisiert.",
+    "estimatedMinutes": "Geschätzte Wartezeit: ca. {minutes} Min. · keine Einlassgarantie",
+    "handoffMigrationMissing": "Bitte die neue Wartelisten-SQL ausführen.",
+    "handoffClaimed": "Dieser QR wurde bereits eingelöst. Bitte wende dich ans Team.",
     "paperWatch": "Papiernummer verfolgen (ohne persönlichen Code)",
     "summary": "Digital wartend: {groups} Gruppen · {persons} Personen",
     "shortCalled": "Aufgerufen",
@@ -3932,12 +3945,12 @@
     "reloadMonitor": "Einstellung gespeichert. Bitte den Besuchermonitor einmal neu laden.",
     "controlHint": "Vor Ort eine Nummer je Gruppe ausgeben. Den persönlichen Code nur der Gruppe zeigen.",
     "persons": "Personen",
-    "issue": "Warteplatz mit QR ausgeben",
+    "issue": "Wartelistennummer erstellen",
     "warn": "Nächste Gruppe vorwarnen",
     "warnOk": "K {number} wurde vorgewarnt (kein Einlassaufruf).",
     "warnError": "Vorwarnung nicht möglich: Kasse/Einlass geschlossen oder nächste Nummer nicht digital.",
     "issueError": "Nicht bestätigt. Bitte prüfen und ggf. erneut versuchen.",
-    "privateHint": "Nur dieser Gruppe zeigen. Erst wenn der Gast gescannt hat, auf Fertig tippen.",
+    "privateHint": "Nur dieser Gruppe zeigen. Die nächste Nummer ersetzt den QR automatisch.",
     "privateQr": "Persönlicher Warteplatz-QR",
     "closeCode": "Fertig · Code ausblenden",
     "monitorQr": "Platz auf der Liste verfolgen",

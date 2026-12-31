@@ -12,6 +12,7 @@ export type EntryState = {
   closed?: boolean;
   cashManaged?: boolean;
   cashCurrent?: number | null;
+  estimatedWaitMinutes?: number | null;
   paidCalling?: number[];
   firstBatch?: number;
   missed?: number;

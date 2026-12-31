@@ -40,16 +40,14 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/[l
     const [state, times, guestQr] = await Promise.all([
       readEntry(id, rehearsal).catch(() => null), readParkTimes(id).catch(() => null), QRCode.toDataURL(guestUrl, { margin: 2, width: 480 }),
     ]);
-    const deskWaitQr = await QRCode.toDataURL(`${guestUrl}${query ? "&" : "?"}tageskasse=1`, { margin: 2, width: 480 });
-    return <ParkMonitor setup={{ ...monitorDays(e, locale), eventId: id, eventName: e.name, times, rehearsal, guestQr, deskWaitQr }} initial={state}
+    return <ParkMonitor setup={{ ...monitorDays(e, locale), eventId: id, eventName: e.name, times, rehearsal, guestQr }} initial={state}
       statusUrl={rehearsal ? `${base}/status?probe=1` : entryApiUrl(id, false)}
       deskUrl={rehearsal ? `${base}/status?probe=1&tageskasse=1` : entryApiUrl(id, true)} />;
   }
   const initial = await readEntry(id, rehearsal, false, desk).catch(() => null);
   const statusUrl = rehearsal ? `${base}/status?probe=1${desk ? "&tageskasse=1" : ""}` : entryApiUrl(id, desk);
   if (screen) {
-    const guestQr = await QRCode.toDataURL(guestUrl, { margin: 2, width: 480 });
-    return <DeskScreen setup={{ eventId: id, eventName: e.name, rehearsal, guestQr, digitalWait, issueWindow: { starts: Date.parse(e.starts_at)-4*3600_000, ends: Date.parse(e.ends_at) } }} initial={initial} statusUrl={statusUrl} />;
+    return <DeskScreen setup={{ eventId: id, eventName: e.name, rehearsal, digitalWait, issueWindow: { starts: Date.parse(e.starts_at)-4*3600_000, ends: Date.parse(e.ends_at) } }} initial={initial} statusUrl={statusUrl} />;
   }
   const profile = desk && digitalWait ? await getMyProfile() : null;
   return <EntryDisplay initial={initial} statusUrl={statusUrl} desk={desk} eventId={id} eventName={e.name} eventHref={`/termine/${id}`} rehearsal={rehearsal} digitalWait={digitalWait} signedIn={!!profile?.nickname} pushAvailable={digitalWait && isPushConfigured()} />;

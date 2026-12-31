@@ -27,7 +27,7 @@ export function ParkMonitor({ setup, initial, statusUrl, deskUrl }: { setup: Par
   return <div className="tc-park-page" onPointerDown={retry}>
     <div className="tc-park" ref={stage} onClick={() => { if (!full) void fullscreen(); }}>
       {scene && <ParkStage eventId={setup.eventId} scene={scene} times={times} eventName={setup.eventName} dayLabel={setup.dayLabel} rehearsal={setup.rehearsal}
-        state={live.state} time={live.time} guestQr={setup.guestQr} deskWaitQr={setup.deskWaitQr} party={party} desk={desk} />}
+        state={live.state} time={live.time} guestQr={setup.guestQr} party={party} desk={desk} />}
     </div>
     <MonitorBar fullscreen={fullscreen}>
       <button type="button" className="tc-monitor-button" aria-pressed={soundOn} onClick={() => saveMonitorSettings({ sound: !soundOn })}>{t(soundOn ? "soundOff" : "soundOn")}</button>

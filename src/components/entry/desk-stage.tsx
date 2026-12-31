@@ -10,10 +10,12 @@ import { ParkFriends } from "./park-friends";
 import { useLost, useWakeLock } from "./park-stage";
 import { useEntryState } from "./use-entry-state";
 import { useMonitorHost, useMonitorSettings, useMonitorClock } from "./use-monitor";
+import { useDeskDisplay } from "./use-desk-display";
+import type { DeskHandoffDisplay } from "@/lib/desk-handoff-display";
 import { activeDeskNotice } from "@/lib/monitor-link";
 
 type Live = Pick<ReturnType<typeof useEntryState>, "state" | "offline" | "time">;
-export type DeskSetup = { eventId: string; eventName: string; rehearsal: boolean; guestQr: string | null; digitalWait?: boolean; issueWindow?: { starts: number; ends: number } };
+export type DeskSetup = { eventId: string; eventName: string; rehearsal: boolean; digitalWait?: boolean; issueWindow?: { starts: number; ends: number } };
 
 /** Besuchermonitor an der Tageskasse. Gesteuert wird er im Team-Menü. */
 export function DeskScreen({ setup, initial, statusUrl }: { setup: DeskSetup; initial: EntryState | null; statusUrl: string }) {
@@ -22,15 +24,16 @@ export function DeskScreen({ setup, initial, statusUrl }: { setup: DeskSetup; in
   const { full, fullscreen } = useMonitorHost("kasse", () => stage.current, { event: setup.eventId, probe: setup.rehearsal, sound: "off", offline: live.offline });
   const notice = useMonitorSettings();
   const now=useMonitorClock();
+  const handoff=useDeskDisplay(setup.eventId,setup.rehearsal);
   useWakeLock();
   return <div className="tc-park-page">
-    <div className="tc-park" ref={stage} onClick={() => { if (!full) void fullscreen(); }}><DeskStage setup={setup} live={live} queueNotice={activeDeskNotice(notice, setup.eventId, setup.rehearsal, now)} now={now} /></div>
+    <div className="tc-park" ref={stage} onClick={() => { if (!full) void fullscreen(); }}><DeskStage setup={setup} live={live} queueNotice={activeDeskNotice(notice, setup.eventId, setup.rehearsal, now)} now={now} handoff={handoff} /></div>
     <MonitorBar fullscreen={fullscreen} />
   </div>;
 }
 
 /** Das Bild selbst, gleich für Monitor und Vorschau: Aufbau wie am Eingang, Texte der Kasse. */
-export function DeskStage({ setup, live: { state, offline, time }, queueNotice=false, now=0 }: { setup: DeskSetup; live: Live; queueNotice?: boolean; now?: number }) {
+export function DeskStage({ setup, live: { state, offline, time }, queueNotice=false, now=0, handoff=null }: { setup: DeskSetup; live: Live; queueNotice?: boolean; now?: number; handoff?: DeskHandoffDisplay|null }) {
   const t = useTranslations("DeskScreen");
   const wait = useTranslations("DeskWait");
   const entry = useTranslations("Entry");
@@ -39,18 +42,19 @@ export function DeskStage({ setup, live: { state, offline, time }, queueNotice=f
   // Eine Nummer gilt erst nach dem Einlass als erledigt. Wurde schon aufgerufen und steht niemand an, ist die Kasse frei.
   const inWindow=setup.rehearsal || !!setup.issueWindow && now>=setup.issueWindow.starts && now<setup.issueWindow.ends;
   const issuing=queueNotice && !offline && inWindow && (!state || state.closed===true);
-  const mode = lost ? "check" : issuing ? "issuing" : !state ? "before" : state.closed ? "closed" : time.stopped ? "stop"
+  const activeQr=handoff&&!offline&&inWindow?handoff:null;
+  const mode = lost ? "check" : activeQr ? "handoff" : issuing ? "issuing" : !state ? "before" : state.closed ? "closed" : time.stopped ? "stop"
     : state.cashManaged ? state.cashCurrent ? "customer" : state.hasQueue && !state.calledThrough ? "wait" : "open"
     : state.hasQueue ? state.calledThrough ? "call" : "wait" : "open";
   const timer = useStopTimer(mode === "stop" && !time.manual, time.seconds, state);
   const open = mode === "open" || mode === "customer" || mode === "wait" || mode === "call";
   const kind = open ? "open" : mode === "stop" ? "pause" : mode;
-  const title = mode === "customer" ? t("title.customer", { number: state!.cashCurrent! })
+  const title = mode === "handoff" ? t("numberOne",{number:activeQr!.number}) : mode === "customer" ? t("title.customer", { number: state!.cashCurrent! })
     : mode === "call" ? state!.lastCallFrom === state!.calledThrough ? t("numberOne", { number: state!.calledThrough }) : t("numberRange", { from: state!.lastCallFrom, to: state!.calledThrough })
     : t(`title.${mode}`);
   const sub = mode === "open" && state?.hasQueue ? t("sub.openQueue") : t(`sub.${mode}`);
-  // Der öffentliche Status-QR bleibt unabhängig von Kassenstatus und digitalem Warteplatz sichtbar.
-  const qr = setup.guestQr;
+  // Kein generischer QR. Nur der zuletzt ausgegebene Einmal-QR am lokalen Kassenmonitor.
+  const qr = activeQr?.qr??null;
   const clock = mode === "stop" && !time.manual;
 
   return <div className="tc-park-stage tc-desk" data-kind={kind} data-mode={mode} data-stop={clock} data-qr={!!qr}>
@@ -64,10 +68,11 @@ export function DeskStage({ setup, live: { state, offline, time }, queueNotice=f
           <EntryTrack progress={timer.progress} finished={timer.seconds === 0} mascot="/park/pika.webp" />
         </>}
         <p className="tc-park-sub">{sub}</p>
+        {!offline&&state?.estimatedWaitMinutes!=null&&(mode==="handoff"||mode==="issuing"||mode==="wait"||mode==="closed")&&<p className="tc-park-extra">{wait("estimatedMinutes",{minutes:state.estimatedWaitMinutes})}</p>}
       </div>
     </div>
-    {qr && <div className="tc-park-qr"><img src={qr} alt={entry("guestQr")} /><span>{setup.digitalWait ? wait("monitorQr") : wait("monitorStatusQr")}</span></div>}
+    {qr && <div className="tc-park-qr" data-testid="desk-handoff-monitor"><img src={qr} alt={t("handoffLabel")} /><span>{t("handoffLabel")}</span></div>}
     <ParkFriends eventId={setup.eventId} />
-    <p className="tc-park-strip">{t(mode === "issuing" ? "stripIssuing" : open || mode === "before" ? "strip" : "stripPause")}</p>
+    <p className="tc-park-strip">{t(mode === "handoff" ? "stripHandoff" : mode === "issuing" ? "stripIssuing" : open || mode === "before" ? "strip" : "stripPause")}</p>
   </div>;
 }
