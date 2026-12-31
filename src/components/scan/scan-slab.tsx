@@ -101,6 +101,7 @@ export function ScanSlab({ item, slab, guest = false, messe = false, onChange, o
           </>
         ) : <p className="error">{t("cardMissing")}</p>}
         <a href={check.href} target="_blank" rel="noopener noreferrer" className="btn btn-ghost w-full">{t(slab.company === "PSA" ? "checkPsa" : "check", { company: slab.company })}</a>
+        <p className="text-sm text-cream/70">{t("certHint")}</p>
         {!check.direct && slab.cert && <p className="text-sm text-cream/70">{t("typeCert", { cert: slab.cert })}</p>}
       </div>
 
@@ -176,6 +177,7 @@ export function SlabForm({ initial = null, onBack, onDone }: { initial?: Slab | 
         <div className="card space-y-3" role="status" data-testid="slab-qr">
           <p className="font-bold">{t("qrRead", { slab: [initial.company, initial.grade].filter(Boolean).join(" "), cert: initial.cert })}</p>
           <a href={certUrl(initial).href} target="_blank" rel="noopener noreferrer" className="btn btn-primary w-full">{t(initial.company === "PSA" ? "checkPsa" : "check", { company: initial.company })}</a>
+          <p className="text-sm">{t("certHint")}</p>
           <p className="text-sm">{t("qrNext")}</p>
         </div>
       ) : <p>{t("formIntro")}</p>}
