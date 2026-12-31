@@ -52,6 +52,8 @@ TCGDEX_API_URL=http://127.0.0.1:54400 CARD_SCAN_TEST_READING='{"name":"Zobiris",
 python3 tests/e2e/scan_flow.py http://127.0.0.1:3005
 ```
 
+Weniger Umwege (App mit `SUPABASE_SECRET_KEY=sb_secret_test VAPID_PRIVATE_KEY=test`): `python3 tests/e2e/shortcuts_flow.py http://localhost:3005 [screenshot-ordner]` prüft das „+“-Menü, „Später“ und die Umschalter im Profilmenü.
+
 Preis-Check ohne Konto (Server wie beim nächsten Block, zusätzlich `SUPABASE_SECRET_KEY=sb_secret_test`): `python3 tests/e2e/guest_scan_flow.py http://localhost:3005`
 
 Preis-Check mit One Piece (Testserver neu starten, zusätzlich mit der Katalogkarte `Verweis|Set|Nummer|Name|Sprache`):

@@ -8,6 +8,8 @@ import { mainSection } from "@/lib/nav-history";
 import { signOut } from "@/lib/actions/auth";
 import { setViewMode } from "@/lib/actions/view-mode";
 import { avatarUrl } from "@/lib/social";
+import { LanguageRow } from "./language-switch";
+import { ThemeRow } from "./theme-toggle";
 import { AreaIcon, type AreaIconName } from "./area-icons";
 
 export type UserMenuData = {
@@ -28,7 +30,7 @@ export type UserMenuData = {
   pass?: boolean;
   labels: Record<
     | "menu" | "myProfile" | "myListings" | "savedSearches" | "settings" | "feedback" | "team"
-    | "viewAs" | "viewTeam" | "viewDealer" | "viewVisitor" | "pass" | "admin" | "logout" | "profile" | "close",
+    | "viewAs" | "viewTeam" | "viewDealer" | "viewVisitor" | "pass" | "admin" | "logout" | "profile" | "close" | "darkMode" | "language",
     string
   >;
 };
@@ -164,6 +166,9 @@ export function UserMenu({ data, variant, bottomLabel, bottomActive }: { data: U
       <div className="my-1 border-t border-line" />
       {item("/einstellungen", "sliders", L.settings)}
       {item(`/kummerkasten?von=${encodeURIComponent(pathname)}`, "message", L.feedback)}
+      {/* Am Computer stehen beide schon sichtbar in der Kopfzeile */}
+      {variant === "sheet" && <ThemeRow label={L.darkMode} />}
+      {variant === "sheet" && <LanguageRow label={L.language} />}
       {/* Team: ein Eintrag, die Übersicht /team führt zu allen Team-Seiten */}
       {isTeam && item("/team", "team", L.team, data.reports + data.feedback)}
       <form action={signOut}>

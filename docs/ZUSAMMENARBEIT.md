@@ -46,6 +46,7 @@ Zwei KIs ändern nie gleichzeitig dieselben Dateien. Ist ein Bereich belegt: Dan
 | TRACACON WORLD (Startseiten-Karte, /messewelt, Map-Katalog, kurzer Rücklink) | Dot | dieser PR | Daniel hat Konzept am 25.12. bestätigt. Keine Änderungen an Spiel-Assets, Einlass, SQL oder privatem Filderhalle-Entwurf; [Map-Standard](TRACACON-WORLD.md). |
 | App-Hauptnavigation | ChatGPT | dieser PR | Feste App-Tabs und eindeutiger Scanner-Einstieg; keine Änderung an Installation oder Scannerlogik |
 | Einzelkarten teilen und Profil-Highlights (`src/components/scan/scan-prices.tsx`, Beitragseditor, `src/lib/highlights.ts`, `/highlights`) | Dot | dieser PR | Danis Auftrag; #301 vorher übernommen; reine Beitrags-/Angebotsauswahl, keine Scanner-Erkennung geändert |
+| Weniger Umwege: „+“ direkt ans Ziel, „Später“ beim Hinweis zu Mitteilungen, dunkle Ansicht und Sprache im Profilmenü (`create-menu.tsx`, `push-settings.tsx`, `user-menu.tsx`) | Claude | dieser PR | Auftrag von Daniel am 31.12.; keine Datenbankänderung |
 | Beiträge des Kontos „tracacon.de“ (`beitraege/`, `scripts/beitrag`) | Claude | – | eingerichtet |
 | QR-Etiketten für Händler, Verkauf scannen, Verkaufsliste (`src/components/labels`, `src/lib/labels*`, `/haendler/etiketten`, `/haendler/verkauf`, `/haendler/verkaeufe`, `/e/<code>`) | Claude | dieser PR | Schritt 1 zur Übernahme; Schritt 2 (Einkaufspreis, Export) folgt |
 | Startseiten: „Neu dabei“, freiwillige Anzeige auf tracacon.de (App-Feed, Privatsphäre, eigener Lesezugang) | Dot | #162 | zur Prüfung |

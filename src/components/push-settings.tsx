@@ -5,6 +5,10 @@ import { useEffect, useState, useTransition } from "react";
 import { sendTestPush, subscribePush, unsubscribePush } from "@/lib/actions/push";
 import { VAPID_PUBLIC_KEY } from "@/lib/push-shared";
 
+/** „Später“ auf der Startseite: so lange nicht mehr zeigen */
+const HIDE_KEY = "tracacon-push-hint-hidden-until";
+const HIDE_DAYS = 30;
+
 type Status = "checking" | "unsupported" | "ios-install" | "denied" | "off" | "on";
 
 function keyToBytes(base64url: string) {
@@ -24,11 +28,13 @@ async function currentSubscription() {
 
 /**
  * Mitteilungen aufs Handy ein- und ausschalten.
+ * dismissible: mit „Später“ für 30 Tage ausblenden (Startseite); in den Einstellungen bleibt alles erreichbar.
  * compact: kleiner Hinweis (z. B. auf der Aktivitätsseite), der nur erscheint, solange Mitteilungen aus sind.
  */
-export function PushSettings({ available, compact = false }: { available: boolean; compact?: boolean }) {
+export function PushSettings({ available, compact = false, dismissible = false }: { available: boolean; compact?: boolean; dismissible?: boolean }) {
   const t = useTranslations("Push");
   const [status, setStatus] = useState<Status>("checking");
+  const [hidden, setHidden] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -45,12 +51,25 @@ export function PushSettings({ available, compact = false }: { available: boolea
       } else {
         next = (await currentSubscription()) ? "on" : "off";
       }
-      if (!cancelled) setStatus(next);
+      let until = 0;
+      try {
+        if (dismissible) until = Number(localStorage.getItem(HIDE_KEY) ?? 0);
+      } catch {}
+      if (cancelled) return;
+      setHidden(Date.now() < until);
+      setStatus(next);
     })().catch(() => !cancelled && setStatus("unsupported"));
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [dismissible]);
+
+  function later() {
+    try {
+      localStorage.setItem(HIDE_KEY, String(Date.now() + HIDE_DAYS * 86400_000));
+    } catch {}
+    setHidden(true);
+  }
 
   function enable() {
     setMessage(null);
@@ -100,13 +119,14 @@ export function PushSettings({ available, compact = false }: { available: boolea
   }
 
   if (!available) return compact ? null : <p className="text-sm text-cream/70">{t("notReady")}</p>;
-  if (compact && status !== "off") return null;
+  if (compact && (status !== "off" || hidden)) return null;
 
   if (compact) {
     return (
-      <div className="card flex flex-wrap items-center gap-3 border-brand/40">
-        <p className="min-w-0 flex-1 text-sm">{t("hint")}</p>
+      <div className="card flex flex-wrap items-center gap-3 border-brand/40" data-testid="push-hint">
+        <p className={`min-w-0 text-sm ${dismissible ? "basis-full" : "flex-1"}`}>{t("hint")}</p>
         <button type="button" className="btn-primary" onClick={enable} disabled={pending}>{t("enable")}</button>
+        {dismissible && <button type="button" className="min-h-11 px-2 text-sm font-bold text-cream/75 hover:text-cream" onClick={later}>{t("later")}</button>}
       </div>
     );
   }

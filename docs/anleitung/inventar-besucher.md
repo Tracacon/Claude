@@ -110,16 +110,16 @@ Alles andere führt zur Anmeldung (Marktplatz-Kontakt, Likes, Folgen, Kommentier
 
 ### 3.2 Kopfzeile
 - **Handy:** Logo (Link zum Feed), Zurück-Pfeil (je nach Seite), Lupe (Suche), "+" (nur auf Feed, Marktplatz, Profil), Herz (Aktivität, mit Zähler), Nachrichten-Symbol (mit Zähler). Gast: "Anmelden"-Knopf.
-- **Computer:** zusätzlich Texte "Termine", "Marktplatz", "Suchen", "Scannen", "Nachrichten", Profilmenü mit Namen, "Registrieren" (Gast), Tag-/Nachtmodus-Schalter und Sprachwahl. Auf dem Handy stehen Tag-/Nachtmodus und Sprachwahl in der Fußzeile.
+- **Computer:** zusätzlich Texte "Termine", "Marktplatz", "Suchen", "Scannen", "Nachrichten", Profilmenü mit Namen, "Registrieren" (Gast), Tag-/Nachtmodus-Schalter und Sprachwahl. Auf dem Handy stehen Tag-/Nachtmodus und Sprachwahl in der Fußzeile und für Mitglieder im Profilmenü.
 - **Quelle:** `src/components/site-header.tsx`, `back-button.tsx`, `theme-toggle.tsx`, `language-switch.tsx`, `site-footer.tsx`.
 
 ### 3.3 "+"-Menü (Erstellen)
 - **Wo:** Plus-Symbol oben (Handy nur auf Feed, Marktplatz, Profil; Computer immer). Nur für Mitglieder (`onboarded`).
-- **Einträge:** "Beitrag" (`/beitrag/neu`: Fotos und Text teilen), "Inserat" (`/marktplatz/neu`: Karten verkaufen oder tauschen), "Zur Sammlung" (`/marktplatz/neu?sammlung=1`: Karten einpflegen und zeigen). Mit Scanner zusätzlich "Karten einscannen" (`/scannen`) und "Binderseite scannen" (`/scannen?modus=seite`).
+- **Einträge:** "Beitrag" (`/beitrag/neu`: Fotos und Text teilen), "Inserat" (`/marktplatz/neu?hand=1`: Karten verkaufen oder tauschen), "Karte von Hand eintragen" (`/marktplatz/neu?sammlung=1&hand=1`). Alle führen direkt ans Ziel, ohne zweite Auswahlseite. Mit Scanner zusätzlich "Karten einscannen" (`/scannen`) und "Binderseite scannen" (`/scannen?modus=seite`).
 - **Quelle:** `src/components/create-menu.tsx`.
 
 ### 3.4 Profilmenü (angemeldet)
-- **Einträge:** Mein Profil, Meine Inserate (`/meine-inserate`), Meine Suchaufträge (`/suchauftraege`), Messepass (nur wenn Messepass live), Einstellungen (`/einstellungen`), Kummerkasten (`/kummerkasten`), Abmelden. Die Einträge "Ansicht wechseln", "Team", "Admin" sehen nur Team/Admin.
+- **Einträge:** Mein Profil, Meine Inserate (`/meine-inserate`), Meine Suchaufträge (`/suchauftraege`), Messepass (nur wenn Messepass live), Einstellungen (`/einstellungen`), Kummerkasten (`/kummerkasten`), am Handy "Dunkle Ansicht" und "Sprache", Abmelden. Die Einträge "Ansicht wechseln", "Team", "Admin" sehen nur Team/Admin.
 - **Quelle:** `src/components/user-menu.tsx`, `src/lib/user-menu-data.ts`.
 
 ### 3.5 Wisch- und Zurück-Gesten
@@ -360,7 +360,7 @@ Für Gäste gesperrt. Gast und Konto ohne Scanner sehen `/scannen/einstieg` (Erk
 - **Quelle:** `src/components/presence-ping.tsx`, `online-avatar.tsx`, `src/lib/actions/presence.ts`, `einstellungen/presence-form.tsx`.
 
 ### 10.4 Mitteilungen aufs Handy (Push)
-- **Wo:** Hinweiskasten im Feed, in Aktivität, Suchaufträgen und unter Einstellungen → Privatsphäre ("Mitteilungen aufs Handy").
+- **Wo:** Hinweiskasten im Feed (mit "Später" 30 Tage ausblendbar), in Aktivität, Suchaufträgen und unter Einstellungen → Privatsphäre ("Mitteilungen aufs Handy").
 - **Schritte:** "Mitteilungen einschalten", Erlaubnis geben, "Test senden", "Ausschalten". Gilt je Gerät. Mitteilungen bei: neuer Follower, Folgeanfrage, angenommene Anfrage, Like, Kommentar, Tauschinteresse, Treffer zum Suchauftrag, Herz auf Karte/Binder.
 - **Bedingungen:** nur wenn `VAPID_PRIVATE_KEY` und `SUPABASE_SECRET_KEY` gesetzt sind, sonst Hinweis "wird gerade eingerichtet". iPhone nur, wenn die App auf dem Home-Bildschirm liegt. Konto nötig.
 - **Quelle:** `src/components/push-settings.tsx`, `src/lib/push.ts`, `src/lib/actions/push.ts`, `public/sw.js`, Migration `20261125220000_push.sql`.
