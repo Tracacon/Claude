@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { getMyProfile } from "@/lib/auth";
 import { createClient as anonymousClient } from "@supabase/supabase-js";
 import { supabaseEnv } from "@/lib/env";
 import type { EntryState } from "@/lib/entry-state";
@@ -41,14 +42,20 @@ export async function readParkTimes(event: string): Promise<ParkTimes | null> {
 export type MonitorFigure = { id: string; name: string };
 /** Vom Team freigegebene Figuren der Gäste */
 export async function readMonitorFigures(event: string): Promise<MonitorFigure[]> {
-  const result = await publicDb().rpc("monitor_figures_shown", { p_event: event });
+  const profile = await getMyProfile();
+  if (!profile || !["team", "admin"].includes(profile.role)) return [];
+  const result = await (await createClient()).rpc("monitor_figures_shown", { p_event: event });
   if (result.error) throw Error("monitor figures unavailable");
   return (result.data as MonitorFigure[] | null) ?? [];
 }
 
 /** Bild einer Figur als Base64; `team` erlaubt angemeldeten Teammitgliedern auch ungeprüfte */
-export async function readMonitorFigurePicture(figure: string, team: boolean): Promise<string | null> {
-  const result = await (team ? await createClient() : publicDb()).rpc("monitor_figure_picture", { p_figure: figure });
+export async function readMonitorFigurePicture(event: string, figure: string, team: boolean): Promise<string | null> {
+  const profile = await getMyProfile();
+  if (!profile || !["team", "admin"].includes(profile.role)) return null;
+  const client = await createClient();
+  const result = team ? await client.rpc("monitor_figure_picture", { p_figure: figure })
+    : await client.rpc("monitor_figure_picture_display", { p_event: event, p_figure: figure });
   if (result.error) throw Error("monitor figure unavailable");
   return result.data as string | null;
 }
