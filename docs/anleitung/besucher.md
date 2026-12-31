@@ -78,11 +78,11 @@ Tipp ohne Konto: Im Marktplatz kannst du Angebote ansehen.
 
 Oben:
 - **Lupe:** Suche
-- **Plus „+“:** Beitrag, Inserat oder Karten einscannen (nur auf Start, Markt und Profil sichtbar)
+- **Plus „+“:** Beitrag, Inserat, Karten einscannen, Binderseite scannen oder eine Karte von Hand eintragen. Jeder Punkt führt direkt ans Ziel (nur auf Start, Markt und Profil sichtbar)
 - **Herz (Aktivität):** Wer dir gefolgt ist, wer dich geliked hat (nur mit Konto)
 - **Brief:** Deine Nachrichten
 
-Tipps: Von links nach rechts wischen = zurück. Seite nach unten ziehen = neu laden. Am Handy unten im Fuß der Seite findest du auch den Hell/Dunkel-Schalter und die Sprachwahl (Deutsch/Englisch).
+Tipps: Von links nach rechts wischen = zurück. Seite nach unten ziehen = neu laden. Dunkle Ansicht und Sprache (Deutsch/Englisch) stellst du im Profilmenü um. Am Handy findest du beides auch unten im Fuß der Seite.
 
 ---
 
@@ -130,7 +130,7 @@ Tippe auf die **Lupe**. Sie zeigt dir **Mitglieder** und **Termine** sofort beim
 ## 9. Selbst etwas verkaufen oder tauschen (Inserat)
 
 1. Tippe „+“ → „Inserat“.
-2. Am einfachsten: **„Von Hand eintragen“**. Oder: Karte scannen, prüfen, speichern. Sie liegt dann in deiner **Sammlung**. Öffne sie dort und tippe **„Markieren als“** Tausch, Verkauf oder Verschenken. Erst dann wird sie zum Inserat. Ein Scan allein macht noch kein Inserat.
+2. Das Formular öffnet sich direkt. Oder: „+“ → „Karten einscannen“, prüfen, speichern. Sie liegt dann in deiner **Sammlung**. Öffne sie dort und tippe **„Markieren als“** Tausch, Verkauf oder Verschenken. Erst dann wird sie zum Inserat. Ein Scan allein macht noch kein Inserat.
 3. Wähle das Spiel und die Art (Einzelkarte, Slab, Sealed, Konvolut, Bulk, Zubehör, Sonstiges).
 4. Wähle, was du willst: Verkauf, Tausch, Verkauf oder Tausch, Verschenken. „Nur Sammlung“ heißt: nicht im Marktplatz. Wer dein Profil oder den Binder sehen darf, sieht die Karte aber trotzdem. Nur für dich? Lege sie in einen Binder mit **„Nur ich“**.
 5. Trage Preis, Zustand, Sprache und Variante ein. Tipp: Bei Set-Kürzel und Kartennummer findet die App die Karte selbst.
@@ -224,7 +224,7 @@ Deine **Sammlung** findest du im Profil unter dem Reiter „Sammlung“.
 
 **Herz-Symbol:** Dort siehst du neue Follower, Likes, Kommentare, Tauschinteresse und Treffer zu deinen Suchaufträgen.
 
-**Mitteilungen aufs Handy:** Auf „Mitteilungen einschalten“ tippen (im Feed oder unter Einstellungen → Privatsphäre) und erlauben. Auf dem iPhone geht das nur, wenn die App auf dem Home-Bildschirm liegt. Wenn dort „wird gerade eingerichtet“ steht, ist die Funktion noch nicht freigeschaltet.
+**Mitteilungen aufs Handy:** Auf „Mitteilungen einschalten“ tippen (im Feed oder unter Einstellungen → Privatsphäre) und erlauben. Mit „Später“ verschwindet der Hinweis auf der Startseite für 30 Tage. Auf dem iPhone geht das nur, wenn die App auf dem Home-Bildschirm liegt. Wenn dort „wird gerade eingerichtet“ steht, ist die Funktion noch nicht freigeschaltet.
 
 ---
 

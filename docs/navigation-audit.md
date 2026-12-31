@@ -10,7 +10,7 @@ Stand: 23.12.2026. Ziel: gleichbleibende Reihenfolge, übersichtliche Einstiege 
 | Termine | Event → Hallenplan/3D, Mitbringen, Händler-Challenge, Messepass, Station/Einlass; Event-Unterseiten zurück zum Event/entsprechenden Abschnitt, Event selbst zum tatsächlichen Einstieg bzw. Termine bei Direktlink. |
 | Scannen | Preis-Check (Gast: transparenter Einstieg, Anmeldung optional für Suche); aus Binder/Erstellen: Sammlungsscan/Binderseite, danach zurück in den Ursprung. |
 | Marktplatz | Filter → Inserat → Anbieterprofil/Kontakt; Filter/Quelle beim Rückweg erhalten. Bearbeitung zurück zum Inserat, Sammlungskarte zum zugehörigen Binder. |
-| Profil | Sammlung → Inserate → Beiträge → Abzeichen; Händler haben zusätzlich Shop zuerst. Reiterwischen bleibt im Profil, auch am Rand. Profilmenü: eigene Inserate, Suchaufträge, Messepass, Einstellungen, Feedback, ggf. Team, Ansicht wechseln, Abmelden. |
+| Profil | Sammlung → Inserate → Beiträge → Abzeichen; Händler haben zusätzlich Shop zuerst. Reiterwischen bleibt im Profil, auch am Rand. Profilmenü: eigene Inserate, Suchaufträge, Messepass, Einstellungen, Feedback, am Handy dunkle Ansicht und Sprache, ggf. Team, Ansicht wechseln, Abmelden. |
 | Sammlung | Binder → Karte → Bearbeiten bzw. neuer Binder. Bei direktem Binderlink Rückfall Sammlung; bei Einstieg aus Beitrag/anderem Bereich tatsächlicher Ursprung. |
 | Andere Profile | Folgen/Folgt → jeweiliges Profil; bei 3D-Einstieg ausdrücklich zurück zum Rundgang; Gastanmeldung behält das Profilziel. |
 | Händler | Event-/Buchungsübersicht chronologisch, Shop, Händlerprofil, ggf. Standwerkzeuge entsprechend freigegebener Rolle; Gastregistrierung aus Händler-Einstieg behält Messeauswahl. |

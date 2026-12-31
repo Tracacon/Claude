@@ -8,8 +8,8 @@ import { AreaIcon } from "./area-icons";
 type ScanLabels = { scan: string; scanHint: string; page: string; pageHint: string };
 
 /**
- * "+" wie bei Instagram: Beitrag oder Inserat erstellen, Karten zur Sammlung.
- * Mit Scanner (scan gesetzt) zusätzlich „Karten einscannen“ und „Binderseite scannen“.
+ * "+" wie bei Instagram: Jeder Eintrag führt direkt ans Ziel, ohne zweite Auswahlseite.
+ * Beitrag, Inserat, dann Karten für die Sammlung: mit Scanner (scan gesetzt) einscannen oder Binderseite, immer auch von Hand.
  */
 export function CreateMenu({
   labels,
@@ -69,18 +69,11 @@ export function CreateMenu({
                 <span className="block text-sm text-cream/60">{labels.postHint}</span>
               </span>
             </Link>
-            <Link href="/marktplatz/neu" onClick={close} className="flex items-center gap-4 rounded-xl px-3 py-3 hover:bg-tint/5">
+            <Link href="/marktplatz/neu?hand=1" onClick={close} className="flex items-center gap-4 rounded-xl px-3 py-3 hover:bg-tint/5">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-brand-ink"><MarketIcon /></span>
               <span>
                 <span className="block font-semibold">{labels.listing}</span>
                 <span className="block text-sm text-cream/60">{labels.listingHint}</span>
-              </span>
-            </Link>
-            <Link href="/marktplatz/neu?sammlung=1" onClick={close} className="flex items-center gap-4 rounded-xl px-3 py-3 hover:bg-tint/5">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-brand-ink"><AreaIcon name="cards" /></span>
-              <span>
-                <span className="block font-semibold">{labels.collection}</span>
-                <span className="block text-sm text-cream/60">{labels.collectionHint}</span>
               </span>
             </Link>
             {scan && (
@@ -106,6 +99,13 @@ export function CreateMenu({
                 </Link>
               </>
             )}
+            <Link href="/marktplatz/neu?sammlung=1&hand=1" onClick={close} className="flex items-center gap-4 rounded-xl px-3 py-3 hover:bg-tint/5">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-brand-ink"><AreaIcon name="cards" /></span>
+              <span>
+                <span className="block font-semibold">{labels.collection}</span>
+                <span className="block text-sm text-cream/60">{labels.collectionHint}</span>
+              </span>
+            </Link>
           </div>
       </dialog>
     </>

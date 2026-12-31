@@ -61,6 +61,8 @@ export const getUserMenu = cache(async () => {
             logout: t("logout"),
             profile: t("profile"),
             close: t("close"),
+            darkMode: t("darkMode"),
+            language: t("language"),
           },
         }
       : null;

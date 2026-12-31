@@ -87,7 +87,7 @@ export default async function FeedPage({ params }: PageProps<"/[locale]">) {
 
       <NewMembersBar people={newMembers} loggedIn={loggedIn} />
 
-      {loggedIn && <PushSettings available={isPushConfigured()} compact />}
+      {loggedIn && <PushSettings available={isPushConfigured()} compact dismissible />}
 
       {worldMaps.length === 0 && events.length > 0 && <EventStrip events={events} locale={locale} allLabel={t("allEvents")} />}
 

@@ -530,8 +530,8 @@
     "activity": "Activity",
     "activityCount": "Activity, {count} new",
     "back": "Back",
-    "createCollection": "Add to collection",
-    "createCollectionHint": "Add and show off your cards",
+    "createCollection": "Enter a card by hand",
+    "createCollectionHint": "Add to your collection without scanning",
     "priceCheck": "Price check",
     "createScan": "Scan cards",
     "createScanHint": "Camera on, hold your cards up one after another",
@@ -549,7 +549,8 @@
     "viewTeam": "Team",
     "viewDealer": "Dealer",
     "viewVisitor": "Visitor",
-    "teamRoles": "Roles and badges"
+    "teamRoles": "Roles and badges",
+    "darkMode": "Dark mode"
   },
   "Home": {
     "guestTitle": "What would you like to do?",
@@ -1657,7 +1658,8 @@
     "binderLike": "{nickname} likes your binder “{name}”.",
     "kasseRequest": "{nickname} wants access to the box office ({event}). Tap to approve.",
     "kasseApproved": "Box office {event}: approved. The box office is open now.",
-    "kasseDenied": "Box office {event}: access declined."
+    "kasseDenied": "Box office {event}: access declined.",
+    "later": "Later"
   },
   "Install": {
     "title": "Get the Tracacon App on your phone",

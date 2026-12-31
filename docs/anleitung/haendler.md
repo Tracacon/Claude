@@ -111,7 +111,7 @@ Du inserierst wie jedes Mitglied. Ausführlich: Besucher-Anleitung, Abschnitt 9.
 
 **Kurz:**
 1. „+“ → „Inserat“.
-2. Karte scannen oder von Hand eintragen.
+2. Das Formular öffnet sich direkt. Karte dort eintragen oder mit der Kamera erkennen lassen.
 3. Spiel, Kategorie (Einzelkarte, geschlossene Packung = Sealed, bewertete Karte = Slab …), Preis, Zustand, Sprache und Fotos. **Einzelkarten und bewertete Karten (Slabs)** brauchen zum Verkaufen oder Tauschen **zwei Fotos (Vorder- und Rückseite)**, in der Sammlung oder zum Verschenken eines. Bei anderen Waren (Sealed, Bulk, Zubehör …) sind Fotos nicht Pflicht, aber empfohlen.
 4. Übergabe wählen („Auf einer Tracacon“, Abholung, Versand).
 5. „Zum Event mitbringen“ ankreuzen, wenn du es auf die Messe mitnimmst.

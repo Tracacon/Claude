@@ -530,8 +530,8 @@
     "activity": "Aktivität",
     "activityCount": "Aktivität, {count} neu",
     "back": "Zurück",
-    "createCollection": "Zur Sammlung",
-    "createCollectionHint": "Karten einpflegen und zeigen",
+    "createCollection": "Karte von Hand eintragen",
+    "createCollectionHint": "Ohne Scannen in deine Sammlung",
     "priceCheck": "Preis-Check",
     "createScan": "Karten einscannen",
     "createScanHint": "Kamera an, Karten nacheinander davorhalten",
@@ -549,7 +549,8 @@
     "viewTeam": "Team",
     "viewDealer": "Händler",
     "viewVisitor": "Besucher",
-    "teamRoles": "Rollen und Abzeichen"
+    "teamRoles": "Rollen und Abzeichen",
+    "darkMode": "Dunkle Ansicht"
   },
   "Home": {
     "guestTitle": "Was möchtest du machen?",
@@ -1657,7 +1658,8 @@
     "binderLike": "{nickname} gefällt dein Binder „{name}“.",
     "kasseRequest": "{nickname} möchte an die Tageskasse ({event}). Zum Freigeben antippen.",
     "kasseApproved": "Tageskasse {event}: freigegeben. Die Tageskasse ist jetzt offen.",
-    "kasseDenied": "Tageskasse {event}: Zugang abgelehnt."
+    "kasseDenied": "Tageskasse {event}: Zugang abgelehnt.",
+    "later": "Später"
   },
   "Install": {
     "title": "Tracacon App aufs Handy holen",
