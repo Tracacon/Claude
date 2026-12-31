@@ -32,6 +32,7 @@ import {
   type DetectorState,
   type Point,
 } from "@/lib/scan-detect";
+import { PAGE_SURE, findPage } from "@/lib/scan-page";
 import { appendGray, cardFromFile, cardShot, findCardIn, grayForMatch } from "./gray";
 import { GuestCounter, GuestWall, guestAccountHref } from "./guest-offer";
 import { ScanPriceCheck } from "./scan-prices";
@@ -243,6 +244,8 @@ export function ScanMode(props: ScanModeProps) {
   const [page, setPage] = useState(() => firstFreePage(props.occupied[props.binder ?? ""] ?? []));
   const [photo, setPhoto] = useState<{ url: string; width: number; height: number; data: ImageData } | null>(null);
   const [quad, setQuad] = useState<Quad | null>(null);
+  /** Hat die App die Karten auf dem Foto selbst gefunden? Dann muss man die Ecken nicht verschieben */
+  const [pageFound, setPageFound] = useState(false);
   const [cells, setCells] = useState<("wait" | "reading" | "ok" | "empty" | "none")[]>([]);
   /** Binder-Seite: Fächer, die wegen eines Fehlers (z. B. Guthaben leer) nicht gescannt wurden */
   const [pageRest, setPageRest] = useState(0);
@@ -772,7 +775,11 @@ export function ScanMode(props: ScanModeProps) {
     }
     const x0 = (c.width - fw) / 2;
     const y0 = (c.height - fh) / 2;
-    setQuad([{ x: x0, y: y0 }, { x: x0 + fw, y: y0 }, { x: x0 + fw, y: y0 + fh }, { x: x0, y: y0 + fh }]);
+    // Eine Seite mit 3 × 3 Fächern ist hochkant; liegt das Foto quer, erst drehen lassen
+    const auto = c.height > c.width ? findPage(data) : null;
+    const found = auto !== null && auto.score >= PAGE_SURE;
+    setPageFound(found);
+    setQuad(found ? auto.quad : [{ x: x0, y: y0 }, { x: x0 + fw, y: y0 }, { x: x0 + fw, y: y0 + fh }, { x: x0, y: y0 + fh }]);
     setPhoto({ url, width: c.width, height: c.height, data });
     stopCamera();
     setPhase("corners");
@@ -978,8 +985,10 @@ export function ScanMode(props: ScanModeProps) {
           setError(null);
           setCollect(false);
           if (props.mode === "page") {
+            // Gleich die nächste Seite fotografieren; ohne Guthaben zur Startseite mit der Erklärung
             setPage((p) => p + 1);
-            setPhase("intro");
+            if (left === 0) setPhase("intro");
+            else void startPagePhoto();
           } else {
             // Weitere Karten: Kamera gleich wieder an
             void startLive();
@@ -1090,7 +1099,7 @@ export function ScanMode(props: ScanModeProps) {
   }
 
   if (phase === "corners" && photo && quad) {
-    return <CornerEditor photo={photo} quad={quad} onChange={setQuad} onBack={() => { setPhoto(null); void startPagePhoto(); }} onTurn={turnPagePhoto} onDone={scanPage} />;
+    return <CornerEditor found={pageFound} photo={photo} quad={quad} onChange={setQuad} onBack={() => { setPhoto(null); void startPagePhoto(); }} onTurn={turnPagePhoto} onDone={scanPage} />;
   }
 
   if (phase === "pageScan") {
@@ -1151,7 +1160,7 @@ export function ScanMode(props: ScanModeProps) {
         {latest ? (
           <LatestCard item={latest} hit={hitOf(latest)} name={(h) => nameOf(h)} price={trendOf(latest)} eur={eur} variantLabel={latest.variant ? tVariant(latest.variant) : null} onUndo={undoLast} big={priceMode} />
         ) : (
-          <span className="rounded-xl bg-black/60 px-3 py-2 font-display text-lg font-bold uppercase">{pageMode ? t("pageTitle") : priceMode ? t("priceTitle") : t("liveTitle")}</span>
+          <span className="rounded-xl bg-black/60 px-3 py-2 font-display text-lg font-bold uppercase">{pageMode ? (stack.binder ? t("pageLabel", { page }) : t("pageTitle")) : priceMode ? t("priceTitle") : t("liveTitle")}</span>
         )}
         {torch !== null ? (
           <button type="button" onClick={toggleTorch} aria-pressed={torch} className={`flex size-11 items-center justify-center rounded-xl ${torch ? "bg-sun text-ink" : "bg-black/60"}`} aria-label={t("torch")}>
@@ -1328,6 +1337,7 @@ function firstFreePage(occupied: number[]) {
 
 /** Ecken der Binder-Seite auf dem Foto zurechtziehen */
 function CornerEditor({
+  found,
   photo,
   quad,
   onChange,
@@ -1335,6 +1345,8 @@ function CornerEditor({
   onTurn,
   onDone,
 }: {
+  /** Karten selbst gefunden: nur noch bestätigen */
+  found: boolean;
   photo: { url: string; width: number; height: number };
   quad: Quad;
   onChange: (q: Quad) => void;
@@ -1360,14 +1372,24 @@ function CornerEditor({
   const cells = pocketQuads(quad, 0);
   const pts = (q: Quad) => q.map((p) => `${p.x},${p.y}`).join(" ");
 
+  // Selbst gefunden: Der Knopf zum Weitermachen steht über dem Foto, damit er ohne Scrollen zu sehen ist
+  const turn = (
+    <div className="flex items-center gap-3">
+      <button type="button" onClick={onTurn} className="btn btn-ghost shrink-0">{t("turnPhoto")}</button>
+      <p className="text-sm text-cream/80">{t("turnHint")}</p>
+    </div>
+  );
+  const actions = (
+    <div className="flex gap-2">
+      <button type="button" onClick={onBack} className="btn btn-ghost">{t("retake")}</button>
+      <button type="button" onClick={onDone} className="btn btn-primary flex-1">{t("scanPage")}</button>
+    </div>
+  );
   return (
     <div className="mx-auto max-w-lg space-y-3">
-      <h1 className="text-2xl font-bold">{t("cornersTitle")}</h1>
-      <p className="text-sm text-cream/80">{t("cornersHint")}</p>
-      <div className="flex items-center gap-3">
-        <button type="button" onClick={onTurn} className="btn btn-ghost shrink-0">{t("turnPhoto")}</button>
-        <p className="text-sm text-cream/80">{t("turnHint")}</p>
-      </div>
+      <h1 className="text-2xl font-bold">{t(found ? "cornersFoundTitle" : "cornersTitle")}</h1>
+      <p className="text-sm text-cream/80">{t(found ? "cornersFoundHint" : "cornersHint")}</p>
+      {found ? actions : turn}
       <div ref={box} className="relative touch-none select-none overflow-hidden rounded-xl border-[3px] border-ink" onPointerMove={move} onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)}>
         <img src={photo.url} alt={t("yourPhoto")} className="block w-full" draggable={false} />
         <svg viewBox={`0 0 ${photo.width} ${photo.height}`} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
@@ -1390,10 +1412,7 @@ function CornerEditor({
           />
         ))}
       </div>
-      <div className="flex gap-2">
-        <button type="button" onClick={onBack} className="btn btn-ghost">{t("retake")}</button>
-        <button type="button" onClick={onDone} className="btn btn-primary flex-1">{t("scanPage")}</button>
-      </div>
+      {found ? turn : actions}
     </div>
   );
 }

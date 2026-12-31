@@ -239,6 +239,15 @@ Ziel: Der Bildvergleich soll immer öfter allein sicher sein, damit die teure KI
 Karten, Binder und Alltagsbildern), `kartenkatalog`, `scanner-messung`. Datenbank: `tests/db/scan-feedback`.
 Browsertest des Scan-Modus: `tests/e2e/scan_flow.py` (ohne echte KI, siehe `tests/e2e/README.md`).
 
+## Leichter scannen (31.12.)
+
+- `src/lib/scan-page.ts` findet auf dem Foto einer Binder-Seite die 3 × 3 Karten selbst (nur im Browser, kein Scan-Guthaben).
+  Mit 9 echten Binder-Fotos gemessen: 9 von 9 gefunden, jedes Feld trifft die richtige Karte (bei einem Foto rechts knapp), Wert 0,76 bis 0,96, auf dem Rechner etwa 0,2 Sekunden.
+  Ab 0,7 gilt die Seite als gefunden; das Mitglied bestätigt und kann die Ecken weiter verschieben. Sonst wie bisher.
+- Übersicht: nicht erkannte oder falsche Karte selbst suchen (`card-finder.tsx`, kostet keinen Scan). Nicht erkannte Karten
+  halten das Speichern der anderen nicht mehr auf, sie bleiben in der Liste.
+- „Zustand für alle“ wird auf dem Gerät gemerkt und beim nächsten Mal vorgeschlagen. „Nächste Seite“ öffnet gleich die Kamera.
+
 ## Messe-Preischeck (Opt-in, kein Abzug von Scan-Guthaben)
 
 - Permanenter QR `/preis` bleibt erhalten. Der NYCS-Flyer kann `/de/preis?messe=<QR-Code>` verwenden. Außerhalb des freigegebenen Terminfensters oder ohne Migration wird der bisherige Preischeck angeboten (10 Gastscans beziehungsweise normales Mitgliedskonto). Ein freigegebener Event-QR tauscht den Code gegen eine kurzlebige signierte HttpOnly-Kennung und leitet ohne Code im URL an `/scannen/messe` weiter. Das ist **kein Standortnachweis**: ein weitergeleiteter QR ist ebenfalls in diesem Zeitfenster nutzbar. Es werden keine GPS-Daten gesammelt. Kein neues Konto erforderlich, keine Fotoaufbewahrung, kein Guthabenabzug (auch für Mitglieder auf dieser gesonderten Preischeck-Seite).
