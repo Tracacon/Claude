@@ -1,7 +1,8 @@
 """Preis-Check mit Slab (bewertete Karte): Etikett erkannt, Note ändern, eBay-Link, Verhandlungshilfe, Eingabe von Hand.
 
 Server wie bei scan_flow.py starten, zusätzlich CARD_SCAN_TEST_SLAB (siehe README.md) und für die PSA-Abfrage
-psa_mock.py mit PSA_API_URL=http://127.0.0.1:54500 und PSA_API_TOKEN=psa-test.
+psa_mock.py mit PSA_API_URL=http://127.0.0.1:54500 und PSA_API_TOKEN=psa-test,
+dazu COMPSNIPER_API_URL=http://127.0.0.1:54500, COMPSNIPER_API_KEY=cs-test und ECB_RATES_URL=http://127.0.0.1:54500/kurs.
 Aufruf: python3 tests/e2e/slab_flow.py http://localhost:3005 [screenshot-ordner]
 """
 import os
@@ -99,6 +100,17 @@ with sync_playwright() as p:
     ebay = result.get_by_role("link", name="Verkaufte Angebote bei eBay ansehen")
     expect(ebay).to_have_attribute("href", "https://www.ebay.de/sch/i.html?_nkw=PSA+10+Sableye+060%2F103&LH_Sold=1&LH_Complete=1")
     expect(result.get_by_role("link", name="Nummer und POP-Zahl bei PSA ansehen")).to_have_attribute("href", "https://www.psacard.com/cert/81234567")
+    sales = page.get_by_test_id("slab-sales")
+    expect(sales).to_contain_text("Letzter Verkauf am 28.12.2026", timeout=15000)
+    expect(sales).to_contain_text(re.compile(r"ca\. 125\s€"))  # 150 $ bei 1,20 $ je Euro
+    expect(sales).to_contain_text("Mittlerer Preis der letzten 4 Verkäufe")
+    expect(sales).not_to_contain_text("9.999")  # mögliche Verwechslung zählt nicht
+    expect(sales.get_by_role("link", name="eBay").first).to_have_attribute("href", "https://www.ebay.com/itm/0")
+    expect(page.get_by_test_id("slab-sales-pop")).to_have_text("POP-Zahl: 1.234, besser bewertet: 0")
+    shot(page, "ganz-verkaeufe.png")
+    sales.scroll_into_view_if_needed()
+    page.mouse.wheel(0, 450)
+    shot(page, "verkaeufe.png")
     sources = page.get_by_test_id("slab-sources")
     raw = page.get_by_test_id("slab-raw-prices")
     expect(raw).to_contain_text("0,18")
@@ -107,6 +119,8 @@ with sync_playwright() as p:
     expect(sources.get_by_role("link", name="Bei PriceCharting ansehen")).to_have_attribute("href", "https://www.pricecharting.com/search-products?type=prices&q=Sableye+60")
     expect(sources).to_contain_text("PSA 10 Sableye 060/103")
     result.get_by_role("group", name="Stimmt die Note?").get_by_role("button", name="9", exact=True).click()
+    expect(page.get_by_test_id("slab-sales-other")).to_be_visible()  # andere Note: keine Preise der 10
+    expect(sales).to_have_count(0)
     result.get_by_label("Sprache").select_option("de")
     expect(ebay).to_have_attribute("href", re.compile(r"_nkw=PSA\+9\+Zobiris\+060"))
     result.get_by_label("Welchen Preis hast du bei eBay gesehen?").fill("120")
@@ -153,6 +167,8 @@ with sync_playwright() as p:
     form.get_by_role("button", name="Preis suchen").click()
     expect(page.get_by_test_id("slab-label")).to_have_text("CGC 9.5")
     assert not scans, f"QR-Code hat einen Scan ausgelöst: {scans}"
+    expect(sales).to_contain_text("keine Verkäufe bekannt", timeout=15000)
+    expect(page.get_by_test_id("slab-sales-pop")).to_have_text("POP-Zahl: 321")
     print("  ✓ QR-Code auf der Rückseite: Firma, Note und Nummer eingetragen, kein Scan")
 
     # Rückseite, dann umdrehen: Karte kommt vom Scan der Vorderseite, nichts wird eingetippt
@@ -167,6 +183,7 @@ with sync_playwright() as p:
     expect(page.get_by_test_id("slab-label")).to_have_text("PSA 10")
     expect(result.get_by_text("81234568")).to_be_visible()  # die Nummer aus dem Code gilt, nicht die gelesene 81234567
     expect(ebay).to_have_attribute("href", re.compile(r"_nkw=PSA\+10\+Sableye\+060"))
+    expect(page.get_by_test_id("slab-sales-other")).to_contain_text("SABLEYE #199", timeout=15000)  # Nummer gehört zu einer anderen Karte
     print("  ✓ Rückseite, dann Vorderseite: Karte und Note erkannt, Nummer aus dem QR-Code")
 
     # PSA kennt die Nummer (psa_mock.py): Der QR-Code allein reicht, ohne Scan
@@ -180,6 +197,8 @@ with sync_playwright() as p:
     expect(result.get_by_text("81234569")).to_be_visible()
     expect(ebay).to_have_attribute("href", re.compile(r"_nkw=PSA\+10\+Sableye\+060"))
     expect(result.get_by_label("Sprache")).to_have_value("en")
+    expect(sales).to_contain_text("28.12.2026", timeout=15000)
+    expect(page.get_by_test_id("slab-sales-pop")).to_have_count(0)  # steht schon oben
     shot(page, "ganz-psa.png")
     page.get_by_test_id("slab-raw-prices").scroll_into_view_if_needed()
     page.mouse.wheel(0, 350)

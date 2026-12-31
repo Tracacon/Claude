@@ -12,6 +12,7 @@ import { CARD_LANGUAGES } from "@/lib/marketplace";
 import { POINT130_URL, SLAB_COMPANIES, certUrl, cleanCert, ebaySoldUrl, gradesFor, haggle, parseCardAndGrade, priceChartingUrl, type Slab, type SlabCompany } from "@/lib/slab";
 import { CardPriceBox } from "@/components/card-price-box";
 import { guestAccountHref } from "./guest-offer";
+import { SlabSales } from "./slab-sales";
 import { HitPicker } from "./scan-review";
 import type { ScanItem } from "./scan-types";
 
@@ -115,6 +116,8 @@ export function ScanSlab({ item, slab, prices = null, guest = false, messe = fal
         </div>
       </section>
 
+      {!guest && !messe && <SlabSales slab={slab} number={slab.number ?? number} />}
+
       <div className="space-y-2.5">
         {words ? (
           <>
@@ -191,7 +194,7 @@ export function ScanSlab({ item, slab, prices = null, guest = false, messe = fal
 
 /**
  * Slab von Hand eingeben (ältere Slabs, spiegelndes Etikett). Kostet keinen Scan.
- * initial: Firma und Nummer vom QR-Code auf der Rückseite. looking: Die App fragt gerade PSA nach der Karte.
+ * initial: Firma und Nummer vom QR-Code auf der Rückseite. looking: Die App sucht gerade die Karte zur Nummer.
  * onFront: Slab umdrehen und die Karte vorn erkennen lassen (fehlt, wenn keine Scans mehr übrig sind, dann bleibt das Eintippen).
  */
 export function SlabForm({ initial = null, looking = false, onFront, onBack, onDone }: { initial?: Slab | null; looking?: boolean; onFront?: () => void; onBack: () => void; onDone: (slab: Slab) => void }) {

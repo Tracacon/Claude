@@ -1,4 +1,5 @@
 // Slabs im Preis-Check: Etikett prüfen, mit der Kartenerkennung abgleichen, Links und Verhandlungshilfe.
+import { hasMarket, marketFits, marketFromCardLadder, marketFromPsa, middlePrice } from "@/lib/slab-market";
 import { describe, expect, it } from "vitest";
 import { applyLabel, certUrl, cleanCert, cleanGrade, ebaySoldUrl, gradesFor, haggle, hitsForCert, joinSides, labelArea, parseCardAndGrade, parseLabel, priceChartingUrl, slabFromPsa, slabFromQr, textShare, type Slab } from "@/lib/slab";
 
@@ -155,5 +156,44 @@ describe("PSA-Abfrage", () => {
     expect(hitsForCert(hits, slab({ number: "060" }))).toEqual([{ number: "60" }]);
     expect(hitsForCert(hits, slab({ number: "060", language: "ja" }))).toEqual([]);
     expect(hitsForCert(hits, slab({ number: null }))).toEqual([]);
+  });
+});
+
+describe("Letzte Verkäufe zum Slab", () => {
+  const sale = (saleDate: string, salePrice: unknown, x: object = {}) => ({ saleDate, salePrice, marketplace: "eBay", grade: "10", url: "https://www.ebay.com/itm/1", ...x });
+  const psa = (x: object = {}) => marketFromPsa("98092982", { cert: "98092982", grade: "10", card: { year: "2023", brand: "POKEMON JAPANESE SV2a", subject: "MEW EX", cardNumber: "205" }, population: { atGrade: 50, higher: 0 }, items: [], ...x });
+  it("PSA: neueste zuerst, ohne Verwechslungen, andere Noten und unsichere Links", () => {
+    const m = psa({ items: [sale("2026-12-01", 100), sale("2026-12-20", 120, { url: "javascript:alert(1)" }), sale("2026-12-21", 999, { possibleMismatch: true }), sale("2026-12-22", 50, { grade: "9" }), sale("2026-12-23", null), sale("kein Datum", 5)] })!;
+    expect(m.sales.map((s) => [s.usd, s.url])).toEqual([[120, null], [100, "https://www.ebay.com/itm/1"]]);
+    expect(m).toMatchObject({ title: "2023 POKEMON JAPANESE SV2a MEW EX #205 PSA 10", grade: "10", number: "205", pop: { same: 50, higher: 0 }, slab: { name: "MEW EX", language: "ja" } });
+    expect(psa({ cert: "11111111" })).toBeNull();
+    expect(marketFromPsa("98092982", null)).toBeNull();
+  });
+  it("CGC: Karte auch ohne einzelnen Namen, Ausfall ist nicht „keine Verkäufe“", () => {
+    const a = { cert: "4089466001", grader: "cgc", card: { label: "2023 Pokemon Charizard ex #199 CGC 10 Pristine", number: "#199", grade: "10 Pristine", player: null }, stats: { population: 7 }, salesStatus: "unavailable", sales: [] };
+    expect(marketFromCardLadder("CGC", "4089466001", a)).toMatchObject({ grade: "10", number: "199", slab: null, pop: { same: 7, higher: null }, salesKnown: false });
+    const known = marketFromCardLadder("CGC", "4089466001", { ...a, salesStatus: "ok", card: { ...a.card, player: "Charizard ex", set: "Pokemon 151" }, sales: [{ date: "2026-12-02T10:00:00Z", price: 80, platform: "eBay", verified: true }, { date: "2026-12-03", price: 1, verified: false }] })!;
+    expect(known.slab).toMatchObject({ company: "CGC", name: "Charizard ex", grade: "10", number: "199" });
+    expect(known.sales).toHaveLength(1);
+    expect(marketFromCardLadder("BGS", "4089466001", a)).toBeNull();
+  });
+  it("zeigt keine Preise einer fremden Karte", () => {
+    const m = psa()!;
+    expect(marketFits({ grade: "10" }, "205/165", m)).toBe(true);
+    expect(marketFits({ grade: null }, null, m)).toBe(true);
+    expect(marketFits({ grade: "9" }, "205", m)).toBe(false);
+    expect(marketFits({ grade: "10" }, "206", m)).toBe(false);
+    expect(marketFits({ grade: "10" }, "OP01-120", { ...m, number: "120" })).toBe(true);
+  });
+  it("mittlerer Preis erst ab drei Verkäufen", () => {
+    const s = (usd: number) => ({ date: "", usd, place: null, url: null });
+    expect(middlePrice([s(1), s(2)])).toBeNull();
+    expect(middlePrice([s(900), s(100), s(120)])).toBe(120);
+    expect(middlePrice([s(1), s(2), s(4), s(9)])).toBe(3);
+  });
+  it("fragt nur mit Nummer und bei Firmen mit Verkaufsdaten", () => {
+    expect(hasMarket({ company: "BGS", cert: "0012345678" })).toBe(true);
+    expect(hasMarket({ company: "TAG", cert: "A1234567" })).toBe(false);
+    expect(hasMarket({ company: "PSA", cert: null })).toBe(false);
   });
 });

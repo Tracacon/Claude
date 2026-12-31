@@ -6,10 +6,12 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Link } from "@/i18n/navigation";
-import { guestCardPrices, scanCard, type ScanActionResult, type ScanError, psaCard } from "@/lib/actions/cards";
+import { guestCardPrices, scanCard, type ScanActionResult, type ScanError } from "@/lib/actions/cards";
+import { lookUpCert } from "./slab-sales";
 import { setScanLearning } from "@/lib/actions/scan-learning";
 import { cardPricesMany } from "@/lib/actions/scan-save";
 import { hasPriceSource } from "@/lib/card-game-pick";
+import { hasMarket } from "@/lib/slab-market";
 import { pricesFor, type CardPrices } from "@/lib/card-prices-shared";
 import type { MyBinder } from "@/lib/binders";
 import type { ScanHit } from "@/lib/card-scan";
@@ -435,7 +437,7 @@ export function ScanMode(props: ScanModeProps) {
   /** Noch dieselbe Rückseite im Bild, während die App auf die Vorderseite wartet? */
   const sameBack = (slab: Slab) => slab.company === backRef.current?.company && slab.cert === backRef.current.cert;
 
-  /** PSA-Abfrage läuft; die Zahl verwirft Antworten, die zu spät kommen (schon umgedreht, zurück oder getippt) */
+  /** Abfrage zur Nummer läuft; die Zahl verwirft Antworten, die zu spät kommen (schon umgedreht, zurück oder getippt) */
   const [looking, setLooking] = useState(false);
   const lookup = useRef(0);
   const dropLookup = () => {
@@ -443,20 +445,19 @@ export function ScanMode(props: ScanModeProps) {
     setLooking(false);
   };
 
-  /** PSA kennt zur Nummer die Karte: Dann reicht der QR-Code. Sonst bleibt die Ansicht mit „Vorderseite scannen“ */
-  async function lookUpPsa(slab: Slab | null) {
+  /** Karte zur Nummer bekannt (PSA oder Anbieter der Verkäufe): Dann reicht der QR-Code. Sonst bleibt die Ansicht mit „Vorderseite scannen“ */
+  async function lookUpQr(slab: Slab | null) {
     dropLookup();
-    if (slab?.company !== "PSA" || !slab.cert || props.guest || props.messe) return;
+    if (!slab || !hasMarket(slab) || props.guest || props.messe) return;
     const id = lookup.current;
     setLooking(true);
-    const r = await psaCard(slab.cert).catch(() => null);
+    const r = await lookUpCert(slab).catch(() => null);
     if (id !== lookup.current) return;
     setLooking(false);
-    // Wie beim Etikett: PSA nennt eine Sprache nur bei nicht englischen Karten
-    if (r) showSlab({ ...r.slab, language: r.slab.language ?? "en" }, r.hits);
+    if (r?.slab) showSlab(r.slab, r.hits);
   }
 
-  /** Ergebnis für einen Slab ohne Foto: von Hand eingegeben oder bei PSA nachgeschlagen */
+  /** Ergebnis für einen Slab ohne Foto: von Hand eingegeben oder zur Nummer nachgeschlagen */
   function showSlab(slab: Slab, hits: ScanHit[] = []) {
     sharePhoto.current = null;
     setStack((s) => ({ ...s, items: [{ key: newKey(), thumb: null, reading: null, hits, picked: hits.length > 0 ? 0 : -1, sure: hits.length === 1, language: slab.language, variant: null, condition: null, quantity: 1, pocket: null, slab }] }));
@@ -467,7 +468,7 @@ export function ScanMode(props: ScanModeProps) {
   function showSlabForm(slab: Slab | null) {
     setQrSlab(slab);
     setBack(null);
-    void lookUpPsa(slab);
+    void lookUpQr(slab);
     stopped.current = true;
     setError(null);
     holdCamera();
