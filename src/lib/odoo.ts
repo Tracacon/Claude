@@ -258,18 +258,18 @@ export async function fetchOdooEvents(since: Date, onBookings?: (b: OdooBookings
     for (const e of upcoming) {
       const r = rawById.get(e.odoo_id);
       if (!r) continue;
-      const details: EventDetails = {
-        cover_url: coverUrl(r.cover_properties, cfg.publicUrl),
-        description: parseDescription(r.description, cfg.publicUrl, e.name).map((b) => ({
-          ...b,
-          parts: b.parts.map((p) => ({ ...p, text: fixBrand(p.text) })),
-        })),
-      };
+      // Fehlende Felder sind keine Löschung. Beschreibungen und Titelbilder sind
+      // unabhängig vom Händlerabgleich, die RPC übernimmt diese Teilangaben.
+      const details: EventDetails = {};
+      if ("cover_properties" in r) details.cover_url = coverUrl(r.cover_properties, cfg.publicUrl);
+      if ("description" in r) details.description = parseDescription(r.description, cfg.publicUrl, e.name).map((b) => ({
+        ...b,
+        parts: b.parts.map((p) => ({ ...p, text: fixBrand(p.text) })),
+      }));
       const x = extras?.get(e.odoo_id);
       if (extras) Object.assign(details, { dealers: x?.dealers ?? [], tables: x?.tables ?? null,
         ...(hasDasKHallPlan(e) ? {floor_brands: x?.floor_brands ?? {}} : {}) });
-      else continue; // Teilangaben würden die gespeicherte Händlerliste löschen
-      e.details = details;
+      if (Object.keys(details).length) e.details = details;
     }
     if (extras && onBookings) {
       onBookings(upcoming.map((e) => ({ odoo_id: e.odoo_id, bookings: extras.get(e.odoo_id)?.bookings ?? [] })));
