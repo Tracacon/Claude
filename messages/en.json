@@ -584,6 +584,16 @@
   "GoogleAuth": {
     "continue": "Continue with Google",
     "notice": "Accounts are for ages 16 and up. Continuing redirects you to Google. <privacy>Privacy policy</privacy>",
+    "browserTitle": "Open in a browser to sign in with Google",
+    "browserText": "Google does not allow sign-in in many in-app browsers. Copy this link, open Safari or Chrome and paste it there. You can still sign in with email here.",
+    "pwaTitle": "Home Screen app",
+    "pwaText": "If Google does not return you to the installed app, copy this link and sign in in Safari or Chrome. To sign in to the installed app afterwards, set a password in your Tracacon account settings. Sign-in sessions are not automatically shared between the browser and the installed app.",
+    "retryTitle": "Start Google sign-in again",
+    "retryText": "If your previous attempt did not return to the app, copy this link into Safari or Chrome and start sign-in again there. Email sign-in remains available.",
+    "browserLink": "Link for Safari or Chrome",
+    "copyLink": "Copy link",
+    "copied": "Copied. Open Safari or Chrome and paste the link there.",
+    "manual": "Link selected. You can now copy it manually.",
     "failed": "Google sign-in wasn’t completed. Try again or sign in with email. If you came from Instagram, open this page in Safari or Chrome first."
   },
   "Login": {

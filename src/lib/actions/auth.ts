@@ -6,6 +6,7 @@ import { VIEW_COOKIE } from "@/lib/auth";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { postLoginDestination } from "@/lib/post-login";
+import { rememberFlyerPriceCheck } from "@/lib/event-pass/price-entry";
 import { botToken, isBotCheckError } from "@/lib/bot-check";
 import { mapDbError } from "@/lib/db-errors";
 import { createClient } from "@/lib/supabase/server";
@@ -44,6 +45,7 @@ export async function signInWithPassword(_prev: PasswordLoginState, formData: Fo
   const email = str(formData, "email");
   const parsed = passwordLoginSchema.safeParse({ email, password: str(formData, "password") });
   if (!parsed.success) return { email, errors: toFieldErrors(parsed.error) };
+  if (str(formData, "weiter") === "preis") await rememberFlyerPriceCheck();
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({ ...parsed.data, options: { captchaToken: botToken(formData) } });
@@ -77,6 +79,7 @@ export async function register(_prev: RegisterState, formData: FormData): Promis
     acceptTerms: formData.get("acceptTerms") ?? undefined,
   });
   if (!parsed.success) return { step: "form", values, errors: toFieldErrors(parsed.error) };
+  if (str(formData, "weiter") === "preis") await rememberFlyerPriceCheck();
 
   const locale = await getLocale();
   const supabase = await createClient();

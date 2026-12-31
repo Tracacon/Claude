@@ -12,6 +12,13 @@ export async function rememberFlyerPriceCheck() {
   });
 }
 
+/** A pending price return is used only to rebuild a fixed public entry point.
+ * The actual marker is consumed after successful profile/login as before.
+ */
+export async function hasPendingFlyerPriceCheck() {
+  return (await cookies()).get(SCANNER_RETURN)?.value === "1";
+}
+
 /** Nur ein festes Ziel, nie eine Adresse aus dem Login-Formular. */
 export async function takeFlyerPriceCheck() {
   const store = await cookies();

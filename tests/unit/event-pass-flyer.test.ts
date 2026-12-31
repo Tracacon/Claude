@@ -116,7 +116,8 @@ describe("Flyer-Messepass", () => {
       { params: Promise.resolve({ locale: "de" }) })).headers.get("location");
     expect(await go("")).toBe("https://test.invalid/de/scannen/einstieg");
     expect(mock.set).not.toHaveBeenCalled();
-    expect(await go("?konto=neu")).toBe("https://test.invalid/de/registrieren");
+    // Carry only the fixed price intent when a phone opens registration in another browser.
+    expect(await go("?konto=neu")).toBe("https://test.invalid/de/registrieren?weiter=preis");
     expect(await go("?konto=login")).toBe("https://test.invalid/de/anmelden?weiter=preis");
     expect(mock.set).toHaveBeenCalledWith("tc_preis_nach_login", "1", expect.anything());
     vi.stubEnv("SCANNER_FUER_ALLE", "0");

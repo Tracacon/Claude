@@ -19,5 +19,5 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
   if (!profile && !account && (await guestScansLeft()) !== null) return go("/scannen/einstieg");
   await rememberFlyerPriceCheck();
   if (profile) return go("/willkommen");
-  return go(account === "neu" ? "/registrieren" : "/anmelden?weiter=preis");
+  return go(account === "neu" ? "/registrieren?weiter=preis" : "/anmelden?weiter=preis");
 }

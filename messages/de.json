@@ -584,6 +584,16 @@
   "GoogleAuth": {
     "continue": "Mit Google fortfahren",
     "notice": "Konto ab 16 Jahren. Beim Fortfahren wirst du zu Google weitergeleitet. <privacy>Datenschutz</privacy>",
+    "browserTitle": "Für Google bitte im Browser öffnen",
+    "browserText": "Google erlaubt die Anmeldung nicht in vielen App-internen Browsern. Kopiere den Link, öffne Safari oder Chrome und füge ihn dort ein. Die E-Mail-Anmeldung ist auch hier möglich.",
+    "pwaTitle": "App vom Home-Bildschirm",
+    "pwaText": "Falls Google dich nicht in die installierte App zurückbringt, kopiere den Link und melde dich in Safari oder Chrome an. Zum Anmelden in der installierten App kannst du danach ein Passwort in deinen Tracacon-Kontoeinstellungen festlegen. Sitzungen werden nicht automatisch zwischen Browser und installierter App geteilt.",
+    "retryTitle": "Google-Anmeldung erneut starten",
+    "retryText": "Falls der vorherige Anmeldeversuch nicht zurück zur App geführt hat, kopiere diesen Link in Safari oder Chrome und starte die Anmeldung dort neu. Die E-Mail-Anmeldung bleibt verfügbar.",
+    "browserLink": "Link für Safari oder Chrome",
+    "copyLink": "Link kopieren",
+    "copied": "Kopiert. Öffne Safari oder Chrome und füge den Link ein.",
+    "manual": "Link markiert. Du kannst ihn jetzt selbst kopieren.",
     "failed": "Die Google-Anmeldung wurde nicht abgeschlossen. Versuch es noch einmal oder melde dich per E-Mail an. Falls du aus Instagram kommst, öffne die Seite zuerst in Safari oder Chrome."
   },
   "Login": {

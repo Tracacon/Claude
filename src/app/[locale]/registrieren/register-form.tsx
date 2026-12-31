@@ -11,7 +11,7 @@ import { Link } from "@/i18n/navigation";
 import { confirmRegistration, register, resendRegistration, type RegisterState } from "@/lib/actions/auth";
 
 /** Registrierung: erst alle Angaben, dann einmalig der Bestätigungscode aus der E-Mail. */
-export function RegisterForm({ google, botKey }: { google?: ReactNode; botKey?: string | null }) {
+export function RegisterForm({ google, botKey, priceReturn = false }: { google?: ReactNode; botKey?: string | null; priceReturn?: boolean }) {
   const t = useTranslations("Register");
   const tO = useTranslations("Onboarding");
   const [state, action, pending] = useActionState<RegisterState, FormData>(register, { step: "form" });
@@ -59,12 +59,13 @@ export function RegisterForm({ google, botKey }: { google?: ReactNode; botKey?: 
       </header>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
         <span className="text-cream/80">{t("haveAccount")}</span>
-        <Link href="/anmelden" className="link inline-flex min-h-11 items-center font-semibold">{t("toLoginShort")}</Link>
+        <Link href={priceReturn ? "/anmelden?weiter=preis" : "/anmelden"} className="link inline-flex min-h-11 items-center font-semibold">{t("toLoginShort")}</Link>
       </div>
       <DealerHint />
       {google}
       <p className="text-sm font-semibold text-cream/80">{t("stepEmail")}</p>
       <form key={JSON.stringify(v)} action={action} className="card space-y-4" noValidate>
+        {priceReturn && <input type="hidden" name="weiter" value="preis" />}
         <div>
           <label htmlFor="email" className="label">{t("email")}</label>
           <input id="email" name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} aria-invalid={e.email ? true : undefined} required defaultValue={v.email} className="input" />

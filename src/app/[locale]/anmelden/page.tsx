@@ -24,10 +24,10 @@ export default async function LoginPage({ params, searchParams }: PageProps<"/[l
   const profile = await getMyProfile();
   if (profile) redirect({ href: profile.nickname ? "/profil" : "/willkommen", locale });
 
-  const google = googleAuthEnabled() ? <GoogleAuthButton failed={sp.google === "fehler"} /> : undefined;
+  const google = googleAuthEnabled() ? <GoogleAuthButton failed={sp.google === "fehler" || sp.google === "browser"} priceReturn={weiter === "preis"} /> : undefined;
   if (!checkin && !station && !weiter) return <LoginForm botKey={botCheckKey()} google={google} />;
   const t = await getTranslations("Events");
   const tS = await getTranslations("Stations");
   const hint = checkin ? t("checkinLoginHint") : station ? tS("loginHintStation") : weiter === "preis" ? tS("loginHintPrice") : tS("loginHintPass");
-  return <LoginForm botKey={botCheckKey()} google={google} hint={hint} guestSearch={weiter === "preis" && !checkin && !station} />;
+  return <LoginForm botKey={botCheckKey()} google={google} priceReturn={weiter === "preis"} hint={hint} guestSearch={weiter === "preis" && !checkin && !station} />;
 }
