@@ -141,6 +141,32 @@ export async function recognizeEach(
   return step("Feinvergleich", () => found.map(({ matches }) => rankCandidates(matches, gray)));
 }
 
+export type Shot = { photo: { base64: string; mime: string }; gray: GrayImage };
+
+/**
+ * Dieselbe Karte in zwei Ausschnitten (Binder-Seite: Fach und gefundener Kartenumriss): Der Ausschnitt, der besser zum
+ * Katalog passt, gewinnt. Beide Fingerabdrücke kommen aus einer Anfrage. Ist der erste Ausschnitt schon sehr eindeutig,
+ * wird der zweite nicht mehr verglichen. used: Nummer des verwendeten Ausschnitts.
+ */
+export async function recognizeBest(
+  env: { ai: AiRunner; index: CatalogIndex },
+  shots: readonly [Shot, Shot],
+  game: CatalogGame,
+): Promise<{ result: RecognizeResult; used: 0 | 1 }> {
+  const vectors = await step("Fingerabdruck", async () => {
+    const out = await env.ai.run(EMBEDDING_MODEL, embeddingRequest(shots.map(({ photo }) => `data:${photo.mime};base64,${photo.base64}`)));
+    return parseEmbeddings(out, shots.length).map((v) => Array.from(v));
+  });
+  const rank = async (i: 0 | 1) => {
+    const { matches } = await step("Katalog", () => env.index.query(vectors[i], { topK: CANDIDATES, returnMetadata: "all", filter: { game } }));
+    return step("Feinvergleich", () => rankCandidates(matches, shots[i].gray));
+  };
+  const first = await rank(0);
+  if (first.sure && first.candidates[0].fine >= STRONG_FINE) return { result: first, used: 0 };
+  const second = await rank(1);
+  return (second.candidates[0]?.score ?? 0) > (first.candidates[0]?.score ?? 0) ? { result: second, used: 1 } : { result: first, used: 0 };
+}
+
 /** Bild einer Katalogkarte zur Anzeige (Pokémon über TCGdex bzw. die offizielle japanische Seite, One Piece direkt) */
 export async function catalogImage(c: Pick<Recognized, "game" | "lang" | "ref">): Promise<string | null> {
   const pokemonId = pokemonCardId(c.ref);

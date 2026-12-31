@@ -140,6 +140,15 @@ nachgebauten Binder-Seiten: Füllt die Karte weniger als gut ein Drittel der Bil
 einen Block aus 2 × 2 oder 3 × 3 Karten für eine Karte (hat auch Kartenformat). Darum speichert der Scanner-Test zu
 Kamera-App-Fotos das ganze Foto mit (`…_ganz.jpg`, Migration 20261210120000); mit echten Binder-Fotos danach prüfen.
 
+**Binder-Seite 3 × 3 (31.12.):** Jedes Fach wird zweimal ausgeschnitten: genau nach den Ecken und 15 % größer mit
+Umrisssuche (`POCKET_SEARCH`). `recognizeBest` nimmt den Ausschnitt, der besser zum Katalog passt; die KI-Lesung und das
+Lernfoto nutzen denselben. Die Fächer gehen über `/scannen/fach` (`route.ts`), weil Next.js Server-Aktionen nacheinander
+abschickt; so laufen 3 gleichzeitig. Das gilt auch für den laufenden Scan-Modus: `PARALLEL` wirkt dort wegen der
+Server-Aktion nicht. Nicht lesbare Fächer bleiben als „Nicht erkannt“ in der Liste. Nachgestellte Seiten (Kartenbilder
+mit Spiegelung, nur Feinvergleich gegen 80 Karten, je Fall 27 bis 36 Karten): Ecken an den Karten 96 % → 96 %, am
+Fächerraster 96 % → 100 %, am Rand der Plastikseite 63 % → 89–93 %, mit Lochrand 39–42 % → 72–83 %.
+**Mit echten Fotos von Binder-Seiten noch nicht gemessen.**
+
 ## 5. Nächste Schritte (Vorschläge)
 
 1. **Tempo messen:** Zeiten aus dem Scanner-Test auswerten. Im Scan-Modus läuft die KI-Lesung seit 11.12. nur noch,

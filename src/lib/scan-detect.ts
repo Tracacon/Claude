@@ -489,6 +489,14 @@ export function pocketQuads(
 }
 
 /**
+ * Rand um ein Fach (Anteil je Seite), in dem zusätzlich nach dem Kartenumriss gesucht wird: Sitzen die Ecken nicht genau
+ * (z. B. am Rand der Plastikseite), liegt die Karte teils im Nachbarfeld. Eingestellt mit nachgestellten Binder-Seiten.
+ */
+export const POCKET_SEARCH = 0.15;
+/** Mindesthöhe der Karte in diesem Suchbereich (Anteil): sonst könnte ein Kasten im Kartenbild gewinnen */
+export const POCKET_MIN_HEIGHT = 0.55;
+
+/**
  * Ein Viereck aus einem Bild ausschneiden und gerade ziehen (einfaches Abtasten, reicht für die Erkennung).
  * src: RGBA-Pixel des Fotos. Ergebnis: RGBA-Pixel in der Größe outW × outH.
  */

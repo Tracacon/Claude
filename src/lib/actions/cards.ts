@@ -3,7 +3,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getMyProfile, canUseScanner, usesScanCredit } from "@/lib/auth";
 import { matchReading, parseReading, readAndMatch, DEFAULT_SCAN_MODEL, type AiBinding, type ScanMatch } from "@/lib/card-scan";
-import { agree, filterByName, recognizeEach, toOnePieceMatch, toScanMatch, validGray, type CatalogIndex, type RecognizeResult } from "@/lib/card-recognize";
+import { agree, filterByName, recognizeBest, recognizeEach, toOnePieceMatch, toScanMatch, validGray, type CatalogIndex, type RecognizeResult } from "@/lib/card-recognize";
 import { onePieceWins } from "@/lib/card-game-pick";
 import { STRONG_FINE } from "@/lib/card-name-match";
 import { pickByNumber } from "@/lib/card-number-match";
@@ -76,8 +76,9 @@ export type ScanTiming = {
   total: number;
 };
 /** left: freie Scans (Mitglieder: Scan-Guthaben, Team/Admin: heute noch frei bis zur Tagesgrenze) */
+/** alt: Der zweite Ausschnitt (Binder-Seite, Kartenumriss) passte besser und wurde verwendet */
 /** learn: Kennung des gespeicherten Fotos (nur mit Zustimmung, siehe scan-learning-store.ts), beim Speichern mitschicken */
-export type ScanActionResult = ({ match: ScanMatch } | { error: ScanError }) & { left: number | null; timing?: ScanTiming; learn?: string };
+export type ScanActionResult = ({ match: ScanMatch } | { error: ScanError }) & { left: number | null; timing?: ScanTiming; learn?: string; alt?: boolean };
 
 const SCAN_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_SCAN_BYTES = 2_200_000;
@@ -107,10 +108,10 @@ function catalogIndex(): CatalogIndex | null {
 }
 
 /** Graustufenbild vom Handy für den Feinvergleich (Felder gray, gw, gh); fehlt es, nur KI-Lesung */
-async function grayFrom(formData: FormData) {
-  const blob = formData.get("gray");
+async function grayFrom(formData: FormData, prefix: "" | "alt" = "") {
+  const blob = formData.get(`${prefix}gray`);
   if (!(blob instanceof Blob) || blob.size === 0 || blob.size > 480 * 480) return null;
-  return validGray(new Uint8Array(await blob.arrayBuffer()), Number(formData.get("gw")), Number(formData.get("gh")));
+  return validGray(new Uint8Array(await blob.arrayBuffer()), Number(formData.get(`${prefix}gw`)), Number(formData.get(`${prefix}gh`)));
 }
 
 /** Mindestwert im Feinvergleich, damit ein unsicherer Bildvergleich-Treffer gezeigt wird, wenn die KI nichts liest */
@@ -146,11 +147,12 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   // Für alle Mitglieder (Mitglieder zahlen mit Scan-Guthaben); bei Notschalter nur Team und Admins
   if (!messe && !guest && !canUseScanner(profile)) return { error: "scan_unavailable", left: null };
 
-  const photo = formData.get("photo");
-  if (!validScanBlob(photo, MAX_SCAN_BYTES)) return { error: "scan_image_invalid", left: null };
+  const photoEntry = formData.get("photo");
+  if (!validScanBlob(photoEntry, MAX_SCAN_BYTES)) return { error: "scan_image_invalid", left: null };
+  let photo: Blob = photoEntry;
   // Nahaufnahme ist nur eine Hilfe: passt sie nicht, wird ohne sie gelesen
   const detailEntry = formData.get("detail");
-  const detail = validScanBlob(detailEntry, MAX_DETAIL_BYTES) ? detailEntry : null;
+  let detail = validScanBlob(detailEntry, MAX_DETAIL_BYTES) ? detailEntry : null;
 
   const ai = aiBinding();
   // Nur für die Oberflächentests: feste Antwort statt KI (nie in Cloudflare eingetragen)
@@ -178,16 +180,28 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
       return r;
     });
 
-  const base64 = Buffer.from(await photo.arrayBuffer()).toString("base64");
+  let base64 = Buffer.from(await photo.arrayBuffer()).toString("base64");
   // 1. Eigene Erkennung per Bildvergleich (schnell). Ist sie sicher, ist die Karte gefunden.
   const index = ai ? catalogIndex() : null;
   const gray = index ? await grayFrom(formData) : null;
   // Preis-Check: zusätzlich One Piece suchen (gleicher Fingerabdruck, eigene Katalogsuche; Pokémon bleibt wie bisher)
   const priceMode = formData.get("modus") === "preis";
+  // Binder-Seite: zweiter Ausschnitt am gefundenen Kartenumriss (Felder alt, altdetail, altgray); der passendere gewinnt
+  const altEntry = priceMode ? null : formData.get("alt");
+  const altGray = gray && validScanBlob(altEntry, MAX_SCAN_BYTES) ? await grayFrom(formData, "alt") : null;
+  const alt = altGray && validScanBlob(altEntry, MAX_SCAN_BYTES) ? { blob: altEntry, gray: altGray, base64: Buffer.from(await altEntry.arrayBuffer()).toString("base64") } : null;
+  let usedAlt = false;
+  const search = async (env: Parameters<typeof recognizeEach>[0], main: NonNullable<typeof gray>): Promise<RecognizeResult[]> => {
+    const shot = { base64, mime: photo.type };
+    if (!alt) return recognizeEach(env, shot, main, priceMode ? ["pokemon", "onepiece"] : ["pokemon"]);
+    const best = await recognizeBest(env, [{ photo: shot, gray: main }, { photo: { base64: alt.base64, mime: alt.blob.type }, gray: alt.gray }], "pokemon");
+    usedAlt = best.used === 1;
+    return [best.result];
+  };
   const side: { onepiece: RecognizeResult | null } = { onepiece: null };
   const recognizeTask: Promise<RecognizeResult | null> =
     ai && index && gray
-      ? recognizeEach({ ai, index }, { base64, mime: photo.type }, gray, priceMode ? ["pokemon", "onepiece"] : ["pokemon"]).then(
+      ? search({ ai, index }, gray).then(
           ([r, op]) => {
             timing.image = since(started);
             side.onepiece = op ?? null;
@@ -217,7 +231,7 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
     // Gäste: Eine nicht erkannte Karte kostet keinen Gratis-Scan
     const missed = !("match" in r) || r.match.hits.length === 0;
     const rest = guestClaim && missed ? ((await guestClaim.refund()) ?? guestClaim.left) : (left as number);
-    return { ...r, left: rest, timing, ...(learn && "match" in r ? { learn } : {}) };
+    return { ...r, left: rest, timing, ...(usedAlt ? { alt: true } : {}), ...(learn && "match" in r ? { learn } : {}) };
   };
 
   if (!ai) {
@@ -241,6 +255,13 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
   }
 
   const recognized = await recognizeTask;
+  // KI-Lesung und Lernfoto nutzen denselben Ausschnitt wie der Bildvergleich
+  if (alt && usedAlt) {
+    photo = alt.blob;
+    base64 = alt.base64;
+    const altDetail = formData.get("altdetail");
+    detail = validScanBlob(altDetail, MAX_DETAIL_BYTES) ? altDetail : null;
+  }
   // Preis-Check mit One-Piece-Karte: Angaben aus dem Katalog, ohne KI-Lesung (die kennt nur Pokémon)
   if (priceMode && onePieceWins(recognized, side.onepiece)) {
     const t = Date.now();

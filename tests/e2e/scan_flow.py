@@ -272,11 +272,35 @@ with sync_playwright() as p:
     expect(page.get_by_role("heading", name="Ecken anpassen")).to_be_visible()
     expect(page.get_by_role("button", name=re.compile("^Ecke "))).to_have_count(4)
     shot(page, "scan-08-ecken")
+    pocket_url = re.compile(r"/de/scannen/fach$")
+    running, most = 0, 0
+    # Bilddaten sieht Playwright nicht: mitgeschickte Umrisse im Browser zählen
+    page.evaluate("""() => { const f = window.fetch; window.__umrisse = 0;
+      window.fetch = (u, o) => { if (o?.body instanceof FormData && o.body.has("alt")) window.__umrisse++; return f(u, o); }; }""")
+
+    def on_request(r):
+        global running, most
+        if pocket_url.search(r.url):
+            running += 1
+            most = max(most, running)
+
+    def on_done(r):
+        global running
+        if pocket_url.search(r.url):
+            running -= 1
+
+    page.on("request", on_request)
+    page.on("requestfinished", on_done)
     page.get_by_role("button", name="9 Fächer erkennen").click()
     expect(page.get_by_role("heading", name="Karten prüfen")).to_be_visible(timeout=30000)
     expect(page.get_by_role("button", name="8 Karten speichern")).to_be_visible()
     shot(page, "scan-09-seite-pruefen")
-    step("Binder-Seite: 8 Karten erkannt, leeres Fach übersprungen")
+    assert most == 3, most
+    outlines = page.evaluate("window.__umrisse")
+    assert outlines >= 1, outlines
+    page.remove_listener("request", on_request)
+    page.remove_listener("requestfinished", on_done)
+    step("Binder-Seite: 8 Karten erkannt, leeres Fach übersprungen, 3 Fächer gleichzeitig, Kartenumriss mitgeschickt")
 
     # --- Karte aus der Liste entfernen: X oben rechts oder seitlich wischen, jeweils mit Nachfrage ---
     remove_x = page.get_by_role("button", name=re.compile(" entfernen$"))
@@ -311,6 +335,33 @@ with sync_playwright() as p:
     ask.get_by_role("button", name="Entfernen", exact=True).click()
     expect(page.get_by_role("button", name="6 Karten speichern")).to_be_visible()
     step("Karte durch Wischen nach rechts entfernt (mit Nachfrage)")
+
+    # --- Binder-Seite: nicht lesbare Karte bleibt in der Liste, leeres Guthaben wird erklärt ---
+    answers = []
+
+    def answer(route):
+        answers.append(1)
+        n = len(answers)
+        if n <= 2:
+            route.fulfill(json={"error": "scan_unreadable", "left": 5 - n})
+        elif n <= 5:
+            route.continue_()
+        else:
+            route.fulfill(json={"error": "scan_credit_empty", "left": 0})
+
+    page.evaluate("sessionStorage.clear()")
+    page.route(pocket_url, answer)
+    page.goto(f"{BASE}/de/scannen?modus=seite")
+    page.get_by_role("button", name="Seite fotografieren").click()
+    page.get_by_role("dialog", name="Binder-Seite scannen").locator("input[type=file]").set_input_files([page_photo])
+    page.get_by_role("button", name="9 Fächer erkennen").click()
+    expect(page.get_by_role("heading", name="Karten prüfen")).to_be_visible(timeout=30000)
+    expect(page.get_by_role("button", name=re.compile("^Nicht erkannt entfernen$"))).to_have_count(2)
+    expect(page.get_by_role("alert").filter(has_text="nicht gescannt")).to_contain_text("3 Fächer wurden nicht gescannt.")
+    assert len(answers) <= 8, answers
+    shot(page, "scan-10b-seite-abgebrochen")
+    page.unroute(pocket_url)
+    step("Binder-Seite: nicht lesbare Karten bleiben sichtbar, Abbruch bei leerem Guthaben wird erklärt")
 
     # --- Kamera-App aus dem Binder: Foto mit Nachbarkarten, ohne klaren Umriss (Bildmitte wird genommen) ---
     binder_photo = os.path.join(tmp, "binder.jpg")

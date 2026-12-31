@@ -20,12 +20,12 @@ export function grayForMatch(src: HTMLCanvasElement): { data: Uint8Array; width:
   return out;
 }
 
-/** Graustufenbild an eine Anfrage hängen (Felder gray, gw, gh) */
-export function appendGray(fd: FormData, gray: { data: Uint8Array; width: number; height: number } | null) {
+/** Graustufenbild an eine Anfrage hängen (Felder gray, gw, gh; mit Vorsatz „alt“ für den zweiten Ausschnitt) */
+export function appendGray(fd: FormData, gray: { data: Uint8Array; width: number; height: number } | null, prefix: "" | "alt" = "") {
   if (!gray) return;
-  fd.set("gray", new Blob([gray.data as BlobPart], { type: "application/octet-stream" }), "grau.bin");
-  fd.set("gw", String(gray.width));
-  fd.set("gh", String(gray.height));
+  fd.set(`${prefix}gray`, new Blob([gray.data as BlobPart], { type: "application/octet-stream" }), "grau.bin");
+  fd.set(`${prefix}gw`, String(gray.width));
+  fd.set(`${prefix}gh`, String(gray.height));
 }
 
 /** Höhe des kleinen Bildes für die Kartenumriss-Suche (findCard) */

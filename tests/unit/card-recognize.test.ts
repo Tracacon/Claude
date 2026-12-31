@@ -13,7 +13,7 @@ vi.mock("@/lib/cards", async (orig) => ({
       : { card_ref: `tcgdex:${id}`, card_name: `Karte ${id}`, card_name_en: `Card ${id}`, card_set: "151", card_number: "199/165", card_rarity: null, card_image: `https://assets.tcgdex.net/de/sv/${id}/low.webp` },
   ),
 }));
-const { agree, filterByName, rankCandidates, recognizeCard, recognizeEach, toOnePieceMatch, toScanMatch, validGray, withReading } = await import("@/lib/card-recognize");
+const { agree, filterByName, rankCandidates, recognizeBest, recognizeCard, recognizeEach, toOnePieceMatch, toScanMatch, validGray, withReading } = await import("@/lib/card-recognize");
 const { onePieceWins } = await import("@/lib/card-game-pick");
 type Rec = Awaited<ReturnType<typeof recognizeCard>>["candidates"][number];
 const rec = (ref: string, over: Partial<Rec> = {}): Rec => ({ id: `pk:de:${ref}`, game: "pokemon", lang: "de", ref: `tcgdex:${ref}`, set: "sv03.5", number: "1", name: "x", emb: 0.8, fine: 0.7, score: 0.7, ...over });
@@ -112,6 +112,42 @@ describe("Bilderkennung", () => {
     const [q, opts] = index.query.mock.calls[0] as unknown as [number[], Record<string, unknown>];
     expect(q).toHaveLength(768);
     expect(opts).toEqual({ topK: 50, returnMetadata: "all", filter: { game: "onepiece" } });
+  });
+});
+
+describe("Binder-Seite: zwei Ausschnitte", () => {
+  const setup = async () => {
+    const imgs = await Promise.all([1, 2, 3].map(card));
+    const ds = await Promise.all(imgs.map(async (i) => encodeDescriptor(cardDescriptor(await grayOf(i, CARD_GRAY_HEIGHT)))));
+    const query = vi.fn(async () => ({ matches: ds.map((d, i) => ({ id: `pk:de:set-${i + 1}`, score: 0.8, metadata: meta(i + 1, d) })) }));
+    const run = vi.fn(async () => ({ data: [Array(768).fill(0.1), Array(768).fill(0.2)] }));
+    // Verrutscht: rechts unten fehlt gut ein Drittel der Karte 3, links oben ist Hintergrund
+    const m = await sharp(imgs[2]).metadata();
+    const w = m.width!;
+    const h = m.height!;
+    const dx = Math.round(w * 0.35);
+    const dy = Math.round(h * 0.3);
+    const part = await sharp(imgs[2]).extract({ left: 0, top: 0, width: w - dx, height: h - dy }).toBuffer();
+    const shifted = await sharp({ create: { width: w, height: h, channels: 3, background: "#222" } }).composite([{ input: part, left: dx, top: dy }]).jpeg().toBuffer();
+    const shot = async (b: Buffer) => ({ photo: { base64: b.toString("base64"), mime: "image/jpeg" }, gray: await grayOf(b, PHOTO_GRAY_HEIGHT) });
+    return { env: { ai: { run }, index: { query } }, run, query, good: await shot(imgs[2]), bad: await shot(shifted) };
+  };
+
+  it("nimmt den Kartenumriss, wenn das Fach verrutscht ist", async () => {
+    const { env, run, good, bad } = await setup();
+    const r = await recognizeBest(env, [bad, good], "pokemon");
+    expect(r.used).toBe(1);
+    expect(r.result.candidates[0].id).toBe("pk:de:set-3");
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("bleibt beim Fach, wenn es passt, auch bei falschem Umriss", async () => {
+    const { env, query, good, bad } = await setup();
+    const r = await recognizeBest(env, [good, bad], "pokemon");
+    expect(r.used).toBe(0);
+    expect(r.result.candidates[0].id).toBe("pk:de:set-3");
+    // Schon sehr eindeutig: der zweite Ausschnitt wird gar nicht erst gesucht
+    expect(query).toHaveBeenCalledTimes(1);
   });
 });
 
