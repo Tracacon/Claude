@@ -67,6 +67,11 @@ with sync_playwright() as p:
     stage = popup.value
     stage.set_viewport_size({"width": 1280, "height": 720})
     expect(stage.get_by_text("Die nächste Ziehung folgt.")).to_be_visible()
+    expect(stage.locator(".tc-number-board")).to_be_visible()
+    expect(stage.locator(".tc-park-scene")).to_be_attached()
+    stage.screenshot(path=f"{OUT}/ziehung-0-wartebild.png")
+    viewport = stage.locator(".tc-number-board").bounding_box()
+    assert abs(viewport["width"] / viewport["height"] - 16 / 9) < .02, viewport
 
     c.set_offline(True)
     a.get_by_role("button", name="Los ziehen für Booster-Display").click()
@@ -77,16 +82,26 @@ with sync_playwright() as p:
     assert re.fullmatch(r"(ROT|GELB) 10[12]", first), first
     on_stage(first)
     expect(stage.locator("[data-stage-card]")).to_contain_text("Booster-Display")
-    stage.wait_for_timeout(9000)
+    stage.wait_for_timeout(3000)
+    expect(stage.locator("[data-stage-card]")).to_be_visible()
     stage.screenshot(path=f"{OUT}/ziehung-2-beamer.png")
+    stage.emulate_media(reduced_motion="reduce")
+    expect(stage.locator("[data-stage-intro]")).to_be_hidden()
+    expect(stage.locator("[data-stage-number]")).to_be_visible()
+    stage.emulate_media(reduced_motion="no-preference")
     a.screenshot(path=f"{OUT}/ziehung-3-gezogen.png", full_page=True)
     stage.get_by_role("button", name="Vollbild starten").click()
-    expect(stage.locator("[data-stage-screen]")).to_have_attribute("data-presenting", "true")
-    stage.wait_for_timeout(9000)
+    # Headless-Chromium-Ausgaben ohne Fullscreen-API müssen den bestehenden
+    # Fallback anzeigen; auf echter Browserinstallation bleibt Vollbild Pflicht.
+    if os.environ.get("CHROME_NO_FULLSCREEN") == "1":
+        expect(stage.get_by_role("status")).to_contain_text("Vollbild konnte nicht gestartet werden")
+    else:
+        expect(stage.locator("[data-stage-screen]")).to_have_attribute("data-presenting", "true")
+    stage.wait_for_timeout(3000)
     card, bar = stage.locator("[data-stage-card]").bounding_box(), stage.locator(".tc-stage-bar").bounding_box()
     height = stage.evaluate("innerHeight")
     assert card["y"] >= bar["y"] + bar["height"] - 1 and card["y"] + card["height"] <= height, (card, bar, height)
-    stage.screenshot(path=f"{OUT}/ziehung-5-vollbild.png")
+    stage.screenshot(path=f"{OUT}/ziehung-5-{'fenster' if os.environ.get('CHROME_NO_FULLSCREEN') == '1' else 'vollbild'}.png")
     a.get_by_role("button", name="Nicht da · neu ziehen").click()
     second = ticket()
     assert second != first

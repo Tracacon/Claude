@@ -1,0 +1,86 @@
+/* Eigenes Steuerpult und 16:9 Bühne im Look der Einlass-/Kassenmonitore.
+   Die Regeln sind ausschließlich auf den Zufallsgenerator begrenzt. */
+.tc-number-control-header {
+  background: linear-gradient(98deg,#060b0cf5,#12201fef 52%,#1f3335de),url("/kritzel-muster.webp") center/680px;
+  color:#fff; border:1px solid #5ce5e9; border-radius:1rem;
+  padding:clamp(1rem,3vw,2rem); position:relative; isolation:isolate; overflow:hidden;
+}
+.tc-number-control-header h1 { font-family:"Montserrat Variable",system-ui,sans-serif; font-style:italic; font-weight:900; letter-spacing:-.02em; text-transform:uppercase; }
+.tc-number-control-header .tc-number-control-mark { color:#5ce5e9; font-weight:850; letter-spacing:.08em; }
+.tc-number-control-header button { color:#120d17; background:#5ce5e9; border-color:#5ce5e9; }
+.tc-number-control-header a { color:#fff; }
+.tc-number-controls-grid { display:grid; gap:1rem; }
+.tc-number-controls-grid > section { min-width:0; border-top:3px solid #5ce5e9; }
+.tc-number-controls-grid h2 { font-weight:850; }
+.tc-number-controls-grid .btn-primary { background:#5ce5e9; color:#120d17; border-color:#120d17; box-shadow:none; }
+.tc-number-controls-grid .tc-number-draw-control { border:2px solid #5ce5e9; box-shadow:0 3px 0 #5ce5e9; }
+@media(min-width:1024px) {
+  .tc-number-controls-grid { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
+  .tc-number-draw-control,.tc-number-history { grid-column:1/-1; }
+}
+.tc-number-stage,.tc-number-stage * { box-sizing:border-box; }
+.tc-number-stage {
+  position:fixed; inset:0; z-index:100; display:flex; flex-direction:column;
+  background:#000; color:#fff; isolation:isolate;
+}
+.tc-number-stage:fullscreen { width:100vw; height:100vh; cursor:none; }
+.tc-number-stage::backdrop { background:#000; }
+.tc-number-viewport { flex:1; min-height:0; display:grid; place-items:center; container-type:size; overflow:hidden; }
+.tc-number-stage .tc-park-stage { width:min(100cqw,177.777cqh); }
+.tc-number-stage .tc-stage-controls {
+  position:static; flex-shrink:0; width:100%; background:#fbf8f3; color:#120d17;
+  border-top:3px solid #5ce5e9; padding:.6rem 1rem; gap:.3rem; max-height:40vh; overflow:auto;
+}
+.tc-number-stage .tc-stage-primary { background:#5ce5e9; color:#120d17; box-shadow:none; }
+.tc-number-stage .tc-stage-bar {
+  position:absolute; inset:2.6cqw 4cqw auto; height:5cqw; justify-content:flex-start;
+  background:transparent; border:0; gap:1.75cqw;
+}
+.tc-number-stage .tc-stage-bar img { height:4.8cqw; }
+.tc-number-stage .tc-stage-bar b {
+  font-size:2.25cqw; border-radius:5cqw; background:#5ce5e9; padding:.75cqw 1.65cqw;
+  color:#120d17; text-shadow:none;
+}
+.tc-number-board .tc-number-idle h1 { font-size:6.4cqw; }
+.tc-number-stage .tc-park-figure { right:3.3cqw; bottom:10.4cqw; width:28cqw; height:33cqw; }
+.tc-number-draw { inset:10cqw auto 10.9cqw 4.5cqw; width:65cqw; z-index:1; display:grid; align-items:center; }
+.tc-number-reveal-pack,.tc-number-ticket { grid-area:1/1; }
+.tc-number-reveal-pack {
+  width:47cqw; margin:auto; padding:2cqw; min-height:24cqw; display:grid; align-content:center; justify-items:center; gap:1.2cqw;
+  color:#120d17; background:linear-gradient(125deg,#a6f2f4,#5ce5e9 40%,#fbf8f3 50%,#5ce5e9 61%,#2cc9ce);
+  border:.45cqw solid #120d17; border-radius:1cqw; box-shadow:.65cqw .65cqw 0 #f6c430;
+  animation:tc-number-pack 2.4s cubic-bezier(.15,.75,.22,1) both;
+}
+.tc-number-reveal-pack img { width:20cqw; padding:.7cqw; border-radius:.6cqw; background:#000; }
+.tc-number-reveal-pack strong { font-size:3.2cqw; letter-spacing:.1em; }
+.tc-number-reveal-pack span { font-size:2.1cqw; font-weight:850; }
+.tc-number-ticket {
+  display:grid; align-content:center; gap:1.1cqw; padding:1.5cqw 2cqw; min-width:0;
+  background:#06090bf0; border:.32cqw solid #5ce5e9; border-radius:1.3cqw;
+  box-shadow:.6cqw .6cqw 0 #5ce5e9; text-align:center;
+  animation:tc-number-reveal .65s 1.85s cubic-bezier(.17,.85,.3,1) both;
+}
+.tc-number-board .tc-number-caption { color:#5ce5e9; font-size:2.8cqw; font-weight:900; text-transform:uppercase; }
+.tc-number-color {
+  display:grid; align-content:center; justify-items:center; padding:.65cqw 1.3cqw 1cqw;
+  border:.27cqw dashed currentColor; border-radius:.6cqw; color:#120d17; background:#5ce5e9;
+  font-variant-numeric:tabular-nums; min-height:14cqw; overflow:hidden;
+}
+.tc-number-color span { font-size:2.8cqw; line-height:1; font-weight:900; text-transform:uppercase; }
+.tc-number-color strong { font-size:12cqw; letter-spacing:-.03em; line-height:.97; font-weight:900; white-space:nowrap; }
+.tc-number-board .tc-number-prize { color:#fff; font-size:2.9cqw; line-height:1.15; font-weight:850; overflow-wrap:anywhere; }
+.tc-number-board .tc-number-prize[data-long=true] { font-size:2.1cqw; }
+@keyframes tc-number-pack {
+  0% { opacity:0; transform:translateY(7cqw) scale(.8) rotate(-6deg); }
+  20%,60% { opacity:1; transform:none; }
+  74% { opacity:1; transform:rotate(5deg) scale(1.05); }
+  100% { opacity:0; transform:translateY(-13cqw) rotate(-12deg) scale(.55); visibility:hidden; }
+}
+@keyframes tc-number-reveal {
+  from { opacity:0; transform:translateY(4cqw) scale(.88); }
+  to { opacity:1; transform:none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-number-reveal-pack { display:none; }
+  .tc-number-ticket { animation:none; }
+}

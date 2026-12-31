@@ -3416,6 +3416,10 @@
     "copyFallback": "You can copy the link manually here:"
   },
   "NumberDraw": {
+    "idleHint": "Keep your ticket number ready",
+    "stageLabel": "Draw",
+    "headerLabel": "Community giveaway",
+    "drawingLabel": "Drawing a ticket …",
     "title": "Random draw",
     "eyebrow": "Team only",
     "intro": "Set ticket colours, numbers and prizes in advance, draw on stage. Guests don't need an app.",

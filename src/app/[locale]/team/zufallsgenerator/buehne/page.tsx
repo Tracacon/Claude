@@ -1,6 +1,8 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { NumberDrawStage } from "@/components/number-draw/stage";
 import { requireRole } from "@/lib/auth";
+import "@/app/park-monitor.css";
+import "@/app/number-draw.css";
 
 export default async function NumberDrawStagePage({ params }: PageProps<"/[locale]/team/zufallsgenerator/buehne">) {
   const { locale } = await params;

@@ -15,5 +15,6 @@
   Browser vorbereiten, mit dem gezogen wird. Kein privates Fenster, Browserdaten bis nach der Messe nicht löschen. Beide Fenster vorher öffnen.
 - Wer welches Los hat, weiß die App nicht. Dass jede Person nur ein Los bekommt, regelt die Ausgabe vor Ort.
 - Der bisherige Messepass mit Losen in der App bleibt unverändert und getrennt.
-- Technik: `src/lib/number-draw.ts`, `src/components/number-draw/`; die Leinwand teilt sich `StageView` mit dem Messepass.
+- Technik: `src/lib/number-draw.ts`, `src/components/number-draw/`; die 16:9-Leinwand nutzt den Original-Look des Einlass-/Kassenmonitors (Kritzelwand, Axolotl, Türkis) und die eigene Lucky-Pack-Animation. Die frühere Messepass-Leinwand bleibt unverändert.
+  Steuerung und Beameransicht funktionieren mit den bisherigen lokalen Ziehungsdaten. Bei reduzierter Bewegung steht das Ergebnis sofort bereit.
   Browsertest: `tests/e2e/number_draw_flow.py`.

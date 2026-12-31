@@ -3416,6 +3416,10 @@
     "copyFallback": "Du kannst den Link hier manuell kopieren:"
   },
   "NumberDraw": {
+    "idleHint": "Losnummer bereithalten",
+    "stageLabel": "Ziehung",
+    "headerLabel": "Community-Gewinnspiel",
+    "drawingLabel": "Los wird gezogen …",
     "title": "Zufallsgenerator",
     "eyebrow": "Nur für das Team",
     "intro": "Losfarben, Nummern und Gewinne vorher festlegen, auf der Bühne ziehen. Gäste brauchen dafür keine App.",
