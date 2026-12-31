@@ -182,7 +182,7 @@ describe("Figuren für die New Year Cardshow", () => {
     expect(actor(await stands([{ nr: 21, name: "PokéPrime TCG" }, { nr: 22, name: "Poker Prime" }]))).toBeUndefined();
   });
 
-  it("nimmt nur illustrierte Händler in den Sammelpass auf, unabhängig vom Online-Status", async () => {
+  it("behält illustrierte Händler ohne Sammelpass, unabhängig vom Online-Status", async () => {
     const extra = [{ nr: 13, name: "Emre Er.", tische: 1, shop: null }];
     const offline = await load(event, false, "Schwaben TCG", true, "Reiskanzler", extra);
     const online = await load(event, true, "Schwaben TCG", true, "Reiskanzler", extra);

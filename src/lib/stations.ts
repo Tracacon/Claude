@@ -1,4 +1,5 @@
 import "server-only";
+import { pausedDealerChallengeStation } from "@/lib/dealer-challenge-data";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { resolveReturnTarget, STATION_CODE_PATTERN, stationError } from "@/lib/stations-shared";
@@ -18,6 +19,7 @@ export const pendingCookie = (secure: boolean) => ({
 
 /** Station einlösen und das Ziel (ohne Sprachpräfix) zurückgeben. */
 export async function runStation(code: string): Promise<string> {
+  if (await pausedDealerChallengeStation(code)) return "/stationen?fehler=station_closed";
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("claim_event_station", { p_code: code });
   if (error || !data) return `/stationen?fehler=${stationError(error?.message)}`;
