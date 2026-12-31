@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useActionState, type ReactNode } from "react";
 import { BotCheck } from "@/components/bot-check";
 import { CodeInput } from "@/components/code-input";
+import { DealerHint } from "@/components/dealer-entry";
 import { FormError } from "@/components/form-error";
 import { PasswordField } from "@/components/password-field";
 import { Link } from "@/i18n/navigation";
@@ -60,6 +61,7 @@ export function RegisterForm({ google, botKey }: { google?: ReactNode; botKey?: 
         <span className="text-cream/80">{t("haveAccount")}</span>
         <Link href="/anmelden" className="link inline-flex min-h-11 items-center font-semibold">{t("toLoginShort")}</Link>
       </div>
+      <DealerHint />
       {google}
       <p className="text-sm font-semibold text-cream/80">{t("stepEmail")}</p>
       <form key={JSON.stringify(v)} action={action} className="card space-y-4" noValidate>

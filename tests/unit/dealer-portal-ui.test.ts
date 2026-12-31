@@ -23,7 +23,9 @@ vi.mock("@/lib/actions/dealer-accounts",()=>({decideDealer:vi.fn(),requestDealer
 vi.mock("@/lib/dealer-demo",()=>({getMyDealerOverview:async()=>({events:[]})}));
 vi.mock("@/lib/profiles",()=>({getMyDealerBilling:vi.fn(),getMyDealerPlace:vi.fn(),getDealerShop:vi.fn()}));
 vi.mock("@/components/dealer-shop-form",()=>({DealerShopForm:()=>{throw Error("Doppelte Profileingabe");}}));
-vi.mock("@/lib/events",()=>({getEvents:async()=>[{id:"messe",name:"Testmesse",starts_at:"2027-01-03T10:00:00Z"}],getEvent:async()=>null}));
+vi.mock("@/lib/events",()=>({getEvents:async()=>[{id:"messe",name:"Testmesse",starts_at:"2027-01-03T10:00:00Z"},
+  {id:"frei",name:"Freie Messe",starts_at:"2027-02-27T10:00:00Z",tables:{total:70,free:33,on_sale:true}},
+  {id:"zu",name:"Nicht buchbar",starts_at:"2027-03-27T10:00:00Z",tables:{total:70,free:5,on_sale:false}}],getEvent:async()=>null}));
 vi.mock("@/lib/supabase/server",()=>({createClient:async()=>({rpc:async (name:string)=>({
   data:name==="team_dealer_accounts"?{bookings:[state.booking()],invites:[]}:[],error:null,
 })})}));
@@ -70,4 +72,23 @@ it("trennt im Team die Vorschau vom aktiven Händlerzugang",async()=>{
   expect(live).toContain("Mit Odoo verbunden");
   expect(live).toContain("Die Nachricht führt zum Händlerbereich");
   expect(live).not.toContain("Link zum Antrag");
+});
+
+it("zeigt allen Messen mit Tischen vor Anmeldung und Erklärung",async()=>{
+  state.profile.mockResolvedValueOnce(null);
+  const html=renderToStaticMarkup(await DealerHubPage(page));
+  expect(html).toContain("33 Tische frei");
+  expect(html).toContain("/termine/frei#haendler");
+  expect(html).toContain("/termine/zu#haendler");
+  expect(html).not.toContain("5 Tische frei");
+  expect(html.match(/Tisch buchen/g)).toHaveLength(1);
+  expect(html.indexOf("Messen und Händlertische")).toBeLessThan(html.indexOf("Schon einen Tisch gebucht?"));
+});
+
+it("führt verbundene Händler von der Übersicht weiter in ihr Profil",async()=>{
+  state.portal.mockResolvedValue([{event_id:"messe",event:"Testmesse",shop:{name:"Testshop"}}]);
+  const html=renderToStaticMarkup(await DealerHubPage({...page,searchParams:Promise.resolve({weitere:"1"})}));
+  expect(html).toContain("Mein Händlerprofil");
+  expect(html).toContain("/haendler/profil");
+  expect(html).toContain("Freie Messe");
 });

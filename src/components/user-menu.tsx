@@ -29,7 +29,7 @@ export type UserMenuData = {
   /** Messepass ist öffentlich eingeschaltet (EVENT_PASS_ENABLED): Eintrag „Messepass“ zeigen */
   pass?: boolean;
   labels: Record<
-    | "menu" | "myProfile" | "myListings" | "savedSearches" | "settings" | "feedback" | "team"
+    | "menu" | "dealers" | "myProfile" | "myListings" | "savedSearches" | "settings" | "feedback" | "team"
     | "viewAs" | "viewTeam" | "viewDealer" | "viewVisitor" | "pass" | "admin" | "logout" | "profile" | "close" | "darkMode" | "language",
     string
   >;
@@ -143,6 +143,9 @@ export function UserMenu({ data, variant, bottomLabel, bottomActive }: { data: U
       </Link>
         <button type="button" aria-label={L.close} onClick={() => { setOpen(false); triggerRef.current?.focus(); }} className="grid size-11 shrink-0 place-items-center rounded-full text-cream/75 hover:bg-tint/5"><AreaIcon name="close" /></button>
       </div>
+      <div className="my-1 border-t border-line" />
+      {/* Ganz oben: ?weitere=1 zeigt auch freigegebenen Händlern die Messen und Tische statt nur ihr Profil */}
+      {item("/haendler?weitere=1", "shop", L.dealers)}
       <div className="my-1 border-t border-line" />
       {data.canSwitchView && (
         <form action={setViewMode} className="px-3 py-2">

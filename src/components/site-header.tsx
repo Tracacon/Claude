@@ -115,6 +115,10 @@ export async function SiteHeader() {
               </Link>
             ) : (
               <>
+                {/* Ohne Konto gibt es kein Profilmenü; am Handy steht der Einstieg auf der Startseite */}
+                <Link href="/haendler?weitere=1" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink md:inline">
+                  {t("dealers")}
+                </Link>
                 <Link href="/registrieren" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink md:inline">
                   {t("register")}
                 </Link>

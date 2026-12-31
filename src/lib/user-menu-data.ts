@@ -46,6 +46,7 @@ export const getUserMenu = cache(async () => {
           pass: livePass,
           labels: {
             menu: t("menu"),
+            dealers: t("dealers"),
             myProfile: t("myProfile"),
             myListings: t("myListings"),
             savedSearches: t("savedSearches"),

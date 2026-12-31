@@ -9,6 +9,9 @@ export async function SiteFooter() {
     <footer className="theme-dark relative isolate border-t-[3px] border-brand bg-bar pb-20 text-sm text-cream/75 md:pb-0">
       <div className="mx-auto flex max-w-5xl flex-wrap gap-x-5 gap-y-2 px-4 py-5">
         <span>© {new Date().getFullYear()} Tracacon</span>
+        <Link href="/haendler?weitere=1" className="hover:text-cream">
+          {t("dealers")}
+        </Link>
         <Link href="/impressum" className="hover:text-cream">
           {t("imprint")}
         </Link>
