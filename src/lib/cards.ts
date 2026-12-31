@@ -1,6 +1,7 @@
 import "server-only";
 import type { CardHit, CardInfo } from "@/lib/marketplace";
 import { normalizeSetCode, setsForCode } from "@/lib/set-codes";
+import { extraCardImage } from "@/lib/card-image-fallback";
 import { isPocketSet, pokemonCardId } from "@/lib/card-catalog";
 import { fetchOfficialPokemonJapanCard, officialPokemonJapanSet } from "@/lib/pokemon-japan";
 
@@ -131,7 +132,7 @@ export async function searchCards(input: string): Promise<CardHit[]> {
       name_en: e && d && e.name !== d.name ? e.name : null,
       set: set?.name ?? setId,
       number: printedNumber(card.localId, set?.official),
-      image: cardImage(d?.image ?? e?.image),
+      image: cardImage(d?.image ?? e?.image) ?? extraCardImage(id),
       order: setsEn.get(setId)?.order ?? set?.order ?? -1,
       setId,
       deMissing: !d,
@@ -228,7 +229,7 @@ export async function searchByCode(codeInput: string, numberInput: string): Prom
         name_en: e && d && e.name !== d.name ? e.name : null,
         set: set.name,
         number: printedNumber(card.localId, official),
-        image: cardImage(d?.image ?? e?.image),
+        image: cardImage(d?.image ?? e?.image) ?? extraCardImage(cardId),
       });
     }
   }
@@ -276,7 +277,10 @@ export async function getCardImageIn(lang: Lang, id: string): Promise<string | n
   if (!CARD_ID_PATTERN.test(id)) return null;
   if (/^jp-\d+$/.test(id)) return (await fetchOfficialPokemonJapanCard(id))?.image ?? null;
   const card = await getJson<CardBrief>(`/${lang}/cards/${encodeURIComponent(id)}`).catch(() => null);
-  return cardImage(card?.image);
+  if (cardImage(card?.image) || lang === "ja") return cardImage(card?.image);
+  // Kein Bild in dieser Sprache: dieselbe Karte in der anderen Sprache, sonst aus einer anderen Quelle
+  const other = await getJson<CardBrief>(`/${lang === "de" ? "en" : "de"}/cards/${encodeURIComponent(id)}`).catch(() => null);
+  return cardImage(other?.image) ?? extraCardImage(id);
 }
 
 export async function getCardInfo(id: string): Promise<CardInfo | null> {
@@ -306,6 +310,7 @@ export async function getCardInfo(id: string): Promise<CardInfo | null> {
     card_set: card.set.name.slice(0, 100),
     card_number: printedNumber(card.localId, card.set.cardCount?.official).slice(0, 20),
     card_rarity: card.rarity && card.rarity !== "None" ? card.rarity.slice(0, 60) : null,
-    card_image: cardImage(card.image),
+    // Viele deutsche Karten haben bei TCGdex kein eigenes Bild: dann das englische, sonst eine andere Quelle
+    card_image: cardImage(de?.image) ?? cardImage(en?.image) ?? cardImage(card.image) ?? extraCardImage(card.id),
   };
 }

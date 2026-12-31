@@ -1,4 +1,5 @@
 // Kartensuche: Eingabe zerlegen und Treffer aus der Kartendatenbank zusammenführen (ohne echtes Internet).
+import { extraCardImage, largeCardImage } from "../../src/lib/card-image-fallback";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -123,5 +124,26 @@ describe("Kartensuche", () => {
       card_image: "https://assets.tcgdex.net/de/sv/sv03.5/199/low.webp",
     });
     expect(await getCardInfo("../etc")).toBeNull();
+  });
+
+  it("nimmt ohne deutsches Bild das englische, sonst eine andere Quelle", async () => {
+    mockApi({
+      "/de/cards/base1-4": { id: "base1-4", localId: "4", name: "Glurak", set: { id: "base1", name: "Grundset" } },
+      "/en/cards/base1-4": { id: "base1-4", localId: "4", name: "Charizard", image: "https://assets.tcgdex.net/en/base/base1/4", set: { id: "base1", name: "Base Set" } },
+      "/de/cards/30th-c-005": { id: "30th-c-005", localId: "005", name: "Misty", set: { id: "30th-c", name: "30 Jahre: Klassische Sammlung" } },
+      "/en/cards/30th-c-005": { id: "30th-c-005", localId: "005", name: "Misty", set: { id: "30th-c", name: "Classic Collection" } },
+    });
+    expect((await getCardInfo("base1-4"))?.card_image).toBe("https://assets.tcgdex.net/en/base/base1/4/low.webp");
+    expect(await getCardImageIn("de", "base1-4")).toBe("https://assets.tcgdex.net/en/base/base1/4/low.webp");
+    expect((await getCardInfo("30th-c-005"))?.card_image).toBe("https://images.scrydex.com/pokemon/me55c-18/small");
+    expect(await getCardImageIn("de", "30th-c-005")).toBe("https://images.scrydex.com/pokemon/me55c-18/small");
+  });
+
+  it("macht aus dem kleinen Bild jeder Quelle das große", () => {
+    expect(largeCardImage("https://assets.tcgdex.net/de/sv/sv08/199/low.webp")).toBe("https://assets.tcgdex.net/de/sv/sv08/199/high.webp");
+    expect(largeCardImage("https://images.scrydex.com/pokemon/me55c-18/small")).toBe("https://images.scrydex.com/pokemon/me55c-18/large");
+    expect(largeCardImage(extraCardImage("mep-001")!)).toMatch(/_LG\.png$/);
+    expect(largeCardImage("https://images.pokemontcg.io/swsh9tg/TG01.png")).toBe("https://images.pokemontcg.io/swsh9tg/TG01_hires.png");
+    expect(extraCardImage("toString")).toBeNull();
   });
 });
