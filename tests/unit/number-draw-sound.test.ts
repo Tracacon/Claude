@@ -78,13 +78,15 @@ describe("Ausschließlich die gewählte Bühnen-Tonspur", () => {
   it("bestätigt und setzt zurück mit zwei unterschiedlichen, kurzen Signalen", async () => {
     const rate = 16000;
     const complete = renderDrawActionCue("claimed", rate), retry = renderDrawActionCue("absent", rate);
-    expect(complete.length / rate).toBeCloseTo(.66);
-    expect(retry.length / rate).toBeCloseTo(.42);
+    expect(complete.length / rate).toBeCloseTo(1.8);
+    expect(retry.length / rate).toBeCloseTo(1.48);
     for (const cue of [complete, retry]) {
       expect(cue.every(v => Number.isFinite(v) && Math.abs(v) < .6)).toBe(true);
       expect(Math.max(...cue)).toBeGreaterThan(.1);
       expect(Math.abs(cue[cue.length - 1])).toBeLessThan(.002);
     }
+    expect(complete.subarray(Math.round(.8 * rate), Math.round(1.2 * rate)).some(v => Math.abs(v) > .001)).toBe(true);
+    expect(retry.subarray(Math.round(.55 * rate), Math.round(.9 * rate)).some(v => Math.abs(v) > .001)).toBe(true);
     const { sources, first } = audioFixture();
     const sound = new NumberDrawSound();
     await sound.loadCustom(new ArrayBuffer(16)); await sound.enable();

@@ -153,8 +153,8 @@ with sync_playwright() as p:
     expect(stage.locator("[data-stage-number]")).to_be_visible(timeout=12000)
     on_stage(second)
     assert stage.evaluate("window.drawAudioStarts.length") == first_sounds + 1, "Neuziehung ohne Ton"
-    assert abs(stage.evaluate("window.drawAudioStarts.at(-1)") - 6.56) < .03, "Rücksetzton und MP3 nicht verbunden"
-    assert abs(float(stage.locator("[data-stage-reveal]").evaluate("el => el.style.getPropertyValue('--tc-draw-reveal')").rstrip("s")) - 2.96) < .01
+    assert abs(stage.evaluate("window.drawAudioStarts.at(-1)") - 7.6) < .03, "Rücksetzton und MP3 nicht verbunden"
+    assert abs(float(stage.locator("[data-stage-reveal]").evaluate("el => el.style.getPropertyValue('--tc-draw-reveal')").rstrip("s")) - 4.0) < .01
     if os.environ.get("CHROME_NO_FULLSCREEN") != "1":
         stage.evaluate("document.exitFullscreen()")
     expect(stage.get_by_role("button", name="Tonspur entfernen")).to_be_enabled()
@@ -209,7 +209,7 @@ with sync_playwright() as p:
     expect(stage.get_by_text("Die nächste Ziehung folgt.")).to_be_visible()
     stage.wait_for_timeout(300)
     assert stage.evaluate("window.drawAudioStarts.length") == sound_before_claim + 1, "Bestätigungston fehlt"
-    assert abs(stage.evaluate("window.drawAudioStarts.at(-1)") - .66) < .03
+    assert abs(stage.evaluate("window.drawAudioStarts.at(-1)") - 1.8) < .03
     c.set_offline(False)
     stage.reload()
     expect(stage.get_by_text("Eigene Tonspur: tonspur-probe.wav")).to_be_visible(timeout=5000)

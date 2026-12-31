@@ -4,14 +4,14 @@
 export const CUSTOM_DRAW_REVEAL_SECONDS = 2.4;
 export const DRAW_SOUND_STORAGE_KEY = "tracacon-zufallsgenerator-ton-v1";
 export const MAX_DRAW_SOUND_BYTES = 1_000_000;
-export const REDRAW_PRELUDE_SECONDS = .56;
+export const REDRAW_PRELUDE_SECONDS = 1.6;
 export type DrawActionCue = "claimed" | "absent";
 
 /** Kurze eigenständige Signaltöne, kein weiterer Trommelwirbel.
  * Weiche Hüllkurve und dezenter Oberton halten den Klang auf der PA angenehm.
  */
 export function renderDrawActionCue(kind: DrawActionCue, rate: number): Float32Array {
-  const duration = kind === "claimed" ? .66 : .42;
+  const duration = kind === "claimed" ? 1.8 : 1.48;
   const samples = new Float32Array(Math.ceil(rate * duration));
   const notes = kind === "claimed"
     ? [{ at: 0, hz: 659.25, length: .39 }, { at: .13, hz: 987.77, length: .50 }]
@@ -24,6 +24,25 @@ export function renderDrawActionCue(kind: DrawActionCue, rate: number): Float32A
       const phase = 2 * Math.PI * hz * t;
       samples[i] += .22 * envelope * (Math.sin(phase) + .28 * Math.sin(2 * phase));
     }
+  }
+  // Gedämpfter Hallraum: mehrere versetzte, rückgekoppelte Reflexionen
+  // mit ca. 1,6 s RT60, plus frühe Reflexionen. Keine zweite Audioquelle.
+  const dry = samples.slice();
+  const wet = new Float32Array(samples.length);
+  for (const delay of [.031, .043, .057, .071, .089, .113]) {
+    const n = Math.round(delay * rate), feedback = 10 ** (-3 * delay / 1.6);
+    const line = new Float32Array(n);
+    let low = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const j = i % n, reflected = line[j];
+      low += .32 * (reflected - low);
+      line[j] = dry[i] + feedback * low;
+      wet[i] += reflected / 6;
+    }
+  }
+  for (let i = 0; i < samples.length; i++) {
+    const tail = Math.min(1, (samples.length - 1 - i) / (.13 * rate));
+    samples[i] = (dry[i] * .86 + wet[i] * .72) * tail;
   }
   return samples;
 }
