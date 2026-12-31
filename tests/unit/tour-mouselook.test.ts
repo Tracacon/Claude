@@ -230,6 +230,7 @@ function bootSpiel({ finePointer = true, withPointerLock = true } = {}) {
       }),
     },
     Staende: {
+      challengeEnabled: () => false,
       ready: Promise.resolve(),
       stations: [],
       challenge: () => [],
