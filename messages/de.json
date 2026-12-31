@@ -2309,8 +2309,8 @@
     "pageTitle": "Binder-Seite scannen",
     "liveTitle": "Scan-Modus",
     "priceTitle": "Preis-Check",
-    "priceIntro": "Halte jeweils nur eine Karte in den Rahmen. Wähle zuerst Variante und Zustand. Danach siehst du, falls verfügbar, den Preis und einen passend gefilterten Link zu Cardmarket. In deiner Sammlung landet die Karte nur, wenn du sie hinzufügst.",
-    "priceOneCard": "Eine Karte in den Rahmen halten – danach wählst du Variante und Zustand.",
+    "priceIntro": "Halte jeweils nur eine Karte in den Rahmen. Du siehst sofort, falls verfügbar, den Preis und einen Link zu Cardmarket. Variante und Zustand kannst du dort mit einem Tipp anpassen. In deiner Sammlung landet die Karte nur, wenn du sie hinzufügst.",
+    "priceOneCard": "Eine Karte in den Rahmen halten – der Preis erscheint sofort.",
     "intro": "Die Kamera bleibt an. Halte eine Karte nach der anderen in den Rahmen (einfach in der Hand) – sobald eine neue Karte kurz ruhig ist, macht die App automatisch ein Foto und erkennt sie. Mit dem runden Knopf löst du auch selbst aus.",
     "introChute": "Tipp: Mit einer Kartenrutsche oder einem Ständer geht es noch schneller. Gute, gleichmäßige Beleuchtung hilft.",
     "pageIntro": "Fotografiere eine ganze Binder-Seite mit 9 Fächern. Danach ziehst du die Ecken zurecht und die App erkennt jede Karte einzeln. Leere Fächer werden übersprungen.",
@@ -2469,17 +2469,23 @@
     "guestCollect": "Speichern (Konto ab 16)",
     "detailsTitle": "Angaben zur Karte",
     "languageHint": "Die Sprache hat die App erkannt. Stimmt sie nicht, hier ändern.",
-    "show": "Preis anzeigen",
-    "needDetails": "Erst Variante und Zustand wählen",
     "loading": "Preis wird geladen …",
     "noPrice": "Für diese Karte kennen wir noch keinen Preis (zum Beispiel japanische Karten und One Piece). Über den Link findest du sie bei Cardmarket.",
     "priceScope": "Preistrend und Durchschnitt gelten bei Cardmarket für die Karte insgesamt (Reverse Holo getrennt). Zustand und Sprache filtern die Angebote hinter dem Link.",
     "next": "Nächste Karte",
     "collect": "In die Sammlung",
-    "showLink": "Cardmarket-Link anzeigen",
     "openCardmarket": "Bei Cardmarket ansehen",
     "linkOnlyOnePiece": "Für One-Piece-Karten zeigt die App keinen eigenen Preis. Der Link sucht die Kartennummer bei Cardmarket, mit Sprache und Zustand als Filter. Dort die passende Ausgabe antippen (Parallel-Karten heißen „V.2“).",
-    "linkOnlyJapan": "Für diese japanische Karte zeigt die App keinen eigenen Preis. Der Link sucht die Karte bei Cardmarket, mit Sprache, Zustand und Variante als Filter. Dort die passende Ausgabe antippen."
+    "linkOnlyJapan": "Für diese japanische Karte zeigt die App keinen eigenen Preis. Der Link sucht die Karte bei Cardmarket, mit Sprache, Zustand und Variante als Filter. Dort die passende Ausgabe antippen.",
+    "scope": {
+      "open": "Preis für die normale Ausgabe (auch Holo).",
+      "normal": "Preis für Normal und Holo.",
+      "reverse": "Preis für Reverse Holo.",
+      "reverse_missing": "Für Reverse Holo kennen wir keinen eigenen Preis. Das ist der Preis der normalen Ausgabe.",
+      "first_edition": "Für die 1. Edition kennen wir keinen eigenen Preis. Er kann deutlich abweichen, bitte bei Cardmarket prüfen.",
+      "reversePrice": "Als Reverse Holo: etwa {price}.",
+      "normal_missing": "Für die normale Ausgabe kennen wir keinen Preis."
+    }
   },
   "EventPassVisit": {
     "onsiteTrade": "Vor Ort tauschen",

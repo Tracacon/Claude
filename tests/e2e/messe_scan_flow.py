@@ -30,8 +30,7 @@ with sync_playwright() as p:
     expect(page.get_by_text('Marco',exact=True)).to_be_visible(timeout=20000)
     expect(page.get_by_test_id('guest-counter')).to_contain_text('Noch 49 kostenlose Messe-Scan-Versuche')
     page.get_by_role('group',name='Welche Ausgabe ist es?').get_by_role('button',name='Alternate Art').click()
-    page.get_by_label('Zustand').select_option('near_mint')
-    page.get_by_role('button',name='Cardmarket-Link anzeigen').click()
+    page.get_by_role('group',name='Zustand').get_by_role('button',name='Near Mint (NM)').click()
     expect(page.get_by_test_id('price-result').get_by_role('link',name='Bei Cardmarket ansehen')).to_be_visible()
     assert not [c for c in ctx.cookies() if c['name']=='tc_gast_scan'], 'Messe-Scans belasten nicht Gastkonto'
     page.get_by_role('button',name='Nächste Karte').click()

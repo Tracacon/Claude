@@ -51,8 +51,7 @@ with sync_playwright() as p:
         if left == 9:
             expect(main.get_by_text("Marco", exact=True)).to_be_visible()
             main.get_by_role("group", name="Welche Ausgabe ist es?").get_by_role("button", name="Alternate Art").click()
-            main.get_by_label("Zustand").select_option("near_mint")
-            main.get_by_role("button", name="Cardmarket-Link anzeigen").click()
+            main.get_by_role("group", name="Zustand").get_by_role("button", name="Near Mint (NM)").click()
             expect(page.get_by_test_id("price-result").get_by_role("link", name="Bei Cardmarket ansehen")).to_be_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             shot(page, "02-ergebnis")
