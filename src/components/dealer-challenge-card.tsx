@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- Charakterbilder aus dem öffentlichen Speicher der App */
+import { dealerChallengeEnabled } from "@/lib/event-feature-availability";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { standLabel, standPath } from "@/lib/event-floor-plan";
@@ -15,6 +16,7 @@ export async function DealerChallengeCard({ board, eventId, signedIn, canApply, 
   canApply: boolean;
   highlight?: number;
 }) {
+  if (!dealerChallengeEnabled(eventId)) return null;
   const t = await getTranslations("DealerChallenge");
   const total = board.dealers.length;
   const done = board.dealers.filter((d) => d.done).length;

@@ -29,6 +29,7 @@ import { floorDealerDisplayName, floorLogos } from "@/lib/event-floor-dealers";
 import { ShareButton } from "@/components/share-button";
 import { DealerChallengeCard } from "@/components/dealer-challenge-card";
 import { floorCharacters } from "@/lib/dealer-challenge";
+import { dealerChallengeEnabled, showDigitalCheckinPromotion } from "@/lib/event-feature-availability";
 import { getChallengeBoard } from "@/lib/dealer-challenge-data";
 import { googleCalendarUrl, type DescBlock, type TextPart } from "@/lib/event-details";
 
@@ -83,6 +84,8 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
     e.published && !e.is_past ? linkedVisitEvent().catch(() => null) : Promise.resolve(null),
   ]);
   const hasMessepass = visitEvent === e.id;
+  const challengeEnabled = dealerChallengeEnabled(e.id);
+  const promoteCheckin = showDigitalCheckinPromotion(e.id);
   const onsiteTradeLabel = hasMessepass && await eventTradeAvailable(e.id)
     ? (await getTranslations("EventPassVisit"))("onsiteTrade") : null;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -173,7 +176,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
           </div>
         )}
 
-        {hasMessepass && <MessepassEntryCard />}
+        {promoteCheckin && hasMessepass && <MessepassEntryCard />}
 
         {(!e.is_past || dealers.length > 0) && (
           <ul className="flex flex-wrap items-center gap-x-4 text-sm">
@@ -199,7 +202,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
           </div>
         </details>
 
-        {(!hasMessepass || e.checked_in || e.checkin_count > 0) && (
+        {promoteCheckin && (!hasMessepass || e.checked_in || e.checkin_count > 0) && (
           <p className="text-sm text-cream/70">
             {e.checked_in
               ? `✓ ${t("youWereThere")}`
@@ -251,8 +254,8 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
         </section>
       )}
 
-      {planLabel && <EventFloorPlan key={typeof sp.stand === "string" ? sp.stand : "plan"} eventId={e.id} showTour={Boolean(tourLabel)} logos={floorLogos(dealers, details.floor_brands)} brands={details.floor_brands} infos={standInfos(dealers, standRows)} characters={floorCharacters(board)} initialStand={typeof sp.stand === "string" && /^\d{1,3}$/.test(sp.stand) ? Number(sp.stand) : null} />}
-      {board && (board.dealers.length > 0 || !e.is_past) && (
+      {planLabel && <EventFloorPlan key={typeof sp.stand === "string" ? sp.stand : "plan"} eventId={e.id} showTour={Boolean(tourLabel)} logos={floorLogos(dealers, details.floor_brands)} brands={details.floor_brands} infos={standInfos(dealers, standRows)} characters={floorCharacters(board, challengeEnabled)} initialStand={typeof sp.stand === "string" && /^\d{1,3}$/.test(sp.stand) ? Number(sp.stand) : null} />}
+      {challengeEnabled && board && (board.dealers.length > 0 || !e.is_past) && (
         <DealerChallengeCard board={board} eventId={e.id} signedIn={!!profile?.nickname} canApply={!e.is_past} />
       )}
 

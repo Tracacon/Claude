@@ -7,6 +7,7 @@ type Listener = (event: Record<string, unknown>) => void;
 class FakeNode {
   id = "";
   hidden = false;
+  style: Record<string, string> = {};
   open = false;
   textContent = "";
   title = "";
@@ -229,6 +230,7 @@ function bootSpiel({ finePointer = true, withPointerLock = true } = {}) {
       }),
     },
     Staende: {
+      challengeEnabled: () => false,
       ready: Promise.resolve(),
       stations: [],
       challenge: () => [],

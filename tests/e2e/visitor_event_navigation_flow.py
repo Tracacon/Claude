@@ -67,6 +67,8 @@ class Fixture(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/rest/v1/event_pass_ops":
             self.send_json({"source_event_id": DAS_K if self.linked else None, "live": self.linked})
+        elif path == "/rest/v1/dealer_challenge_entries":
+            self.send_json([{"id": "test-paused-entry"}] if "oldstamp2027" in self.path else [])
         elif path == "/rest/v1/event_pass_rounds":
             self.send_json(ROUNDS)
         elif path in ("/rest/v1/event_pass_tickets", "/rest/v1/event_pass_draws"):
@@ -171,6 +173,9 @@ def run():
             expect(page.get_by_role("heading", name=EVENTS[DAS_K]["name"])).to_be_visible(timeout=60000)
             expect(page.get_by_role("link", name="Tickets bei EVENTIM")).to_have_attribute("href", EVENTS[DAS_K]["ticket_url"])
             expect(page.get_by_role("link", name="Vor Ort tauschen")).to_have_count(0)
+            expect(page.locator("#haendler-challenge")).to_have_count(0)
+            expect(page.get_by_role("link", name="Messepass & Gewinnspiel")).to_have_count(0)
+            expect(page.get_by_text("QR-Code am Eingang", exact=False)).to_have_count(0)
             expect(page.get_by_role("link", name="In Kalender eintragen")).not_to_be_visible()
             page.get_by_text("Weitere Optionen", exact=True).click()
             expect(page.get_by_role("link", name="In Kalender eintragen")).to_be_visible()
@@ -182,12 +187,14 @@ def run():
             page.get_by_role("link", name="Messe in 3D erkunden").first.click()
             expect(page.locator("iframe[title='Gemeinsamer 3D-Rundgang im DAS K']")).to_be_visible(timeout=60000)
             expect(page.frame_locator("iframe").get_by_role("button", name="Los geht’s", exact=True)).to_be_visible(timeout=60000)
+            expect(page.frame_locator("iframe").locator("#challenge-button")).to_be_hidden()
             page.get_by_role("link", name="Zurück zum Hallenplan").click()
             expect(page).to_have_url(re.compile(r"#hallenplan$"))
 
             expect(page.get_by_text("QR-Code am Eingang", exact=False)).to_have_count(0)
             Fixture.trade_feature = True
-            page.get_by_role("link", name="Messepass & Gewinnspiel").click()
+            # Existing opt-in pass remains reachable; no public NYCS detail promotion.
+            page.goto(base + "/de/messepass")
             expect(page.get_by_role("heading", name=EVENTS[DAS_K]["name"])).to_be_visible(timeout=60000)
             expect(page.get_by_role("link", name="Messe in 3D erkunden").first).to_be_visible()
             expect(page.get_by_role("button", name="QR-Code scannen")).to_be_in_viewport()
@@ -198,6 +205,11 @@ def run():
             expect(page.get_by_role("link", name="Vor Ort tauschen")).to_have_count(0)
             assert Fixture.station_reads == []
             assert_mobile_width(page)
+
+            # Old challenge QR must not trigger the digital visit/raffle flow.
+            page.goto(base + "/de/qr/oldstamp2027")
+            expect(page).to_have_url(base + "/de/stationen?fehler=station_closed")
+            assert Fixture.station_reads == []
 
             # These are artificial station paths on the local server, not real QR codes.
             Fixture.open_draw = False
@@ -253,9 +265,13 @@ def run():
 
             page.goto(base + f"/en/termine/{DAS_K}")
             expect(page.get_by_text("More options", exact=True)).to_be_visible()
-            expect(page.get_by_role("link", name="Event pass & giveaway")).to_have_attribute("href", "/en/messepass")
+            expect(page.get_by_role("link", name="Event pass & giveaway")).to_have_count(0)
             expect(page.get_by_role("link", name="Trade at the event")).to_have_attribute("href", f"/en/termine/{DAS_K}/vor-ort")
             assert_mobile_width(page)
+
+            page.goto(base + f"/de/termine/{DAS_K}/haendler-challenge")
+            expect(page.locator('input[name="event"]')).to_have_count(0)
+            assert "/anmelden" not in page.url
 
             Fixture.linked = False
             checks_before_unlink = len(Fixture.trade_checks)

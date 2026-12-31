@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { dealerChallengeEnabled } from "@/lib/event-feature-availability";
 import { requireProfile } from "@/lib/auth";
 import { withdrawDealerChallenge } from "@/lib/actions/dealer-challenge";
 import { dealerAvatarUrl, type MyChallengeEntry } from "@/lib/dealer-challenge";
@@ -23,6 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/termine/
 export default async function DealerChallengeApplyPage({ params }: PageProps<"/[locale]/termine/[id]/haendler-challenge">) {
   const { locale, id } = await params;
   setRequestLocale(locale);
+  if (!dealerChallengeEnabled(id)) notFound();
   const profile = await requireProfile();
   const e = await getEvent(id);
   if (!e || !hasDasKHallPlan(e)) notFound();

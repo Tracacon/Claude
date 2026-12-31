@@ -16,7 +16,7 @@ async function load(noLogo=false) {
     fetch: async () => ({ ok:true, json:async () => ({staende:tourStands([],null,[]).map(s=>noLogo&&s.nr===9?{...s,logos:[]}:s)}) }) };
   for(const name of ["standnummern.v1", "grundriss.v18", "staende.v1"])runInNewContext(readFileSync(root+name+".js","utf8"),box);
   const {DasK}=box as unknown as {DasK:{stations:Station[];spawn:Point;props:(Point&{id:string;number:number;kind:string})[];canStand(x:number,z:number):boolean;route(a:Point,b:Point):Point[];restrictedAt(x:number,z:number):unknown}};
-  const {Staende}=box.window as {Staende:{ready:Promise<void>;marker(ctx:unknown,s:Station,x:number,y:number,r:number,a:boolean):void;caption(s:Station):string;tableStation(s:Station,p:Sign):Station;interactionStations:Station[];signCandidates(s:Station,p:Point,project:(p:Point)=>Candidate["at"]|null,visible:(p:Point)=>boolean,scale:number):Candidate[];layoutMarkers(c:Candidate[],w:number,h:number,r?:Rect[]):Candidate[];challengeStand(n:number):unknown}};
+  const {Staende}=box.window as {Staende:{ready:Promise<void>;marker(ctx:unknown,s:Station,x:number,y:number,r:number,a:boolean):void;caption(s:Station):string;tableStation(s:Station,p:Sign):Station;interactionStations:Station[];signCandidates(s:Station,p:Point,project:(p:Point)=>Candidate["at"]|null,visible:(p:Point)=>boolean,scale:number):Candidate[];layoutMarkers(c:Candidate[],w:number,h:number,r?:Rect[]):Candidate[];challengeStand(n:number):unknown;illustratedStands():{stand:number}[]}};
   await Staende.ready;
   return {DasK,Staende};
 }
@@ -47,7 +47,8 @@ describe("Händlerlogos und Tischrepräsentation",()=>{
     for(const noLogo of [false,true]){
       const {DasK,Staende}=await load(noLogo);
       const booth=DasK.stations.find(s=>s.stand?.number===9)!;
-      expect(Staende.challengeStand(9)).toBeTruthy();
+      expect(Staende.illustratedStands().some(s=>s.stand===9)).toBe(true);
+      expect(Staende.challengeStand(9)).toBeUndefined();
       const drawn:string[]=[];const labels:string[]=[];
       const ctx={save(){},restore(){},beginPath(){},arc(){},fill(){},clip(){},stroke(){},drawImage(img:{src:string}){drawn.push(img.src)},fillText(t:string){labels.push(t)}};
       Staende.marker(ctx,booth,40,40,20,false);

@@ -1,3 +1,4 @@
+import { dealerChallengeEnabled } from "@/lib/event-feature-availability";
 import { InlineIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -31,6 +32,7 @@ export default async function StationPage({ params, searchParams }: PageProps<"/
   ]);
   const s = data as StationView | null;
   const challenge = challengeData as ChallengeProgress | null;
+  if (challenge && !dealerChallengeEnabled(challenge.event_id)) return redirect({ href: "/stationen?fehler=station_closed", locale });
   if (!s) return redirect({ href: "/stationen?fehler=station_invalid", locale });
   const t = await getTranslations("Stations");
   const done = s.stamps.filter((x) => x.done).length;
