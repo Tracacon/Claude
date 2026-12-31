@@ -61,7 +61,7 @@ describe("Odoo Händlerportal",()=>{
       models.push(model);
       if (unavailable === model) return new Response(null,{status:403});
       const answers:Record<string,unknown>={
-        "event.event":[{id:9,name:"Kornwestheim",date_begin:"2099-01-03 09:00:00",date_end:"2099-01-03 17:00:00",is_published:true,website_url:"/event/kornwestheim-9"}],
+        "event.event":[{id:9,name:"Kornwestheim",date_begin:"2099-01-03 09:00:00",date_end:"2099-01-03 17:00:00",is_published:true,website_url:"/event/kornwestheim-9",description:"<p>Cardshow 10–18 Uhr</p>"}],
         "event.event.ticket":[{id:15,event_id:9,product_id:65},{id:16,event_id:9,product_id:66}],
         "event.registration":[
           {...table,event_ticket_id:15,sale_status:"sold",sale_order_id:40},
@@ -72,7 +72,7 @@ describe("Odoo Händlerportal",()=>{
         "res.users":[{...owner,partner_id:260}],
         "x_haendlerprofil":[profile],"ir.attachment":[{id:12,res_id:77}],
       };
-      return Response.json(method==="fields_get"?{date_begin:{type:"datetime"}}:answers[model]??[]);
+      return Response.json(method==="fields_get"?{date_begin:{type:"datetime"},description:{type:"html"}}:answers[model]??[]);
     });
     vi.stubGlobal("fetch",api);
     return models;
@@ -108,6 +108,12 @@ describe("Odoo Händlerportal",()=>{
       odoo("sale.order");
       expect(await syncEvents()).toEqual({ok:false,error:"dealer_portal"});
       expect(rpc.mock.calls.map(c=>c[0])).toEqual(["sync_events"]);
+      const partial = rpc.mock.calls[0][1].p.events[0].details;
+      expect(JSON.stringify(partial.description)).toContain("10–18 Uhr");
+      expect(partial).not.toHaveProperty("dealers");
+      expect(partial).not.toHaveProperty("tables");
+      expect(partial).not.toHaveProperty("floor_brands");
+      expect(partial).not.toHaveProperty("cover_url");
       rpc.mockClear();
       odoo("res.users");
       expect(await syncEvents()).toEqual({ok:false,error:"dealer_portal"});
