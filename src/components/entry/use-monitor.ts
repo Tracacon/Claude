@@ -8,6 +8,13 @@ export function useMonitorSettings() {
   return useMemo(() => parseMonitorSettings(raw), [raw]);
 }
 
+/** Gemeinsame Uhr für den zeitlich begrenzten, rein lokalen Kassenhinweis. */
+export function useMonitorClock() {
+  const [now,setNow]=useState(0);
+  useEffect(()=>{const tick=()=>setNow(Date.now()); const start=setTimeout(tick,0);const timer=setInterval(tick,1000);return()=>{clearTimeout(start);clearInterval(timer);};},[]);
+  return now;
+}
+
 /** Seite des Monitors: meldet sich beim Menü und nimmt Vollbild, Umschalten und Schließen entgegen. */
 export function useMonitorHost(kind: MonitorKind, getStage: () => HTMLElement | null, status: Omit<MonitorInfo, "full">) {
   const [full, setFull] = useState(false);

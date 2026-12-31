@@ -9,32 +9,37 @@ import { MonitorBar } from "./monitor-bar";
 import { ParkFriends } from "./park-friends";
 import { useLost, useWakeLock } from "./park-stage";
 import { useEntryState } from "./use-entry-state";
-import { useMonitorHost } from "./use-monitor";
+import { useMonitorHost, useMonitorSettings, useMonitorClock } from "./use-monitor";
+import { activeDeskNotice } from "@/lib/monitor-link";
 
 type Live = Pick<ReturnType<typeof useEntryState>, "state" | "offline" | "time">;
-export type DeskSetup = { eventId: string; eventName: string; rehearsal: boolean; guestQr: string | null; digitalWait?: boolean };
+export type DeskSetup = { eventId: string; eventName: string; rehearsal: boolean; guestQr: string | null; digitalWait?: boolean; issueWindow?: { starts: number; ends: number } };
 
 /** Besuchermonitor an der Tageskasse. Gesteuert wird er im Team-Menü. */
 export function DeskScreen({ setup, initial, statusUrl }: { setup: DeskSetup; initial: EntryState | null; statusUrl: string }) {
   const stage = useRef<HTMLDivElement>(null);
   const live = useEntryState(initial, statusUrl, 2300, true);
   const { full, fullscreen } = useMonitorHost("kasse", () => stage.current, { event: setup.eventId, probe: setup.rehearsal, sound: "off", offline: live.offline });
+  const notice = useMonitorSettings();
+  const now=useMonitorClock();
   useWakeLock();
   return <div className="tc-park-page">
-    <div className="tc-park" ref={stage} onClick={() => { if (!full) void fullscreen(); }}><DeskStage setup={setup} live={live} /></div>
+    <div className="tc-park" ref={stage} onClick={() => { if (!full) void fullscreen(); }}><DeskStage setup={setup} live={live} queueNotice={activeDeskNotice(notice, setup.eventId, setup.rehearsal, now)} now={now} /></div>
     <MonitorBar fullscreen={fullscreen} />
   </div>;
 }
 
 /** Das Bild selbst, gleich für Monitor und Vorschau: Aufbau wie am Eingang, Texte der Kasse. */
-export function DeskStage({ setup, live: { state, offline, time } }: { setup: DeskSetup; live: Live }) {
+export function DeskStage({ setup, live: { state, offline, time }, queueNotice=false, now=0 }: { setup: DeskSetup; live: Live; queueNotice?: boolean; now?: number }) {
   const t = useTranslations("DeskScreen");
   const wait = useTranslations("DeskWait");
   const entry = useTranslations("Entry");
   const park = useTranslations("Park");
   const lost = useLost(offline);
   // Eine Nummer gilt erst nach dem Einlass als erledigt. Wurde schon aufgerufen und steht niemand an, ist die Kasse frei.
-  const mode = lost ? "check" : !state ? "before" : state.closed ? "closed" : time.stopped ? "stop"
+  const inWindow=setup.rehearsal || !!setup.issueWindow && now>=setup.issueWindow.starts && now<setup.issueWindow.ends;
+  const issuing=queueNotice && !offline && inWindow && (!state || state.closed===true);
+  const mode = lost ? "check" : issuing ? "issuing" : !state ? "before" : state.closed ? "closed" : time.stopped ? "stop"
     : state.cashManaged ? state.cashCurrent ? "customer" : state.hasQueue && !state.calledThrough ? "wait" : "open"
     : state.hasQueue ? state.calledThrough ? "call" : "wait" : "open";
   const timer = useStopTimer(mode === "stop" && !time.manual, time.seconds, state);
@@ -43,7 +48,7 @@ export function DeskStage({ setup, live: { state, offline, time } }: { setup: De
   const title = mode === "customer" ? t("title.customer", { number: state!.cashCurrent! })
     : mode === "call" ? state!.lastCallFrom === state!.calledThrough ? t("numberOne", { number: state!.calledThrough }) : t("numberRange", { from: state!.lastCallFrom, to: state!.calledThrough })
     : t(`title.${mode}`);
-  const sub = mode === "closed" && state?.cashManaged ? t("sub.closedQueue") : mode === "open" && state?.hasQueue ? t("sub.openQueue") : t(`sub.${mode}`);
+  const sub = mode === "open" && state?.hasQueue ? t("sub.openQueue") : t(`sub.${mode}`);
   // Der öffentliche Status-QR bleibt unabhängig von Kassenstatus und digitalem Warteplatz sichtbar.
   const qr = setup.guestQr;
   const clock = mode === "stop" && !time.manual;
@@ -63,6 +68,6 @@ export function DeskStage({ setup, live: { state, offline, time } }: { setup: De
     </div>
     {qr && <div className="tc-park-qr"><img src={qr} alt={entry("guestQr")} /><span>{setup.digitalWait ? wait("monitorQr") : wait("monitorStatusQr")}</span></div>}
     <ParkFriends eventId={setup.eventId} />
-    <p className="tc-park-strip">{t(open || mode === "before" ? "strip" : "stripPause")}</p>
+    <p className="tc-park-strip">{t(mode === "issuing" ? "stripIssuing" : open || mode === "before" ? "strip" : "stripPause")}</p>
   </div>;
 }

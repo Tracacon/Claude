@@ -49,7 +49,7 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/[l
   const statusUrl = rehearsal ? `${base}/status?probe=1${desk ? "&tageskasse=1" : ""}` : entryApiUrl(id, desk);
   if (screen) {
     const guestQr = await QRCode.toDataURL(guestUrl, { margin: 2, width: 480 });
-    return <DeskScreen setup={{ eventId: id, eventName: e.name, rehearsal, guestQr, digitalWait }} initial={initial} statusUrl={statusUrl} />;
+    return <DeskScreen setup={{ eventId: id, eventName: e.name, rehearsal, guestQr, digitalWait, issueWindow: { starts: Date.parse(e.starts_at)-4*3600_000, ends: Date.parse(e.ends_at) } }} initial={initial} statusUrl={statusUrl} />;
   }
   const profile = desk && digitalWait ? await getMyProfile() : null;
   return <EntryDisplay initial={initial} statusUrl={statusUrl} desk={desk} eventId={id} eventName={e.name} eventHref={`/termine/${id}`} rehearsal={rehearsal} digitalWait={digitalWait} signedIn={!!profile?.nickname} pushAvailable={digitalWait && isPushConfigured()} />;

@@ -3606,7 +3606,13 @@
   },
   "DeskScreen": {
     "strip": "Tickets für heute gibt es genau hier",
+    "noticeLabel": "Anzeige bei geschlossener Kasse",
+    "noticeClosed": "Kasse geschlossen",
+    "noticeQueue": "Warteplatzausgabe",
+    "noticeHint": "Nur die Monitoranzeige ändert sich. Der Ticketverkauf bleibt geschlossen; auf diesem Rechner wird die Anzeige sofort übernommen.",
+    "stripIssuing": "Wir rufen dich auf, sobald Tickets verfügbar sind.",
     "head": {
+      "issuing": "Ticketverkauf pausiert",
       "check": "Einen Moment bitte",
       "before": "Willkommen!",
       "closed": "Gerade geschlossen",
@@ -3617,6 +3623,7 @@
       "wait": "Gleich bist du dran"
     },
     "title": {
+      "issuing": "Warteplatz sichern",
       "check": "Bitte auf das Team achten",
       "before": "Gleich geht’s los",
       "closed": "Kasse geschlossen",
@@ -3626,6 +3633,7 @@
       "wait": "Nummer abwarten"
     },
     "sub": {
+      "issuing": "Hol dir deine Wartenummer beim Team.",
       "check": "Das Team hilft dir weiter.",
       "before": "Die Tageskasse öffnet in Kürze.",
       "closed": "Bitte achte auf die Ansage vom Team.",
