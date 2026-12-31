@@ -41,6 +41,7 @@ import { ScanPriceCheck } from "./scan-prices";
 import { ScanReview } from "./scan-review";
 import { SlabForm } from "./scan-slab";
 import type { Slab } from "@/lib/slab";
+import { joinSides } from "@/lib/slab";
 import { slabQrIn, slabQrInFile, useStationQr } from "./station-qr";
 import { QUICK_LANGUAGES, QUICK_VARIANTS, loadStack, saveStack, type ItemTiming, type ScanItem, type ScanStack } from "./scan-types";
 
@@ -424,10 +425,20 @@ export function ScanMode(props: ScanModeProps) {
   }
 
   const [qrSlab, setQrSlab] = useState<Slab | null>(null);
+  /** Rückseite gelesen, jetzt fehlt die Vorderseite (Ref, weil Kamera und Erkennung im Hintergrund laufen) */
+  const backRef = useRef<Slab | null>(null);
+  const [waitFront, setWaitFront] = useState<Slab | null>(null);
+  const setBack = (slab: Slab | null) => {
+    backRef.current = slab;
+    setWaitFront(slab);
+  };
+  /** Noch dieselbe Rückseite im Bild, während die App auf die Vorderseite wartet? */
+  const sameBack = (slab: Slab) => slab.company === backRef.current?.company && slab.cert === backRef.current.cert;
 
-  /** slab: Firma und Nummer vom QR-Code auf der Rückseite; Karte und Note fehlen dort und werden eingetippt */
+  /** slab: Firma und Nummer vom QR-Code auf der Rückseite; die Karte erkennt danach der Scan der Vorderseite (oder man tippt sie ein) */
   function showSlabForm(slab: Slab | null) {
     setQrSlab(slab);
+    setBack(null);
     stopped.current = true;
     setError(null);
     holdCamera();
@@ -447,6 +458,7 @@ export function ScanMode(props: ScanModeProps) {
       // Rückseite eines Slabs: Der QR-Code nennt Firma und Nummer, dann braucht es kein Foto und keinen Scan
       const v = priceMode ? video.current : null;
       const slab = v?.videoWidth ? await slabQrIn(v, v.videoWidth, v.videoHeight, [640]) : null;
+      if (slab && sameBack(slab)) return;
       if (slab && !stopped.current) return showSlabForm(slab);
       for (let i = 0; i < SHOTS && !stopped.current; i++) {
         if (i > 0) await sleep(SHOT_GAP_MS);
@@ -601,6 +613,7 @@ export function ScanMode(props: ScanModeProps) {
     }
     const m = r.match;
     const hit = m.hits[0];
+    const slab = backRef.current ? joinSides(backRef.current, r.slab) : r.slab;
     const item: ScanItem = {
       key: newKey(),
       thumb: job.thumb,
@@ -616,7 +629,7 @@ export function ScanMode(props: ScanModeProps) {
       pocket: firstPocket.current,
       learn: r.learn,
       timing,
-      slab: r.slab,
+      slab,
     };
     firstPocket.current = null;
     if (priceMode) {
@@ -629,7 +642,8 @@ export function ScanMode(props: ScanModeProps) {
         return;
       }
       signal("ok");
-      showSeen(m.sure ? "ok" : "check", [r.slab && [r.slab.company, r.slab.grade].filter(Boolean).join(" "), hit ? nameOf(hit) : r.slab?.name].filter(Boolean).join(" · "));
+      showSeen(m.sure ? "ok" : "check", [slab && [slab.company, slab.grade].filter(Boolean).join(" "), hit ? nameOf(hit) : r.slab?.name].filter(Boolean).join(" · "));
+      setBack(null);
       sharePhoto.current={key:item.key,file:new File([job.blob],"Scan-Karte.jpg",{type:"image/jpeg"})};
       setStack((s) => ({ ...s, items: [{ ...item, variant: null }] }));
       stopped.current = true;
@@ -721,7 +735,7 @@ export function ScanMode(props: ScanModeProps) {
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(`/${locale}/qr/${code}`);
     },
-    onSlab: priceMode ? (slab) => showSlabForm(slab) : undefined,
+    onSlab: priceMode ? (slab) => { if (!sameBack(slab)) showSlabForm(slab); } : undefined,
   });
 
   async function startLive() {
@@ -750,8 +764,15 @@ export function ScanMode(props: ScanModeProps) {
     setPhase("review");
   }
 
+  /** Rückseite gelesen, Slab umgedreht: Kamera an, die Vorderseite liefert Karte und Note */
+  function scanFront() {
+    setBack(qrSlab);
+    void startLive();
+  }
+
   function stopLive() {
     stopped.current = true;
+    setBack(null);
     stopCamera();
     setPhase(stack.items.length > 0 || queue.current.length > 0 ? "review" : "intro");
   }
@@ -973,7 +994,7 @@ export function ScanMode(props: ScanModeProps) {
   // --- Ansicht --------------------------------------------------------------------------
   const errorText = error === "camera" ? t("cameraError") : error ? tErr(error) : null;
 
-  if (phase === "slab") return <SlabForm initial={qrSlab} onBack={() => void startLive()} onDone={slabByHand} />;
+  if (phase === "slab") return <SlabForm initial={qrSlab} onFront={qrSlab && left !== 0 ? scanFront : undefined} onBack={() => void startLive()} onDone={slabByHand} />;
 
   if (phase === "review" && priceMode && !collect) {
     return <>
@@ -1322,7 +1343,9 @@ export function ScanMode(props: ScanModeProps) {
                 <button type="button" onClick={stopLive} className="btn btn-primary flex-1">{t("done", { count })}</button>
               )}
             </div>
-            {priceMode && <p className="text-sm text-cream/70">{t("priceOneCard")} {!props.messe && tSlab("holdHint")}</p>}
+            {priceMode && (waitFront
+              ? <p role="status" className="font-bold" data-testid="slab-front">{tSlab("frontHint", { slab: waitFront.company, cert: waitFront.cert ?? "" })}</p>
+              : <p className="text-sm text-cream/70">{t("priceOneCard")} {!props.messe && tSlab("holdHint")}</p>)}
             <p id="scan-photo-quality" className="text-xs text-cream/70">{t("cameraPhotoHint")}</p>
           </>
         )}

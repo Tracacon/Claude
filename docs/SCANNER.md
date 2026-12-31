@@ -258,12 +258,18 @@ Browsertest des Scan-Modus: `tests/e2e/scan_flow.py` (ohne echte KI, siehe `test
   Karte. Widerspricht die Nummer, steht „Bitte prüfen“ dabei (`applyLabel`).
 - Ansicht `scan-slab.tsx`: Note und Sprache ändern, Link zu verkauften Artikeln bei eBay.de, Prüfseite der Firma, 80/90/100 % des
   selbst eingetippten Preises. „Nummer eintippen“ öffnet die Eingabe von Hand (kein Scan). Die App ruft keine Preise von eBay ab.
+- **Weitere Preisquellen** (nur Links, die App holt dort nichts ab): Cardmarket (Karte ohne Bewertung, der Preis steht dabei, wenn die
+  App ihn kennt), PriceCharting (Suche mit englischem Namen, Nummer und Sprache), 130point (nur die Seite, eine feste Adresse für
+  eine Suche ist nicht bekannt). Die Seiten sperren automatische Abrufe, die Links sind deshalb nur im Aufbau geprüft.
 - „In die Sammlung“ öffnet das Formular mit Art Slab und Bewertung vorausgefüllt (`?art=slab&bewertung=PSA 10`).
 - Nicht beim Messe-Preischeck (`/scannen/messe`): `claim_messe_scan_ai` gibt je Scan nur eine KI-Freigabe, und die braucht die Karte.
   Von Hand eintippen geht auch dort.
 - **QR-Code auf der Rückseite** (`slabFromQr`, `slabQrIn` in `station-qr.ts`): PSA und CGC verlinken ihre Prüfseite mit der Nummer
-  (CGC auch mit der Note). Die App liest ihn vor dem Foto auf dem Handy, öffnet die Eingabe von Hand mit Firma und Nummer und
-  braucht dafür weder Scan noch KI (auch beim Messe-Preischeck). Die Karte steht nicht im Code und wird eingetippt.
+  (CGC auch mit der Note). Die App liest ihn vor dem Foto auf dem Handy und braucht dafür weder Scan noch KI (auch beim
+  Messe-Preischeck). Die Karte steht nicht im Code: „Vorderseite scannen“ lässt den Slab umdrehen und erkennt sie wie sonst
+  (ein Scan). `joinSides` nimmt dann Nummer und CGC-Note aus dem Code, Name und Sprache vom Etikett; nennt das Etikett eine andere
+  Firma oder klar andere Nummer, gilt nur die Vorderseite. Eintippen geht weiter, ohne Scan.
+  Nicht eingebaut: die Abfrage bei PSA (Name zur Nummer), sie braucht ein PSA-Konto und hat kostenlos 100 Abfragen am Tag.
 - **Messung mit echten Slabs (31.12., 20 Fotos: 9 Vorderseiten, 11 Rückseiten; PSA, CGC, BGS; Fotos nicht im Repo):**
   - Etikett ganz und lesbar ausgeschnitten: vorher 6 von 9, jetzt **9 von 9**. Bei nahen Fotos war über dem Umriss zu wenig Platz;
     jetzt reichen 17 % der Kartenhöhe, wenn dort viel Schrift ist (`LABEL_ROOM_NEAR`, `LABEL_MIN_TEXT_NEAR`).
