@@ -20,6 +20,15 @@ with sync_playwright() as pw:
         page.goto(f"{base}/de/registrieren")
         expect(page.get_by_role("link", name=google)).to_be_visible()
         expect(page.get_by_label("E-Mail-Adresse")).to_be_visible()
+        expect(page.get_by_text("Konto ab 16 Jahren.", exact=False)).to_be_visible()
+        expect(page.get_by_role("link", name="Datenschutz", exact=True).first).to_have_attribute("href", "/de/datenschutz")
+        page.goto(f"{base}/de/datenschutz")
+        expect(page.get_by_role("heading", name="Anmeldung mit Google (freiwillig)")).to_be_visible()
+        expect(page.get_by_role("link", name="Google-Datenschutzerklärung")).to_have_attribute("href", "https://policies.google.com/privacy?hl=de")
+        page.goto(f"{base}/en/datenschutz")
+        expect(page.get_by_role("heading", name="Sign-in with Google (optional)")).to_be_visible()
+        page.goto(f"{base}/en/registrieren")
+        expect(page.get_by_text("Accounts are for ages 16 and up.", exact=False)).to_be_visible()
 
         # Der Flyer darf vor dem Anlegen des Profils schon zum Preischeck führen.
         page.goto(f"{base}/de/messepass/preis?konto=login")
@@ -33,8 +42,11 @@ with sync_playwright() as pw:
         page.locator('button[type="submit"]').first.click()
         expect(page).to_have_url(re.compile(r"/de/willkommen$"))
         expect(page.get_by_text("Bitte akzeptiere die Community-Regeln.")).to_be_visible()
-        page.locator('input[name="confirmAge"]').check()
         page.locator('input[name="acceptTerms"]').check()
+        page.locator('button[type="submit"]').first.click()
+        expect(page.get_by_text("Ein eigenes Konto ist ab 16 Jahren. Bitte bestätige dein Alter.")).to_be_visible()
+        expect(page).to_have_url(re.compile(r"/de/willkommen$"))
+        page.locator('input[name="confirmAge"]').check()
         page.locator('button[type="submit"]').first.click()
         expect(page).to_have_url(re.compile(r"/de/scannen\?modus=preis$"), timeout=15_000)
 
