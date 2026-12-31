@@ -54,24 +54,9 @@ jobs:
         if: steps.zugang.outputs.bereit == 'ja'
         with:
           node-version: 22
-          cache: npm
 
-      - if: steps.zugang.outputs.bereit == 'ja'
-        run: npm ci
-
-      - name: Kartenkatalog (Zwischenspeicher) holen
-        if: steps.zugang.outputs.bereit == 'ja'
-        uses: actions/cache/restore@v4
-        with:
-          path: .katalog
-          key: katalog-v1-messung-${{ github.run_id }}
-          restore-keys: katalog-v1-
-
-      - name: Messen
+      - name: Slab-Etiketten lesen
         if: steps.zugang.outputs.bereit == 'ja'
         env:
           MODELLE: ${{ inputs.modelle }}
-          AUFTRAG: ${{ inputs.auftrag }}
-        run: |
-          if [ "$AUFTRAG" = "fotos" ]; then node scripts/scanner-messung/fotos.ts; exit 0; fi
-          if [ -n "$MODELLE" ]; then node scripts/scanner-messung/index.ts --modelle="$MODELLE"; else node scripts/scanner-messung/index.ts; fi
+        run: node --experimental-strip-types scripts/scanner-messung/slabs.ts
