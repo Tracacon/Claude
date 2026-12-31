@@ -63,6 +63,9 @@ with sync_playwright() as p:
     expect(hint).to_be_visible(timeout=15000)
     hint.scroll_into_view_if_needed()
     shot(page, "hinweis")
+    on = hint.get_by_role("button", name="Mitteilungen einschalten").bounding_box()
+    later = hint.get_by_role("button", name="Später").bounding_box()
+    assert abs((on["y"] + on["height"] / 2) - (later["y"] + later["height"] / 2)) < 6, "Beide Knöpfe in einer Zeile"
     hint.get_by_role("button", name="Später").click()
     expect(hint).to_have_count(0)
     page.reload()
