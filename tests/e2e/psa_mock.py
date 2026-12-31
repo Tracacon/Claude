@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 CARDS = {"81234569": {"CertNumber": "81234569", "Year": "2026", "Brand": "POKEMON DELTA DOMINION EN", "CardNumber": "060", "Subject": "SABLEYE",
                       "GradeDescription": "GEM MT 10", "CardGrade": "10", "TotalPopulation": 1234, "PopulationHigher": 0}}
 def psa(cert, number, grade="10"):
-    sales = [("2026-12-28T18:04:11Z", 150), ("2026-12-20T02:10:00Z", 139.5), ("2026-12-11T20:00:00Z", 162), ("2026-11-30T20:00:00Z", 128)]
+    sales = [("2026-12-28T18:04:11Z", 150), ("2026-12-20T02:10:00Z", 139.5), ("2026-12-11T20:00:00Z", 162), ("2026-11-30T20:00:00Z", 128), ("2026-11-12T20:00:00Z", 120)]
     return {"cert": cert, "grade": grade, "gradeLabel": "GEM MT 10", "card": {"year": "2026", "brand": "POKEMON DELTA DOMINION EN", "subject": "SABLEYE", "cardNumber": number},
             "population": {"atGrade": 1234, "higher": 0}, "items": [{"saleDate": d, "salePrice": p, "marketplace": "eBay", "grade": grade, "url": f"https://www.ebay.com/itm/{i}"} for i, (d, p) in enumerate(sales)]
             + [{"saleDate": "2026-12-30T10:00:00Z", "salePrice": 9999, "marketplace": "eBay", "possibleMismatch": True}]}

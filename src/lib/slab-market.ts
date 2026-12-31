@@ -27,7 +27,20 @@ export type SlabMarketAnswer = { market: SlabMarket; usdPerEur: number | null };
 export const MARKET_COMPANIES: readonly SlabCompany[] = ["PSA", "CGC", "BGS", "SGC"];
 export const hasMarket = (slab: Pick<Slab, "company" | "cert">) => !!slab.cert && MARKET_COMPANIES.includes(slab.company);
 
-export const MAX_SALES = 10;
+export const MAX_SALES = 20;
+
+/** Runde Werte für die Preisachse der Kurve, etwa vier Linien. Die erste liegt nie über, die letzte nie unter den Preisen */
+export function priceLines(values: number[]): number[] {
+  const flat = Math.min(...values) === Math.max(...values);
+  const low = Math.min(...values) * (flat ? 0.9 : 1);
+  const high = Math.max(...values) * (flat ? 1.1 : 1);
+  const raw = (high - low) / 3;
+  const base = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((n) => n * base).find((n) => n >= raw) ?? 10 * base;
+  const first = Math.floor(low / step);
+  const last = Math.ceil(high / step);
+  return Array.from({ length: last - first + 1 }, (_, i) => Number(((first + i) * step).toPrecision(10)));
+}
 
 type Raw = Record<string, unknown>;
 const obj = (v: unknown): Raw => (v && typeof v === "object" && !Array.isArray(v) ? (v as Raw) : {});

@@ -275,11 +275,13 @@ Browsertest des Scan-Modus: `tests/e2e/scan_flow.py` (ohne echte KI, siehe `test
   Störung bleibt „Vorderseite scannen“. Kartenbild nur bei passender Nummer, nie bei asiatischen Karten (eigene Nummern).
   Die Felder stammen aus PSAs technischer Beschreibung (`swagger.json`), eine echte Antwort lag beim Einbau nicht vor.
 - **Letzte Verkäufe in der App** (`slab-sales.ts`, `slab-market.ts`, `/api/slab`): Zur Nummer holt die App über CompSniper bis zu
-  10 Verkäufe derselben Karte in derselben Note und die POP-Zahl. PSA über `/v1/psa/cert`; CGC, BGS und SGC über
+  20 Verkäufe derselben Karte in derselben Note und die POP-Zahl. PSA über `/v1/psa/cert`; CGC, BGS und SGC über
   `/v1/cardladder/cert`; TAG und ACE nicht. Kennt PSA selbst die Karte nicht (oder fehlt `PSA_API_TOKEN`), kommen auch Name und Note von dort.
   Zugang: `COMPSNIPER_API_KEY` als „Secret“ bei Cloudflare. Jede beantwortete Nummer zählt vom Monatskontingent (kostenlos 100 für die
   ganze App), daher nur für angemeldete Mitglieder und 24 Stunden gemerkt. Ohne Zugang, bei leerem Kontingent oder Störung bleiben die Links.
   - Passen Note oder Kartennummer nicht zum Etikett (`marketFits`), zeigt die App keine Preise, sondern einen Hinweis.
+  - Preiskurve (`slab-sales-chart.tsx`) ab 3 Verkäufen: jeder Punkt ist ein Verkauf, Antippen zeigt Tag und Preis. Die Liste zeigt
+    zuerst 4 Verkäufe, der Rest kommt auf Knopfdruck.
   - Preise kommen in Dollar, umgerechnet mit dem Tageskurs der Europäischen Zentralbank. Mittlerer Preis = Median ab 3 Verkäufen.
   - Laut Nutzungsbedingungen (Stand 26.12.2026) dürfen die Daten in Apps gezeigt werden; Rechte von eBay oder PSA sind nicht enthalten.
     Fotos aus der Antwort zeigt die App deshalb nicht.

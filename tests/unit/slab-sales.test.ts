@@ -27,7 +27,7 @@ describe("Abfrage der letzten Verkäufe", () => {
     const slabMarket = await load();
     expect(await slabMarket("PSA", "81234567")).toMatchObject({ usdPerEur: 1.2, market: { sales: [{ usd: 150 }] } });
     await slabMarket("PSA", "81234567");
-    expect(calls).toEqual(["https://api.compsniper.com/v1/psa/cert?cert=81234567&count=10 Bearer cs-test"]);
+    expect(calls).toEqual(["https://api.compsniper.com/v1/psa/cert?cert=81234567&count=20 Bearer cs-test"]);
   });
   it("macht nach leerem Kontingent Pause", async () => {
     const slabMarket = await load();

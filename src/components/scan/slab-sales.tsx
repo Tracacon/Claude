@@ -3,6 +3,7 @@
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import type { Slab } from "@/lib/slab";
+import { SlabSalesChart } from "./slab-sales-chart";
 import type { SlabLookup } from "@/lib/slab-lookup";
 import { hasMarket, marketFits, middlePrice, type SlabMarketAnswer } from "@/lib/slab-market";
 
@@ -36,12 +37,16 @@ function loadSales(slab: Key) {
   return p;
 }
 
+/** So viele Verkäufe stehen sofort in der Liste, der Rest auf Wunsch */
+const FIRST = 4;
+
 /** Letzte Verkäufe derselben Karte in derselben Note, direkt in der App. Ohne Antwort erscheint nichts, die Links bleiben */
 export function SlabSales({ slab, number }: { slab: Slab; number: string | null }) {
   const t = useTranslations("Slab");
   const format = useFormatter();
   const { company, cert } = slab;
   const key = keyOf(slab);
+  const [all, setAll] = useState(false);
   const [state, setState] = useState<{ key: string; answer: SlabMarketAnswer | null } | null>(null);
   useEffect(() => {
     if (!hasMarket({ company, cert })) return;
@@ -83,14 +88,16 @@ export function SlabSales({ slab, number }: { slab: Slab; number: string | null 
               </div>
             )}
           </dl>
+          {market.sales.length >= 3 && <SlabSalesChart key={market.sales[0].date + market.title} currency={usdPerEur ? "EUR" : "USD"} sales={market.sales} value={(usd) => (usdPerEur ? usd / usdPerEur : usd)} money={(usd) => (usdPerEur ? t("about", { price: euro(usd) }) : dollar(usd))} day={day} />}
           <ul className="divide-y divide-line">
-            {market.sales.map((s, i) => (
+            {(all ? market.sales : market.sales.slice(0, FIRST)).map((s, i) => (
               <li key={i} className="flex min-h-11 items-center justify-between gap-3 py-1.5">
                 <span className="text-sm">{day(s.date)}{s.place && <> · {s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer" className="link inline-block py-2">{s.place}</a> : s.place}</>}</span>
                 <span className="text-right font-bold">{price(s.usd)}</span>
               </li>
             ))}
           </ul>
+          {!all && market.sales.length > FIRST && <button type="button" onClick={() => setAll(true)} className="btn btn-ghost min-h-11 w-full text-sm">{t("salesAll", { count: market.sales.length })}</button>}
         </>
       ) : <p>{t(market.salesKnown ? "salesNone" : "salesDown")}</p>}
       {!slab.pop && market.pop && <p data-testid="slab-sales-pop">{market.pop.higher === null ? t("pop", { same: market.pop.same }) : t("popHigher", { same: market.pop.same, higher: market.pop.higher })}</p>}

@@ -103,7 +103,17 @@ with sync_playwright() as p:
     sales = page.get_by_test_id("slab-sales")
     expect(sales).to_contain_text("Letzter Verkauf am 28.12.2026", timeout=15000)
     expect(sales).to_contain_text(re.compile(r"ca\. 125\s€"))  # 150 $ bei 1,20 $ je Euro
-    expect(sales).to_contain_text("Mittlerer Preis der letzten 4 Verkäufe")
+    expect(sales).to_contain_text("Mittlerer Preis der letzten 5 Verkäufe")
+    chart, picked = page.get_by_test_id("slab-sales-chart"), page.get_by_test_id("slab-sales-picked")
+    expect(chart).to_contain_text("Preisentwicklung in Euro")
+    expect(picked).to_contain_text("28.12.2026")
+    chart.locator("svg").click(position={"x": 50, "y": 100})  # links liegt der älteste Verkauf
+    expect(picked).to_have_text(re.compile(r"12\.11\.2026: ca\. 100\s€"))
+    chart.locator("svg").press("ArrowRight")
+    expect(picked).to_contain_text("30.11.2026")
+    expect(sales.get_by_role("listitem")).to_have_count(4)
+    sales.get_by_role("button", name="Alle 5 Verkäufe zeigen").click()
+    expect(sales.get_by_role("listitem")).to_have_count(5)
     expect(sales).not_to_contain_text("9.999")  # mögliche Verwechslung zählt nicht
     expect(sales.get_by_role("link", name="eBay").first).to_have_attribute("href", "https://www.ebay.com/itm/0")
     expect(page.get_by_test_id("slab-sales-pop")).to_have_text("POP-Zahl: 1.234, besser bewertet: 0")
