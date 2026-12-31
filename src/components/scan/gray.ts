@@ -1,7 +1,7 @@
 "use client";
 
 import { findCard, frameRect, toGray, type CardFinding } from "@/lib/scan-detect";
-import { LABEL_CHECK_W, LABEL_MIN_TEXT, labelArea, textShare } from "@/lib/slab";
+import { LABEL_CHECK_W, labelArea, textShare } from "@/lib/slab";
 
 /** Höhe des Graustufenbilds für den Feinvergleich (wie im Selbsttest des Kartenkatalogs) */
 export const GRAY_HEIGHT = 240;
@@ -83,11 +83,11 @@ const LABEL_MAX_W = 900;
 function labelShot(src: CanvasImageSource, card: { x: number; y: number; w: number; h: number }, found: boolean, width: number, height: number) {
   const a = labelArea(card, found, width, height);
   if (!a) return null;
-  const small = cut(src, a.x, a.y, a.w, a.h, LABEL_CHECK_W / a.w);
+  const small = cut(src, a.x, a.y, a.w, a.check, LABEL_CHECK_W / a.w);
   const gray = toGray(small.getContext("2d")!.getImageData(0, 0, small.width, small.height).data);
   const share = textShare(gray, small.width, small.height);
   release(small);
-  return share >= LABEL_MIN_TEXT ? cut(src, a.x, a.y, a.w, a.h, Math.min(1, LABEL_MAX_W / a.w)) : null;
+  return share >= a.minText ? cut(src, a.x, a.y, a.w, a.h, Math.min(1, LABEL_MAX_W / a.w)) : null;
 }
 
 /**

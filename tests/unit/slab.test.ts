@@ -1,6 +1,6 @@
 // Slabs im Preis-Check: Etikett prüfen, mit der Kartenerkennung abgleichen, Links und Verhandlungshilfe.
 import { describe, expect, it } from "vitest";
-import { applyLabel, certUrl, cleanCert, cleanGrade, ebaySoldUrl, gradesFor, haggle, labelArea, parseCardAndGrade, parseLabel, textShare, type Slab } from "@/lib/slab";
+import { applyLabel, certUrl, cleanCert, cleanGrade, ebaySoldUrl, gradesFor, haggle, labelArea, parseCardAndGrade, parseLabel, slabFromQr, textShare, type Slab } from "@/lib/slab";
 
 const slab = (x: Partial<Slab> = {}): Slab => ({ company: "PSA", grade: "10", cert: "12345678", name: "CHARIZARD EX", number: "199", language: null, ...x });
 
@@ -21,6 +21,27 @@ describe("Etikett", () => {
     expect([cleanCert("12-345 678"), cleanCert("K9517374"), cleanCert("12"), cleanCert("<script>12345")]).toEqual(["12345678", "K9517374", null, null]);
     expect(gradesFor("PSA", "1.5")).toContain("1.5");
     expect(gradesFor("CGC", "9.5")).toHaveLength(10);
+  });
+});
+
+describe("Echte Etiketten und QR-Codes (Fotos vom 31.12.)", () => {
+  const read = (o: object) => parseLabel(JSON.stringify({ company: "PSA", grade: "10", cert: "81234567", ...o }))!;
+  it("lässt die Art der Folie weg, aber keine Namen mit Bindestrich", () => {
+    expect(read({ name: "SNORLAX-HOLO" }).name).toBe("SNORLAX");
+    expect(read({ name: "CHARIZARD-REV.FOIL" }).name).toBe("CHARIZARD");
+    expect(read({ name: "HO-OH" }).name).toBe("HO-OH");
+    expect(read({ name: "PORYGON-Z" }).name).toBe("PORYGON-Z");
+  });
+  it("versteht abgeschriebene Sprachen", () => {
+    expect(["JPN.", "JP", "Japanese", "S. Chinese", "DE", "German", "Klingonisch", null].map((language) => read({ language }).language)).toEqual(["ja", "ja", "ja", "zh", "de", "de", null, null]);
+  });
+  it("liest den QR-Code der Rückseite", () => {
+    expect(slabFromQr("https://www.psacard.com/cert/81234567/")).toMatchObject({ company: "PSA", cert: "81234567", grade: null });
+    expect(slabFromQr("https://www.cgccards.com/certlookup/4089466001/9_5/")).toMatchObject({ company: "CGC", cert: "4089466001", grade: "9.5" });
+    expect(slabFromQr("https://www.cgccards.com/certlookup/4089466001/10_0/")?.grade).toBe("10");
+  });
+  it("lässt andere QR-Codes in Ruhe", () => {
+    for (const x of ["", "81234567", "https://psacard.com.example.org/cert/81234567", "https://www.psacard.com/pop/81234567", "javascript:alert(1)", "https://www.psacard.com/cert/"]) expect(slabFromQr(x)).toBeNull();
   });
 });
 
@@ -78,6 +99,11 @@ describe("Etikett im Foto", () => {
     expect(a.y).toBeLessThan(card.y);
     expect(a.y + a.h).toBeGreaterThan(card.y);
     expect(labelArea({ ...card, y: 100 }, true, 1200, 1600)).toBeNull();
+    // Nahes Foto: weniger Platz reicht, aber nur mit viel Schrift; der Ausschnitt reicht etwas tiefer
+    const near = labelArea({ ...card, y: card.h * 0.2 }, true, 1200, 1600)!;
+    expect(near.minText).toBeGreaterThan(a.minText);
+    expect(near.h).toBeCloseTo(card.h * 0.3);
+    expect(near.check).toBeCloseTo(card.h * 0.2);
   });
   it("erkennt Schrift, nicht die leere Tischplatte", () => {
     const stripes = Array.from({ length: 100 * 40 }, (_, i) => (i % 100) % 6 < 3 ? 20 : 230);

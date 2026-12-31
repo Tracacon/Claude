@@ -27,9 +27,9 @@ Answer with JSON only, no other text:
 - company: the grading company printed on the label, one of PSA, BGS (Beckett), CGC, SGC, TAG, ACE; null if there is no such label
 - grade: the overall grade as a number, not a subgrade; null if not readable
 - cert: the certification number printed on the label; null if not readable
-- name: the name of the card printed on the label, without set, year and rarity; null if not readable
+- name: the name of the card printed on the label, without set, year, rarity and finish (like "-HOLO" or "AR"); null if not readable
 - number: the collector number of the card printed on the label, without "#"; null if not readable
-- language: only if the label names a language of the card, one of de, en, ja, ko, zh, fr, it, es, pt; otherwise null
+- language: only if the label names a language of the card, one of de, en, ja, ko, zh, fr, it, es, pt (JPN., JP or JAPANESE = ja, S. CHINESE = zh, DE or GERMAN = de); otherwise null
 Do not guess. If you do not clearly see the label of a grading company, answer {"company": null}.`;
 
 const GRADES = new Set(["10", "9.5", "9", "8.5", "8", "7.5", "7", "6.5", "6", "5.5", "5", "4.5", "4", "3.5", "3", "2.5", "2", "1.5", "1"]);
@@ -63,6 +63,16 @@ function companyOf(v: unknown): SlabCompany | null {
   return SLAB_COMPANIES.find((c) => new RegExp(`\\b${c}\\b`).test(s)) ?? null;
 }
 
+/** So stehen Sprachen auf den Etiketten, falls die KI sie abschreibt statt das Kürzel zu nennen */
+const LABEL_LANGUAGE_WORDS: [RegExp, string][] = [
+  [/^(jp|jpn|japan)/, "ja"], [/^(ger|deu)/, "de"], [/^eng/, "en"], [/^(kor|kr$)/, "ko"], [/chinese|^(chn|cn$)/, "zh"], [/^fr/, "fr"], [/^ita/, "it"], [/^spa/, "es"], [/^por/, "pt"],
+];
+
+function languageOf(v: unknown): string | null {
+  const s = String(v ?? "").trim().toLowerCase();
+  return LABEL_LANGUAGES.has(s) ? s : (LABEL_LANGUAGE_WORDS.find(([re]) => re.test(s))?.[1] ?? null);
+}
+
 const text = (v: unknown, max: number) => {
   const s = typeof v === "string" ? v.replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "";
   return s && !/^(null|none|unknown|n\/a)$/i.test(s) ? s : null;
@@ -84,14 +94,14 @@ export function parseLabel(answer: string): Slab | null {
   }
   const company = companyOf(raw.company);
   if (!company) return null;
-  const language = String(raw.language ?? "").toLowerCase();
   const slab: Slab = {
     company,
     grade: raw.grade == null ? null : cleanGrade(raw.grade),
     cert: raw.cert == null ? null : cleanCert(raw.cert),
-    name: text(raw.name, 60),
+    // „SNORLAX-HOLO“: Die Art der Folie gehört nicht zum Namen und stört die Suche
+    name: text(raw.name, 60)?.replace(/\s*-\s*(rev(erse)?\.?\s*)?(holo|foil)\b.*$/i, "").trim() || null,
     number: text(raw.number, 20)?.replace(/^#/, "").trim() || null,
-    language: LABEL_LANGUAGES.has(language) ? language : null,
+    language: languageOf(raw.language),
   };
   return slab.cert || (slab.grade && slab.name) ? slab : null;
 }
@@ -132,6 +142,27 @@ export function certUrl(slab: Pick<Slab, "company" | "cert">): { href: string; d
   }
 }
 
+/**
+ * QR-Code auf der Rückseite des Slabs: PSA (psacard.com/cert/<Nummer>) und CGC (cgccards.com/certlookup/<Nummer>/<Note>/,
+ * Note als „10_0“ oder „9_5“). Andere Adressen → null. Name und Nummer der Karte stehen nicht im Code.
+ */
+export function slabFromQr(content: string): Slab | null {
+  let url: URL;
+  try {
+    url = new URL(content.trim());
+  } catch {
+    return null;
+  }
+  if (!/^https?:$/.test(url.protocol)) return null;
+  const host = url.hostname.replace(/^www\./, "");
+  const path = url.pathname.split("/").filter(Boolean);
+  const company = host === "psacard.com" && path[0] === "cert" ? "PSA" : host === "cgccards.com" && path[0] === "certlookup" ? "CGC" : null;
+  const cert = company ? cleanCert(path[1]) : null;
+  if (!company || !cert) return null;
+  const grade = company === "CGC" && path[2] ? cleanGrade(path[2].replace("_", ".")) : null;
+  return { company, grade, cert, name: null, number: null, language: null };
+}
+
 type Hit = { id: string; name: string; name_en: string | null; number: string };
 
 /**
@@ -165,6 +196,13 @@ export function haggle(price: string): { percent: number; value: number }[] | nu
 /** Breite des kleinen Graustufenbilds, in dem nach Schrift gesucht wird */
 export const LABEL_CHECK_W = 240;
 
+/**
+ * Platz über der Karte (Anteil der Kartenhöhe), ab dem ein Etikett hineinpasst, und bei nahen Fotos: Das Etikett ist
+ * dann angeschnitten, oder der gefundene Umriss ist die Kante im Halter und reicht höher als die Karte.
+ */
+const LABEL_ROOM = 0.3;
+const LABEL_ROOM_NEAR = 0.17;
+
 /** Bereich über der Karte, in dem beim Slab das Etikett sitzt (box = gefundene Karte, frame = Rahmen ohne Umriss) */
 export function labelArea(card: { x: number; y: number; w: number; h: number }, found: boolean, width: number, height: number) {
   const from = found ? card.y - card.h * 0.46 : card.y - card.h * 0.1;
@@ -174,8 +212,11 @@ export function labelArea(card: { x: number; y: number; w: number; h: number }, 
   const y = Math.max(0, from);
   const w = Math.min(width, card.x + card.w * (1 + side)) - x;
   const h = Math.min(height, to) - y;
-  // Zu wenig Platz über der Karte: Da passt kein Etikett hinein (es sitzt etwa ein Drittel der Kartenhöhe darüber)
-  return w > 0 && h >= card.h * 0.3 ? { x, y, w, h } : null;
+  if (w <= 0) return null;
+  if (h >= card.h * LABEL_ROOM) return { x, y, w, h, check: h, minText: LABEL_MIN_TEXT };
+  // Wenig Platz: nur mit viel Schrift über dem Umriss (check), dafür etwas tiefer ausschneiden, damit das Etikett ganz drauf ist
+  if (!found || card.y < card.h * LABEL_ROOM_NEAR) return null;
+  return { x, y, w, h: Math.min(height - y, card.h * LABEL_ROOM), check: card.y - y, minText: LABEL_MIN_TEXT_NEAR };
 }
 
 /** Anteil der Bildpunkte mit deutlichem Hell-Dunkel-Wechsel nebeneinander: Schrift hat viele, Tisch und Hand kaum welche */
@@ -187,3 +228,5 @@ export function textShare(gray: ArrayLike<number>, w: number, h: number): number
 
 /** Ab diesem Anteil lohnt es sich, nach einem Etikett zu fragen */
 export const LABEL_MIN_TEXT = 0.03;
+/** Bei nahen Fotos strenger, sonst fragt die App auch bei vielen normalen Karten nach */
+export const LABEL_MIN_TEXT_NEAR = 0.1;

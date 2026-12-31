@@ -2557,7 +2557,9 @@
   },
   "Slab": {
     "byHand": "Enter number",
-    "holdHint": "For a slab, the label at the top must be in the picture.",
+    "holdHint": "For a slab, the label at the top must be in the picture. Or scan the QR code on the back.",
+    "qrRead": "QR code read: {slab}, number {cert}",
+    "qrNext": "For the price, the card is still missing. Enter it here, this does not use a scan.",
     "cert": "Number",
     "gradeRight": "Is the grade correct?",
     "gradeMissing": "Which grade is on the label?",

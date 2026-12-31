@@ -41,7 +41,7 @@ import { ScanPriceCheck } from "./scan-prices";
 import { ScanReview } from "./scan-review";
 import { SlabForm } from "./scan-slab";
 import type { Slab } from "@/lib/slab";
-import { useStationQr } from "./station-qr";
+import { slabQrIn, slabQrInFile, useStationQr } from "./station-qr";
 import { QUICK_LANGUAGES, QUICK_VARIANTS, loadStack, saveStack, type ItemTiming, type ScanItem, type ScanStack } from "./scan-types";
 
 type Phase = "intro" | "live" | "pagePhoto" | "corners" | "pageScan" | "slab" | "review";
@@ -423,6 +423,17 @@ export function ScanMode(props: ScanModeProps) {
     return toGray(g.getImageData(0, 0, SIG_W, SIG_H).data);
   }
 
+  const [qrSlab, setQrSlab] = useState<Slab | null>(null);
+
+  /** slab: Firma und Nummer vom QR-Code auf der Rückseite; Karte und Note fehlen dort und werden eingetippt */
+  function showSlabForm(slab: Slab | null) {
+    setQrSlab(slab);
+    stopped.current = true;
+    setError(null);
+    holdCamera();
+    setPhase("slab");
+  }
+
   /**
    * Karte fotografieren: mehrere Bilder kurz nacheinander in voller Auflösung, das schärfste gewinnt
    * (gemessen am unteren Rand, wo die kleine Schrift steht). Dazu eine Nahaufnahme dieses Rands.
@@ -433,6 +444,10 @@ export function ScanMode(props: ScanModeProps) {
     const shotStart = now();
     let best: { main: HTMLCanvasElement; detail: HTMLCanvasElement; label: HTMLCanvasElement | null; score: number } | null = null;
     try {
+      // Rückseite eines Slabs: Der QR-Code nennt Firma und Nummer, dann braucht es kein Foto und keinen Scan
+      const v = priceMode ? video.current : null;
+      const slab = v?.videoWidth ? await slabQrIn(v, v.videoWidth, v.videoHeight, [640]) : null;
+      if (slab && !stopped.current) return showSlabForm(slab);
       for (let i = 0; i < SHOTS && !stopped.current; i++) {
         if (i > 0) await sleep(SHOT_GAP_MS);
         const f = grabFrame();
@@ -485,6 +500,8 @@ export function ScanMode(props: ScanModeProps) {
     if (!file || capturing.current || priceBusy()) return;
     capturing.current = true;
     try {
+      const slab = priceMode ? await slabQrInFile(file) : null;
+      if (slab) return showSlabForm(slab);
       const shot = await cardFromFile(file, MAIN_MAX, DETAIL_MAX_W, { label: readLabels });
       if (!shot) {
         setError("scan_image_invalid");
@@ -704,6 +721,7 @@ export function ScanMode(props: ScanModeProps) {
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(`/${locale}/qr/${code}`);
     },
+    onSlab: priceMode ? (slab) => showSlabForm(slab) : undefined,
   });
 
   async function startLive() {
@@ -723,11 +741,7 @@ export function ScanMode(props: ScanModeProps) {
 
   /** Slab von Hand eingeben: Kamera nur anhalten, danach geht es ohne neue Nachfrage weiter */
   function openSlabForm() {
-    if (priceBusy()) return;
-    stopped.current = true;
-    setError(null);
-    holdCamera();
-    setPhase("slab");
+    if (!priceBusy()) showSlabForm(null);
   }
 
   function slabByHand(slab: Slab) {
@@ -959,7 +973,7 @@ export function ScanMode(props: ScanModeProps) {
   // --- Ansicht --------------------------------------------------------------------------
   const errorText = error === "camera" ? t("cameraError") : error ? tErr(error) : null;
 
-  if (phase === "slab") return <SlabForm onBack={() => void startLive()} onDone={slabByHand} />;
+  if (phase === "slab") return <SlabForm initial={qrSlab} onBack={() => void startLive()} onDone={slabByHand} />;
 
   if (phase === "review" && priceMode && !collect) {
     return <>

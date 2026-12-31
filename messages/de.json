@@ -2557,7 +2557,9 @@
   },
   "Slab": {
     "byHand": "Nummer eintippen",
-    "holdHint": "Beim Slab muss das Etikett oben mit drauf sein.",
+    "holdHint": "Beim Slab muss das Etikett oben mit drauf sein. Oder scanne den QR-Code auf der Rückseite.",
+    "qrRead": "QR-Code gelesen: {slab}, Nummer {cert}",
+    "qrNext": "Für den Preis fehlt noch die Karte. Gib sie hier ein, der Scan kostet nichts.",
     "cert": "Nummer",
     "gradeRight": "Stimmt die Note?",
     "gradeMissing": "Welche Note steht auf dem Etikett?",

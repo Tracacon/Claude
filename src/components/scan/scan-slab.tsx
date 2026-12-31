@@ -17,7 +17,8 @@ const chip = (on: boolean) => `min-h-11 rounded-full border-2 text-base font-bol
 /** Suchwörter der Karte für eBay: deutscher Name nur bei deutschen Karten, sonst der englische */
 function cardWords(h: ScanHit | null, slab: Slab, language: string | null) {
   if (!h) return [slab.name, slab.number].filter(Boolean).join(" ");
-  return [language === "de" ? h.name : (h.name_en ?? h.name), h.number].filter(Boolean).join(" ");
+  // Japanische Karten haben oft keinen englischen Namen in der Kartendatenbank, das Etikett schon
+  return [language === "de" ? h.name : (h.name_en ?? slab.name ?? h.name), h.number].filter(Boolean).join(" ");
 }
 
 /**
@@ -144,10 +145,13 @@ export function ScanSlab({ item, slab, guest = false, messe = false, onChange, o
   );
 }
 
-/** Slab von Hand eingeben (ältere Slabs, spiegelndes Etikett). Kostet keinen Scan. */
-export function SlabForm({ onBack, onDone }: { onBack: () => void; onDone: (slab: Slab) => void }) {
+/**
+ * Slab von Hand eingeben (ältere Slabs, spiegelndes Etikett). Kostet keinen Scan.
+ * initial: Firma und Nummer vom QR-Code auf der Rückseite.
+ */
+export function SlabForm({ initial = null, onBack, onDone }: { initial?: Slab | null; onBack: () => void; onDone: (slab: Slab) => void }) {
   const t = useTranslations("Slab");
-  const [company, setCompany] = useState<SlabCompany>("PSA");
+  const [company, setCompany] = useState<SlabCompany>(initial?.company ?? "PSA");
   const [error, setError] = useState<"cert" | "card" | null>(null);
   return (
     <form
@@ -162,11 +166,19 @@ export function SlabForm({ onBack, onDone }: { onBack: () => void; onDone: (slab
         const { card, grade } = parseCardAndGrade(String(data.get("card") ?? ""));
         if (typed && !cert) return setError("cert");
         if (!card) return setError("card");
-        onDone({ company, grade, cert, name: card, number: null, language: null });
+        // Die Note aus dem QR-Code (CGC) gilt nur für diesen Slab
+        const same = initial && company === initial.company && cert === initial.cert;
+        onDone({ company, grade: grade ?? (same ? initial.grade : null), cert, name: card, number: null, language: null });
       }}
     >
       <h1 className="text-2xl font-bold">{t("formTitle")}</h1>
-      <p>{t("formIntro")}</p>
+      {initial?.cert ? (
+        <div className="card space-y-3" role="status" data-testid="slab-qr">
+          <p className="font-bold">{t("qrRead", { slab: [initial.company, initial.grade].filter(Boolean).join(" "), cert: initial.cert })}</p>
+          <a href={certUrl(initial).href} target="_blank" rel="noopener noreferrer" className="btn btn-primary w-full">{t(initial.company === "PSA" ? "checkPsa" : "check", { company: initial.company })}</a>
+          <p className="text-sm">{t("qrNext")}</p>
+        </div>
+      ) : <p>{t("formIntro")}</p>}
       <div className="card space-y-4">
         <div role="group" aria-labelledby="slab-company-label">
           <p id="slab-company-label" className="label">{t("company")}</p>
@@ -182,7 +194,7 @@ export function SlabForm({ onBack, onDone }: { onBack: () => void; onDone: (slab
         </div>
         <div>
           <label htmlFor="slab-cert" className="label">{t("certField")}</label>
-          <input id="slab-cert" name="cert" maxLength={20} autoComplete="off" inputMode={company === "TAG" ? "text" : "numeric"} placeholder={t("certExample")} aria-invalid={error === "cert"} className="input" />
+          <input id="slab-cert" name="cert" defaultValue={initial?.cert ?? ""} maxLength={20} autoComplete="off" inputMode={company === "TAG" ? "text" : "numeric"} placeholder={t("certExample")} aria-invalid={error === "cert"} className="input" />
           {error === "cert" && <p role="alert" className="error mt-1">{t("certError")}</p>}
         </div>
       </div>

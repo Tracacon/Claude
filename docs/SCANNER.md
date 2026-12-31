@@ -261,9 +261,16 @@ Browsertest des Scan-Modus: `tests/e2e/scan_flow.py` (ohne echte KI, siehe `test
 - „In die Sammlung“ öffnet das Formular mit Art Slab und Bewertung vorausgefüllt (`?art=slab&bewertung=PSA 10`).
 - Nicht beim Messe-Preischeck (`/scannen/messe`): `claim_messe_scan_ai` gibt je Scan nur eine KI-Freigabe, und die braucht die Karte.
   Von Hand eintippen geht auch dort.
-- **Messung (nur der Teil auf dem Handy):** 107 echte Fotos normaler Karten (Zweig `messung-kamera`): bei 21 ginge eine zusätzliche
-  KI-Frage hinaus, davon 7 ohne gefundenen Umriss. 48 nachgebaute Slab-Bilder (4 Etikettfarben, 3 Hintergründe, 0 und 3 Grad): 48 bemerkt.
-  **Offen:** Wie gut die KI echte Etiketten liest, ist noch nicht gemessen. Dafür fehlen Fotos echter Slabs.
+- **QR-Code auf der Rückseite** (`slabFromQr`, `slabQrIn` in `station-qr.ts`): PSA und CGC verlinken ihre Prüfseite mit der Nummer
+  (CGC auch mit der Note). Die App liest ihn vor dem Foto auf dem Handy, öffnet die Eingabe von Hand mit Firma und Nummer und
+  braucht dafür weder Scan noch KI (auch beim Messe-Preischeck). Die Karte steht nicht im Code und wird eingetippt.
+- **Messung mit echten Slabs (31.12., 20 Fotos: 9 Vorderseiten, 11 Rückseiten; PSA, CGC, BGS; Fotos nicht im Repo):**
+  - Etikett ganz und lesbar ausgeschnitten: vorher 6 von 9, jetzt **9 von 9**. Bei nahen Fotos war über dem Umriss zu wenig Platz;
+    jetzt reichen 17 % der Kartenhöhe, wenn dort viel Schrift ist (`LABEL_ROOM_NEAR`, `LABEL_MIN_TEXT_NEAR`).
+  - QR-Code: **10 von 11** Rückseiten (längste Seite 640, dann 800). Nicht gelesen: ein BGS-Code, unscharf und halb im Bild.
+  - 107 echte Fotos normaler Karten (Zweig `messung-kamera`): bei 23 ginge eine zusätzliche KI-Frage hinaus (vorher 21).
+  - **Offen:** Wie gut die KI diese Etiketten liest, ist noch nicht gemessen. Das geht nur mit dem Cloudflare-Zugang der Abläufe
+    auf GitHub (Fotos wären dort öffentlich, vorher den Auftraggeber fragen) oder in der App selbst.
 
 ## Messe-Preischeck (Opt-in, kein Abzug von Scan-Guthaben)
 

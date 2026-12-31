@@ -5,6 +5,7 @@ Aufruf: python3 tests/e2e/slab_flow.py http://localhost:3005 [screenshot-ordner]
 """
 import os
 import re
+import subprocess
 import sys
 import tempfile
 
@@ -33,7 +34,19 @@ def picture(name, slab):
     return path
 
 
-slab, plain = picture("slab.jpg", True), picture("karte.jpg", False)
+def back():
+    """Rückseite eines CGC-Slabs mit QR-Code (Nummer erfunden)"""
+    code = os.path.join(folder, "qr.png")
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+    subprocess.run(["node", "-e", "require('qrcode').toFile(process.argv[1], process.argv[2], { width: 260 })", code, "https://www.cgccards.com/certlookup/4089466001/9_5/"], cwd=root, check=True)
+    im = Image.open(picture("rueckseite.jpg", False))
+    im.paste(Image.open(code).convert("RGB"), (620, 190))
+    path = os.path.join(folder, "rueckseite.jpg")
+    im.save(path, "JPEG", quality=90)
+    return path
+
+
+slab, plain, reverse = picture("slab.jpg", True), picture("karte.jpg", False), back()
 
 
 def shot(page, name):
@@ -114,7 +127,28 @@ with sync_playwright() as p:
     shot(page, "von-hand-ergebnis.png")
     print("  ✓ Von Hand eingegeben: ohne Scan zum Ergebnis")
 
+    # Rückseite: QR-Code öffnet die Eingabe mit Firma, Note und Nummer, ohne Scan
     page.get_by_role("button", name="Nächste Karte").click()
+    scans = []
+    page.on("request", lambda r: scans.append(r.url) if r.method == "POST" and "/scannen" in r.url else None)
+    photo.set_input_files([reverse])
+    expect(page.get_by_test_id("slab-qr")).to_contain_text("CGC 9.5, Nummer 4089466001", timeout=15000)
+    expect(page.get_by_test_id("slab-qr").get_by_role("link")).to_have_attribute("href", "https://www.cgccards.com/certlookup/4089466001/")
+    expect(form.get_by_label("Nummer auf dem Etikett")).to_have_value("4089466001")
+    shot(page, "rueckseite.png")
+    form.get_by_label("Karte und Note").fill("Glurak ex 199/165")
+    form.get_by_role("button", name="Preis suchen").click()
+    expect(page.get_by_test_id("slab-label")).to_have_text("CGC 9.5")
+    assert not scans, f"QR-Code hat einen Scan ausgelöst: {scans}"
+    print("  ✓ QR-Code auf der Rückseite: Firma, Note und Nummer eingetragen, kein Scan")
+
+    page.get_by_role("button", name="Nächste Karte").click()
+    # Danach wieder normal von Hand: nichts vom vorigen Slab übrig
+    dialog.get_by_role("button", name="Nummer eintippen").click()
+    expect(page.get_by_test_id("slab-qr")).to_have_count(0)
+    expect(form.get_by_label("Nummer auf dem Etikett")).to_have_value("")
+    form.get_by_role("button", name="Zurück").click()
+
     photo.set_input_files([slab])
     expect(result).to_be_visible(timeout=15000)
     result.get_by_role("link", name="In die Sammlung").click()
