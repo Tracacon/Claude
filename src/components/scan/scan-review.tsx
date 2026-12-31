@@ -12,7 +12,8 @@ import { CARD_LANGUAGES, CONDITIONS, VARIANTS } from "@/lib/marketplace";
 import { MAX_SCAN_BATCH } from "@/lib/scan-binder-placement";
 import type { MyBinder } from "@/lib/binders";
 import { ScanSpeed } from "./scan-speed";
-import { QUICK_LANGUAGES, QUICK_VARIANTS, type ScanItem, type ScanStack } from "./scan-types";
+import { CardFinder } from "./card-finder";
+import { QUICK_LANGUAGES, QUICK_VARIANTS, lastCondition, rememberCondition, type ScanItem, type ScanStack } from "./scan-types";
 
 /**
  * Gescannte Karten prüfen und speichern: Binder wählen, Zustand (Pflicht) und Sprache für alle
@@ -49,6 +50,11 @@ export function ScanReview({
   const [error, setError] = useState<string | undefined>();
   const [pending, startTransition] = useTransition();
   const [separateCopies, setSeparateCopies] = useState(false);
+  /** Zustand vom letzten Mal übernommen: Hinweis zeigen, damit man ihn kurz prüft */
+  const [preset, setPreset] = useState(false);
+  /** Anzahl der gerade gespeicherten Karten, wenn nicht erkannte übrig geblieben sind */
+  const [savedCount, setSavedCount] = useState(0);
+  const [savedTarget, setSavedTarget] = useState<string | null>(null);
   const { items } = stack;
 
   const hitOf = (it: ScanItem): ScanHit | null => (it.picked >= 0 ? (it.hits[it.picked] ?? null) : null);
@@ -73,13 +79,28 @@ export function ScanReview({
   const remove = (key: string) => onChange({ ...stack, items: items.filter((it) => it.key !== key) });
   const setAll = (patch: Partial<ScanItem>) => onChange({ ...stack, items: items.map((it) => ({ ...it, ...patch })) });
 
+  /** Selbst gesuchte Karte übernehmen; die bisherigen Vorschläge bleiben zur Auswahl stehen */
+  const choose = (it: ScanItem, hit: ScanHit) => update(it.key, { hits: [hit, ...it.hits.filter((h) => h.id !== hit.id)], picked: 0, sure: true });
+
+  // Zustand vom letzten Mal vorschlagen
+  const withoutCondition = items.some((it) => !it.condition);
+  useEffect(() => {
+    if (!withoutCondition) return;
+    const last = lastCondition();
+    if (!last) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- der gemerkte Zustand liegt nur im Browser
+    setPreset(true);
+    onChange({ ...stack, items: stack.items.map((it) => (it.condition ? it : { ...it, condition: last })) });
+  }, [withoutCondition, stack, onChange]);
+
   const unknown = items.filter((it) => !hitOf(it));
+  const known = items.filter((it) => hitOf(it));
   const noCondition = items.filter((it) => hitOf(it) && !it.condition);
   const allCondition = items.every((it) => it.condition === items[0]?.condition) ? (items[0]?.condition ?? "") : "";
   const allLanguage = items.every((it) => it.language === items[0]?.language) ? (items[0]?.language ?? "") : "";
   const allVariant = items.every((it) => it.variant === items[0]?.variant) ? (items[0]?.variant ?? "") : "";
-  const count = items.reduce((n, it) => n + it.quantity, 0);
-  const choosePlacement = !!stack.binder && items.some((it) => it.quantity > 1);
+  const count = known.reduce((n, it) => n + it.quantity, 0);
+  const choosePlacement = !!stack.binder && known.some((it) => it.quantity > 1);
   const spread = choosePlacement && separateCopies;
   const spreadTooLarge = spread && count > MAX_SCAN_BATCH;
 
@@ -104,7 +125,8 @@ export function ScanReview({
       const r = await saveScannedCards({
         binder: stack.binder,
         separateCopies: spread,
-        cards: items.map((it) => ({
+        // Nicht erkannte Karten halten die anderen nicht auf: Sie bleiben in der Liste
+        cards: known.map((it) => ({
           id: hitOf(it)!.id,
           language: it.language as never,
           variant: it.variant as never,
@@ -118,6 +140,14 @@ export function ScanReview({
         setError(r.error);
         return;
       }
+      if (unknown.length > 0) {
+        setSavedCount(r.count);
+        setSavedTarget(r.target);
+        setOpen(null);
+        onChange({ ...stack, items: unknown });
+        window.scrollTo({ top: 0 });
+        return;
+      }
       onSaved();
       router.replace(r.target);
     });
@@ -127,8 +157,11 @@ export function ScanReview({
 
   return (
     <div className="mx-auto max-w-lg space-y-4 pb-40">
-      <h1 className="text-2xl font-bold">{t("reviewTitle", { count })}</h1>
+      <h1 className="text-2xl font-bold">{t("reviewTitle", { count: items.length })}</h1>
       {notice && <p role="alert" className="error">{notice}</p>}
+      {savedCount > 0 && unknown.length > 0 && (
+        <p role="status" className="rounded-xl border-2 border-ok bg-ok/10 p-3 font-semibold">{t("savedSome", { count: savedCount, left: unknown.length })}</p>
+      )}
 
       <div className="card space-y-3">
         <div>
@@ -158,7 +191,12 @@ export function ScanReview({
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label htmlFor="scan-all-condition" className="label">{t("allCondition")}</label>
-            <select id="scan-all-condition" value={allCondition} onChange={(e) => e.target.value && setAll({ condition: e.target.value })} className={select}>
+            <select id="scan-all-condition" value={allCondition} onChange={(e) => {
+              if (!e.target.value) return;
+              rememberCondition(e.target.value);
+              setPreset(false);
+              setAll({ condition: e.target.value });
+            }} className={select}>
               <option value="">{t("choose")}</option>
               {CONDITIONS.map((c) => <option key={c} value={c}>{tCond(c)}</option>)}
             </select>
@@ -177,6 +215,7 @@ export function ScanReview({
               {VARIANTS.map((v) => <option key={v} value={v}>{tVariant(v)}</option>)}
             </select>
           </div>
+          {preset && <p className="hint col-span-2">{t("conditionPreset")}</p>}
         </div>
       </div>
 
@@ -254,6 +293,13 @@ export function ScanReview({
                   </div>
                 )}
 
+                {/* Nicht erkannt: gleich hier selbst suchen */}
+                {!h && (
+                  <div className="px-3 pb-3">
+                    <CardFinder start={[it.reading?.name, it.reading?.number].filter(Boolean).join(" ")} nameOf={nameOf} onPick={(hit) => choose(it, hit)} />
+                  </div>
+                )}
+
                 {isOpen && (
                   <div className="space-y-3 border-t border-line px-3 pb-4 pt-3">
                     {it.hits.length > 1 && it.sure && (
@@ -292,6 +338,12 @@ export function ScanReview({
                         </div>
                       </div>
                     )}
+                    {h && (
+                      <details>
+                        <summary className="link flex min-h-11 cursor-pointer items-center text-sm">{t("wrongCard")}</summary>
+                        <CardFinder start="" nameOf={nameOf} onPick={(hit) => choose(it, hit)} />
+                      </details>
+                    )}
                   </div>
                 )}
               </RemovableRow>
@@ -305,20 +357,26 @@ export function ScanReview({
       {/* Feste Leiste unten: Hinweise, Gesamtwert, Speichern */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-ink bg-night-2 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3">
         <div className="mx-auto max-w-lg space-y-2">
-          {unknown.length > 0 && <p className="text-sm font-semibold text-danger">{t("unknownLeft", { count: unknown.length })}</p>}
+          {unknown.length > 0 && <p className="text-sm font-semibold">{t("unknownLeft", { count: unknown.length })}</p>}
           {noCondition.length > 0 && <p className="text-sm font-semibold text-danger">{t("conditionLeft", { count: noCondition.length })}</p>}
           {total > 0 && <p className="text-sm">{t("total", { value: eur(total) })}</p>}
           <FormError code={error} />
           <div className="flex gap-2">
-            <button type="button" onClick={onMore} className="btn btn-ghost">{t("more")}</button>
+            <button type="button" onClick={onMore} className="btn btn-ghost">{t(stack.mode === "page" ? "nextPage" : "more")}</button>
+            {savedTarget && known.length === 0 ? (
+              <button type="button" onClick={() => { onSaved(); router.replace(savedTarget); }} className="btn btn-primary flex-1">
+                {t(unknown.length > 0 ? "leaveRest" : "finish")}
+              </button>
+            ) : (
             <button
               type="button"
               onClick={save}
-              disabled={pending || items.length === 0 || unknown.length > 0 || noCondition.length > 0 || spreadTooLarge}
+              disabled={pending || known.length === 0 || noCondition.length > 0 || spreadTooLarge}
               className="btn btn-primary flex-1"
             >
               {pending ? t("saving") : t("save", { count })}
             </button>
+            )}
           </div>
         </div>
       </div>

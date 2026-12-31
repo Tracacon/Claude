@@ -1,4 +1,5 @@
 import type { ScanTiming } from "@/lib/actions/cards";
+import { CONDITIONS } from "@/lib/marketplace";
 import type { CardReading, ScanHit } from "@/lib/card-scan";
 
 /** Tempo-Messung je Karte in ms (Scan-Modus) */
@@ -72,5 +73,25 @@ export function saveStack(s: ScanStack | null, mode: ScanStack["mode"] = s?.mode
     else sessionStorage.setItem(keyOf(mode), JSON.stringify(s));
   } catch {
     // Speicher voll: Stapel bleibt nur bis zum Neuladen erhalten
+  }
+}
+
+const CONDITION_KEY = "tracacon-scan-condition-v1";
+
+/** Zuletzt „für alle“ gewählter Zustand (nur auf diesem Gerät), damit man ihn nicht bei jedem Stapel neu wählen muss */
+export function lastCondition(): string | null {
+  try {
+    const c = localStorage.getItem(CONDITION_KEY);
+    return c && (CONDITIONS as readonly string[]).includes(c) ? c : null;
+  } catch {
+    return null;
+  }
+}
+
+export function rememberCondition(condition: string) {
+  try {
+    localStorage.setItem(CONDITION_KEY, condition);
+  } catch {
+    // Kein Speicher: dann eben jedes Mal neu wählen
   }
 }

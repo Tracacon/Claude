@@ -269,7 +269,8 @@ with sync_playwright() as p:
     expect(page.get_by_role("heading", name="Binder-Seite scannen")).to_be_visible()
     page.get_by_role("button", name="Seite fotografieren").click()
     page.get_by_role("dialog", name="Binder-Seite scannen").locator("input[type=file]").set_input_files([page_photo])
-    expect(page.get_by_role("heading", name="Ecken anpassen")).to_be_visible()
+    # Die App findet die 3 × 3 Karten selbst; die Ecken lassen sich trotzdem verschieben
+    expect(page.get_by_role("heading", name="Karten gefunden")).to_be_visible()
     expect(page.get_by_role("button", name=re.compile("^Ecke "))).to_have_count(4)
     shot(page, "scan-08-ecken")
     pocket_url = re.compile(r"/de/scannen/fach$")
@@ -294,6 +295,10 @@ with sync_playwright() as p:
     page.get_by_role("button", name="9 Fächer erkennen").click()
     expect(page.get_by_role("heading", name="Karten prüfen")).to_be_visible(timeout=30000)
     expect(page.get_by_role("button", name="8 Karten speichern")).to_be_visible()
+    # Der Zustand vom letzten Mal ist schon eingetragen
+    expect(page.get_by_label("Zustand für alle")).to_have_value("excellent")
+    expect(page.get_by_text("Zustand wie beim letzten Mal übernommen", exact=False)).to_be_visible()
+    expect(page.get_by_role("button", name="8 Karten speichern")).to_be_enabled()
     shot(page, "scan-09-seite-pruefen")
     assert most == 3, most
     outlines = page.evaluate("window.__umrisse")
@@ -355,6 +360,10 @@ with sync_playwright() as p:
     page.wait_for_function(upright)
     page.get_by_role("button", name="9 Fächer erkennen").click()
     expect(page.get_by_role("heading", name="Karten prüfen")).to_be_visible(timeout=30000)
+    page.get_by_role("button", name="Nächste Seite").click()
+    expect(page.get_by_role("button", name="Foto machen")).to_be_visible()
+    page.get_by_role("button", name="Beenden").click()
+    step("„Nächste Seite“ öffnet gleich wieder die Kamera")
     step("Binder-Seite: quer gespeichertes Foto steht aufrecht, Drehen von Hand geht")
 
     # --- Binder-Seite: nicht lesbare Karte bleibt in der Liste, leeres Guthaben wird erklärt ---
@@ -382,6 +391,24 @@ with sync_playwright() as p:
     assert len(answers) <= 8, answers
     shot(page, "scan-10b-seite-abgebrochen")
     page.unroute(pocket_url)
+    # Nicht erkannte Karte selbst suchen; eine übrige hält das Speichern der anderen nicht auf
+    before = len(saved())
+    finder = page.get_by_role("search")
+    expect(finder).to_have_count(2)
+    finder.first.get_by_label("Karte selbst suchen").fill("Zobiris")
+    finder.first.get_by_role("button", name="Suchen").click()
+    page.get_by_role("group", name="Welche Karte ist es?").get_by_role("button", name=re.compile("Zobiris")).first.click()
+    expect(finder).to_have_count(1)
+    expect(page.get_by_text("1 Karte ist nicht erkannt", exact=False)).to_be_visible()
+    shot(page, "scan-10c-eine-bleibt")
+    page.get_by_role("button", name=re.compile(r"^\d+ Karten speichern$")).click()
+    expect(page.get_by_role("status").filter(has_text="gespeichert. Diese Karte fehlt noch")).to_be_visible()
+    expect(page.get_by_role("button", name=re.compile("^Nicht erkannt entfernen$"))).to_have_count(1)
+    assert len(saved()) == before + 1, saved()[-1]
+    shot(page, "scan-10d-rest")
+    page.get_by_role("button", name="Rest weglassen").click()
+    expect(page).to_have_url(re.compile(r"/de/profil$"))
+    step("Nicht erkannte Karte selbst gesucht; die übrige bleibt nach dem Speichern in der Liste")
     step("Binder-Seite: nicht lesbare Karten bleiben sichtbar, Abbruch bei leerem Guthaben wird erklärt")
 
     # --- Kamera-App aus dem Binder: Foto mit Nachbarkarten, ohne klaren Umriss (Bildmitte wird genommen) ---
