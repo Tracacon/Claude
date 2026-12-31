@@ -49,7 +49,7 @@
   width:47cqw; margin:auto; padding:2cqw; min-height:24cqw; display:grid; align-content:center; justify-items:center; gap:1.2cqw;
   color:#120d17; background:linear-gradient(125deg,#a6f2f4,#5ce5e9 40%,#fbf8f3 50%,#5ce5e9 61%,#2cc9ce);
   border:.45cqw solid #120d17; border-radius:1cqw; box-shadow:.65cqw .65cqw 0 #f6c430;
-  animation:tc-number-pack var(--tc-draw-reveal,7.2s) linear both;
+  animation:tc-number-pack var(--tc-draw-reveal,2.4s) linear both;
 }
 .tc-number-reveal-pack img { width:20cqw; padding:.7cqw; border-radius:.6cqw; background:#000; }
 .tc-number-reveal-pack strong { font-size:3.2cqw; letter-spacing:.1em; }
@@ -58,7 +58,7 @@
   display:grid; align-content:center; gap:1.1cqw; padding:1.5cqw 2cqw; min-width:0;
   background:#06090bf0; border:.32cqw solid #5ce5e9; border-radius:1.3cqw;
   box-shadow:.6cqw .6cqw 0 #5ce5e9; text-align:center;
-  animation:tc-number-reveal .7s var(--tc-draw-reveal,7.2s) cubic-bezier(.17,.85,.3,1) both;
+  animation:tc-number-reveal .7s var(--tc-draw-reveal,2.4s) cubic-bezier(.17,.85,.3,1) both;
 }
 .tc-number-board .tc-number-caption { color:#5ce5e9; font-size:2.8cqw; font-weight:900; text-transform:uppercase; }
 .tc-number-color {
@@ -94,7 +94,7 @@
 }
 
 .tc-number-progress { width:80%; height:1cqw; border-radius:1cqw; background:#120d1730; overflow:hidden; }
-.tc-number-progress i { display:block; height:100%; background:#120d17; border-radius:inherit; transform-origin:left; animation:tc-number-progress var(--tc-draw-reveal,7.2s) linear both; }
+.tc-number-progress i { display:block; height:100%; background:#120d17; border-radius:inherit; transform-origin:left; animation:tc-number-progress var(--tc-draw-reveal,2.4s) linear both; }
 @keyframes tc-number-progress { from { transform:scaleX(0); } to { transform:scaleX(1); } }
 .tc-number-sound-controls { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:.45rem 1rem; padding:.45rem .8rem; color:#120d17; background:#fbf8f3; font-size:.8rem; font-weight:700; flex-shrink:0; }
 .tc-number-sound-controls label { display:flex; align-items:center; gap:.3rem; }

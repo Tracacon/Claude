@@ -3,11 +3,12 @@
 /* eslint-disable @next/next/no-img-element -- Originalassets lokal, identisch mit Besuchermonitor */
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import "@fontsource-variable/montserrat/wght-italic.css";
+import type { NumberDraw } from "@/lib/number-draw";
 import type { PublicDraw } from "@/lib/event-pass/model";
 import type { StageCopy } from "@/components/event-pass/stage-screen";
 import { StageDisplay, type StageDisplayCopy } from "@/components/event-pass/stage-display";
 import { startParkScene, type ParkRoom } from "@/lib/park-scene";
-import { CUSTOM_DRAW_REVEAL_SECONDS, DRAW_REVEAL_SECONDS, DRAW_SOUND_STORAGE_KEY, MAX_DRAW_SOUND_BYTES, NumberDrawSound } from "@/lib/number-draw-sound";
+import { CUSTOM_DRAW_REVEAL_SECONDS, REDRAW_PRELUDE_SECONDS, DRAW_SOUND_STORAGE_KEY, MAX_DRAW_SOUND_BYTES, NumberDrawSound } from "@/lib/number-draw-sound";
 import { useTranslations } from "next-intl";
 
 /** Original-Kritzeleien und Axolotl vom Einlass. Keine Gastdaten und kein Netzwerk-Polling. */
@@ -33,8 +34,10 @@ function DrawScene() {
 }
 
 /** Eigene Monitoransicht. Die alte Messepass-Leinwand und sämtliche Ziehungsdaten bleiben unverändert. */
-export function NumberDrawMonitor({ draw, copy, displayCopy, drawingLabel, headerLabel, idleHint, stageLabel }: {
+export function NumberDrawMonitor({ draw, latestDraw, isRedraw, copy, displayCopy, drawingLabel, headerLabel, idleHint, stageLabel }: {
   draw: PublicDraw | null;
+  latestDraw: NumberDraw | null;
+  isRedraw: boolean;
   copy: StageCopy;
   displayCopy: StageDisplayCopy;
   drawingLabel: string;
@@ -101,6 +104,8 @@ export function NumberDrawMonitor({ draw, copy, displayCopy, drawingLabel, heade
   function clearSound() {
     ++restoreGeneration.current;
     sound.current?.clearCustom();
+    sound.current?.mute();
+    setSoundState("off");
     try { localStorage.removeItem(DRAW_SOUND_STORAGE_KEY); setCustomError(false); }
     catch { setCustomError(true); }
     setCustomName("");
@@ -108,13 +113,23 @@ export function NumberDrawMonitor({ draw, copy, displayCopy, drawingLabel, heade
     if (soundFile.current) soundFile.current.value = "";
   }
   const drawId = draw?.id;
+  const lastId = latestDraw?.id, lastStatus = latestDraw?.status;
+  const previousDrawId = useRef<string | undefined>(undefined);
   useEffect(() => {
-    // Ein Ton pro neuem Los, nicht beim Wechsel in Vollbild oder beim erneuten Rendern.
-    if (!drawId || !sound.current?.active) return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    sound.current.play(reduced, !reduced);
-    return () => sound.current?.stop();
-  }, [drawId]);
+    const previous = previousDrawId.current;
+    previousDrawId.current = drawId;
+    // Dieselbe Ziehung/Statusaktualisierung und Vollbildwechsel lösen nichts erneut aus.
+    if (!sound.current?.active || previous === drawId) return;
+    if (drawId) {
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (isRedraw) {
+        if (reduced) sound.current.playCue("absent");
+        else sound.current.playRedraw();
+      } else if (!reduced) sound.current.play();
+    } else if (previous && previous === lastId && (lastStatus === "claimed" || lastStatus === "absent")) {
+      sound.current.playCue(lastStatus);
+    } else sound.current.stop();
+  }, [drawId, isRedraw, lastId, lastStatus]);
   useEffect(() => () => { sound.current?.dispose(); sound.current = null; }, []);
   async function toggleSound() {
     if (soundState === "ready") {
@@ -126,7 +141,6 @@ export function NumberDrawMonitor({ draw, copy, displayCopy, drawingLabel, heade
     audio.setVolume(volume / 100);
     const ready = await audio.enable();
     setSoundState(ready ? "ready" : "blocked");
-    if (ready && !drawId) audio.play(true);
   }
   useEffect(() => {
     const currentStage = stage.current;
@@ -147,7 +161,7 @@ export function NumberDrawMonitor({ draw, copy, displayCopy, drawingLabel, heade
           <b>{stageLabel}</b>
         </div>
         <DrawScene />
-        {draw ? <div key={draw.id} style={{ "--tc-draw-reveal": `${customName ? CUSTOM_DRAW_REVEAL_SECONDS : DRAW_REVEAL_SECONDS}s` } as CSSProperties} className="tc-number-draw" data-stage-reveal aria-live="polite">
+        {draw ? <div key={draw.id} style={{ "--tc-draw-reveal": `${CUSTOM_DRAW_REVEAL_SECONDS + (isRedraw ? REDRAW_PRELUDE_SECONDS : 0)}s` } as CSSProperties} className="tc-number-draw" data-stage-reveal aria-live="polite">
           <div className="tc-number-reveal-pack" data-stage-intro aria-hidden="true">
             <img src="/tracacon-wortmarke.webp" alt="" />
             <strong>LUCKY PACK</strong>
@@ -169,21 +183,21 @@ export function NumberDrawMonitor({ draw, copy, displayCopy, drawingLabel, heade
       </div>
     </div>
     {!presenting && <div className="tc-number-sound-controls">
-      <button type="button" className="tc-stage-secondary" onClick={() => void toggleSound()} aria-pressed={soundState === "ready"}>
+      <button type="button" className="tc-stage-secondary" onClick={() => void toggleSound()} disabled={!customName && soundState !== "ready"} aria-pressed={soundState === "ready"}>
         {soundState === "ready" ? t("soundMute") : t("soundEnable")}
       </button>
       <label>{t("soundVolume")} <input type="range" min={0} max={100} value={volume} onChange={(e) => {
         const level = Number(e.currentTarget.value); setVolume(level); sound.current?.setVolume(level / 100);
       }} /> <span>{volume}%</span></label>
-      <button type="button" className="tc-stage-secondary" disabled={soundState !== "ready" || Boolean(drawId)} onClick={() => sound.current?.play(true)}>{t("soundTest")}</button>
-      <span role="status">{t(soundState === "ready" ? "soundReady" : soundState === "blocked" ? "soundBlocked" : "soundHint")}</span>
-      <input ref={soundFile} type="file" accept="audio/*,.mp3,.wav,.m4a" className="sr-only" aria-label={t("customSoundChoose")} disabled={loadingSound || Boolean(drawId)} onChange={(e) => {
+      <button type="button" className="tc-stage-secondary" disabled={soundState !== "ready" || !customName || loadingSound} onClick={() => sound.current?.play()}>{t("soundTest")}</button>
+      <span role="status">{t(!customName ? "customSoundMissing" : soundState === "ready" ? "soundReady" : soundState === "blocked" ? "soundBlocked" : "soundHint")}</span>
+      <input ref={soundFile} type="file" accept="audio/*,.mp3,.wav,.m4a" className="sr-only" aria-label={t("customSoundChoose")} disabled={loadingSound} onChange={(e) => {
         const file = e.currentTarget.files?.[0]; e.currentTarget.value = ""; void importSound(file);
       }} />
-      <button type="button" className="tc-stage-secondary" disabled={loadingSound || Boolean(drawId)} onClick={() => soundFile.current?.click()}>{t("customSoundChoose")}</button>
+      <button type="button" className="tc-stage-secondary" disabled={loadingSound} onClick={() => soundFile.current?.click()}>{t("customSoundChoose")}</button>
       {customName && <>
         <span className="tc-number-sound-file" title={customName}>{t("customSoundReady", { name: customName })}</span>
-        <button type="button" className="tc-stage-secondary" disabled={loadingSound || Boolean(drawId)} onClick={clearSound}>{t("customSoundClear")}</button>
+        <button type="button" className="tc-stage-secondary" disabled={loadingSound} onClick={clearSound}>{t("customSoundClear")}</button>
       </>}
       {loadingSound && <span role="status">{t("customSoundLoading")}</span>}
       {customError && <span role="alert">{t("customSoundError")}</span>}
