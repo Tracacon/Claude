@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineIcon } from "@/components/area-icons";
 import { useFormatter, useTranslations } from "next-intl";
 import QRCode from "qrcode";
 import { useMemo, useState, useTransition } from "react";
@@ -214,7 +215,7 @@ export function LabelSheet({ items, origin }: { items: LabelItem[]; origin: stri
           </button>
         ) : (
           <>
-            <button type="button" className="btn-primary w-full" onClick={() => window.print()}>🖨️ {t("print")}</button>
+            <button type="button" className="btn-primary w-full" onClick={() => window.print()}><InlineIcon name="printer" /> {t("print")}</button>
             <ul className="list-disc space-y-1 pl-5 text-sm text-cream/80">
               <li>{t("printHint1")}</li>
               <li>{t("printHint2")}</li>

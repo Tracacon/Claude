@@ -1054,7 +1054,7 @@
   "Moderation": {
     "title": "Moderation",
     "intro": "Open reports, oldest first. When you remove a listing, the seller sees your reason.",
-    "empty": "No open reports. 🎉",
+    "empty": "No open reports.",
     "listing": "Listing",
     "profile": "Profile",
     "reportedBy": "Reported by {nickname} on {date}",
@@ -1681,7 +1681,7 @@
     "pageText": "Put the app on your home screen. It then opens without the browser bar.",
     "yourDevice": "How it works on your phone",
     "desktop": "You're on a computer. Scan the QR code with your phone or open this page there – instructions for iPhone and Android are below.",
-    "installed": "The app is already installed on this device. 🎉",
+    "installed": "The app is already installed on this device.",
     "continue": "Continue to the app",
     "continueBrowser": "Continue in the browser without installing",
     "otherDevices": "Instructions for other devices",
@@ -2186,7 +2186,7 @@
     "newCount": "{count, plural, one {# new message} other {# new messages}}",
     "tabOpen": "Open",
     "tabDone": "Done",
-    "emptyOpen": "No open messages. 🎉",
+    "emptyOpen": "No open messages.",
     "emptyDone": "Nothing done yet.",
     "status": {
       "new": "New",

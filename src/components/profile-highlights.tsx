@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- Bilder kommen direkt aus Supabase Storage */
+import { InlineIcon } from "@/components/area-icons";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { BINDER_COLOR_STYLES } from "@/lib/binder-shared";
@@ -43,11 +44,11 @@ export async function ProfileHighlights({
                       style={{ background: `radial-gradient(circle at 30% 30%, ${c.base}, ${c.edge})` }}
                       aria-hidden
                     >
-                      {h.kind === "binder" ? "📁" : h.kind === "post" ? "▧" : "🃏"}
+                      {h.kind === "binder" ? <InlineIcon name="folder" /> : h.kind === "post" ? <InlineIcon name="image" /> : <InlineIcon name="cards" />}
                     </span>
                   )}
                 </span>
-                {h.kind!=="binder" && <span className="absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full border border-line bg-night text-xs" title={t(`kind_${h.kind}`)} aria-label={t(`kind_${h.kind}`)}>{h.kind==="post"?"▧":h.kind==="card"?"🃏":"◇"}</span>}
+                {h.kind!=="binder" && <span className="absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full border border-line bg-night text-xs" title={t(`kind_${h.kind}`)} aria-label={t(`kind_${h.kind}`)}>{h.kind==="post"?<InlineIcon name="image" />:h.kind==="card"?<InlineIcon name="cards" />:"◇"}</span>}
               </span>
               <span className="mt-1 block truncate text-xs">{h.title}</span>
             </Link>

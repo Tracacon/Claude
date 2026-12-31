@@ -1,3 +1,4 @@
+import { InlineIcon } from "@/components/area-icons";
 import { AreaHeader } from "@/components/area-navigation";
 /* eslint-disable @next/next/no-img-element -- Bilder kommen direkt aus Supabase Storage */
 import type { Metadata } from "next";
@@ -72,7 +73,7 @@ export default async function ActivityPage({ params }: PageProps<"/[locale]/akti
           <p className="text-sm text-cream/70">{t("emptyText")}</p>
         </div>
       ) : (
-        <ul className="divide-y divide-tint/10 overflow-hidden rounded-2xl border-[3px] border-ink bg-night-2 shadow-pop">
+        <ul className="divide-y divide-tint/10 overflow-hidden panel">
           {items.map((n) => (
             <li key={n.id} className={`flex items-center gap-3 p-3 ${n.kind === "kasse_request" ? "flex-wrap" : ""} ${n.read ? "" : "bg-brand/[0.07]"}`}>
               <Link href={`/u/${n.actor.nickname}`} className="shrink-0" aria-label={`@${n.actor.nickname}`}>
@@ -108,7 +109,7 @@ export default async function ActivityPage({ params }: PageProps<"/[locale]/akti
                   {n.listing_cover_id && n.listing_owner_id ? (
                     <img src={photoUrl(n.listing_owner_id, n.listing_cover_id, "thumb")} alt="" className="size-11 rounded-md object-cover" loading="lazy" />
                   ) : (
-                    <span className="grid size-11 place-items-center rounded-md bg-night-3 text-lg" aria-hidden>{n.kind === "search_match" ? "🔔" : n.kind === "card_like" ? "❤️" : "🔁"}</span>
+                    <span className="grid size-11 place-items-center rounded-md bg-night-3 text-lg" aria-hidden>{n.kind === "search_match" ? <InlineIcon name="bell" /> : n.kind === "card_like" ? <InlineIcon name="heart" /> : <InlineIcon name="swap" />}</span>
                   )}
                 </Link>
               ) : n.post_id && n.post_author_id && n.post_cover_id ? (

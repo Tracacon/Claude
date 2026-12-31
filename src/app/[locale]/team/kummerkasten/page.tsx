@@ -1,3 +1,4 @@
+import { InlineIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Avatar } from "@/components/avatar";
@@ -25,7 +26,7 @@ type TeamFeedback = {
   total_count: number;
 };
 
-const ICONS = { idea: "💡", bug: "🐞", other: "💬" } as const;
+const ICONS = { idea: <InlineIcon name="idea" />, bug: <InlineIcon name="bug" />, other: <InlineIcon name="message" /> } as const;
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/team/kummerkasten">): Promise<Metadata> {
   const { locale } = await params;

@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Vorschau aus dem Speicher bzw. lokal */
 
+import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { ImageCropper } from "@/components/image-cropper";
@@ -159,7 +160,7 @@ export function PhotoUploader({
                 requireBothSides && photos.length < 2 ? "border-brand/60 text-brand-ink" : "border-tint/20 text-cream/70"
               }`}
             >
-              <span className="text-2xl leading-none">📷</span>
+              <span className="text-2xl leading-none"><InlineIcon name="camera" /></span>
               {requireBothSides && photos.length < 2 ? (photos.length === 0 ? t("front") : t("back")) : t("addPhotos")}
             </button>
           </li>

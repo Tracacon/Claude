@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
 import QRCode from "qrcode";
 import { useState } from "react";
@@ -56,18 +57,18 @@ export function PosterExport({ url, fileName, text }: { url: string; fileName: s
   return (
     <section className="card space-y-4 print:hidden" aria-labelledby="export-title">
       <div>
-        <h2 id="export-title" className="font-display text-lg font-semibold uppercase">{t("exportTitle")}</h2>
+        <h2 id="export-title" className="font-display text-lg font-semibold">{t("exportTitle")}</h2>
         <p className="mt-1 text-sm text-cream/70">{t("exportIntro")}</p>
       </div>
       <div className="grid gap-2 sm:grid-cols-3">
         <button type="button" className={btn} onClick={() => void download("white")} disabled={busy !== null}>
-          ⬇ {t("exportPngWhite")}
+          <InlineIcon name="download" /> {t("exportPngWhite")}
         </button>
         <button type="button" className={btn} onClick={() => void download("transparent")} disabled={busy !== null}>
-          ⬇ {t("exportPngTransparent")}
+          <InlineIcon name="download" /> {t("exportPngTransparent")}
         </button>
         <button type="button" className={btn} onClick={() => void download("svg")} disabled={busy !== null}>
-          ⬇ {t("exportSvg")}
+          <InlineIcon name="download" /> {t("exportSvg")}
         </button>
       </div>
       <div className="space-y-2">

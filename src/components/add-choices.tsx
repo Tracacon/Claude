@@ -60,14 +60,14 @@ export function AddChoices({ hrefs, onPick, canScan = true }: { hrefs: { scan: H
       >
         <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-ink text-brand"><ScanIcon /></span>
         <span className="min-w-0">
-          <span className="block font-display text-xl font-bold uppercase">{t("scan")}</span>
+          <span className="block font-display text-xl font-bold">{t("scan")}</span>
           <span className="block text-sm">{t("scanHint")}</span>
         </span>
       </Link>
       <Link href={hrefs.page} onClick={onPick} className="flex items-center gap-4 rounded-2xl border-[3px] border-ink bg-night-2 p-4 hover:bg-tint/5">
         <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-brand/20 text-brand-ink"><PageIcon /></span>
         <span className="min-w-0">
-          <span className="block font-display text-lg font-bold uppercase">{t("page")}</span>
+          <span className="block font-display text-lg font-bold">{t("page")}</span>
           <span className="block text-sm text-cream/70">{t("pageHint")}</span>
         </span>
       </Link>

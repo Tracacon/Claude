@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { FormError } from "@/components/form-error";
@@ -23,7 +24,7 @@ export function InterestButton({ listingId, ownerId, initial }: { listingId: str
           mine ? "bg-brand text-on-brand" : "border border-tint/25 bg-night/80 text-cream hover:bg-night"
         }`}
       >
-        {mine ? `✓ ${t("active")}` : `🔁 ${t("button")}`}
+        {mine ? `✓ ${t("active")}` : <><InlineIcon name="swap" /> {t("button")}</>}
       </button>
       {state.error && (
         <span className="rounded-lg bg-night/90 px-2 py-1">

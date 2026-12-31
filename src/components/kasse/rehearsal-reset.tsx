@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineIcon } from "@/components/area-icons";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { kasseResetRehearsal } from "@/lib/actions/kasse";
@@ -23,7 +24,7 @@ export function RehearsalReset({ event }: { event: string }) {
   }
   return <div className="mt-2">
     {!asking
-      ? <button type="button" className="btn-ghost min-h-11" onClick={() => setAsking(true)}>↺ {t("resetPractice")}</button>
+      ? <button type="button" className="btn-ghost min-h-11" onClick={() => setAsking(true)}><InlineIcon name="undo" /> {t("resetPractice")}</button>
       : <div className="space-y-2 rounded-xl border-2 border-danger p-3" role="alertdialog" aria-label={t("resetPractice")}>
         <p className="text-sm font-bold">{t("resetPracticeText")}</p>
         <div className="flex flex-wrap gap-2">

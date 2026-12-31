@@ -1,3 +1,4 @@
+import { InlineIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -46,7 +47,7 @@ export default async function MyProfilePage({ params, searchParams }: PageProps<
   return (
     <div className="space-y-1">
       {roleRequest === null && me.role === "member" && !me.view && !isDealerProfile(profile) && (
-        <Link href="/rolle" className="card mb-2 block border-brand/50 bg-brand/10 text-sm font-semibold">🏷 {tRole("banner")}</Link>
+        <Link href="/rolle" className="card mb-2 block border-brand/50 bg-brand/10 text-sm font-semibold"><InlineIcon name="tag" /> {tRole("banner")}</Link>
       )}
       <ProfileView profile={profile} listings={listings} collection={collection} binders={binders} collectionValuation={valuation} highlights={highlights} events={events} posts={posts} tab={tab} offerFilter={parseOfferFilter(sp.angebot)} collectionMark={parseCollectionMark(sp.filter)} collectionBinder={typeof sp.binder === "string" ? sp.binder : null} loggedIn basePath="/profil" menu={menu ? <span className="md:hidden"><UserMenu data={menu} variant="sheet" /></span> : undefined} />
     </div>

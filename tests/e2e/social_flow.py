@@ -252,7 +252,7 @@ with sync_playwright() as p:
     assert "/object/sign/chat-photos/" in src, src
     shot(seller, "36-chat-foto")
     seller.goto(f"{BASE}/de/nachrichten")
-    expect(seller.get_by_text("📷 So sieht meine Tauschkarte aus:")).to_be_visible()
+    expect(seller.get_by_text("So sieht meine Tauschkarte aus:")).to_be_visible()
     step("Empfängerin sieht das Foto (geschützte, signierte Adresse) und Kennzeichen im Postfach")
 
     stranger = browser.new_context(**mobile).new_page()

@@ -1,5 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Supabase-Fotos */
+import { InlineIcon } from "@/components/area-icons";
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { FormError } from "@/components/form-error";
@@ -10,7 +11,7 @@ export function ContentRow({id,kind,title,image,highlightId,unavailable=false}: 
   const [saved,save,saving]=useActionState<HighlightState,FormData>(saveContentHighlight,{});
   const [removed,remove,removing]=useActionState<HighlightState,FormData>(removeContentHighlight,{});
   return <div className="card flex items-center gap-3 p-3">
-    {image ? <img src={image} alt="" className="size-14 shrink-0 rounded-full object-cover"/> : <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-full bg-night-3">{kind==="post"?"▧":"🃏"}</span>}
+    {image ? <img src={image} alt="" className="size-14 shrink-0 rounded-full object-cover"/> : <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-full bg-night-3">{kind==="post"?<InlineIcon name="image" />:<InlineIcon name="cards" />}</span>}
     {!unavailable ? <form action={save} className="min-w-0 flex-1 space-y-1">
       <input type="hidden" name="targetId" value={id}/><input type="hidden" name="kind" value={kind}/>
       <p className="truncate text-xs text-cream/70">{title}</p>

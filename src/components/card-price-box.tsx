@@ -104,7 +104,7 @@ export function CardPriceBox({
     <section className="card space-y-3" aria-labelledby="card-prices-title">
       <div className="flex items-baseline justify-between gap-2">
         <div>
-          <h2 id="card-prices-title" className="font-display text-xl font-bold uppercase">{t("title")}</h2>
+          <h2 id="card-prices-title" className="font-display text-xl font-bold">{t("title")}</h2>
           {reverse && <p className="text-sm font-semibold text-cream/70">{t("reverse")}</p>}
         </div>
         {prices?.updated && (

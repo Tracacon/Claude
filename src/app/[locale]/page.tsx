@@ -95,7 +95,7 @@ export default async function FeedPage({ params }: PageProps<"/[locale]">) {
 
       {items.length === 0 ? (
         <section className="card space-y-3 text-center">
-          <p className="font-display text-2xl font-extrabold uppercase">{t("emptyTitle")}</p>
+          <p className="font-display text-2xl font-extrabold">{t("emptyTitle")}</p>
           <p className="text-sm text-cream/70">{t("emptyText")}</p>
           <div className="flex flex-wrap justify-center gap-2">
             <Link href="/suche" className="btn-ghost">{t("findPeople")}</Link>

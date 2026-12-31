@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Bilder kommen direkt aus Supabase Storage */
 
+import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { FormError } from "@/components/form-error";
@@ -35,14 +36,14 @@ export function HighlightRow({
             <img src={image} alt="" className="size-full rounded-full object-cover" />
           ) : (
             <span className="flex size-full items-center justify-center rounded-full" style={{ background: `radial-gradient(circle at 30% 30%, ${c.base}, ${c.edge})` }} aria-hidden>
-              📁
+              <InlineIcon name="folder" />
             </span>
           )}
         </span>
       </span>
       <form action={save} className="min-w-0 flex-1 space-y-1.5">
         <input type="hidden" name="binderId" value={binderId} />
-        <p className="truncate text-xs text-cream/60">📁 {binderName}</p>
+        <p className="truncate text-xs text-cream/60"><InlineIcon name="folder" /> {binderName}</p>
         <div className="flex gap-2">
           <input name="title" defaultValue={title} maxLength={20} aria-label={t("label")} className="input min-w-0 flex-1 py-1.5" />
           <button type="submit" className={active ? "btn-ghost px-3 py-1.5" : "btn-primary px-3 py-1.5"} disabled={saving}>

@@ -1,12 +1,13 @@
 "use client";
 
+import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 import { FormError } from "@/components/form-error";
 import { submitFeedback, type FeedbackState } from "@/lib/actions/feedback";
 import { FEEDBACK_KINDS } from "@/lib/feedback";
 
-const ICONS = { idea: "💡", bug: "🐞", other: "💬" } as const;
+const ICONS = { idea: <InlineIcon name="idea" />, bug: <InlineIcon name="bug" />, other: <InlineIcon name="message" /> } as const;
 
 /** Formular des Kummerkastens: Art wählen, ein paar Sätze schreiben, abschicken. */
 export function FeedbackForm({ page }: { page: string | null }) {

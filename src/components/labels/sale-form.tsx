@@ -1,6 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- Bilder kommen direkt aus Supabase Storage */
+import { InlineIcon } from "@/components/area-icons";
 import { useFormatter, useTranslations } from "next-intl";
 import { useActionState, useState, useTransition } from "react";
 import { FormError } from "@/components/form-error";
@@ -57,8 +58,8 @@ export function SaleForm({ code, title, image, priceCents, quantity, open }: {
   if (undo.ok) {
     return (
       <section className="card space-y-4" role="status">
-        <p className="text-lg font-bold">↩️ {undo.ok === "restored" ? t("undone") : t("undoneRemoved")}</p>
-        <Link href="/haendler/verkauf" className="btn-primary w-full">📷 {t("scanNext")}</Link>
+        <p className="text-lg font-bold"><InlineIcon name="undo" /> {undo.ok === "restored" ? t("undone") : t("undoneRemoved")}</p>
+        <Link href="/haendler/verkauf" className="btn-primary w-full"><InlineIcon name="camera" /> {t("scanNext")}</Link>
       </section>
     );
   }
@@ -68,18 +69,18 @@ export function SaleForm({ code, title, image, priceCents, quantity, open }: {
     return (
       <section className="card space-y-4 border-ok" data-testid="abgebucht">
         <div role="status" className="space-y-1">
-          <p className="text-2xl font-black">✅ {d.outcome === "sold" ? t("doneSold") : t("doneTraded")}</p>
+          <p className="text-2xl font-black"><InlineIcon name="done" /> {d.outcome === "sold" ? t("doneSold") : t("doneTraded")}</p>
           <p className="text-cream/85">
             {[d.cents !== null ? t("doneAmount", { amount: money(d.cents) }) : t("doneNoAmount"), d.left > 0 ? t("doneLeft", { count: d.left }) : t("doneGone")].join(" ")}
           </p>
         </div>
         {head}
-        <Link href="/haendler/verkauf" className="btn-primary w-full">📷 {t("scanNext")}</Link>
+        <Link href="/haendler/verkauf" className="btn-primary w-full"><InlineIcon name="camera" /> {t("scanNext")}</Link>
         <div className="flex flex-wrap gap-2">
-          <Link href="/haendler/verkaeufe" className="btn-ghost flex-1 whitespace-nowrap">🧾 {t("toSales")}</Link>
+          <Link href="/haendler/verkaeufe" className="btn-ghost flex-1 whitespace-nowrap"><InlineIcon name="receipt" /> {t("toSales")}</Link>
           <form action={undoAction} className="flex-1">
             <input type="hidden" name="id" value={d.saleId} />
-            <button className="btn-ghost w-full whitespace-nowrap" disabled={undoing}>↩️ {t("undo")}</button>
+            <button className="btn-ghost w-full whitespace-nowrap" disabled={undoing}><InlineIcon name="undo" /> {t("undo")}</button>
           </form>
         </div>
         <FormError code={undo.error ? `labels_${undo.error}` : undefined} />
@@ -93,8 +94,8 @@ export function SaleForm({ code, title, image, priceCents, quantity, open }: {
         <p className="font-semibold">{t("alreadySold", { title })}</p>
         <p className="text-sm text-cream/80">{t("alreadySoldHint")}</p>
         <div className="flex flex-wrap gap-2">
-          <Link href="/haendler/verkaeufe" className="btn-primary flex-1 whitespace-nowrap">🧾 {t("toSales")}</Link>
-          <Link href="/haendler/verkauf" className="btn-ghost flex-1 whitespace-nowrap">📷 {t("scanNext")}</Link>
+          <Link href="/haendler/verkaeufe" className="btn-primary flex-1 whitespace-nowrap"><InlineIcon name="receipt" /> {t("toSales")}</Link>
+          <Link href="/haendler/verkauf" className="btn-ghost flex-1 whitespace-nowrap"><InlineIcon name="camera" /> {t("scanNext")}</Link>
         </div>
       </div>
     );
@@ -124,8 +125,8 @@ export function SaleForm({ code, title, image, priceCents, quantity, open }: {
       </label>
       <FormError code={state.error ? `labels_${state.error}` : undefined} />
       <div className="grid grid-cols-2 gap-3">
-        <button type="button" className="btn-primary min-h-16 text-xl" disabled={pending} onClick={() => submit("sold")}>✅ {t("sold")}</button>
-        <button type="button" className="btn-ghost min-h-16 text-xl" disabled={pending} onClick={() => submit("traded")}>🔁 {t("traded")}</button>
+        <button type="button" className="btn-primary min-h-16 text-xl" disabled={pending} onClick={() => submit("sold")}><InlineIcon name="done" /> {t("sold")}</button>
+        <button type="button" className="btn-ghost min-h-16 text-xl" disabled={pending} onClick={() => submit("traded")}><InlineIcon name="swap" /> {t("traded")}</button>
       </div>
     </section>
   );

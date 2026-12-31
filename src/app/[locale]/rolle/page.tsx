@@ -1,3 +1,4 @@
+import { InlineIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { requireProfile } from "@/lib/auth";
@@ -10,7 +11,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/rolle">)
   return { title: t("title"), robots: { index: false } };
 }
 
-const ICONS = { visitor: "🎟️", dealer: "🏪", sponsor: "🤝", creator: "🎨" } as const;
+const ICONS = { visitor: <InlineIcon name="ticket" />, dealer: <InlineIcon name="shop" />, sponsor: <InlineIcon name="star" />, creator: <InlineIcon name="palette" /> } as const;
 
 /** Nach der Anmeldung: Rolle wählen (Besucher, Händler, Sponsor, Creator). Das Team bestätigt alles außer Besucher. */
 export default async function RolePage({ params, searchParams }: PageProps<"/[locale]/rolle">) {

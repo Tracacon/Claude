@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { FormError } from "@/components/form-error";
@@ -11,7 +12,7 @@ export function PosterActions({ eventId }: { eventId: string }) {
   return (
     <div className="flex flex-wrap items-start gap-3 print:hidden">
       <button type="button" className="btn-primary" onClick={() => window.print()}>
-        🖨️ {t("print")}
+        <InlineIcon name="printer" /> {t("print")}
       </button>
       <form
         action={action}
