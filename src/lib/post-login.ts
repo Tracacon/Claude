@@ -5,6 +5,7 @@ import { takePendingCheckin } from "@/lib/checkin";
 import { takePendingStationOrReturn } from "@/lib/stations";
 import { takeFlyerPriceCheck } from "@/lib/event-pass/price-entry";
 import { takeBring } from "@/lib/bring-login";
+import { takeDeskWait } from "@/lib/desk-wait-return";
 import { createClient } from "@/lib/supabase/server";
 
 export async function postLoginDestination(userId: string, fallbackLocale: string, href?: string) {
@@ -20,8 +21,9 @@ export async function postLoginDestination(userId: string, fallbackLocale: strin
     ? (await takePendingCheckin()) ?? (await takePendingStationOrReturn()) ?? (await takeFlyerPriceCheck())
     : null;
   const bring = profile?.nickname ? await takeBring() : null;
+  const deskWait = profile?.nickname && !pending ? await takeDeskWait() : null;
   return {
-    href: pending ?? (href === "/profil" ? bring ?? href : href ?? bring) ?? (profile?.nickname ? "/profil" : "/willkommen"),
+    href: pending ?? deskWait ?? (href === "/profil" ? bring ?? href : href ?? bring) ?? (profile?.nickname ? "/profil" : "/willkommen"),
     locale: profile?.locale ?? fallbackLocale,
   };
 }

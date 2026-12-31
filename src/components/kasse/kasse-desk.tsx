@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { kasseCashOpen, kasseDeskAction, kasseSell, kasseState } from "@/lib/actions/kasse";
+import { DeskWaitControl } from "./desk-wait-control";
 import { TicketCheck } from "./ticket-check";
 import { KasseAdmin } from "./kasse-admin";
 import { deskNumber, entryNumbers, euro, ticketText, type KasseState, type KasseTicket } from "@/lib/kasse";
@@ -20,7 +21,7 @@ export type KasseMode = "entry" | "pos" | "control";
  * - Steuerung (control): Kasse öffnen und schließen, Wartenummern ausgeben und aufrufen, Übersicht.
  * Nichts wird getippt; Preise rechnet die Datenbank.
  */
-export function KasseDesk({ eventId, rehearsal, initial, mode, user }: { eventId: string; rehearsal: boolean; initial: KasseState; mode: KasseMode; user: string | null }) {
+export function KasseDesk({ eventId, rehearsal, initial, mode, user, digitalWait = false }: { eventId: string; rehearsal: boolean; initial: KasseState; mode: KasseMode; user: string | null; digitalWait?: boolean }) {
   const t = useTranslations("Kasse");
   const locale = useLocale();
   const [state, setState] = useState(initial);
@@ -266,6 +267,7 @@ export function KasseDesk({ eventId, rehearsal, initial, mode, user }: { eventId
         {!state.open && state.deskOpen && <p className="text-xs">{t(rehearsal ? "deskWaiting" : state.pricesConfirmed ? "closedHours" : "pricesUnconfirmed")}</p>}
         <p className="text-xs">{t("controlHint")}</p>
       </section>
+      <DeskWaitControl event={eventId} rehearsal={rehearsal} enabled={digitalWait} admin={state.isAdmin} afterChange={()=>void refresh()} />
       <details className="card space-y-2" open>
         <summary className="cursor-pointer font-bold">{t("queueEmergency")}</summary>
         <p className="text-xs">{t("queueOnly")}</p>

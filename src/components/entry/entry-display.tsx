@@ -4,17 +4,19 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { EntryState } from "@/lib/entry-state";
+import { DeskWaitPanel } from "./desk-wait-panel";
 import { EntryClock, EntryTrack, useStopTimer } from "./entry-timer";
 import { useEntryState } from "./use-entry-state";
 import { activateEntrySound, rememberEntryNumber, useEntryWatch } from "./entry-alert";
 
-export function EntryDisplay({ initial, statusUrl, rehearsal, eventId, eventName, eventHref, desk }: {
+export function EntryDisplay({ initial, statusUrl, rehearsal, eventId, eventName, eventHref, desk, digitalWait=false, signedIn=false, pushAvailable=false }: {
   initial: EntryState | null; statusUrl: string; rehearsal: boolean;
-  desk: boolean; eventId: string; eventName: string; eventHref: string;
+  desk: boolean; eventId: string; eventName: string; eventHref: string; digitalWait?: boolean; signedIn?: boolean; pushAvailable?: boolean;
 }) {
   const t = useTranslations("Entry");
   const park = useTranslations("Park");
-  const { state, offline, time } = useEntryState(initial, statusUrl, 6500);
+  const wait = useTranslations("DeskWait");
+  const { state, offline, time } = useEntryState(initial, statusUrl, desk && digitalWait ? 12000 : 6500);
   const watch = useEntryWatch();
   const [number, setNumber] = useState<string | null>(null);
   const [message, setMessage] = useState("");
@@ -37,6 +39,7 @@ export function EntryDisplay({ initial, statusUrl, rehearsal, eventId, eventName
     ? time.stopped ? t("waitPaused") : own <= state.calledThrough ? t(desk ? "deskYourTurn" : "yourTurn") : t("yourWait")
     : null;
 
+  const LegacyNumber = desk && digitalWait ? "details" : "div";
   return <section className="tc-entry tc-entry-mobile card" data-mode={mode}>
     <p className="tc-entry-brand">TRACACON{rehearsal && ` · ${t("practiceBadge")}`}</p>
     <p className="tc-entry-event">{eventName}{desk && ` · ${t("desk")}`}</p>
@@ -57,7 +60,9 @@ export function EntryDisplay({ initial, statusUrl, rehearsal, eventId, eventName
       {t("calledThrough", { number: state.calledThrough })}
     </p>}
     {offline && <p className="tc-entry-caption">{t("askTeam")}</p>}
-    {!offline && state && (!state.closed || desk && state.cashManaged) && (urgent || state.cashManaged || state.hasQueue || called) && <div className="space-y-2 text-center">
+    {desk && digitalWait && <DeskWaitPanel event={eventId} rehearsal={rehearsal} signedIn={signedIn} pushAvailable={pushAvailable} />}
+    {!offline && state && (!state.closed || desk && state.cashManaged) && (urgent || state.cashManaged || state.hasQueue || called) && <LegacyNumber className="space-y-2 text-center">
+      {desk && digitalWait && <summary className="cursor-pointer font-bold text-sm">{wait("paperWatch")}</summary>}
       <label className="block"><span className="label">{t("myNumber")}</span>
         <input className="input mx-auto max-w-44 text-center" type="text" inputMode="numeric" maxLength={9}
           value={input} onChange={(e) => { setNumber(e.target.value.replace(/\D/g, "")); setMessage(""); }} />
@@ -71,7 +76,8 @@ export function EntryDisplay({ initial, statusUrl, rehearsal, eventId, eventName
       {message && <p role="status">{message}</p>}
       {guestHint && <p role="status" className="font-bold">{guestHint}</p>}
       <p className="text-sm">{t(desk ? "deskGuestHelp" : "guestHelp")}</p>
-    </div>}
+    </LegacyNumber>}
+    {!desk && digitalWait && <Link className="btn-primary inline-flex" href={`/einlass/${eventId}?tageskasse=1${rehearsal ? "&probe=1" : ""}`}>{wait("monitorQr")}</Link>}
     <Link className="btn-ghost inline-flex" href={eventHref}>{t("eventLink")}</Link>
   </section>;
 }
