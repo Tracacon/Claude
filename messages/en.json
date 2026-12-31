@@ -3632,11 +3632,9 @@
       "restaurant": "Restaurant security post (not a regular counting point)",
       "chillout": "Chillout exit"
     },
-    "emergencyRule": "Count actual exceptional departures only. Keep emergency routes clear; never delay evacuation to count.",
-    "emergencyOnly": "Emergency exits · exceptional departures only",
-    "sideExitRule": "Security only: count each person actually leaving the event. Issue wristbands only under the approved re-entry rules.",
+    "emergencyRule": "Count only at the main entrance and main exit. Monitor other doors, keep emergency routes clear and report actual exceptional departures to the entry lead. Never delay evacuation.",
     "entryRule": "Count each person entering with a wristband who is not also counted by the ticket scanner. Do not count scanned first arrivals.",
-    "exitRule": "Count every person leaving. Issue a wristband only under the approved re-entry rules if they do not have one yet.",
+    "exitRule": "Count each person leaving. Issue wristbands only at the main exit under the approved re-entry rules if they do not have one yet. Re-entry only via the main entrance.",
     "exceptionRule": "Not a regular exit. Count only actual departures outside. Never block an emergency exit.",
     "practice": "REHEARSAL",
     "live": "LIVE",
