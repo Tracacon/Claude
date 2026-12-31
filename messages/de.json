@@ -3928,6 +3928,7 @@
     "privateQr": "Persönlicher Warteplatz-QR",
     "closeCode": "Fertig · Code ausblenden",
     "monitorQr": "Wartenummer verfolgen",
+    "monitorStatusQr": "Tageskassenstatus ansehen",
     "guestTitle": "Dein digitaler Warteplatz",
     "guestHint": "Du hast eine Wartenummer von der Tageskasse? Scanne deinen persönlichen Code oder tippe ihn hier ein.",
     "code": "Dein persönlicher Code",
