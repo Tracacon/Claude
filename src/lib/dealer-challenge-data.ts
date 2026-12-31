@@ -1,4 +1,5 @@
 import "server-only";
+import { isSupabaseConfigured } from "@/lib/env";
 import { cache } from "react";
 import { hasServiceKey, serviceClient } from "@/lib/service";
 import { dealerChallengeEnabled, NYCS_2027_EVENT_ID } from "@/lib/event-feature-availability";
@@ -29,8 +30,13 @@ export const pausedDealerChallengeStation = cache(async (code: string): Promise<
       if (!error) return Boolean(data?.length);
     } catch { /* use the existing authenticated lookup */ }
   }
-  const supabase = await createClient();
-  const { data } = await supabase.rpc("dealer_challenge_progress", { p_code: code });
-  const event = (data as { event_id?: string } | null)?.event_id;
-  return typeof event === "string" && !dealerChallengeEnabled(event);
+  if (!isSupabaseConfigured()) return false;
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.rpc("dealer_challenge_progress", { p_code: code });
+    const event = (data as { event_id?: string } | null)?.event_id;
+    return typeof event === "string" && !dealerChallengeEnabled(event);
+  } catch {
+    return false;
+  }
 });
