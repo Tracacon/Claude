@@ -163,8 +163,12 @@ Fächer wurden nie als leer erkannt und verbrauchten Scans (geprägte Folie); `e
 0 von 222 Karten und 0 von 2.424 Katalogbildern fälschlich (bei 70 % Helligkeit 4 von 2.424). Die Spalte „vorher“ ist
 schon mit gedrehten Fotos gerechnet.
 
-**Offen, Katalog:** `30th` und `30th-c` haben bei TCGdex beide das Kürzel „30C“. `imageCandidates` nimmt deshalb für die
-Klassische Sammlung Bilder der Hauptserie (z. B. `30th-c-005` Misty → Bild von Tropius); auch Scrydex `me55c` zählt anders.
+**30 Jahre: Klassische Sammlung (`30th-c`, 31.12.):** Das Set teilt sich bei TCGdex das Kürzel „30C“ mit der Hauptserie und
+zählt 001–030, auf den Karten steht die Nummer des Originals. Der Katalog bekam dadurch fremde Bilder (Misty → Tropius).
+`KLASSISCHE_SAMMLUNG` in `scripts/katalog/quellen.ts` ordnet die 30 Karten von Hand zu und führt die aufgedruckte Nummer.
+Mit 3 echten Seiten (13 Nachdrucke, je 3 Ecken-Einstellungen) gegen Nachdrucke, Originale und Hauptserie: 35 von 39
+Ausschnitten richtig, 0 falsch sicher. Die 4 Fehler sind alle Misty, fast gleichauf mit dem Original. Nachdruck und
+Original tragen dieselbe Nummer; stehen beide vorn, gilt der Treffer als unsicher (`numberIsShared`).
 
 ## 5. Nächste Schritte (Vorschläge)
 

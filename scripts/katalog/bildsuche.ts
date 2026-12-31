@@ -12,7 +12,7 @@
  * Was danach noch ohne Bild ist, steht im Bericht des Laufs – so fällt jede Lücke auf.
  */
 import { catalogId, type CatalogCard, type CatalogLang } from "../../src/lib/card-catalog.ts";
-import { POKEMONTCG_SETS, USER_AGENT, mapLimit, pokemontcgImage, printedNumber, type TcgdexSet } from "./quellen.ts";
+import { POKEMONTCG_SETS, USER_AGENT, KLASSISCHE_SAMMLUNG, cardNumber, mapLimit, pokemontcgImage, type TcgdexSet } from "./quellen.ts";
 
 const LIMITLESS = "https://limitlesstcg.nyc3.digitaloceanspaces.com/tpci";
 const SCRYDEX = "https://images.scrydex.com/pokemon";
@@ -129,6 +129,8 @@ export function ptcgSetFor(set: TcgdexSet, ptcg: readonly PtcgSet[]): string | n
 
 /** Mögliche Bildadressen einer Karte, die beste zuerst */
 export function imageCandidates(set: TcgdexSet, localId: string, cardId: string, lang: CatalogLang, ptcgSet: string | null, ptcgImage: string | null = null): string[] {
+  // Eigene Zählung und Kürzel doppelt vergeben: nur die geprüfte Zuordnung, sonst lieber kein Bild als ein falsches
+  if (set.id === "30th-c") return KLASSISCHE_SAMMLUNG[localId] ? [`${SCRYDEX}/${KLASSISCHE_SAMMLUNG[localId].bild}/large`] : [];
   const out: string[] = [];
   if (EINZELBILDER[cardId]) out.push(EINZELBILDER[cardId]);
   if (ptcgImage) out.push(ptcgImage);
@@ -222,7 +224,7 @@ export async function findImages(sets: readonly TcgdexSet[], lang: CatalogLang):
       ref: `tcgdex:${card.id}`,
       set: set.id,
       setName: set.name,
-      number: printedNumber(card.localId, set.cardCount?.official),
+      number: cardNumber(set, card.localId),
       name: card.name,
       image: url,
     });

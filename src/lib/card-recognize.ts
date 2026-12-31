@@ -4,7 +4,7 @@ import { getCardImageIn, getCardInfo } from "@/lib/cards";
 import { englishCardName } from "@/lib/pokemon-names";
 import { bandaiImage, EMBEDDING_MODEL, embeddingRequest, isPocketRef, isPocketSet, parseEmbeddings, pokemonCardId, pokemonCardRef, type CatalogGame, type CatalogLang } from "@/lib/card-catalog";
 import { STRONG_FINE, filterByName as matchByName } from "@/lib/card-name-match";
-import { pickByNumber } from "@/lib/card-number-match";
+import { numberIsShared, pickByNumber } from "@/lib/card-number-match";
 import { DESC_H, DESC_W, combinedScore, decodeDescriptor, fineCompare, type GrayImage } from "@/lib/card-match";
 
 /**
@@ -259,7 +259,7 @@ export function withReading(result: RecognizeResult, reading: ScanMatch | null):
   if (!reading) return { ...result, via: "image" };
   // Gelesene Nummer passt zu einer der vordersten Bild-Karten: beide bestätigen sich (Kürzel egal)
   const byNumber = pickByNumber(result.candidates, reading.reading);
-  if (byNumber) return { candidates: [byNumber, ...result.candidates.filter((c) => c !== byNumber)], sure: true, via: "both" };
+  if (byNumber) return { candidates: [byNumber, ...result.candidates.filter((c) => c !== byNumber)], sure: !numberIsShared(result.candidates, reading.reading), via: "both" };
   for (const hit of reading.hits.slice(0, 4)) {
     const idx = result.candidates.findIndex((c) => c.ref === pokemonCardRef(hit.id));
     if (idx >= 0) {

@@ -4,7 +4,8 @@ import { parseJapanDetail } from "@/lib/pokemon-japan";
 import { parseBandaiJapanList } from "../../scripts/katalog/bandai-japan";
 import { parseJapanList } from "../../scripts/katalog/pokemon-japan-offiziell";
 import { imageCandidates, isRealImage, ptcgCardImage, ptcgSetFor } from "../../scripts/katalog/bildsuche";
-import { japanNumbersByName, pokemontcgImage, tcgdexCards } from "../../scripts/katalog/quellen";
+import { numberIsShared, pickByNumber } from "@/lib/card-number-match";
+import { KLASSISCHE_SAMMLUNG, cardNumber, japanNumbersByName, pokemontcgImage, tcgdexCards } from "../../scripts/katalog/quellen";
 
 describe("Offizielle Quellen für den Kartenkatalog", () => {
   it("Pokémon Japan: Detailseite liefert Name, Bild, Set und Nummer", () => {
@@ -148,5 +149,38 @@ describe("Offizielle Quellen für den Kartenkatalog", () => {
     expect(pokemontcgImage("swsh4.5sv", "SV001")).toBe("https://images.pokemontcg.io/swsh45sv/SV001_hires.png");
     // Deutsch: bei diesen Teil-Sets bleibt pokemontcg.io die erste Wahl (gleiches Bild wie bisher)
     expect(imageCandidates({ id: "swsh9tg", name: "Strahlende Sterne Trainer-Galerie" }, "TG01", "swsh9tg-TG01", "de", null)[0]).toBe("https://images.pokemontcg.io/swsh9tg/TG01_hires.png");
+  });
+
+  describe("30 Jahre: Klassische Sammlung", () => {
+    const set = { id: "30th-c", name: "30 Jahre: Klassische Sammlung", abbreviation: { official: "30C" }, cardCount: { official: 30, total: 30 } };
+
+    it("nimmt nur das geprüfte Bild des Nachdrucks, nie eines der Hauptserie mit gleichem Kürzel", () => {
+      for (const lang of ["de", "en"] as const) {
+        // Falscher Treffer über die Nummer (me55c-5 ist Delcatty, nicht Misty) darf nicht durchkommen
+        expect(imageCandidates(set, "005", "30th-c-005", lang, "me55c", "https://images.scrydex.com/pokemon/me55c-5/large")).toEqual(["https://images.scrydex.com/pokemon/me55c-18/large"]);
+      }
+      expect(imageCandidates(set, "031", "30th-c-031", "en", "me55c")).toEqual([]);
+      // Die Hauptserie sucht weiter wie bisher
+      expect(imageCandidates({ ...set, id: "30th" }, "005", "30th-005", "en", null)[0]).toContain("30C_005_R_EN_LG.png");
+    });
+
+    it("ordnet alle 30 Karten genau einem Bild zu", () => {
+      expect(Object.keys(KLASSISCHE_SAMMLUNG)).toEqual(Array.from({ length: 30 }, (_, i) => String(i + 1).padStart(3, "0")));
+      expect(new Set(Object.values(KLASSISCHE_SAMMLUNG).map((k) => k.bild)).size).toBe(30);
+      for (const k of Object.values(KLASSISCHE_SAMMLUNG)) expect(k.nummer.split("/")[0]).toBe(k.bild.match(/^me55c-(\d+)/)![1]);
+    });
+
+    it("führt die aufgedruckte Nummer, damit die gelesene Nummer nicht auf das alte Original umlenkt", () => {
+      expect(cardNumber(set, "005")).toBe("18/132");
+      expect(cardNumber({ id: "30th", cardCount: { official: 128 } }, "005")).toBe("005/128");
+      const reprint = { ref: "tcgdex:30th-c-005", number: cardNumber(set, "005"), name: "Misty" };
+      const original = { ref: "tcgdex:gym1-18", number: "18/132", name: "Misty" };
+      const reading = { number: "18/132", name: "Misty", name_en: "Misty" };
+      expect(pickByNumber([reprint, original], reading)).toBe(reprint);
+      expect(pickByNumber([original, reprint], reading)).toBe(original);
+      // Beide tragen dieselbe Nummer: nicht als sicher melden. Dieselbe Karte in zwei Sprachen zählt nur einmal.
+      expect(numberIsShared([reprint, original], reading)).toBe(true);
+      expect(numberIsShared([reprint, { ...reprint }], reading)).toBe(false);
+    });
   });
 });
