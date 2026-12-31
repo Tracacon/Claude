@@ -163,6 +163,15 @@ describe("Speichervorgang Karte bearbeiten / anlegen (#250/#253)", () => {
     expect(rpcCalls.some((c) => c.fn === "set_listing_estimated_value")).toBe(true);
   });
 
+  it("speichert eine japanische Karte auch, wenn die offizielle Seite gerade nicht antwortet", async () => {
+    searchByCodeMock.mockResolvedValue({ sets: [{ code: "SVP", name: "Fremdes Set" }], hits: [{ id: "svp-1", name: "Fremd", name_en: null, set: "Fremdes Set", number: "1", image: null }] });
+    const result = await createListing({}, makeFormData({ card_id: "jp-46207", card_code: "SVP", card_no: "001" }));
+    expect(result.errors).toBeUndefined();
+    // Keine fremde Karte zuordnen, nur Kürzel und Nummer
+    expect(rpcCalls.find((c) => c.fn === "set_listing_details")?.args).toMatchObject({ p: { card_set: "SVP", card_number: "001" } });
+    expect(getCardInfoMock).not.toHaveBeenCalled();
+  });
+
   it("wechselt beim Erstellen auf die Bearbeiten-Seite mit ?wertfehler=1 statt doppeltes Inserat zu riskieren", async () => {
     searchByCodeMock.mockResolvedValue({ sets: [], hits: [] });
     rpcBehavior = async (fn) => {
@@ -338,7 +347,7 @@ describe("Speichervorgang Karte bearbeiten / anlegen (#250/#253)", () => {
 
     expect(result.errors).toBeUndefined();
     expect(result.done).toBe(`/marktplatz/${LISTING_ID}`);
-    expect(searchByCodeMock).toHaveBeenCalledWith("PR-XY", "XY123");
+    expect(searchByCodeMock).toHaveBeenCalledWith("PR-XY", "XY123", "xy1-1");
     expect(getCardInfoMock).toHaveBeenCalledWith("xy1-1");
     const detailsCall = rpcCalls.find((c) => c.fn === "set_listing_details");
     expect((detailsCall?.args.p as Record<string, unknown>)?.card_ref).toBe("tcgdex:xy1-1");

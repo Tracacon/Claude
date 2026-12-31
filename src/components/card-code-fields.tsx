@@ -77,7 +77,7 @@ export function CardCodeFields({
   const [focus, setFocus] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  const { code, number, hits, searched, lookupSeq } = state;
+  const { code, number, hits, searched, lookupSeq, initialCardId: startId } = state;
   const knownSets = setsForCode(code);
   const suggestions = focus && code.trim() && knownSets.length === 0 ? suggestSetCodes(code) : [];
   const { found, submittedCardId } = resolveCardCodeView(state);
@@ -90,7 +90,7 @@ export function CardCodeFields({
     const seq = lookupSeq;
     const timer = setTimeout(() => {
       startTransition(async () => {
-        const r = await findCardByCode(c, n);
+        const r = await findCardByCode(c, n, startId);
         if (cancelled) return;
         if ("error" in r) {
           dispatch({ type: "lookup_error", seq });
@@ -103,7 +103,7 @@ export function CardCodeFields({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [code, number, lookupSeq, lookup]);
+  }, [code, number, lookupSeq, lookup, startId]);
 
   /** Ergebnis des Scanners ins Formular übernehmen (Sprache und Variante liegen weiter unten im Formular) */
   function applyScan(r: ScanApply) {

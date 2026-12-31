@@ -220,6 +220,13 @@ with sync_playwright() as p:
     assert page.locator('[name="grading"]').input_value() == "PSA 10"
     shot(page, "ganz-sammlung.png")
     print("  ✓ In die Sammlung: Formular mit Slab, Note und Karte vorausgefüllt")
+
+    # Japanische Karte: gibt es nur auf der offiziellen Seite, nicht in der deutschen und englischen Liste
+    page.goto(f"{BASE}/de/marktplatz/neu?hand=1&scan=1&sammlung=1&art=slab&bewertung=PSA+10&spiel=pokemon&sprache=ja&karte=jp-36718&name=Bulbasaur&code=SMP2&nummer=001%2F024")
+    expect(page.get_by_text("フシギダネ").first).to_be_visible(timeout=15000)
+    page.locator('main form button[type="submit"]').last.click()
+    page.wait_for_url(lambda u: "/marktplatz/neu" not in u, timeout=15000)
+    print("  ✓ Japanischer Slab: gefunden und in der Sammlung gespeichert")
     assert not errors, errors
     browser.close()
 print("Slab im Preis-Check: alles in Ordnung")
