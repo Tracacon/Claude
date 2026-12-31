@@ -25,6 +25,7 @@ export function ScanReview({
   onMore,
   onSaved,
   showSpeed = true,
+  notice,
 }: {
   stack: ScanStack;
   binders: MyBinder[];
@@ -33,6 +34,8 @@ export function ScanReview({
   onSaved: () => void;
   /** Tempo-Messung zeigen (nur Team und Admins; Mitglieder brauchen sie nicht) */
   showSpeed?: boolean;
+  /** Hinweis, warum der Scan vorzeitig endete (z. B. Guthaben leer) */
+  notice?: string | null;
 }) {
   const t = useTranslations("ScanMode");
   const tCond = useTranslations("Condition");
@@ -125,6 +128,7 @@ export function ScanReview({
   return (
     <div className="mx-auto max-w-lg space-y-4 pb-40">
       <h1 className="text-2xl font-bold">{t("reviewTitle", { count })}</h1>
+      {notice && <p role="alert" className="error">{notice}</p>}
 
       <div className="card space-y-3">
         <div>

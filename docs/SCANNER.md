@@ -140,6 +140,32 @@ nachgebauten Binder-Seiten: Füllt die Karte weniger als gut ein Drittel der Bil
 einen Block aus 2 × 2 oder 3 × 3 Karten für eine Karte (hat auch Kartenformat). Darum speichert der Scanner-Test zu
 Kamera-App-Fotos das ganze Foto mit (`…_ganz.jpg`, Migration 20261210120000); mit echten Binder-Fotos danach prüfen.
 
+**Binder-Seite 3 × 3 (31.12.):** Jedes Fach wird zweimal ausgeschnitten: genau nach den Ecken und 15 % größer mit
+Umrisssuche (`POCKET_SEARCH`). `recognizeBest` nimmt den Ausschnitt, der besser zum Katalog passt; die KI-Lesung und das
+Lernfoto nutzen denselben. Die Fächer gehen über `/scannen/fach` (`route.ts`), weil Next.js Server-Aktionen nacheinander
+abschickt; so laufen 3 gleichzeitig. Das gilt auch für den laufenden Scan-Modus: `PARALLEL` wirkt dort wegen der
+Server-Aktion nicht. Nicht lesbare Fächer bleiben als „Nicht erkannt“ in der Liste. Nachgestellte Seiten (Kartenbilder
+mit Spiegelung, nur Feinvergleich gegen 80 Karten, je Fall 27 bis 36 Karten): Ecken an den Karten 96 % → 96 %, am
+Fächerraster 96 % → 100 %, am Rand der Plastikseite 63 % → 89–93 %, mit Lochrand 39–42 % → 72–83 %.
+
+**Binder-Seite mit 9 echten Fotos (31.12., 74 Karten, 7 leere Fächer, 3 Fotos quer gespeichert):** Fotos im Browser durch die
+App geschickt, Ausschnitte abgefangen, Feinvergleich gegen 225 Karten (ganze Serie 30C dabei). Ohne Fingerabdruck und
+KI-Lesung. 71 Karten gewertet (3 Promos ohne Vergleichsbild); die 11 Nachdrucke der Klassischen Sammlung gegen das alte Original.
+
+| Ecken | nur Fach (vorher) | mit Umrisssuche | davon sicher | falsch sicher |
+| --- | --- | --- | --- | --- |
+| an den Karten | 68 von 71 | 70 von 71 | 65 | 0 |
+| 40 Bildpunkte weiter außen | 69 von 71 | 69 von 71 | 66 | 0 |
+| Vorschlag der App, nicht verschoben | 34 von 71 | 63 von 71 | 60 | 0 |
+
+Dabei gefunden und behoben: Quer gespeicherte Fotos wurden nicht gedreht (jetzt automatisch, dazu Knopf „Drehen“). Leere
+Fächer wurden nie als leer erkannt und verbrauchten Scans (geprägte Folie); `emptyPocket` erkennt 21 von 21 Ausschnitten,
+0 von 222 Karten und 0 von 2.424 Katalogbildern fälschlich (bei 70 % Helligkeit 4 von 2.424). Die Spalte „vorher“ ist
+schon mit gedrehten Fotos gerechnet.
+
+**Offen, Katalog:** `30th` und `30th-c` haben bei TCGdex beide das Kürzel „30C“. `imageCandidates` nimmt deshalb für die
+Klassische Sammlung Bilder der Hauptserie (z. B. `30th-c-005` Misty → Bild von Tropius); auch Scrydex `me55c` zählt anders.
+
 ## 5. Nächste Schritte (Vorschläge)
 
 1. **Tempo messen:** Zeiten aus dem Scanner-Test auswerten. Im Scan-Modus läuft die KI-Lesung seit 11.12. nur noch,

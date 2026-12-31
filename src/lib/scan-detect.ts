@@ -50,6 +50,31 @@ export function contrast(a: Signature): number {
 }
 
 /**
+ * Leeres Fach einer Binder-Seite? rgba: Ausschnitt des Fachs (w × h). Nur die Mitte zählt, damit Nähte und Nachbarkarten
+ * nicht stören; Flächen werden gemittelt, damit die geprägten Punkte der Folie verschwinden.
+ * Leer heißt: fast einfarbig, oder dunkel mit höchstens schwachen Spiegelungen. Gemessen am 31.12.2026 mit 9 echten
+ * Seiten (siehe docs/SCANNER.md): leere Fächer Streuung bis 16 und Helligkeit bis 105, Karten ab 15 bzw. 107, nie beides klein.
+ */
+export function emptyPocket(rgba: Uint8ClampedArray, w: number, h: number): boolean {
+  const x0 = Math.round(w * 0.12), y0 = Math.round(h * 0.1);
+  const iw = w - 2 * x0, ih = h - 2 * y0;
+  const sum = new Float64Array(SIG_W * SIG_H), count = new Float64Array(SIG_W * SIG_H);
+  for (let y = 0; y < ih; y++) {
+    for (let x = 0; x < iw; x++) {
+      const at = ((y0 + y) * w + x0 + x) * 4;
+      const cell = Math.floor((y * SIG_H) / ih) * SIG_W + Math.floor((x * SIG_W) / iw);
+      sum[cell] += 0.3 * rgba[at] + 0.59 * rgba[at + 1] + 0.11 * rgba[at + 2];
+      count[cell]++;
+    }
+  }
+  const v = Array.from(sum, (s, i) => s / Math.max(1, count[i])).sort((a, b) => a - b);
+  const mean = v.reduce((a, b) => a + b, 0) / v.length;
+  const spread = Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / v.length);
+  const bright = v[Math.floor(v.length * 0.9)];
+  return spread < 11.5 || (spread < 17.5 && bright < 108);
+}
+
+/**
  * Schärfe eines Graustufenbilds (w × h): Wie stark springen benachbarte Bildpunkte?
  * Unscharfe oder verwackelte Bilder haben weiche Übergänge und ergeben kleine Werte.
  * Nur zum Vergleich mehrerer Bilder desselben Ausschnitts gedacht.
@@ -487,6 +512,14 @@ export function pocketQuads(
   }
   return cells;
 }
+
+/**
+ * Rand um ein Fach (Anteil je Seite), in dem zusätzlich nach dem Kartenumriss gesucht wird: Sitzen die Ecken nicht genau
+ * (z. B. am Rand der Plastikseite), liegt die Karte teils im Nachbarfeld. Eingestellt mit nachgestellten Binder-Seiten.
+ */
+export const POCKET_SEARCH = 0.15;
+/** Mindesthöhe der Karte in diesem Suchbereich (Anteil): sonst könnte ein Kasten im Kartenbild gewinnen */
+export const POCKET_MIN_HEIGHT = 0.55;
 
 /**
  * Ein Viereck aus einem Bild ausschneiden und gerade ziehen (einfaches Abtasten, reicht für die Erkennung).

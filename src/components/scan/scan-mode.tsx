@@ -16,9 +16,11 @@ import type { ScanHit } from "@/lib/card-scan";
 import { decode } from "@/lib/image";
 import {
   CARD_RATIO,
+  POCKET_MIN_HEIGHT,
+  POCKET_SEARCH,
   SIG_H,
   SIG_W,
-  contrast,
+  emptyPocket,
   detect,
   frameRect,
   initialDetector,
@@ -129,6 +131,17 @@ function detailOf(src: HTMLCanvasElement, cardTop: number, cardHeight: number) {
   return cropTo(src, 0, y, src.width, h, Math.min(1, DETAIL_MAX_W / src.width));
 }
 
+/** Ein Fach erkennen: eigene Adresse statt Server-Aktion, damit mehrere Fächer gleichzeitig laufen (siehe route.ts) */
+async function scanPocketPhoto(locale: string, body: FormData): Promise<ScanActionResult> {
+  try {
+    const r = await fetch(`/${locale}/scannen/fach`, { method: "POST", body });
+    if (r.ok) return (await r.json()) as ScanActionResult;
+  } catch {
+    // keine Verbindung
+  }
+  return { error: "scan_failed", left: null };
+}
+
 /** Eine fotografierte Karte, die auf die Erkennung wartet (shot/queued: Zeitpunkte für die Tempo-Messung) */
 const PostComposer = dynamic(() => import("@/app/[locale]/beitrag/neu/composer").then(m=>m.PostComposer), { ssr:false });
 
@@ -231,6 +244,8 @@ export function ScanMode(props: ScanModeProps) {
   const [photo, setPhoto] = useState<{ url: string; width: number; height: number; data: ImageData } | null>(null);
   const [quad, setQuad] = useState<Quad | null>(null);
   const [cells, setCells] = useState<("wait" | "reading" | "ok" | "empty" | "none")[]>([]);
+  /** Binder-Seite: Fächer, die wegen eines Fehlers (z. B. Guthaben leer) nicht gescannt wurden */
+  const [pageRest, setPageRest] = useState(0);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const detector = useRef<DetectorState>(initialDetector());
@@ -734,11 +749,17 @@ export function ScanMode(props: ScanModeProps) {
     await startCamera();
   }
 
-  async function takePhotoFrom(source: CanvasImageSource, w: number, h: number) {
+  /** turn: Foto dabei um 90° nach rechts drehen */
+  async function takePhotoFrom(source: CanvasImageSource, w: number, h: number, turn = false) {
     const scale = Math.min(1, 2600 / Math.max(w, h));
-    const c = canvasOf(w * scale, h * scale);
+    const c = turn ? canvasOf(h * scale, w * scale) : canvasOf(w * scale, h * scale);
     const g = c.getContext("2d", { willReadFrequently: true })!;
-    g.drawImage(source, 0, 0, c.width, c.height);
+    if (turn) {
+      g.translate(c.width, 0);
+      g.rotate(Math.PI / 2);
+      g.drawImage(source, 0, 0, c.height, c.width);
+      g.resetTransform();
+    } else g.drawImage(source, 0, 0, c.width, c.height);
     const data = g.getImageData(0, 0, c.width, c.height);
     const url = URL.createObjectURL(await toBlob(c, 0.8));
     const r = frameRect(c.width, c.height, 0.9);
@@ -786,79 +807,119 @@ export function ScanMode(props: ScanModeProps) {
       const img = await decode(file);
       const w = "naturalWidth" in img ? img.naturalWidth : img.width;
       const h = "naturalHeight" in img ? img.naturalHeight : img.height;
-      await takePhotoFrom(img, w, h);
+      // Von oben fotografiert, speichern Handys das Foto oft quer. Eine Seite mit 3 × 3 Fächern ist immer hochkant.
+      await takePhotoFrom(img, w, h, w > h);
     } catch {
       setError("scan_image_invalid");
     }
   }
 
+  /** Knopf „Drehen“: Foto der Binder-Seite um 90° nach rechts */
+  async function turnPagePhoto() {
+    if (!photo) return;
+    const c = canvasOf(photo.width, photo.height);
+    c.getContext("2d")!.putImageData(photo.data, 0, 0);
+    await takePhotoFrom(c, photo.width, photo.height, true);
+    release(c);
+    URL.revokeObjectURL(photo.url);
+  }
+
   async function scanPage() {
     if (!photo || !quad) return;
+    setError(null);
     setPhase("pageScan");
     stopped.current = false;
     const quads = pocketQuads(quad);
+    const wideQuads = pocketQuads(quad, -POCKET_SEARCH);
     const status: ("wait" | "reading" | "ok" | "empty" | "none")[] = Array(9).fill("wait");
+    const mark = (i: number, s: (typeof status)[number]) => {
+      status[i] = s;
+      setCells([...status]);
+    };
     setCells([...status]);
-    const outW = POCKET_W;
-    const outH = Math.round(outW / CARD_RATIO);
-    const items: ScanItem[] = [];
-    for (let i = 0; i < 9 && !stopped.current; i++) {
-      const px = warpQuad({ data: photo.data.data, width: photo.width, height: photo.height }, quads[i], outW, outH);
-      const c = canvasOf(outW, outH);
-      c.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(px), outW, outH), 0, 0);
-      // Leeres Fach? Dann nicht scannen (spart Scans)
-      const small = canvasOf(SIG_W, SIG_H);
-      const sg = small.getContext("2d", { willReadFrequently: true })!;
-      sg.drawImage(c, 0, 0, SIG_W, SIG_H);
-      if (contrast(toGray(sg.getImageData(0, 0, SIG_W, SIG_H).data)) < 12) {
-        status[i] = "empty";
-        setCells([...status]);
-        continue;
-      }
-      status[i] = "reading";
-      setCells([...status]);
-      const fd = new FormData();
-      fd.set("photo", await toBlobUnder(c, MAIN_BYTES), "fach.jpg");
-      const edge = detailOf(c, 0, c.height);
-      fd.set("detail", await toBlobUnder(edge, DETAIL_BYTES), "rand.jpg");
-      appendGray(fd, grayForMatch(c));
-      appendLearn(fd);
-      release(edge, small);
-      const r = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
-      if (r.left !== null) setLeft(r.left);
-      if ("error" in r) {
-        if (r.error === "scan_limit_reached" || r.error === "scan_busy" || r.error === "scan_credit_empty" || r.error === "scan_unavailable" || r.error === "not_authenticated") {
-          setError(r.error);
-          break;
+    const source = { data: photo.data.data, width: photo.width, height: photo.height };
+    const cutOut = (q: Quad, w: number) => {
+      const h = Math.round(w / CARD_RATIO);
+      const c = canvasOf(w, h);
+      c.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(warpQuad(source, q, w, h)), w, h), 0, 0);
+      return c;
+    };
+    const found: (ScanItem | null)[] = Array(9).fill(null);
+
+    const scanPocket = async (i: number) => {
+      const c = cutOut(quads[i], POCKET_W);
+      let shot: ReturnType<typeof cardShot> | null = null;
+      try {
+        // Leeres Fach? Dann nicht scannen (spart Scans)
+        if (emptyPocket(c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data, c.width, c.height)) return mark(i, "empty");
+        mark(i, "reading");
+        // Ecken sitzen selten genau: zusätzlich etwas größer ausschneiden und dort die Karte am Umriss suchen.
+        // Der Server nimmt den Ausschnitt, der besser zum Katalog passt.
+        const wide = cutOut(wideQuads[i], Math.round((POCKET_W * (1 + 2 * POCKET_SEARCH)) / 0.92));
+        shot = cardShot(wide, 0, 0, wide.width, wide.height, { card: Math.round(POCKET_W / CARD_RATIO), edge: DETAIL_MAX_W }, { minHeight: POCKET_MIN_HEIGHT });
+        release(wide);
+
+        const fd = new FormData();
+        fd.set("photo", await toBlobUnder(c, MAIN_BYTES), "fach.jpg");
+        const edge = detailOf(c, 0, c.height);
+        fd.set("detail", await toBlobUnder(edge, DETAIL_BYTES), "rand.jpg");
+        release(edge);
+        appendGray(fd, grayForMatch(c));
+        if (shot.found) {
+          fd.set("alt", await toBlobUnder(shot.card, MAIN_BYTES), "umriss.jpg");
+          fd.set("altdetail", await toBlobUnder(shot.edge, DETAIL_BYTES), "umriss-rand.jpg");
+          appendGray(fd, grayForMatch(shot.card), "alt");
         }
-        status[i] = r.error === "scan_unreadable" ? "empty" : "none";
-        setCells([...status]);
-        continue;
+        appendLearn(fd);
+        const r = await scanPocketPhoto(locale, fd);
+        const rest = r.left;
+        if (rest !== null) setLeft((old) => (old === null ? rest : Math.min(old, rest)));
+        if ("error" in r && (r.error === "scan_limit_reached" || r.error === "scan_busy" || r.error === "scan_credit_empty" || r.error === "scan_unavailable" || r.error === "not_authenticated")) {
+          setError(r.error);
+          stopped.current = true;
+          return mark(i, "wait");
+        }
+        // Nicht lesbar: Das Fach bleibt als „Nicht erkannt“ in der Liste, damit keine Karte unbemerkt fehlt
+        const match = "error" in r ? null : r.match;
+        const hit = match?.hits[0];
+        const thumb = canvasOf(90, 90 / CARD_RATIO);
+        thumb.getContext("2d")!.drawImage(!("error" in r) && r.alt ? shot.card : c, 0, 0, thumb.width, thumb.height);
+        found[i] = {
+          key: newKey(),
+          thumb: thumb.toDataURL("image/jpeg", 0.6),
+          reading: match?.reading ?? null,
+          hits: match?.hits ?? [],
+          picked: hit ? 0 : -1,
+          sure: match?.sure ?? false,
+          language: defaultLanguage(match?.reading.language ?? null),
+          variant: null,
+          condition: null,
+          quantity: 1,
+          pocket: stack.binder ? (page - 1) * 9 + i : null,
+          learn: "error" in r ? undefined : r.learn,
+        };
+        release(thumb);
+        mark(i, hit ? "ok" : "none");
+      } finally {
+        release(c, shot?.card, shot?.edge);
       }
-      const thumb = canvasOf(90, 90 / CARD_RATIO);
-      thumb.getContext("2d")!.drawImage(c, 0, 0, thumb.width, thumb.height);
-      const hit = r.match.hits[0];
-      status[i] = hit ? "ok" : "none";
-      setCells([...status]);
-      items.push({
-        key: newKey(),
-        thumb: (() => {
-          const url = thumb.toDataURL("image/jpeg", 0.6);
-          release(thumb, c);
-          return url;
-        })(),
-        reading: r.match.reading,
-        hits: r.match.hits,
-        picked: hit ? 0 : -1,
-        sure: r.match.sure,
-        language: defaultLanguage(r.match.reading.language),
-        variant: null,
-        condition: null,
-        quantity: 1,
-        pocket: stack.binder ? (page - 1) * 9 + i : null,
-        learn: r.learn,
-      });
-    }
+    };
+
+    // Bis zu PARALLEL Fächer gleichzeitig; nach „Abbrechen“ oder leerem Guthaben beginnt kein neues Fach
+    let next = 0;
+    await Promise.all(
+      Array.from({ length: PARALLEL }, async () => {
+        while (next < 9 && !stopped.current) {
+          const i = next++;
+          await scanPocket(i).catch((e) => {
+            console.error("Binder-Seite: Fach", e);
+            mark(i, "none");
+          });
+        }
+      }),
+    );
+    setPageRest(status.filter((x) => x === "wait").length);
+    const items = found.filter((x): x is ScanItem => x !== null);
     setStack((s) => ({ ...s, items: [...s.items.filter((it) => it.pocket === null || Math.floor(it.pocket / 9) !== page - 1), ...items] }));
     URL.revokeObjectURL(photo.url);
     setPhoto(null);
@@ -911,6 +972,7 @@ export function ScanMode(props: ScanModeProps) {
       <ScanReview
         stack={stack}
         binders={props.binders}
+        notice={errorText && [errorText, props.mode === "page" && pageRest > 0 && t("pageRest", { count: pageRest })].filter(Boolean).join(" ")}
         onChange={setStack}
         onMore={() => {
           setError(null);
@@ -1005,6 +1067,7 @@ export function ScanMode(props: ScanModeProps) {
             </div>
           )}
           {left !== null && <p className="text-sm text-cream/70">{props.credit ? t("creditLeft", { count: left }) : t("left", { count: left })}</p>}
+          {props.mode === "page" && left !== null && left > 0 && left < 9 && <p className="text-sm font-bold" role="note">{t("pageCredit", { count: left })}</p>}
           {props.credit && <>
             <p className="font-bold text-sm">{t("creditNoCharge")}</p>
             <details className="text-sm text-cream/80"><summary className="cursor-pointer font-semibold min-h-11 flex items-center">{t("creditDetails")}</summary><p>{t("creditHow")}</p><p className="mt-2">{t("creditManual")}</p></details>
@@ -1027,7 +1090,7 @@ export function ScanMode(props: ScanModeProps) {
   }
 
   if (phase === "corners" && photo && quad) {
-    return <CornerEditor photo={photo} quad={quad} onChange={setQuad} onBack={() => { setPhoto(null); void startPagePhoto(); }} onDone={scanPage} />;
+    return <CornerEditor photo={photo} quad={quad} onChange={setQuad} onBack={() => { setPhoto(null); void startPagePhoto(); }} onTurn={turnPagePhoto} onDone={scanPage} />;
   }
 
   if (phase === "pageScan") {
@@ -1269,12 +1332,14 @@ function CornerEditor({
   quad,
   onChange,
   onBack,
+  onTurn,
   onDone,
 }: {
   photo: { url: string; width: number; height: number };
   quad: Quad;
   onChange: (q: Quad) => void;
   onBack: () => void;
+  onTurn: () => void;
   onDone: () => void;
 }) {
   const t = useTranslations("ScanMode");
@@ -1299,6 +1364,10 @@ function CornerEditor({
     <div className="mx-auto max-w-lg space-y-3">
       <h1 className="text-2xl font-bold">{t("cornersTitle")}</h1>
       <p className="text-sm text-cream/80">{t("cornersHint")}</p>
+      <div className="flex items-center gap-3">
+        <button type="button" onClick={onTurn} className="btn btn-ghost shrink-0">{t("turnPhoto")}</button>
+        <p className="text-sm text-cream/80">{t("turnHint")}</p>
+      </div>
       <div ref={box} className="relative touch-none select-none overflow-hidden rounded-xl border-[3px] border-ink" onPointerMove={move} onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)}>
         <img src={photo.url} alt={t("yourPhoto")} className="block w-full" draggable={false} />
         <svg viewBox={`0 0 ${photo.width} ${photo.height}`} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
