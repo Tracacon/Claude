@@ -1886,7 +1886,7 @@
       {
         "h": "Kartendatenbank (TCGdex)",
         "p": [
-          "Gibst du beim Inserieren Set-Kürzel und Kartennummer ein, fragt unser Server bei der freien Pokémon-Kartendatenbank TCGdex nach, welche Karte das ist. Dabei werden nur Kürzel und Nummer übermittelt, keine Angaben zu dir. Kartenbilder lädt dein Browser direkt von TCGdex (assets.tcgdex.net); dabei erhält TCGdex technisch bedingt deine IP-Adresse.",
+          "Gibst du beim Inserieren Set-Kürzel und Kartennummer ein, fragt unser Server bei der freien Pokémon-Kartendatenbank TCGdex nach, welche Karte das ist. Dabei werden nur Kürzel und Nummer übermittelt, keine Angaben zu dir. Kartenbilder lädt dein Browser direkt von TCGdex (assets.tcgdex.net). Fehlt dort ein Bild, kommt es von Pokémon TCG API (images.pokemontcg.io), Scrydex (images.scrydex.com) oder Limitless TCG (limitlesstcg.nyc3.digitaloceanspaces.com). Der jeweilige Anbieter erhält dabei technisch bedingt deine IP-Adresse.",
           "Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (einfaches, genaues Inserieren)."
         ]
       },

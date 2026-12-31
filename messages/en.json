@@ -1886,7 +1886,7 @@
       {
         "h": "Card database (TCGdex)",
         "p": [
-          "When you enter a set code and card number while listing, our server asks the free Pokémon card database TCGdex which card it is. Only the code and number are sent, no data about you. Card images are loaded by your browser directly from TCGdex (assets.tcgdex.net), which technically receives your IP address.",
+          "When you enter a set code and card number while listing, our server asks the free Pokémon card database TCGdex which card it is. Only the code and number are sent, no data about you. Card images are loaded by your browser directly from TCGdex (assets.tcgdex.net). If an image is missing there, it comes from Pokémon TCG API (images.pokemontcg.io), Scrydex (images.scrydex.com) or Limitless TCG (limitlesstcg.nyc3.digitaloceanspaces.com). The respective provider technically receives your IP address.",
           "Legal basis: Art. 6(1)(f) GDPR (easy, accurate listings)."
         ]
       },

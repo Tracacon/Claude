@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- Bilder kommen direkt aus Supabase Storage */
+import { largeCardImage } from "@/lib/card-image-fallback";
 import { InlineIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -143,7 +144,7 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
       {photos.length === 0 && l.card_image && (
         <div className="flex justify-center">
           <img
-            src={l.card_image.replace(/\/low\.webp$/, "/high.webp")}
+            src={largeCardImage(l.card_image)}
             alt={l.title}
             className="aspect-[63/88] w-[62%] max-w-xs rounded-2xl border-[3px] border-ink bg-night-3 object-contain sm:w-[40%]"
           />
