@@ -124,7 +124,7 @@ it("setzt beim Neustart der Probe alles zurück und lässt sich zweimal ausführ
 });
 
 it("versieht ältere Verkäufe nachträglich mit Tickets", async () => {
-  const old = await createDb(["20261225220000_einlass_ordnen.sql", "20261225230000_hallenzaehler_stationen.sql", "20261229100000_belegungsmonitor_gast.sql", "20261231040000_einlass_admin_rpc.sql"]);
+  const old = await createDb(["20261225220000_einlass_ordnen.sql", "20261225230000_hallenzaehler_stationen.sql", "20261229100000_belegungsmonitor_gast.sql", "20261231040000_einlass_admin_rpc.sql", "20270101000000_tageskasse_warteplatz.sql"]);
   const o = uid(1195), ev = uid(1196);
   await old.member(o, "Olli");
   await old.db.query("update public.profiles set role='admin' where id=$1", [o]);

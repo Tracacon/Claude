@@ -39,13 +39,13 @@ function vapid() {
   };
 }
 
-async function deliver(subs: Sub[], messages: Message[]) {
+async function deliver(subs: Sub[], messages: Message[], ttl = 60 * 60 * 24) {
   const db = serviceClient();
   for (const s of subs) {
     const subscription: PushSubscription = { endpoint: s.endpoint, expirationTime: null, keys: { p256dh: s.p256dh, auth: s.auth } };
     for (const m of messages) {
       try {
-        const payload = await buildPushPayload({ data: JSON.stringify(m), options: { ttl: 60 * 60 * 24, urgency: "normal", topic: m.tag.slice(0, 32) } }, subscription, vapid());
+        const payload = await buildPushPayload({ data: JSON.stringify(m), options: { ttl, urgency: "normal", topic: m.tag.slice(0, 32) } }, subscription, vapid());
         const res = await fetch(s.endpoint, { ...payload, signal: AbortSignal.timeout(10_000) });
         if (res.status === 404 || res.status === 410) {
           // Gerät gibt es nicht mehr (z. B. App gelöscht)
@@ -144,5 +144,24 @@ export function pushSearchMatches(listingId: string) {
     }
     const ids = (data as string[] | null) ?? [];
     if (ids.length > 0) await sendTo(ids);
+  });
+}
+
+/** Freiwillige, kurzlebige Warteplatz-Benachrichtigungen. Keine Pushs für die Probe. */
+export function pushDeskWait(event: string) {
+  if (!isPushConfigured()) return;
+  after(async () => {
+    try {
+      const db = serviceClient();
+      const { data, error } = await db.rpc("desk_wait_push_claim", { p_event: event });
+      if (error || !Array.isArray(data)) return; // Migration/Feature fehlt: alter Kassenablauf bleibt bestehen.
+      for (const item of data as {owner:string;number:number;kind:"soon"|"called"}[]) {
+        const { data: targets, error: targetError }=await db.rpc("push_targets",{p_user:item.owner});
+        if(targetError||!targets)continue;
+        const r=targets as {locale:string|null;subscriptions:Sub[]};
+        const t=await getTranslations({locale:r.locale==='en'?'en':'de',namespace:'DeskWait'});
+        await deliver(r.subscriptions,[{title:t('pushTitle',{number:item.number}),body:t(item.kind==='called'?'pushCalled':'pushSoon'),url:`/einlass/${event}?tageskasse=1`,tag:`desk-${event.slice(0,8)}-${item.number}`}],120);
+      }
+    } catch { /* Ein Rückruf ist Zusatz; Kasse und Monitor arbeiten unverändert weiter. */ }
   });
 }

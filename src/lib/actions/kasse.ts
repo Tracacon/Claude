@@ -6,6 +6,7 @@ import { getMyProfile } from "@/lib/auth";
 import type { KasseBlocks, KasseHall, KasseReport, KasseState, KasseTicket, KasseTicketCheck, KasseTier } from "@/lib/kasse";
 import type { StaffLog } from "@/lib/staff-log";
 import { createClient } from "@/lib/supabase/server";
+import { pushDeskWait } from "@/lib/push";
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().optional();
 const base = { event: z.uuid(), rehearsal: z.boolean() };
@@ -81,6 +82,7 @@ export async function kasseSell(input: z.input<typeof sellSchema>): Promise<{ sa
   // Pausiert der Einlass, stellen sich Käufer mit Einlass-Nummern hinten an. Gleiche Anfrage, gleiche Nummern.
   const numbers = await db.rpc("entry_issue_many", { p_event: event, p_rehearsal: rehearsal, p_count: Math.min(50, sale.persons), p_request: request });
   sale.entryNumbers = !numbers.error && numbers.data && "from" in numbers.data ? numbers.data as { from: number; to: number } : null;
+  if (!rehearsal) pushDeskWait(event);
   return { ...data, sale };
 }
 
@@ -195,6 +197,7 @@ export async function kasseCashOpen(input: z.input<typeof cashOpenSchema>): Prom
   if (!p.success || !(await role())) return { error: "invalid" };
   const { data, error } = await (await createClient()).rpc("pos_cash_open", { p_event: p.data.event, p_rehearsal: p.data.rehearsal, p_number: p.data.number });
   if (error || !data) return { error: error?.code === "PGRST202" ? "missing" : error?.message?.includes("kasse_locked") ? "kasse_locked" : "unavailable" };
+  if (data.ok && !p.data.rehearsal) pushDeskWait(p.data.event);
   return data;
 }
 
@@ -206,6 +209,7 @@ export async function kasseDeskAction(input: z.input<typeof deskInput>): Promise
   if (!x.success || !who || who !== "admin" && x.data.action.startsWith("paid_")) return { error: "forbidden" };
   const p = x.data;
   const { data,error } = await (await createClient()).rpc("pos_desk_action", { p_event:p.event, p_rehearsal:p.rehearsal, p_action:p.action, p_number:p.number, p_request:p.request });
+  if(!error && data?.ok && !p.rehearsal && ["next","miss"].includes(p.action)) pushDeskWait(p.event);
   return error || !data ? { error:"unavailable" } : data;
 }
 /** Preise aller Kategorien für den Kassenrechner (ganzes Team); leer, solange keine Preise gespeichert sind */
