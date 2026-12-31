@@ -38,7 +38,7 @@ export function ParkFriends({ eventId }: { eventId: string }) {
   </>;
 }
 
-/** Freigegebene Figuren der Gäste, jede Minute neu. Bei Verbindungsfehlern bleiben die bisherigen. */
+/** Freigegebene Figuren der Gäste; bei Verbindungsfehlern sofort ausblenden. */
 function useGuestFigures(eventId: string) {
   const figures = useRef<Friend[]>([]);
   useEffect(() => {
@@ -47,13 +47,14 @@ function useGuestFigures(eventId: string) {
       try {
         const response = await fetch(`/api/einlass/${eventId}/figuren`, { cache: "no-store", signal: AbortSignal.timeout(8000) });
         const list: unknown = response.ok ? await response.json() : null;
-        if (stopped || !Array.isArray(list)) return;
+        if (stopped) return;
+        if (!Array.isArray(list)) { figures.current = []; return; }
         figures.current = (list as { id: string; name: string }[]).map((f) => ({ name: f.name, src: `/api/einlass/${eventId}/figuren/${f.id}`, guest: true }));
-      } catch { /* nächster Versuch in einer Minute */ }
+      } catch { if (!stopped) figures.current = []; }
     }
     void load();
-    const timer = setInterval(load, 60_000);
-    return () => { stopped = true; clearInterval(timer); };
+    const timer = setInterval(load, 15_000);
+    return () => { stopped = true; clearInterval(timer); figures.current = []; };
   }, [eventId]);
   return figures;
 }
