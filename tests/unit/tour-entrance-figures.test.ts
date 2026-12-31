@@ -6,7 +6,7 @@ const event = "c770cd6b-d38a-4269-ab29-d157e2c71f03";
 type Actor = { moving?: boolean; actor?: string; stand?: number; x: number; z: number; name: string };
 const hall = () => runInNewContext(readFileSync("public/rundgang-das-k/grundriss.v18.js", "utf8") + "\nDasK");
 async function load(termin = event, online = false, dealerName = "Schwaben TCG", full = false, riceName = "Reiskanzler", extraStands: { nr: number; name: string; tische: number; shop: null }[] = []) {
-  const window = {} as { Staende: { ready: Promise<void>; actors(clock?: number): Actor[]; illustration(actor: Actor): { src: string } | null; challenge(): { stand: number; portraits: { src: string }[] }[] } };
+  const window = {} as { Staende: { ready: Promise<void>; actors(clock?: number): Actor[]; illustration(actor: Actor): { src: string } | null; challengeEnabled(): boolean; challenge(): { stand: number; portraits: { src: string }[] }[]; illustratedStands(): { stand: number; portraits: { src: string }[] }[] } };
   runInNewContext(readFileSync("public/rundgang-das-k/staende.v1.js", "utf8"), {
     URLSearchParams, window, location: { search: "?termin=" + termin },
     DasK: full ? hall() : { stations: [{ stand: { number: 9, tables: 6 } }], dealerSpots: { 9: { x: 5, z: 8, heading: 0 } }, dealerNavigation: { canStand: () => true } },
@@ -87,7 +87,7 @@ describe("Figuren für die New Year Cardshow", () => {
     for (const id of ["entrance", "foyer", "hall", "chill", "food", "trade"]) expect(seen).toContain(id);
     expect(stands.illustration(prior!)?.src).toBe("/rundgang-das-k/assets/sandro-sir.webp");
     expect(readFileSync("public/rundgang-das-k/assets/sandro-sir.webp").length).toBeLessThan(150_000);
-    expect(stands.challenge().flatMap(c => c.portraits).some(p => p.src.includes("sandro"))).toBe(false);
+    expect(stands.illustratedStands().flatMap(c => c.portraits).some(p => p.src.includes("sandro"))).toBe(false);
     expect((await load("11111111-1111-4111-8111-111111111111")).actors().some(a => a.actor === "sandro")).toBe(false);
   });
 
@@ -147,7 +147,7 @@ describe("Figuren für die New Year Cardshow", () => {
     expect(map.canStand(andy.x, andy.z)).toBe(false);
     expect(stands.illustration(andy)?.src).toBe("/rundgang-das-k/assets/strongvision-andy.webp");
     expect(stands.actors().filter(a => a.stand === 35)).toHaveLength(1);
-    const entries = stands.challenge().filter(a => a.stand === 35);
+    const entries = stands.illustratedStands().filter(a => a.stand === 35);
     expect(entries).toHaveLength(1);
     expect(entries[0].portraits).toHaveLength(1);
     expect(get(await load(event, true, "Schwaben TCG", true, "Reiskanzler", [strong]))).toBeUndefined();
@@ -186,8 +186,10 @@ describe("Figuren für die New Year Cardshow", () => {
     const extra = [{ nr: 13, name: "Emre Er.", tische: 1, shop: null }];
     const offline = await load(event, false, "Schwaben TCG", true, "Reiskanzler", extra);
     const online = await load(event, true, "Schwaben TCG", true, "Reiskanzler", extra);
-    expect(online.challenge()).toEqual(offline.challenge());
-    const entries = offline.challenge();
+    expect(online.illustratedStands()).toEqual(offline.illustratedStands());
+    expect(offline.challengeEnabled()).toBe(false);
+    expect(offline.challenge()).toEqual([]);
+    const entries = offline.illustratedStands();
     expect(entries.map(x => x.stand)).toEqual([9, 11, 13, 18, 23, 30, 33, 40]);
     expect(entries.find(x => x.stand === 30)?.portraits).toHaveLength(2);
     expect(entries.find(x => x.stand === 33)?.portraits).toHaveLength(2);
@@ -205,7 +207,8 @@ describe("Figuren für die New Year Cardshow", () => {
     for (const name of ["micha", "patrick", "julian"]) expect(stands.actors().find(a => a.actor === name)).toBeUndefined();
     const other = await load("11111111-1111-4111-8111-111111111111");
     expect(other.actors().some(a => a.stand === 9)).toBe(false);
-    expect(other.challenge()).toEqual([]);
+    expect(other.illustratedStands()).toEqual([]);
+    expect(other.challengeEnabled()).toBe(true);
   });
 
   it("lässt Cat wiederholt auf Besucherwegen durch mehrere Händlerbereiche laufen", async () => {
