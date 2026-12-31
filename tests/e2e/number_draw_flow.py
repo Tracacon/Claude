@@ -153,6 +153,8 @@ with sync_playwright() as p:
     expect(stage.locator("[data-stage-number]")).to_be_visible(timeout=12000)
     on_stage(second)
     assert stage.evaluate("window.drawAudioStarts.length") == first_sounds + 1, "Neuziehung ohne Ton"
+    assert abs(stage.evaluate("window.drawAudioStarts.at(-1)") - 6.56) < .03, "Rücksetzton und MP3 nicht verbunden"
+    assert abs(float(stage.locator("[data-stage-reveal]").evaluate("el => el.style.getPropertyValue('--tc-draw-reveal')").rstrip("s")) - 2.96) < .01
     if os.environ.get("CHROME_NO_FULLSCREEN") != "1":
         stage.evaluate("document.exitFullscreen()")
     expect(stage.get_by_role("button", name="Tonspur entfernen")).to_be_enabled()
@@ -202,8 +204,16 @@ with sync_playwright() as p:
     assert stage.locator("[data-stage-reveal]").evaluate("el => el.style.getPropertyValue('--tc-draw-reveal')") == "2.4s"
     expect(stage.locator("[data-stage-number]")).to_be_visible(timeout=6000)
     assert stage.evaluate("window.drawAudioStarts.some(d => Math.abs(d - 6) < .05)"), "Import-Ton fehlt"
+    sound_before_claim = stage.evaluate("window.drawAudioStarts.length")
     a.get_by_role("button", name="Gewinn übergeben").click()
     expect(stage.get_by_text("Die nächste Ziehung folgt.")).to_be_visible()
+    stage.wait_for_timeout(300)
+    assert stage.evaluate("window.drawAudioStarts.length") == sound_before_claim + 1, "Bestätigungston fehlt"
+    assert abs(stage.evaluate("window.drawAudioStarts.at(-1)") - .66) < .03
+    c.set_offline(False)
+    stage.reload()
+    expect(stage.get_by_text("Eigene Tonspur: tonspur-probe.wav")).to_be_visible(timeout=5000)
+    assert stage.evaluate("window.drawAudioStarts.length") == 0, "Historische Aktion erzeugt Ton"
     stage.get_by_role("button", name="Tonspur entfernen").click()
     expect(stage.get_by_text("Eigene Tonspur: tonspur-probe.wav")).to_have_count(0)
     c.set_offline(False)

@@ -1,9 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CUSTOM_DRAW_REVEAL_SECONDS, NumberDrawSound } from "@/lib/number-draw-sound";
+import { CUSTOM_DRAW_REVEAL_SECONDS, REDRAW_PRELUDE_SECONDS, renderDrawActionCue, NumberDrawSound } from "@/lib/number-draw-sound";
 
 function audioFixture() {
   const sources: { buffer: unknown; start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn>; connect: ReturnType<typeof vi.fn> }[] = [];
-  const first = { duration: 6.228 }, next = { duration: 7 };
+  const rate = 16000;
+  function buffer(channels: number, length: number, sampleRate: number) {
+    const data = Array.from({length: channels}, () => new Float32Array(length));
+    return { duration: length / sampleRate, numberOfChannels: channels, length, sampleRate, getChannelData: (i: number) => data[i] };
+  }
+  const first = buffer(2, 99648, rate), next = buffer(2, 112000, rate);
+  first.getChannelData(0).fill(.11); first.getChannelData(1).fill(-.17);
+
   let decoded = first;
   let locked = false;
   vi.stubGlobal("navigator", { locks: { request: async (_name: string, _flags: unknown, fn: (lock: object | null) => Promise<void> | void) => {
@@ -13,6 +20,8 @@ function audioFixture() {
   } } });
   vi.stubGlobal("AudioContext", class {
     state = "running";
+    sampleRate = rate;
+    createBuffer = buffer;
     destination = {};
     resume = async () => {};
     close = async () => {};
@@ -65,5 +74,30 @@ describe("Ausschließlich die gewählte Bühnen-Tonspur", () => {
     await Promise.resolve();
     expect(await b.enable()).toBe(true);
     b.mute();
+  });
+  it("bestätigt und setzt zurück mit zwei unterschiedlichen, kurzen Signalen", async () => {
+    const rate = 16000;
+    const complete = renderDrawActionCue("claimed", rate), retry = renderDrawActionCue("absent", rate);
+    expect(complete.length / rate).toBeCloseTo(.66);
+    expect(retry.length / rate).toBeCloseTo(.42);
+    for (const cue of [complete, retry]) {
+      expect(cue.every(v => Number.isFinite(v) && Math.abs(v) < .6)).toBe(true);
+      expect(Math.max(...cue)).toBeGreaterThan(.1);
+      expect(Math.abs(cue[cue.length - 1])).toBeLessThan(.002);
+    }
+    const { sources, first } = audioFixture();
+    const sound = new NumberDrawSound();
+    await sound.loadCustom(new ArrayBuffer(16)); await sound.enable();
+    expect(sound.playCue("claimed")).toBe(true);
+    expect(sound.playRedraw()).toBe(true);
+    expect(sources).toHaveLength(2);
+    expect(sources[0].stop).toHaveBeenCalledOnce();
+    const combined = sources[1].buffer as typeof first, prefix = Math.round(REDRAW_PRELUDE_SECONDS * rate);
+    expect(combined.length).toBe(prefix + first.length);
+    for (let channel = 0; channel < 2; channel++) {
+      expect(combined.getChannelData(channel).subarray(prefix)).toEqual(first.getChannelData(channel));
+      expect(combined.getChannelData(channel).subarray(retry.length, prefix).every(v => v === 0)).toBe(true);
+    }
+    sound.mute();
   });
 });

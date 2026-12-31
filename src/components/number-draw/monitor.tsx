@@ -3,11 +3,12 @@
 /* eslint-disable @next/next/no-img-element -- Originalassets lokal, identisch mit Besuchermonitor */
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import "@fontsource-variable/montserrat/wght-italic.css";
+import type { NumberDraw } from "@/lib/number-draw";
 import type { PublicDraw } from "@/lib/event-pass/model";
 import type { StageCopy } from "@/components/event-pass/stage-screen";
 import { StageDisplay, type StageDisplayCopy } from "@/components/event-pass/stage-display";
 import { startParkScene, type ParkRoom } from "@/lib/park-scene";
-import { CUSTOM_DRAW_REVEAL_SECONDS, DRAW_SOUND_STORAGE_KEY, MAX_DRAW_SOUND_BYTES, NumberDrawSound } from "@/lib/number-draw-sound";
+import { CUSTOM_DRAW_REVEAL_SECONDS, REDRAW_PRELUDE_SECONDS, DRAW_SOUND_STORAGE_KEY, MAX_DRAW_SOUND_BYTES, NumberDrawSound } from "@/lib/number-draw-sound";
 import { useTranslations } from "next-intl";
 
 /** Original-Kritzeleien und Axolotl vom Einlass. Keine Gastdaten und kein Netzwerk-Polling. */
@@ -33,8 +34,10 @@ function DrawScene() {
 }
 
 /** Eigene Monitoransicht. Die alte Messepass-Leinwand und sämtliche Ziehungsdaten bleiben unverändert. */
-export function NumberDrawMonitor({ draw, copy, displayCopy, drawingLabel, headerLabel, idleHint, stageLabel }: {
+export function NumberDrawMonitor({ draw, latestDraw, isRedraw, copy, displayCopy, drawingLabel, headerLabel, idleHint, stageLabel }: {
   draw: PublicDraw | null;
+  latestDraw: NumberDraw | null;
+  isRedraw: boolean;
   copy: StageCopy;
   displayCopy: StageDisplayCopy;
   drawingLabel: string;
@@ -110,13 +113,23 @@ export function NumberDrawMonitor({ draw, copy, displayCopy, drawingLabel, heade
     if (soundFile.current) soundFile.current.value = "";
   }
   const drawId = draw?.id;
+  const lastId = latestDraw?.id, lastStatus = latestDraw?.status;
+  const previousDrawId = useRef<string | undefined>(undefined);
   useEffect(() => {
-    // Ein Ton pro neuem Los, nicht beim Wechsel in Vollbild oder beim erneuten Rendern.
-    if (!drawId || !sound.current?.active) return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!reduced) sound.current.play();
-    return () => sound.current?.stop();
-  }, [drawId]);
+    const previous = previousDrawId.current;
+    previousDrawId.current = drawId;
+    // Dieselbe Ziehung/Statusaktualisierung und Vollbildwechsel lösen nichts erneut aus.
+    if (!sound.current?.active || previous === drawId) return;
+    if (drawId) {
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (isRedraw) {
+        if (reduced) sound.current.playCue("absent");
+        else sound.current.playRedraw();
+      } else if (!reduced) sound.current.play();
+    } else if (previous && previous === lastId && (lastStatus === "claimed" || lastStatus === "absent")) {
+      sound.current.playCue(lastStatus);
+    } else sound.current.stop();
+  }, [drawId, isRedraw, lastId, lastStatus]);
   useEffect(() => () => { sound.current?.dispose(); sound.current = null; }, []);
   async function toggleSound() {
     if (soundState === "ready") {
@@ -148,7 +161,7 @@ export function NumberDrawMonitor({ draw, copy, displayCopy, drawingLabel, heade
           <b>{stageLabel}</b>
         </div>
         <DrawScene />
-        {draw ? <div key={draw.id} style={{ "--tc-draw-reveal": `${CUSTOM_DRAW_REVEAL_SECONDS}s` } as CSSProperties} className="tc-number-draw" data-stage-reveal aria-live="polite">
+        {draw ? <div key={draw.id} style={{ "--tc-draw-reveal": `${CUSTOM_DRAW_REVEAL_SECONDS + (isRedraw ? REDRAW_PRELUDE_SECONDS : 0)}s` } as CSSProperties} className="tc-number-draw" data-stage-reveal aria-live="polite">
           <div className="tc-number-reveal-pack" data-stage-intro aria-hidden="true">
             <img src="/tracacon-wortmarke.webp" alt="" />
             <strong>LUCKY PACK</strong>

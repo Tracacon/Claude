@@ -4,6 +4,29 @@
 export const CUSTOM_DRAW_REVEAL_SECONDS = 2.4;
 export const DRAW_SOUND_STORAGE_KEY = "tracacon-zufallsgenerator-ton-v1";
 export const MAX_DRAW_SOUND_BYTES = 1_000_000;
+export const REDRAW_PRELUDE_SECONDS = .56;
+export type DrawActionCue = "claimed" | "absent";
+
+/** Kurze eigenständige Signaltöne, kein weiterer Trommelwirbel.
+ * Weiche Hüllkurve und dezenter Oberton halten den Klang auf der PA angenehm.
+ */
+export function renderDrawActionCue(kind: DrawActionCue, rate: number): Float32Array {
+  const duration = kind === "claimed" ? .66 : .42;
+  const samples = new Float32Array(Math.ceil(rate * duration));
+  const notes = kind === "claimed"
+    ? [{ at: 0, hz: 659.25, length: .39 }, { at: .13, hz: 987.77, length: .50 }]
+    : [{ at: 0, hz: 437, length: .19 }, { at: .15, hz: 263, length: .25 }];
+  for (const { at, hz, length } of notes) {
+    for (let j = 0; j < Math.round(length * rate); j++) {
+      const t = j / rate, i = Math.round(at * rate) + j;
+      if (i >= samples.length) break;
+      const envelope = Math.min(t / .009, 1) * Math.exp(-t * 8) * Math.min((length - t) / .04, 1);
+      const phase = 2 * Math.PI * hz * t;
+      samples[i] += .22 * envelope * (Math.sin(phase) + .28 * Math.sin(2 * phase));
+    }
+  }
+  return samples;
+}
 
 export class NumberDrawSound {
   private context: AudioContext | null = null;
@@ -68,12 +91,12 @@ export class NumberDrawSound {
     if (this.gain) this.gain.gain.value = this.level;
   }
 
-  play() {
-    if (!this.active || !this.context || !this.gain || !this.custom) return false;
+  private startBuffer(buffer: AudioBuffer) {
+    if (!this.active || !this.context || !this.gain) return false;
     this.stop();
     try {
       const source = this.context.createBufferSource();
-      source.buffer = this.custom;
+      source.buffer = buffer;
       source.connect(this.gain);
       this.source = source;
       source.onended = () => {
@@ -83,6 +106,36 @@ export class NumberDrawSound {
       source.start();
       return true;
     } catch { this.stop(); return false; }
+  }
+
+  play() {
+    return this.custom ? this.startBuffer(this.custom) : false;
+  }
+
+  playCue(kind: DrawActionCue) {
+    if (!this.active || !this.context || !this.custom) return false;
+    const rate = this.context.sampleRate;
+    const samples = renderDrawActionCue(kind, rate);
+    const buffer = this.context.createBuffer(1, samples.length, rate);
+    buffer.getChannelData(0).set(samples);
+    return this.startBuffer(buffer);
+  }
+
+  /** Rücksetzsignal, kurze Pause, dann die Original-MP3 unverändert.
+   * Eine einzige Audioquelle, keine gleichzeitig laufenden Tonspuren.
+   */
+  playRedraw() {
+    if (!this.active || !this.context || !this.custom) return false;
+    const original = this.custom, rate = original.sampleRate;
+    const prefix = Math.round(REDRAW_PRELUDE_SECONDS * rate);
+    const cue = renderDrawActionCue("absent", rate);
+    const buffer = this.context.createBuffer(original.numberOfChannels, prefix + original.length, rate);
+    for (let channel = 0; channel < original.numberOfChannels; channel++) {
+      const out = buffer.getChannelData(channel);
+      out.set(cue);
+      out.set(original.getChannelData(channel), prefix);
+    }
+    return this.startBuffer(buffer);
   }
 
   stop() {
