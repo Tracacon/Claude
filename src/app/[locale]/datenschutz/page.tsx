@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getOperator, isOperatorComplete } from "@/lib/operator";
 
-type Section = { h: string; p: string[] };
+type Section = { h: string; p: string[]; links?: { href: string; label: string }[] };
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/datenschutz">): Promise<Metadata> {
   const { locale } = await params;
@@ -53,6 +53,9 @@ export default async function PrivacyPage({ params }: PageProps<"/[locale]/daten
           {s.p.map((para, i) => (
             <p key={i} className="text-cream/85">{para}</p>
           ))}
+          {s.links && <ul className="space-y-1 text-sm">
+            {s.links.map(({ href, label }) => <li key={href}><a href={href} target="_blank" rel="noopener noreferrer" className="link">{label}</a></li>)}
+          </ul>}
         </section>
       ))}
     </article>

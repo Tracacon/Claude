@@ -583,6 +583,7 @@
   },
   "GoogleAuth": {
     "continue": "Mit Google fortfahren",
+    "notice": "Konto ab 16 Jahren. Beim Fortfahren wirst du zu Google weitergeleitet. <privacy>Datenschutz</privacy>",
     "failed": "Die Google-Anmeldung wurde nicht abgeschlossen. Versuch es noch einmal oder melde dich per E-Mail an. Falls du aus Instagram kommst, öffne die Seite zuerst in Safari oder Chrome."
   },
   "Login": {
@@ -1729,7 +1730,7 @@
   },
   "Privacy": {
     "title": "Datenschutzerklärung",
-    "updated": "Stand: 13. Dezember 2026",
+    "updated": "Stand: 31. Dezember 2026",
     "draft": "Entwurf: Diese Datenschutzerklärung beschreibt die App so, wie sie heute funktioniert. Vor dem offiziellen Start sollte sie juristisch geprüft werden.",
     "responsible": "Verantwortlich",
     "responsibleMissing": "Die Angaben zum Betreiber werden vor dem Start ergänzt (siehe Impressum).",
@@ -1758,8 +1759,31 @@
       {
         "h": "Konto und Anmeldung",
         "p": [
-          "Für dein Konto speichern wir deine E-Mail-Adresse, dein Passwort (nur verschlüsselt), deinen Nickname, deine Bestätigung, dass du mindestens 16 Jahre alt bist, und den Zeitpunkt, zu dem du den Community-Regeln und dieser Datenschutzerklärung zugestimmt hast. An deine E-Mail-Adresse schicken wir Bestätigungs- und Anmeldecodes sowie Codes zum Zurücksetzen des Passworts.",
+          "Für dein Konto speichern wir deine E-Mail-Adresse, bei Anmeldung mit Passwort dessen Hashwert (kein Klartextpasswort), deinen Nickname, deine Bestätigung, dass du mindestens 16 Jahre alt bist, und den Zeitpunkt, zu dem du den Community-Regeln und dieser Datenschutzerklärung zugestimmt hast. An deine E-Mail-Adresse schicken wir Bestätigungs- und Anmeldecodes sowie Codes zum Zurücksetzen des Passworts.",
           "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO."
+        ]
+      },
+      {
+        "h": "Anmeldung mit Google (freiwillig)",
+        "p": [
+          "Wenn die Google-Anmeldung angeboten wird, kannst du statt E-Mail und Passwort freiwillig dein vorhandenes Google-Konto verwenden. Ein Tracacon-Konto ist erst ab 16 Jahren möglich. Erst wenn du „Mit Google fortfahren“ auswählst, startet die Weiterleitung zu Google (für Nutzer im EWR in der Regel Google Ireland Limited, Dublin, Irland). Google verarbeitet dabei auch technische Angaben wie deine IP-Adresse und Browserdaten.",
+          "Für die Anmeldung über den Dienst Supabase Auth erhalten wir von Google deine Konto-ID, deine bestätigte E-Mail-Adresse und gegebenenfalls Basisprofilangaben wie deinen Namen und die Adresse deines Profilbildes. Supabase speichert diese Angaben zur Authentifizierung und Zuordnung deines Kontos. Dein eigenes Tracacon-Profil richtest du beim ersten Anmelden ein. Wir erhalten weder dein Google-Passwort noch Zugriff auf deine Google-Mails, Kontakte oder Drive-Dateien. Wir verwenden diese Angaben ausschließlich zur Anmeldung und Kontoverwaltung, nicht für Werbung oder Tracking. Rechtsgrundlage für unsere Verarbeitung ist die von dir gewünschte Anmeldung im Rahmen des Nutzungsvertrags bzw. seiner Anbahnung (Art. 6 Abs. 1 lit. b DSGVO).",
+          "Für die eigene Verarbeitung durch Google gelten Googles Datenschutzerklärung und die dort beschriebenen Schutzmaßnahmen. Google kann Daten auch außerhalb des EWR, insbesondere in den USA, verarbeiten; Google LLC weist auf seine Zertifizierung nach dem EU-US Data Privacy Framework sowie auf weitere Übermittlungsgrundlagen hin.",
+          "Die Anmeldung per E-Mail bleibt möglich. Du kannst die Verbindung zu Tracacon in deinem Google-Konto jederzeit entfernen; das löscht dein Tracacon-Konto und die dort gespeicherten Angaben nicht automatisch. Falls du bisher nur Google genutzt hast, richte vor dem Entfernen ein Passwort über die Tracacon-Kontoeinstellungen ein oder nutze „Passwort vergessen“. Die bei uns gespeicherten Kontoangaben unterliegen den unten genannten Löschregeln."
+        ],
+        "links": [
+          {
+            "label": "Google-Datenschutzerklärung",
+            "href": "https://policies.google.com/privacy?hl=de"
+          },
+          {
+            "label": "Googles Rahmenbedingungen für Datenübermittlungen",
+            "href": "https://policies.google.com/privacy/frameworks?hl=de"
+          },
+          {
+            "label": "Verknüpfungen im Google-Konto verwalten",
+            "href": "https://support.google.com/accounts/answer/13533235?hl=de"
+          }
         ]
       },
       {

@@ -1,4 +1,5 @@
 import { getLocale, getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import { googleAuthEnabled } from "@/lib/google-auth";
 
 export async function GoogleAuthButton({ failed = false }: { failed?: boolean }) {
@@ -7,6 +8,11 @@ export async function GoogleAuthButton({ failed = false }: { failed?: boolean })
   return (
     <div className="space-y-2">
       {failed && <p className="card text-sm" role="alert">{t("failed")}</p>}
+      <p className="text-sm text-cream/75">
+        {t.rich("notice", {
+          privacy: (chunks) => <Link href="/datenschutz" target="_blank" rel="noopener noreferrer" className="link">{chunks}</Link>,
+        })}
+      </p>
       {/* Kein Prefetch: Ein Klick startet erst den OAuth-Vorgang. */}
       <a href={`/${locale}/anmelden/google`} className="flex min-h-11 items-center justify-center gap-3 rounded border border-[#747775] bg-white px-3 font-medium text-[#1f1f1f] hover:bg-neutral-100">
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48">

@@ -8,7 +8,13 @@ Du brauchst etwa sechs Schritte in drei Diensten: Google, Supabase, Cloudflare. 
 **Wichtig:** Das „Client Secret“ ist geheim. Nur in das Feld bei Supabase einfügen, nie in den Chat, nie auf GitHub.
 
 ## Vorher
-Die Datenschutzerklärung in der App nennt die Anmeldung mit Google noch nicht. Das muss vor Schritt 5 ergänzt sein.
+Die Datenschutzerklärung enthält jetzt einen eigenen Abschnitt zur freiwilligen Google-Anmeldung (DE/EN). Der Google-Knopf zeigt vor der Weiterleitung die Altersgrenze und verlinkt den Datenschutz. Vor Schritt 5 sicherstellen, dass diese Fassung öffentlich erreichbar und vom Betreiber datenschutzrechtlich geprüft/freigegeben ist (Rechtsgrundlage, Drittlandtransfer, Speicherdauer auch bei abgebrochener Erst-Anmeldung, Betreiberangaben). Die allgemeine Entwurfskennzeichnung bleibt bis zur juristischen Prüfung bestehen. Google erstellt bei erfolgreicher OAuth-Anmeldung bereits Auth-Metadaten; die App lässt die Nutzung eines vollständigen Profils erst nach Alters- und Regelbestätigung zu. Kein Zugriff auf weitere Google-Dienste erforderlich.
+
+Quellen zur Prüfung (31.12.2026):
+- [Supabase: Google OAuth](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) und [Identity Linking](https://supabase.com/docs/guides/auth/auth-identity-linking)
+- [Google: OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect), [Daten bei Google-Anmeldung](https://support.google.com/accounts/answer/12921417?hl=de)
+- [Google: Datenschutz](https://policies.google.com/privacy?hl=de), [Drittlandübermittlung](https://policies.google.com/privacy/frameworks?hl=de)
+- [DSGVO Art. 6 und 13](https://eur-lex.europa.eu/eli/reg/2016/679/oj/de)
 
 ## 1. Google: Tracacon vorstellen
 1. [Google Auth Platform](https://console.cloud.google.com/auth/overview) öffnen und mit dem Google-Konto von Tracacon anmelden.
@@ -54,6 +60,8 @@ Jedes Mal in einem neuen privaten Browserfenster:
 1. Mit einem Google-Konto anmelden, das noch kein Tracacon-Konto hat. Du landest bei „Willkommen“ und danach im Profil.
 2. Mit einem Google-Konto anmelden, dessen E-Mail schon bei Tracacon registriert ist. Dein bisheriges Profil mit Bindern muss erscheinen.
 3. Die Anmeldung bei Google abbrechen. Es erscheint ein Hinweis, und die Anmeldung per E-Mail geht weiter.
+4. Direkt aus dem Gast-Preischeck auf „Kostenloses Konto anlegen“. Im Google-Dialog zum richtigen Konto wechseln; nach neuer Profil-Einrichtung bzw. Wiederanmeldung muss der Preischeck erneut öffnen.
+5. In DE und EN prüfen: Datenschutzhinweis vor Weiterleitung sichtbar, 16+ und Community-Regeln bei einem neuen Profil nötig, keine neue Team/Admin-Rolle.
 
 Google zeigt beim Anmelden eventuell die Adresse `kdhyutvqinjwzzcyqjgo.supabase.co` statt „Tracacon“. Das ist richtig so.
 
