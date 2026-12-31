@@ -3628,8 +3628,8 @@
       "exit": "Main exit",
       "hall-a": "Hall emergency exit A",
       "hall-b": "Hall emergency exit B",
-      "restaurant-side": "Former internal passage (not a counting point)",
-      "restaurant": "Restaurant side exit",
+      "restaurant-side": "Restaurant side exit",
+      "restaurant": "Restaurant security post (not a regular counting point)",
       "chillout": "Chillout exit"
     },
     "emergencyRule": "Count actual exceptional departures only. Keep emergency routes clear; never delay evacuation to count.",
