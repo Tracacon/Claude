@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useActionState, type ReactNode } from "react";
 import { BotCheck } from "@/components/bot-check";
 import { FormError } from "@/components/form-error";
+import { PasswordField } from "@/components/password-field";
 import { Link } from "@/i18n/navigation";
 import { signInWithPassword, type PasswordLoginState } from "@/lib/actions/auth";
 
@@ -56,14 +57,13 @@ export function LoginForm({ google, hint, guestSearch = false, botKey }: { botKe
           />
           <FormError code={state.errors?.email} />
         </div>
-        <div>
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <label htmlFor="password" className="label">{t("password")}</label>
-            <Link href="/passwort-vergessen" className="link inline-flex min-h-11 items-center text-sm">{t("forgot")}</Link>
-          </div>
-          <input id="password" name="password" type="password" autoComplete="current-password" aria-invalid={state.errors?.password ? true : undefined} required className="input" />
-          <FormError code={state.errors?.password} />
-        </div>
+        <PasswordField
+          id="password"
+          label={t("password")}
+          autoComplete="current-password"
+          error={state.errors?.password}
+          aside={<Link href="/passwort-vergessen" className="link inline-flex min-h-11 items-center text-sm">{t("forgot")}</Link>}
+        />
         <BotCheck siteKey={botKey} attempt={state} />
         <FormError code={state.errors?._form} />
         <button type="submit" className="btn-primary w-full" disabled={pending}>

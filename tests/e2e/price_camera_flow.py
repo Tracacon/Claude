@@ -40,7 +40,6 @@ with sync_playwright() as p:
     page.get_by_label("E-Mail-Adresse").fill("kamera@example.com")
     page.get_by_label("Nickname").fill("kameratest")
     page.get_by_label("Passwort", exact=True).fill("Sammeln-2026!")
-    page.get_by_label("Passwort wiederholen").fill("Sammeln-2026!")
     page.locator('input[name="confirmAge"]').check()
     page.locator('input[name="acceptTerms"]').check()
     page.get_by_role("button", name="Konto erstellen").click()

@@ -56,6 +56,8 @@ Kamera im Preis-Check (gleicher Server wie `scan_flow.py`, frischer Testserver):
 
 Preis-Check ohne Konto (Server wie beim nächsten Block, zusätzlich `SUPABASE_SECRET_KEY=sb_secret_test`): `python3 tests/e2e/guest_scan_flow.py http://localhost:3005`
 
+Schneller anmelden (Testserver neu starten): `python3 tests/e2e/login_flow.py http://localhost:3005 [screenshot-ordner]` prüft das Passwortfeld mit Auge und den Weg ohne Rollen-Frage.
+
 Preis-Check mit One Piece (Testserver neu starten, zusätzlich mit der Katalogkarte `Verweis|Set|Nummer|Name|Sprache`):
 
 ```bash

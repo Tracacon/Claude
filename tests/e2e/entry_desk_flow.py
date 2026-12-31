@@ -13,7 +13,6 @@ with sync_playwright() as pw:
         team.get_by_label("E-Mail-Adresse").fill("entry-test@example.com")
         team.get_by_label("Nickname").fill("EinlassTeam")
         team.get_by_label("Passwort", exact=True).fill("Sammeln-2026!")
-        team.get_by_label("Passwort wiederholen").fill("Sammeln-2026!")
         team.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
         team.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
         team.get_by_role("button", name="Konto erstellen").click()

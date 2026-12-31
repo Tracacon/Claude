@@ -18,7 +18,6 @@ def register(page, email, name):
     page.get_by_label("E-Mail-Adresse").fill(email)
     page.get_by_label("Nickname").fill(name)
     page.get_by_label("Passwort", exact=True).fill(password)
-    page.get_by_label("Passwort wiederholen").fill(password)
     page.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
     page.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
     page.get_by_role("button", name="Konto erstellen").click()

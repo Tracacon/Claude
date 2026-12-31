@@ -60,7 +60,7 @@ Alles andere führt zur Anmeldung (Marktplatz-Kontakt, Likes, Folgen, Kommentier
 
 ### 2.1 Registrieren (E-Mail und Passwort mit Bestätigungscode)
 - **Wo:** `/registrieren`. Menüweg: Kopfzeile "Registrieren" (nur Computer) oder Knopf "Registrieren" im Start-Kasten für Gäste im Feed.
-- **Schritte:** Schritt 1: E-Mail, Nickname, Passwort (zweimal), Haken "Ich bin mindestens 16 Jahre alt", Haken "Community-Regeln und Datenschutz akzeptiert", Wahl "Andere dürfen sehen, dass ich neu dabei bin". Schritt 2: Code aus der E-Mail eingeben, "Konto aktivieren". "Code erneut senden" möglich. Danach geht es zum Profil.
+- **Schritte:** Schritt 1: E-Mail, Nickname, Passwort (einmal, mit Auge zum Ansehen), Haken "Ich bin mindestens 16 Jahre alt", Haken "Community-Regeln und Datenschutz akzeptiert", Wahl "Andere dürfen sehen, dass ich neu dabei bin". Schritt 2: Code aus der E-Mail eingeben, "Konto aktivieren". "Code erneut senden" möglich. Danach geht es zum Profil.
 - **Grenzen:** Mindestalter 16 (nur Bestätigung, kein Nachweis). Passwort mindestens 8, höchstens 72 Zeichen. Nickname 3 bis 24 Zeichen (Buchstaben, Ziffern, Punkt, Unterstrich, Bindestrich), einmalig. Fehler bei zu vielen Versuchen ("rate_limited"). Der eingebaute E-Mail-Versand von Supabase hat laut README nur ein kleines Stundenlimit, ein eigener E-Mail-Dienst steht laut README noch aus.
 - **Quelle:** `src/app/[locale]/registrieren/page.tsx`, `register-form.tsx`, `src/lib/actions/auth.ts`.
 
@@ -74,7 +74,7 @@ Alles andere führt zur Anmeldung (Marktplatz-Kontakt, Likes, Folgen, Kommentier
 ### 2.3 Mit Google fortfahren
 - **Wo:** Knopf auf `/anmelden` und `/registrieren`; Weg über `/anmelden/google` und `/anmelden/google/antwort`.
 - **Schritte:** "Mit Google fortfahren", bei Google bestätigen, zurück in die App; dann Nickname und Regeln wählen (kein zusätzliches Passwort).
-- **Bedingung:** nur sichtbar, wenn `TRACACON_GOOGLE_AUTH=1` und Supabase eingerichtet. Laut Doku "fertig im Code, Schalter aus", Einrichtung bei Google/Supabase offen. Ob live an, ist **unklar**. Bei Fehlschlag Hinweis "Google-Anmeldung nicht abgeschlossen" und E-Mail-Weg bleibt.
+- **Bedingung:** nur sichtbar, wenn `TRACACON_GOOGLE_AUTH=1` und Supabase eingerichtet. Am 31.12.2026 live noch aus (App und Supabase geprüft); Einschalten siehe `docs/GOOGLE-ANMELDUNG.md`. Bei Fehlschlag Hinweis "Google-Anmeldung nicht abgeschlossen" und E-Mail-Weg bleibt.
 - **Quelle:** `src/lib/google-auth.ts`, `anmelden/google/route.ts`, `google-auth-button.tsx` (unter `anmelden/`), `docs/GOOGLE-ANMELDUNG.md`.
 
 ### 2.4 Passwort vergessen
@@ -85,12 +85,12 @@ Alles andere führt zur Anmeldung (Marktplatz-Kontakt, Likes, Folgen, Kommentier
 
 ### 2.5 Begrüßung (Nickname, Alter, Regeln)
 - **Wo:** `/willkommen`. Erscheint nach Google-Anmeldung oder wenn bei der Registrierung der Nickname nicht übernommen werden konnte; Hinweisleiste "Zu meinem Profil" im Feed.
-- **Schritte:** Nickname wählen, Alter und Regeln bestätigen, "Los geht's". Bei Konten ohne Google zusätzlich Passwort festlegen (zweimal).
+- **Schritte:** Nickname wählen, Alter und Regeln bestätigen, "Los geht's". Bei Konten ohne Google zusätzlich Passwort festlegen (einmal, mit Auge). Danach geht es zum vorgemerkten Ziel oder ins Profil.
 - **Bedingung:** Ohne abgeschlossene Begrüßung (kein Nickname) sind fast alle Mitgliedsfunktionen gesperrt (`requireProfile`, Fehler `profile_incomplete`).
 - **Quelle:** `willkommen/page.tsx`, `onboarding-form.tsx`, `src/lib/actions/profile.ts`.
 
 ### 2.6 Rolle wählen (Besucher, Händler, Sponsor, Creator)
-- **Wo:** `/rolle`. Banner "Rolle wählen" oben im eigenen Profil, solange noch nichts gewählt ist; Zielseite nach der Begrüßung.
+- **Wo:** `/rolle`. Banner "Rolle wählen" oben im eigenen Profil, solange noch nichts gewählt ist. Am Anfang wird nicht danach gefragt.
 - **Schritte:** Eine der vier Rollen wählen, "Rolle speichern".
 - **Regeln:** Besucher gilt sofort. Händler, Sponsor, Creator bestätigt das Team; bis dahin bleibt man Besucher. Anzeige "wartet auf Bestätigung" oder "nicht bestätigt". Eine vom Team entschiedene Rolle kann man nicht selbst ändern (Hinweis "bitte melde dich bei uns"). Sponsor und Creator erscheinen später als Abzeichen im Profil.
 - **Quelle:** `rolle/page.tsx`, `src/lib/actions/roles.ts`, `src/lib/roles.ts`, Migration `20261219090000_rollenwahl.sql`.
@@ -523,7 +523,7 @@ Quellen: `src/app/[locale]/team/*`, `moderation/*`, `admin/page.tsx`, `src/compo
 - **Quelle:** `einstellungen/privatsphaere/page.tsx`, `privacy-form.tsx`, `presence-form.tsx`, `collection-value-form.tsx`, `website-welcome-form.tsx`, `scan-learning-form.tsx`, `src/lib/website-community.ts`, `api/community/new-members/route.ts`.
 
 ### 18.3 Konto (`/einstellungen/konto`)
-- Sprache der App, Passwort setzen/ändern (zweimal, 8 bis 72 Zeichen; bei Google-Konten sinnvoll, bei zu alter Sitzung Hinweis, sich mit Code neu anzumelden), Konto löschen (zur Bestätigung das Wort LÖSCHEN eingeben; löscht Konto und Profil sofort und endgültig).
+- Sprache der App, Passwort setzen/ändern (einmal, mit Auge, 8 bis 72 Zeichen; bei Google-Konten sinnvoll, bei zu alter Sitzung Hinweis, sich mit Code neu anzumelden), Konto löschen (zur Bestätigung das Wort LÖSCHEN eingeben; löscht Konto und Profil sofort und endgültig).
 - **Quelle:** `einstellungen/konto/page.tsx`, `locale-form.tsx`, `password-form.tsx`, `delete-account-form.tsx`.
 
 ---

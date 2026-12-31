@@ -1,27 +1,74 @@
-# Gemeinsame Tracacon-Anmeldung
-Die Homepage verlinkt **Mein TRACACON** auf
-[die vorhandene App-Anmeldung](https://tracacon-app.sm-f98.workers.dev/de/anmelden).
-Beide Einstiege verwenden dasselbe Supabase-Konto. Händlerportal, Odoo-Login und EVENTIM-Kauf unverändert lassen.
-Facebook ist nicht Teil dieser Änderung.
+# Mit Google anmelden: einschalten
 
-## Vor der Freischaltung
-1. Im vorhandenen Tracacon-Projekt in [Google Auth Platform](https://console.cloud.google.com/auth/clients)
-   eine Webanwendung einrichten: Name, öffentliche Homepage und Datenschutzerklärung von Tracacon,
-   nur OpenID, E-Mail und Profil. Als Google-Weiterleitungs-URI genau den Callback eintragen, den
-   [Supabase für Google anzeigt](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
-2. In Supabase → Authentication → Sign In / Providers → Google die Client-ID und das Secret speichern.
-   Secrets nur in den vorgesehenen Feldern eingeben, nicht per Chat oder in GitHub.
-   In Authentication → URL Configuration die beiden exakten App-Rückwege zulassen:
-   - `https://tracacon-app.sm-f98.workers.dev/de/anmelden/google/antwort`
-   - `https://tracacon-app.sm-f98.workers.dev/en/anmelden/google/antwort`
+Der Knopf „Mit Google fortfahren“ ist in der App fertig, aber noch ausgeschaltet (Stand 31.12.2026).
+Du brauchst etwa sechs Schritte in drei Diensten: Google, Supabase, Cloudflare. Am besten am Computer.
 
-   Für einen Staging-Test separate Rückwege, separates Supabase-Projekt und den passenden
-   `TRACACON_AUTH_ORIGIN` verwenden. Keine Wildcards nötig.
-3. **Vor Aktivierung in der Live-App:** Neue Testperson, bestehende E-Mail-Testperson, Abbruch und Rückweg aus
-   dem Messepass mit echten Google-Testkonten prüfen. Bestehende Profil-ID und Binder müssen gleich bleiben.
-   Google-Daten schalten keine Rollen frei; Supabase ordnet die Konten nur anhand verifizierter
-   Identitäten zu. Bei abweichender Adresse erst das bisherige Konto benutzen, keine Dubletten zusammenführen.
-4. App-Variable `TRACACON_GOOGLE_AUTH=1` erst nach erfolgreichem Test setzen. Ohne diesen Schalter bleiben
-   App und Homepage-Einstieg bei E-Mail. Keine SQL-Migration. Bei Problemen den Schalter wieder ausschalten;
-   bei einem Sicherheitsvorfall zusätzlich den Google-Provider bei Supabase deaktivieren.
-5. In Odoo nur den neuen Link **Mein TRACACON** ergänzen; vorhandenen Händler-Login und Ticketlinks beibehalten.
+**Reihenfolge einhalten.** Der Knopf erscheint erst durch Schritt 5. Bis dahin merkt niemand etwas.
+
+**Wichtig:** Das „Client Secret“ ist geheim. Nur in das Feld bei Supabase einfügen, nie in den Chat, nie auf GitHub.
+
+## Vorher
+Die Datenschutzerklärung in der App nennt die Anmeldung mit Google noch nicht. Das muss vor Schritt 5 ergänzt sein.
+
+## 1. Google: Tracacon vorstellen
+1. [Google Auth Platform](https://console.cloud.google.com/auth/overview) öffnen und mit dem Google-Konto von Tracacon anmelden.
+2. Oben ein vorhandenes Tracacon-Projekt wählen oder ein neues anlegen, Name `Tracacon`.
+3. Falls Google eine Einrichtung anbietet, starten und ausfüllen:
+   - Name der App: `Tracacon`
+   - E-Mail für Rückfragen: die Tracacon-Adresse
+   - Zielgruppe: **Extern**
+4. Unter [Branding](https://console.cloud.google.com/auth/branding) eintragen:
+   - Startseite: `https://tracacon-app.sm-f98.workers.dev/de`
+   - Datenschutz: `https://tracacon-app.sm-f98.workers.dev/de/datenschutz`
+   - Kein Logo hochladen. Ein Logo muss Google erst prüfen, das dauert.
+5. Unter [Data Access](https://console.cloud.google.com/auth/scopes) nur `openid`, `userinfo.email` und `userinfo.profile` wählen.
+6. Unter [Audience](https://console.cloud.google.com/auth/audience) auf **Publish app** („App veröffentlichen“) klicken.
+
+## 2. Google: Zugangsdaten anlegen
+1. [Neuen Client anlegen](https://console.cloud.google.com/auth/clients/create), Typ **Webanwendung**, Name `Tracacon App`.
+2. Bei **Autorisierte JavaScript-Quellen** eintragen:
+
+   `https://tracacon-app.sm-f98.workers.dev`
+3. Bei **Autorisierte Weiterleitungs-URIs** eintragen:
+
+   `https://kdhyutvqinjwzzcyqjgo.supabase.co/auth/v1/callback`
+4. **Erstellen** klicken. Es erscheinen **Client-ID** und **Client Secret**. Das Fenster offen lassen.
+
+## 3. Supabase: Google einschalten
+1. [Supabase → Google](https://supabase.com/dashboard/project/kdhyutvqinjwzzcyqjgo/auth/providers?provider=Google) öffnen.
+2. Google einschalten, **Client-ID** und **Client Secret** einfügen, **Save**.
+3. Prüfen, ob dort als Callback genau die Adresse aus Schritt 2.3 steht.
+
+## 4. Supabase: Rückwege erlauben
+[Supabase → URL Configuration](https://supabase.com/dashboard/project/kdhyutvqinjwzzcyqjgo/auth/url-configuration) öffnen.
+Bei **Redirect URLs** beide Adressen hinzufügen, nichts Vorhandenes löschen:
+- `https://tracacon-app.sm-f98.workers.dev/de/anmelden/google/antwort`
+- `https://tracacon-app.sm-f98.workers.dev/en/anmelden/google/antwort`
+
+## 5. Cloudflare: Knopf einschalten
+Cloudflare → Workers → `tracacon-app` → Settings → Variables and Secrets → **Add**.
+Typ **Text**, Name `TRACACON_GOOGLE_AUTH`, Wert `1`. Speichern mit **Deploy**.
+
+## 6. Prüfen
+Jedes Mal in einem neuen privaten Browserfenster:
+1. Mit einem Google-Konto anmelden, das noch kein Tracacon-Konto hat. Du landest bei „Willkommen“ und danach im Profil.
+2. Mit einem Google-Konto anmelden, dessen E-Mail schon bei Tracacon registriert ist. Dein bisheriges Profil mit Bindern muss erscheinen.
+3. Die Anmeldung bei Google abbrechen. Es erscheint ein Hinweis, und die Anmeldung per E-Mail geht weiter.
+
+Google zeigt beim Anmelden eventuell die Adresse `kdhyutvqinjwzzcyqjgo.supabase.co` statt „Tracacon“. Das ist richtig so.
+
+## Wenn etwas nicht klappt
+Bei Cloudflare `TRACACON_GOOGLE_AUTH` auf `0` setzen und mit **Deploy** speichern. Der Knopf verschwindet, die Anmeldung per E-Mail läuft weiter.
+Wer sich nur mit Google angemeldet hat, kommt dann über „Passwort vergessen“ in sein Konto.
+Bei einem Sicherheitsvorfall zusätzlich Google bei Supabase (Schritt 3) ausschalten.
+
+Meldet Google `redirect_uri_mismatch`, stimmt die Adresse aus Schritt 2.3 nicht genau.
+
+## Technik
+- Code: `src/lib/google-auth.ts`, `src/app/[locale]/anmelden/google`, `src/components/google-auth-button.tsx`. Keine SQL-Migration.
+- App und Homepage verwenden dasselbe Supabase-Konto. Händlerportal, Odoo-Login und EVENTIM-Kauf bleiben unverändert.
+  In Odoo nur den Link **Mein TRACACON** zur [App-Anmeldung](https://tracacon-app.sm-f98.workers.dev/de/anmelden) ergänzen.
+- Google-Daten schalten keine Rollen frei. Supabase ordnet Konten nur anhand bestätigter E-Mail-Adressen zu. Bei abweichender Adresse
+  das bisherige Konto benutzen, keine Dubletten zusammenführen.
+- Staging: eigenes Supabase-Projekt, eigene Rückwege und passendes `TRACACON_AUTH_ORIGIN`. Keine Platzhalter in den Rückwegen.
+- Browsertest: `tests/e2e/google_login_flow.py` (App mit `TRACACON_GOOGLE_AUTH=1 TRACACON_AUTH_ORIGIN=http://127.0.0.1:3005`, gestartet mit `npx next start -H 127.0.0.1 -p 3005`, damit alle Adressen gleich bleiben).

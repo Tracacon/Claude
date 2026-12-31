@@ -54,22 +54,17 @@ export const passwordLoginSchema = z.object({
   password: z.string().min(1, { message: "login_wrong" }).max(72, { message: "login_wrong" }),
 });
 
-export const newPasswordSchema = z
-  .object({ password: passwordSchema, password2: z.string() })
-  .refine((v) => v.password === v.password2, { path: ["password2"], message: "password_mismatch" });
+export const newPasswordSchema = z.object({ password: passwordSchema });
 
 export const nicknameSchema = z.string().trim().regex(NICKNAME_PATTERN, { message: "invalid_nickname" });
 
-export const registerSchema = z
-  .object({
-    email: z.string().trim().toLowerCase().email({ message: "invalid_email" }).max(254, { message: "invalid_email" }),
-    nickname: z.string().trim().regex(NICKNAME_PATTERN, { message: "invalid_nickname" }),
-    password: passwordSchema,
-    password2: z.string(),
-    confirmAge: z.literal("on", { message: "age_required" }),
-    acceptTerms: z.literal("on", { message: "terms_required" }),
-  })
-  .refine((v) => v.password === v.password2, { path: ["password2"], message: "password_mismatch" });
+export const registerSchema = z.object({
+  email: z.string().trim().toLowerCase().email({ message: "invalid_email" }).max(254, { message: "invalid_email" }),
+  nickname: z.string().trim().regex(NICKNAME_PATTERN, { message: "invalid_nickname" }),
+  password: passwordSchema,
+  confirmAge: z.literal("on", { message: "age_required" }),
+  acceptTerms: z.literal("on", { message: "terms_required" }),
+});
 
 export const googleOnboardingSchema = z.object({
   nickname: nicknameSchema,
@@ -79,8 +74,7 @@ export const googleOnboardingSchema = z.object({
 
 export const onboardingSchema = googleOnboardingSchema.extend({
   password: passwordSchema,
-  password2: z.string(),
-}).refine((v) => v.password === v.password2, { path: ["password2"], message: "password_mismatch" });
+});
 
 /**
  * Instagram-Name aus allem, was Leute eingeben oder einfügen:

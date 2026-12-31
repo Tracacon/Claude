@@ -31,7 +31,7 @@ Die App ist eine Web-App. Du brauchst keinen App-Store.
 
 **Registrieren**
 1. Tippe auf „Registrieren“.
-2. Gib deine E-Mail, einen Nickname (3 bis 24 Zeichen) und ein Passwort (mindestens 8 Zeichen) ein.
+2. Gib deine E-Mail, einen Nickname (3 bis 24 Zeichen) und ein Passwort (mindestens 8 Zeichen) ein. Das Passwort gibst du nur einmal ein. Mit dem Auge kannst du es ansehen.
 3. Setze die zwei Haken: „Ich bin mindestens 16“ und „Regeln und Datenschutz“ (das gilt für das Konto, nicht für den Messebesuch).
 4. Du bekommst eine E-Mail mit einem **Code**. Tippe den Code in der App ein. Fertig.
 5. Kommt keine E-Mail? Schau im Spam-Ordner nach. Oder tippe auf „Code erneut senden“.
@@ -44,7 +44,7 @@ Die App ist eine Web-App. Du brauchst keinen App-Store.
 
 **Hinweis:** Je nach Einstellung musst du nach der Registrierung erst die E-Mail bestätigen. Danach führt dich die App zum Profil oder zur Begrüßung.
 
-**Rolle wählen:** Nach der Anmeldung fragt die App, ob du **Besucher**, **Händler**, **Sponsor** oder **Creator** bist. Als Besucher geht alles sofort. Händler, Sponsor und Creator muss unser Team bestätigen. Bis dahin bist du Besucher.
+**Rolle wählen:** Am Anfang bist du **Besucher**, und alles geht sofort. Bist du **Händler**, **Sponsor** oder **Creator**? Dann tippe oben in deinem Profil auf „Rolle wählen“. Händler, Sponsor und Creator muss unser Team bestätigen. Bis dahin bist du Besucher.
 
 **Abmelden:** Profilmenü öffnen und „Abmelden“ wählen.
 
