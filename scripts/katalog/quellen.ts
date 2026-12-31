@@ -71,6 +71,50 @@ export function printedNumber(localId: string, official: number | null | undefin
 }
 
 /**
+ * „30 Jahre: Klassische Sammlung“ (TCGdex 30th-c, 16.9.2026): 30 Nachdrucke alter Karten. TCGdex zählt sie von 001 bis 030,
+ * auf den Karten steht aber die Nummer des Originals, und so führt sie auch die Bildquelle (Scrydex, Set me55c).
+ * Das Kürzel „30C“ teilt sich das Set mit der Hauptserie 30th; darüber gesuchte Bilder zeigen fremde Karten.
+ * Deshalb hier von Hand zugeordnet (Bilder und Nummern am 31.12.2026 einzeln angesehen).
+ */
+export const KLASSISCHE_SAMMLUNG: Record<string, { bild: string; nummer: string }> = {
+  "001": { bild: "me55c-4", nummer: "4/102" }, // Charizard
+  "002": { bild: "me55c-5", nummer: "5/109" }, // Delcatty
+  "003": { bild: "me55c-11", nummer: "11/113" }, // Metagross
+  "004": { bild: "me55c-11g", nummer: "11/101" }, // Genesect EX
+  "005": { bild: "me55c-18", nummer: "18/132" }, // Misty
+  "006": { bild: "me55c-19", nummer: "19/109" }, // Dark Tyranitar
+  "007": { bild: "me55c-25", nummer: "25/111" }, // Sneasel
+  "008": { bild: "me55c-33", nummer: "33/181" }, // Pikachu & Zekrom GX
+  "009": { bild: "me55c-41", nummer: "41/122" }, // Greninja BREAK
+  "010": { bild: "me55c-43", nummer: "43/146" }, // Uxie
+  "011": { bild: "me55c-47", nummer: "47/127" }, // Crobat G
+  "012": { bild: "me55c-50", nummer: "50/185" }, // Raikou
+  "013": { bild: "me55c-57", nummer: "57/111" }, // Buzzwole GX
+  "014": { bild: "me55c-58", nummer: "58/102" }, // Pikachu
+  "015": { bild: "me55c-69", nummer: "69/132" }, // Erika's Jigglypuff
+  "016": { bild: "me55c-85", nummer: "85/124" }, // Rayquaza EX
+  "017": { bild: "me55c-89", nummer: "89/149" }, // Solgaleo GX
+  "018": { bild: "me55c-94", nummer: "94/102" }, // Gengar
+  "019": { bild: "me55c-99", nummer: "99/102" }, // Darkrai & Cresselia LEGEND (oben)
+  "020": { bild: "me55c-100", nummer: "100/102" }, // Darkrai & Cresselia LEGEND (unten)
+  "021": { bild: "me55c-101", nummer: "101/101" }, // N
+  "022": { bild: "me55c-106p", nummer: "106/106" }, // Palkia LV.X
+  "023": { bild: "me55c-106m", nummer: "106/160" }, // M Gardevoir EX
+  "024": { bild: "me55c-106", nummer: "106/105" }, // Shining Celebi
+  "025": { bild: "me55c-108", nummer: "108/115" }, // Scizor ex
+  "026": { bild: "me55c-114", nummer: "114/264" }, // Mew VMAX
+  "027": { bild: "me55c-123", nummer: "123/172" }, // Arceus VSTAR
+  "028": { bild: "me55c-138", nummer: "138/202" }, // Zacian V
+  "029": { bild: "me55c-149", nummer: "149/147" }, // Lugia
+  "030": { bild: "me55c-203", nummer: "203/193" }, // Magikarp
+};
+
+/** Nummer, wie sie auf der Karte steht. Der Scanner gleicht sie mit der gelesenen Nummer ab (card-number-match.ts). */
+export function cardNumber(set: { id: string; cardCount?: { official?: number } }, localId: string) {
+  return (set.id === "30th-c" ? KLASSISCHE_SAMMLUNG[localId]?.nummer : undefined) ?? printedNumber(localId, set.cardCount?.official);
+}
+
+/**
  * Ersatzbild für englische Karten, die bei TCGdex kein Bild haben (vor allem alte Promos):
  * pokemontcg.io benutzt für diese Sets dieselben Kürzel ("basep", "dpp", "np") und Nummern.
  * Gibt es das Bild dort nicht, schlägt das Laden fehl und die Karte bleibt draußen.
@@ -112,7 +156,7 @@ export function tcgdexCards(set: TcgdexSet, lang: CatalogLang): CatalogCard[] {
       ref: `tcgdex:${c.id}`,
       set: set.id,
       setName: set.name,
-      number: printedNumber(c.localId, set.cardCount?.official),
+      number: cardNumber(set, c.localId),
       name: c.name,
       // Größeres Bild (600 × 825 Pixel): Details helfen beim Unterscheiden ähnlicher Karten
       image: `${c.image}/high.webp`,

@@ -6,7 +6,7 @@ import { matchReading, parseReading, readAndMatch, DEFAULT_SCAN_MODEL, type AiBi
 import { agree, filterByName, recognizeBest, recognizeEach, toOnePieceMatch, toScanMatch, validGray, type CatalogIndex, type RecognizeResult } from "@/lib/card-recognize";
 import { onePieceWins } from "@/lib/card-game-pick";
 import { STRONG_FINE } from "@/lib/card-name-match";
-import { pickByNumber } from "@/lib/card-number-match";
+import { numberIsShared, pickByNumber } from "@/lib/card-number-match";
 import { searchByCode, searchCards, type CodeSearchResult } from "@/lib/cards";
 import { claimMesseScan, messeScanActive } from "@/lib/messe-scan";
 import { claimGuestScan, isScanGuest } from "@/lib/guest-scan";
@@ -307,7 +307,7 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
     // Gelesene Nummer passt zu einer der vordersten Bild-Karten: beide Verfahren bestätigen sich (Kürzel egal)
     const byNumber = pickByNumber(recognized.candidates, match.reading);
     if (byNumber) {
-      const m = await toScanMatch({ candidates: [byNumber, ...recognized.candidates.filter((c) => c !== byNumber)], sure: true }).catch(() => null);
+      const m = await toScanMatch({ candidates: [byNumber, ...recognized.candidates.filter((c) => c !== byNumber)], sure: !numberIsShared(recognized.candidates, match.reading) }).catch(() => null);
       if (m) return done({ match: m }, t);
     }
   }

@@ -39,14 +39,34 @@ export function pickByNumber<T extends { ref: string; number: string; name: stri
   candidates: readonly T[],
   reading: { number: string | null; name: string | null; name_en: string | null } | null,
 ): T | null {
-  if (!reading?.number) return null;
+  return fitting(candidates, reading)[0] ?? null;
+}
+
+/**
+ * Passt die gelesene Nummer zu mehreren der vordersten Karten? So bei Nachdrucken mit der Nummer des Originals
+ * (30 Jahre: Klassische Sammlung). Dann bestätigt die Nummer keine davon, und das Mitglied soll nachsehen.
+ */
+export function numberIsShared<T extends { ref: string; number: string; name: string }>(
+  candidates: readonly T[],
+  reading: { number: string | null; name: string | null; name_en: string | null } | null,
+): boolean {
+  return fitting(candidates, reading).length > 1;
+}
+
+/** Alle Karten unter den vordersten Plätzen, zu denen die gelesene Nummer passt (jede Karte einmal) */
+function fitting<T extends { ref: string; number: string; name: string }>(
+  candidates: readonly T[],
+  reading: { number: string | null; name: string | null; name_en: string | null } | null,
+): T[] {
+  if (!reading?.number) return [];
+  const found: T[] = [];
   const withTotal = parse(reading.number)?.total != null;
   const seen = new Set<string>();
   for (const c of candidates) {
     if (seen.has(c.ref)) continue;
     seen.add(c.ref);
     if (seen.size > NUMBER_POOL) break;
-    if (numberFits(c.number, reading.number) && (withTotal && parse(c.number)?.total != null ? true : nameFits(c.name, reading))) return c;
+    if (numberFits(c.number, reading.number) && (withTotal && parse(c.number)?.total != null ? true : nameFits(c.name, reading))) found.push(c);
   }
-  return null;
+  return found;
 }
