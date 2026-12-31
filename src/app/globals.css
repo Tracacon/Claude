@@ -390,6 +390,17 @@ body::before {
   to { opacity: 0; }
 }
 
+/* Großes Zeichen „Karte erkannt“ über dem Scanner. Nur Ein- und Ausblenden, daher auch bei „Bewegung reduzieren“ */
+.scan-seen {
+  opacity: 0;
+  animation: scan-seen 1.3s ease-out !important;
+}
+@keyframes scan-seen {
+  0% { opacity: 0; }
+  8%, 70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 /* Wischen zwischen Bereichen: das „Zurück“-Wischen des Browsers darf nicht dazwischenfunken */
 html,
 body {

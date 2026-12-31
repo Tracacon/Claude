@@ -2494,6 +2494,7 @@
     "findFailed": "The search is not responding. Please try again.",
     "wrongCard": "Wrong card? Search yourself",
     "leaveRest": "Skip the rest",
+    "sound": "Sound when a card is recognized",
     "finish": "Done"
   },
   "CardLike": {

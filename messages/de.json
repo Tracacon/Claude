@@ -2494,6 +2494,7 @@
     "findFailed": "Die Suche antwortet gerade nicht. Bitte versuche es noch einmal.",
     "wrongCard": "Falsche Karte? Selbst suchen",
     "leaveRest": "Rest weglassen",
+    "sound": "Ton, wenn eine Karte erkannt ist",
     "finish": "Fertig"
   },
   "CardLike": {
