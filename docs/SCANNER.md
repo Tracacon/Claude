@@ -259,8 +259,8 @@ Browsertest des Scan-Modus: `tests/e2e/scan_flow.py` (ohne echte KI, siehe `test
 - Ansicht `scan-slab.tsx`: Note und Sprache ändern, Link zu verkauften Artikeln bei eBay.de, Prüfseite der Firma, 80/90/100 % des
   selbst eingetippten Preises. „Nummer eintippen“ öffnet die Eingabe von Hand (kein Scan). Die App ruft keine Preise von eBay ab.
 - **Weitere Preisquellen** (nur Links, die App holt dort nichts ab): Cardmarket (Karte ohne Bewertung; kennt die
-  App die Preise, stehen sie samt Entwicklung direkt im Ergebnis), PriceCharting (Suche mit englischem Namen, Nummer und Sprache), 130point (nur die Seite, eine feste Adresse für
-  eine Suche ist nicht bekannt). Die Seiten sperren automatische Abrufe, die Links sind deshalb nur im Aufbau geprüft.
+  App die Preise, stehen sie samt Entwicklung direkt im Ergebnis), PriceCharting (Suche mit englischem Namen, Nummer und Sprache) für die Preisentwicklung je Note. 130point ist
+  wieder entfernt (keine feste Adresse für eine Suche, dort öffnet sich nur ein leeres Suchfeld). Die Seiten sperren automatische Abrufe, die Links sind deshalb nur im Aufbau geprüft.
 - „In die Sammlung“ öffnet das Formular mit Art Slab und Bewertung vorausgefüllt (`?art=slab&bewertung=PSA 10`).
 - Nicht beim Messe-Preischeck (`/scannen/messe`): `claim_messe_scan_ai` gibt je Scan nur eine KI-Freigabe, und die braucht die Karte.
   Von Hand eintippen geht auch dort.
