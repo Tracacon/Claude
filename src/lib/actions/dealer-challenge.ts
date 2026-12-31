@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireProfile, requireRole } from "@/lib/auth";
 import { APPLY_ERRORS, DEALER_AVATAR_BUCKET, DEALER_TEMPLATE_BUCKET, type ApplyError } from "@/lib/dealer-challenge";
+import { dealerChallengeEnabled } from "@/lib/event-feature-availability";
 import { UUID_PATTERN } from "@/lib/marketplace";
 import { createClient } from "@/lib/supabase/server";
 
@@ -16,7 +17,7 @@ export async function applyDealerChallenge(_prev: ApplyState, fd: FormData): Pro
   const event = text(fd, "event");
   const avatar = text(fd, "avatar");
   const template = text(fd, "template");
-  if (!UUID_PATTERN.test(event)) return { error: "event" };
+  if (!UUID_PATTERN.test(event) || !dealerChallengeEnabled(event)) return { error: "event" };
   if (!UUID_PATTERN.test(avatar) || !UUID_PATTERN.test(template)) return { error: "photo" };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("dealer_challenge_apply", {
