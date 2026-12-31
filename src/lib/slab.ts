@@ -27,7 +27,7 @@ Answer with JSON only, no other text:
 - company: the grading company printed on the label, one of PSA, BGS (Beckett), CGC, SGC, TAG, ACE; null if there is no such label
 - grade: the overall grade as a number, not a subgrade; null if not readable
 - cert: the certification number printed on the label; null if not readable
-- name: the name of the card printed on the label, without set, year, rarity and finish (like "-HOLO" or "AR"); null if not readable
+- name: the name of the card printed on the label, without set, year, rarity and finish (like "-HOLO" or "AR"). On PSA labels the first line is only year, brand, set code and language (e.g. "2023 POKEMON MEW DE", where MEW is the set), the name is on the second line; null if not readable
 - number: the collector number of the card printed on the label, without "#"; null if not readable
 - language: only if the label names a language of the card, one of de, en, ja, ko, zh, fr, it, es, pt (JPN., JP or JAPANESE = ja, S. CHINESE = zh, DE or GERMAN = de); otherwise null
 Do not guess. If you do not clearly see the label of a grading company, answer {"company": null}.`;
