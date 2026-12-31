@@ -18,6 +18,8 @@ export type Slab = {
   number: string | null;
   /** Sprache der Karte, falls sie auf dem Etikett steht (z. B. „JAPANESE“) */
   language: string | null;
+  /** POP-Zahl (nur aus der PSA-Abfrage): so oft in dieser Note bewertet, und so oft besser */
+  pop?: { same: number; higher: number | null };
 };
 
 /** Anweisung an die KI: nur das Etikett, nichts raten */
@@ -191,6 +193,35 @@ export function joinSides(back: Slab, front: Slab | null | undefined): Slab {
   return { ...front, cert: back.cert, grade: back.grade ?? front.grade };
 }
 
+/**
+ * Antwort der PSA-Abfrage in Form bringen (Felder wie auf dem Etikett: Subject = Name, Brand = Spiel, Sprache und Set).
+ * Ohne Kartennamen oder mit fremder Nummer → null.
+ */
+export function slabFromPsa(cert: string, answer: unknown): Slab | null {
+  const c = (answer as { PSACert?: Record<string, unknown> | null } | null)?.PSACert;
+  if (!c || typeof c !== "object" || cleanCert(c.CertNumber) !== cert) return null;
+  const name = text(c.Subject, 60)
+    // „FA/SNORLAX V“ (Full Art) und „PIKACHU-HOLO“: Zusätze gehören nicht zum Namen
+    ?.replace(/^(FA|FULL ART)\s*\/\s*/i, "").replace(/\s*-\s*(rev(erse)?\.?\s*)?(holo|foil)\b.*$/i, "").trim();
+  if (!name) return null;
+  const brand = (text(c.Brand, 120) ?? "").toUpperCase();
+  const plain = text(c.CardNumber, 20)?.replace(/^#/, "").trim() || null;
+  // One Piece: Die ganze Nummer („OP01-120“) braucht das Set, das bei PSA im Namen der Reihe steht
+  const set = /ONE PIECE/.test(brand) ? brand.match(/\b(?:OP|ST|EB|PRB)-?\d{2}\b/)?.[0].replace("-", "") : undefined;
+  const count = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null);
+  const same = count(c.TotalPopulation);
+  return {
+    company: "PSA",
+    grade: cleanGrade(c.CardGrade) ?? cleanGrade(c.GradeDescription),
+    cert,
+    name,
+    number: set && plain && /^\d{3}$/.test(plain) ? `${set}-${plain}` : plain,
+    language: /\bJAPANESE\b|\bJPN?\b/.test(brand) ? "ja" : /CHINESE/.test(brand) ? "zh" : /\bKOREAN\b/.test(brand) ? "ko" : /\bGERMAN\b|\bDE$/.test(brand) ? "de"
+      : /\bFRENCH\b/.test(brand) ? "fr" : /\bITALIAN\b/.test(brand) ? "it" : /\bSPANISH\b/.test(brand) ? "es" : null,
+    ...(same ? { pop: { same, higher: count(c.PopulationHigher) } } : {}),
+  };
+}
+
 type Hit = { id: string; name: string; name_en: string | null; number: string };
 
 /**
@@ -208,6 +239,15 @@ export function applyLabel<H extends Hit, M extends { hits: H[]; sure: boolean }
     return { ...match, hits: [pick.hit, ...match.hits.filter((h) => h !== pick.hit)], sure: same.length === 1 || (match.sure && match.hits[0] === pick.hit) };
   }
   return numberFits(match.hits[0].number, slab.number) ? match : { ...match, sure: false };
+}
+
+/**
+ * Karte nur über Angaben von PSA gefunden (kein Foto): lieber keine Karte zeigen als eine falsche. Es bleiben nur Karten mit
+ * derselben Nummer; asiatische Karten haben eigene Nummern, die die Suche über den Namen nicht trennen kann.
+ */
+export function hitsForCert<H extends { number: string }>(hits: H[], slab: Slab): H[] {
+  if (!slab.number || ["ja", "zh", "ko"].includes(slab.language ?? "")) return [];
+  return hits.filter((h) => numberFits(h.number, slab.number));
 }
 
 /** 80, 90 und 100 % eines eingetippten Preises („1.250,50“), null = keine brauchbare Zahl */

@@ -1,6 +1,6 @@
 // Slabs im Preis-Check: Etikett prüfen, mit der Kartenerkennung abgleichen, Links und Verhandlungshilfe.
 import { describe, expect, it } from "vitest";
-import { applyLabel, certUrl, cleanCert, cleanGrade, ebaySoldUrl, gradesFor, haggle, joinSides, labelArea, parseCardAndGrade, parseLabel, priceChartingUrl, slabFromQr, textShare, type Slab } from "@/lib/slab";
+import { applyLabel, certUrl, cleanCert, cleanGrade, ebaySoldUrl, gradesFor, haggle, hitsForCert, joinSides, labelArea, parseCardAndGrade, parseLabel, priceChartingUrl, slabFromPsa, slabFromQr, textShare, type Slab } from "@/lib/slab";
 
 const slab = (x: Partial<Slab> = {}): Slab => ({ company: "PSA", grade: "10", cert: "12345678", name: "CHARIZARD EX", number: "199", language: null, ...x });
 
@@ -133,5 +133,27 @@ describe("Preisquellen", () => {
     expect(priceChartingUrl("Sableye", "060/103", "de")).toBe("https://www.pricecharting.com/search-products?type=prices&q=Sableye+60");
     expect(priceChartingUrl("Mew ex", "205", "ja")).toBe("https://www.pricecharting.com/search-products?type=prices&q=Mew+ex+205+japanese");
     expect(priceChartingUrl("Marco", "OP01-023", null)).toContain("q=Marco+OP01-023");
+  });
+});
+
+describe("PSA-Abfrage", () => {
+  const psa = (x: object) => slabFromPsa("98092982", { PSACert: { CertNumber: "98092982", Brand: "POKEMON JAPANESE SV2a-POKEMON 151", CardNumber: "205", Subject: "MEW EX", CardGrade: "10", GradeDescription: "GEM MT 10", ...x } });
+  it("übernimmt Karte, Note, Sprache und POP-Zahl", () => {
+    expect(psa({ TotalPopulation: 5000, PopulationHigher: 0 })).toEqual({ company: "PSA", grade: "10", cert: "98092982", name: "MEW EX", number: "205", language: "ja", pop: { same: 5000, higher: 0 } });
+    expect(psa({ TotalPopulation: null })?.pop).toBeUndefined();
+    expect(psa({ Subject: "FA/SNORLAX V", Brand: "POKEMON MEW DE" })).toMatchObject({ name: "SNORLAX V", language: "de" });
+    expect(psa({ CardGrade: "GEM MT 10", GradeDescription: null, Subject: "PIKACHU-HOLO" })).toMatchObject({ grade: "10", name: "PIKACHU" });
+    expect(psa({ Brand: "ONE PIECE OP01-ROMANCE DAWN", CardNumber: "120", Subject: "SHANKS" })?.number).toBe("OP01-120");
+  });
+  it("lehnt leere und fremde Antworten ab", () => {
+    for (const a of [null, {}, { PSACert: null }, { IsValidRequest: true, ServerMessage: "No data found" }]) expect(slabFromPsa("98092982", a)).toBeNull();
+    expect(psa({ CertNumber: "11111111" })).toBeNull();
+    expect(psa({ Subject: "" })).toBeNull();
+  });
+  it("zeigt nur Karten mit passender Nummer", () => {
+    const hits = [{ number: "60" }, { number: "061" }];
+    expect(hitsForCert(hits, slab({ number: "060" }))).toEqual([{ number: "60" }]);
+    expect(hitsForCert(hits, slab({ number: "060", language: "ja" }))).toEqual([]);
+    expect(hitsForCert(hits, slab({ number: null }))).toEqual([]);
   });
 });

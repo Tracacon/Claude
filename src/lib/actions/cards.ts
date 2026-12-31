@@ -10,7 +10,8 @@ import { numberIsShared, pickByNumber } from "@/lib/card-number-match";
 import { searchByCode, searchCards, type CodeSearchResult } from "@/lib/cards";
 import { claimMesseScan, messeScanActive } from "@/lib/messe-scan";
 import { claimGuestScan, isScanGuest } from "@/lib/guest-scan";
-import { LABEL_PROMPT, applyLabel, parseLabel, type Slab } from "@/lib/slab";
+import { hitsForCert, LABEL_PROMPT, applyLabel, parseLabel, type Slab } from "@/lib/slab";
+import { psaSlab } from "@/lib/psa-cert";
 import { getCardPrices } from "@/lib/card-prices";
 import type { CardPrices } from "@/lib/card-prices-shared";
 import { mapDbError } from "@/lib/db-errors";
@@ -374,6 +375,21 @@ export async function scanCard(formData: FormData): Promise<ScanActionResult> {
     if (m) return done({ match: { ...m, sure: false } }, t);
   }
   return done({ error: "scan_unreadable" });
+}
+
+/**
+ * QR-Code auf der Rückseite eines PSA-Slabs: Karte, Note und POP-Zahl bei PSA nachschlagen. Kostet keinen Scan.
+ * Nur für angemeldete Mitglieder, damit die 100 Abfragen am Tag nicht von außen aufgebraucht werden.
+ */
+export async function psaCard(cert: string): Promise<{ slab: Slab; hits: ScanMatch["hits"] } | null> {
+  if (typeof cert !== "string") return null;
+  const profile = await getMyProfile();
+  if (!profile?.nickname || !canUseScanner(profile)) return null;
+  const slab = await psaSlab(cert);
+  if (!slab) return null;
+  const onepiece = /^(OP|ST|EB|PRB)\d{2}-/.test(slab.number ?? "");
+  const found = onepiece ? null : await matchReading({ ...slabReading(slab), set_code: null }).catch(() => null);
+  return { slab, hits: found ? hitsForCert(applyLabel(found, slab).hits, slab) : [] };
 }
 
 /** Preis der gerade gescannten Karte ohne Konto (nur im Browser, der schon einen Gratis-Scan gemacht hat) */

@@ -1,6 +1,7 @@
 """Preis-Check mit Slab (bewertete Karte): Etikett erkannt, Note ändern, eBay-Link, Verhandlungshilfe, Eingabe von Hand.
 
-Server wie bei scan_flow.py starten, zusätzlich CARD_SCAN_TEST_SLAB (siehe README.md).
+Server wie bei scan_flow.py starten, zusätzlich CARD_SCAN_TEST_SLAB (siehe README.md) und für die PSA-Abfrage
+psa_mock.py mit PSA_API_URL=http://127.0.0.1:54500 und PSA_API_TOKEN=psa-test.
 Aufruf: python3 tests/e2e/slab_flow.py http://localhost:3005 [screenshot-ordner]
 """
 import os
@@ -49,6 +50,7 @@ def back(name, link):
 slab, plain = picture("slab.jpg", True), picture("karte.jpg", False)
 reverse = back("cgc.jpg", "https://www.cgccards.com/certlookup/4089466001/9_5/")
 reverse_psa = back("psa.jpg", "https://www.psacard.com/cert/81234568/")
+reverse_known = back("psa2.jpg", "https://www.psacard.com/cert/81234569/")
 
 
 def shot(page, name):
@@ -98,7 +100,10 @@ with sync_playwright() as p:
     expect(ebay).to_have_attribute("href", "https://www.ebay.de/sch/i.html?_nkw=PSA+10+Sableye+060%2F103&LH_Sold=1&LH_Complete=1")
     expect(result.get_by_role("link", name="Nummer und POP-Zahl bei PSA ansehen")).to_have_attribute("href", "https://www.psacard.com/cert/81234567")
     sources = page.get_by_test_id("slab-sources")
-    expect(sources.get_by_role("link", name="Bei Cardmarket ansehen")).to_have_attribute("href", re.compile(r"cardmarket\.com/de/Pokemon/Products"))
+    raw = page.get_by_test_id("slab-raw-prices")
+    expect(raw).to_contain_text("0,18")
+    expect(raw.get_by_role("link")).to_have_attribute("href", re.compile(r"cardmarket\.com/de/Pokemon/Products\?idProduct=901234"))
+    expect(sources.get_by_role("link", name="Bei Cardmarket ansehen")).to_have_count(0)
     expect(sources.get_by_role("link", name="Bei PriceCharting ansehen")).to_have_attribute("href", "https://www.pricecharting.com/search-products?type=prices&q=Sableye+60")
     expect(sources).to_contain_text("PSA 10 Sableye 060/103")
     result.get_by_role("group", name="Stimmt die Note?").get_by_role("button", name="9", exact=True).click()
@@ -130,6 +135,7 @@ with sync_playwright() as p:
     expect(page.get_by_test_id("slab-label")).to_have_text("CGC 9.5")
     expect(ebay).to_have_attribute("href", re.compile(r"_nkw=CGC\+9\.5\+Glurak\+ex\+199%2F165&LH_Sold=1"))
     expect(result.get_by_role("link", name="Nummer bei CGC nachsehen")).to_have_attribute("href", "https://www.cgccards.com/certlookup/4089466001/")
+    expect(sources.get_by_role("link", name="Bei Cardmarket ansehen")).to_have_attribute("href", re.compile(r"cardmarket\.com/de/Pokemon/Products/Search\?searchString=Glurak"))
     shot(page, "von-hand-ergebnis.png")
     print("  ✓ Von Hand eingegeben: ohne Scan zum Ergebnis")
 
@@ -162,6 +168,23 @@ with sync_playwright() as p:
     expect(result.get_by_text("81234568")).to_be_visible()  # die Nummer aus dem Code gilt, nicht die gelesene 81234567
     expect(ebay).to_have_attribute("href", re.compile(r"_nkw=PSA\+10\+Sableye\+060"))
     print("  ✓ Rückseite, dann Vorderseite: Karte und Note erkannt, Nummer aus dem QR-Code")
+
+    # PSA kennt die Nummer (psa_mock.py): Der QR-Code allein reicht, ohne Scan
+    page.get_by_role("button", name="Nächste Karte").click()
+    photo.set_input_files([reverse_known])
+    expect(page.get_by_test_id("psa-looking")).to_be_visible(timeout=15000)
+    shot(page, "psa-sucht.png")
+    expect(result).to_be_visible(timeout=15000)
+    expect(page.get_by_test_id("slab-label")).to_have_text("PSA 10")
+    expect(page.get_by_test_id("slab-pop")).to_have_text("POP-Zahl: 1.234, besser bewertet: 0")
+    expect(result.get_by_text("81234569")).to_be_visible()
+    expect(ebay).to_have_attribute("href", re.compile(r"_nkw=PSA\+10\+Sableye\+060"))
+    expect(result.get_by_label("Sprache")).to_have_value("en")
+    shot(page, "ganz-psa.png")
+    page.get_by_test_id("slab-raw-prices").scroll_into_view_if_needed()
+    page.mouse.wheel(0, 350)
+    shot(page, "psa-preise.png")
+    print("  ✓ PSA-Abfrage: Karte, Note und POP-Zahl nur mit dem QR-Code")
 
     page.get_by_role("button", name="Nächste Karte").click()
     expect(page.get_by_test_id("slab-front")).to_have_count(0)

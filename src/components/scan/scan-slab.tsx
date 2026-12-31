@@ -6,10 +6,11 @@ import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import type { ScanHit } from "@/lib/card-scan";
 import { isOnePieceId } from "@/lib/card-game-pick";
-import { referencePrice, type CardPrices } from "@/lib/card-prices-shared";
+import { pricesFor, type CardPrices } from "@/lib/card-prices-shared";
 import { cardmarketFilter, cardmarketLookupUrl, cardmarketProductUrl } from "@/lib/cardmarket";
 import { CARD_LANGUAGES } from "@/lib/marketplace";
 import { POINT130_URL, SLAB_COMPANIES, certUrl, cleanCert, ebaySoldUrl, gradesFor, haggle, parseCardAndGrade, priceChartingUrl, type Slab, type SlabCompany } from "@/lib/slab";
+import { CardPriceBox } from "@/components/card-price-box";
 import { guestAccountHref } from "./guest-offer";
 import { HitPicker } from "./scan-review";
 import type { ScanItem } from "./scan-types";
@@ -62,9 +63,10 @@ export function ScanSlab({ item, slab, prices = null, guest = false, messe = fal
   const cardmarket = prices?.idProduct
     ? cardmarketFilter(cardmarketProductUrl(prices.idProduct, locale), { language: item.language })
     : cardmarketLookupUrl({ name: name || (number ?? ""), name_en: null, number, onepiece }, locale, { language: item.language });
-  const raw = prices?.normal ? (referencePrice(prices.normal)?.price ?? null) : null;
+  // Kennt die App die Preise, stehen sie im Kasten samt Link zu Cardmarket, sonst nur der Link
+  const known = prices && pricesFor(prices, null) ? prices : null;
   const sources = words ? [
-    { id: "cardmarket", href: cardmarket, name: "Cardmarket", text: raw === null ? t("cardmarketHint") : t("cardmarketPrice", { price: format.number(raw, { style: "currency", currency: "EUR" }) }) },
+    ...(known ? [] : [{ id: "cardmarket", href: cardmarket, name: "Cardmarket", text: t("cardmarketHint") }]),
     { id: "pricecharting", href: priceChartingUrl(name || "", number, item.language), name: "PriceCharting", text: t("pricechartingHint") },
     { id: "130point", href: POINT130_URL, name: "130point", text: t("point130Hint", { words: [slab.company, slab.grade, words].filter(Boolean).join(" ") }) },
   ] : [];
@@ -72,7 +74,7 @@ export function ScanSlab({ item, slab, prices = null, guest = false, messe = fal
   const label = [slab.company, slab.grade].filter(Boolean).join(" ");
   const form = (extra: Record<string, string>) => `/marktplatz/neu?${new URLSearchParams({
     hand: "1", scan: "1", art: "slab", bewertung: label, karte: h?.id ?? "", name: title, code: h?.code ?? "", nummer: h?.number ?? slab.number ?? "",
-    spiel: h && isOnePieceId(h.id) ? "one_piece" : "pokemon", sprache: item.language ?? "", ...extra,
+    spiel: onepiece ? "one_piece" : "pokemon", sprache: item.language ?? "", ...extra,
   })}`;
 
   return (
@@ -87,6 +89,7 @@ export function ScanSlab({ item, slab, prices = null, guest = false, messe = fal
             {(h || slab.number) && <p className="text-sm text-cream/70">{h ? [h.set, h.number].filter(Boolean).join(" · ") : slab.number}</p>}
             <p className="inline-block rounded-lg border-2 border-ink bg-sun px-2.5 font-display text-2xl font-extrabold text-ink" data-testid="slab-label">{label}</p>
             {slab.cert && <p className="text-sm">{t("cert")} <strong className="select-all">{slab.cert}</strong></p>}
+            {slab.pop && <p className="text-sm" data-testid="slab-pop">{slab.pop.higher === null ? t("pop", { same: slab.pop.same }) : t("popHigher", { same: slab.pop.same, higher: slab.pop.higher })}</p>}
             {h && !item.sure && <p className="text-sm font-bold text-sun">{tScan("check")}</p>}
           </div>
         </div>
@@ -97,7 +100,7 @@ export function ScanSlab({ item, slab, prices = null, guest = false, messe = fal
           <p id="slab-grade-label" className="label">{slab.grade ? t("gradeRight") : t("gradeMissing")}</p>
           <div className="grid grid-cols-5 gap-1.5">
             {gradesFor(slab.company, slab.grade).map((g) => (
-              <button key={g} type="button" aria-pressed={slab.grade === g} onClick={() => onChange({ slab: { ...slab, grade: g } })} className={chip(slab.grade === g)}>
+              <button key={g} type="button" aria-pressed={slab.grade === g} onClick={() => onChange({ slab: { ...slab, grade: g, ...(g === slab.grade ? {} : { pop: undefined }) } })} className={chip(slab.grade === g)}>
                 {format.number(Number(g))}
               </button>
             ))}
@@ -123,6 +126,13 @@ export function ScanSlab({ item, slab, prices = null, guest = false, messe = fal
         <p className="text-sm text-cream/70">{slab.company === "PSA" && slab.cert ? `${t("psaSales")} ` : ""}{t("certHint")}</p>
         {!check.direct && slab.cert && <p className="text-sm text-cream/70">{t("typeCert", { cert: slab.cert })}</p>}
       </div>
+
+      {known && (
+        <div className="space-y-2" data-testid="slab-raw-prices">
+          <p className="font-bold">{t("rawPrices")}</p>
+          <CardPriceBox prices={known} name={name || null} language={item.language} tcg={onepiece ? "one_piece" : "pokemon"} number={number} />
+        </div>
+      )}
 
       {sources.length > 0 && (
         <section className="card space-y-3" aria-labelledby="slab-sources" data-testid="slab-sources">
@@ -181,10 +191,10 @@ export function ScanSlab({ item, slab, prices = null, guest = false, messe = fal
 
 /**
  * Slab von Hand eingeben (ältere Slabs, spiegelndes Etikett). Kostet keinen Scan.
- * initial: Firma und Nummer vom QR-Code auf der Rückseite. onFront: Slab umdrehen und die Karte vorn erkennen lassen
- * (fehlt, wenn keine Scans mehr übrig sind, dann bleibt das Eintippen).
+ * initial: Firma und Nummer vom QR-Code auf der Rückseite. looking: Die App fragt gerade PSA nach der Karte.
+ * onFront: Slab umdrehen und die Karte vorn erkennen lassen (fehlt, wenn keine Scans mehr übrig sind, dann bleibt das Eintippen).
  */
-export function SlabForm({ initial = null, onFront, onBack, onDone }: { initial?: Slab | null; onFront?: () => void; onBack: () => void; onDone: (slab: Slab) => void }) {
+export function SlabForm({ initial = null, looking = false, onFront, onBack, onDone }: { initial?: Slab | null; looking?: boolean; onFront?: () => void; onBack: () => void; onDone: (slab: Slab) => void }) {
   const t = useTranslations("Slab");
   const [company, setCompany] = useState<SlabCompany>(initial?.company ?? "PSA");
   const [error, setError] = useState<"cert" | "card" | null>(null);
@@ -231,7 +241,7 @@ export function SlabForm({ initial = null, onFront, onBack, onDone }: { initial?
       {initial?.cert ? (
         <div className="card space-y-3" role="status" data-testid="slab-qr">
           <p className="font-bold">{t("qrRead", { slab: [initial.company, initial.grade].filter(Boolean).join(" "), cert: initial.cert })}</p>
-          <p>{t(onFront ? "turnOver" : "qrNext")}</p>
+          {looking ? <p className="font-semibold" data-testid="psa-looking">{t("psaLooking")}</p> : <p>{t(onFront ? "turnOver" : "qrNext")}</p>}
           <a href={certUrl(initial).href} target="_blank" rel="noopener noreferrer" className="btn btn-ghost w-full">{t(initial.company === "PSA" ? "checkPsa" : "check", { company: initial.company })}</a>
           <p className="text-sm">{t("certHint")}</p>
         </div>

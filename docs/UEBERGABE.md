@@ -40,7 +40,7 @@ Stand: 12. Dezember 2026.
 
 **Server-Variablen bei Cloudflare** (Dashboard → Workers → tracacon-app → Settings → Variables), je nach Funktion:
 `SUPABASE_SECRET_KEY`, `OPERATOR_*` (Impressum), `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (Mitteilungen), `ODOO_API_KEY`,
-`ODOO_LOGIN`, `ODOO_DB`, `INSTAGRAM_TOKEN`, `INSTAGRAM_AUTHOR`, optional `TURNSTILE_SITE_KEY` (Schutz vor Bots, siehe `docs/BOTSCHUTZ.md`), `CARD_SCAN_MODEL`, `SCANNER_FUER_ALLE` (Notschalter: `0` = Scanner nur für Team und Admins; ohne Eintrag oder `1` = für alle Mitglieder mit Scan-Guthaben).
+`ODOO_LOGIN`, `ODOO_DB`, `INSTAGRAM_TOKEN`, `INSTAGRAM_AUTHOR`, optional `PSA_API_TOKEN` (Karte zum QR-Code eines PSA-Slabs, siehe `docs/SCANNER.md`), `TURNSTILE_SITE_KEY` (Schutz vor Bots, siehe `docs/BOTSCHUTZ.md`), `CARD_SCAN_MODEL`, `SCANNER_FUER_ALLE` (Notschalter: `0` = Scanner nur für Team und Admins; ohne Eintrag oder `1` = für alle Mitglieder mit Scan-Guthaben).
 Öffentliche Werte (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) stehen in `.env.production`.
 
 ## 3. Technik in Kürze
