@@ -62,8 +62,8 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   const query = [rehearsal ? "probe=1" : "", desk ? "tageskasse=1" : ""].filter(Boolean).join("&");
   const screenUrl = `${base}?bildschirm=1${query ? `&${query}` : ""}`;
   // Derselbe QR-Code wie auf dem Monitor, damit die Vorschau stimmt
-  const guestQr = desk && rehearsal && !digitalWait ? null : await QRCode.toDataURL(`https://tracacon-app.sm-f98.workers.dev${base}${query ? `?${query}` : ""}`, { margin: 2, width: 480 });
-  const deskWaitQr = !desk && digitalWait && !rehearsal ? await QRCode.toDataURL(`https://tracacon-app.sm-f98.workers.dev${base}?tageskasse=1`,{margin:2,width:480}) : null;
+  const guestQr = await QRCode.toDataURL(`https://tracacon-app.sm-f98.workers.dev${base}${query ? `?${query}` : ""}`, { margin: 2, width: 480 });
+  const deskWaitQr = !desk ? await QRCode.toDataURL(`https://tracacon-app.sm-f98.workers.dev${base}?tageskasse=1${rehearsal ? "&probe=1" : ""}`,{margin:2,width:480}) : null;
   const here = `/team/einlass/${id}`;
   const tab = (key: "admissionLane" | "deskControl" | "deskPos", active: boolean, params: string[]) => <Link aria-current={active ? "page" : undefined}
     className={`${active ? "btn-primary" : "btn-ghost"} min-h-11 text-center`} href={`${here}${params.length ? `?${params.join("&")}` : ""}`}>{t(key)}</Link>;

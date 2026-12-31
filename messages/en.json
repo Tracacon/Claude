@@ -3928,6 +3928,7 @@
     "privateQr": "Private waiting place QR",
     "closeCode": "Done · hide code",
     "monitorQr": "Track your waiting number",
+    "monitorStatusQr": "View ticket desk status",
     "guestTitle": "Your digital waiting place",
     "guestHint": "Got a number from the ticket desk? Scan your private code or enter it here.",
     "code": "Your private code",

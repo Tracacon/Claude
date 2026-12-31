@@ -95,7 +95,8 @@ export function ParkStage({ eventId, scene, times, eventName, dayLabel, rehearsa
     ? [t("cardNext", { phase: t(`phase.${next.key}`) }), parkCountdown(scene.left), t("cardAt", { time: parkClockText(next.at) })]
     : times ? [t("cardEnds"), times.ends, t("clock")] : null;
   const entryQr = guestQr && (kind === "pause" || kind === "open" && state?.hasQueue) ? guestQr : null;
-  const qr = entryQr ?? (kind === "open" || kind === "pause" ? deskWaitQr ?? null : null);
+  // Einlass-QR hat Vorrang. Der Kassenstatus bleibt auch ohne aktive Warteschlange erreichbar.
+  const qr = entryQr ?? (kind !== "over" ? deskWaitQr ?? null : null);
 
   return <div className="tc-park-stage" data-kind={kind} data-card={!!card} data-stop={stop} data-qr={!!qr} data-soon={soon}>
     <div className="tc-park-bar"><img src="/tracacon-wortmarke.webp" alt="Tracacon" /><span>{rehearsal ? t("practice") : eventName}</span><b data-testid="park-clock">{clock} {t("clock")}</b></div>
@@ -120,8 +121,8 @@ export function ParkStage({ eventId, scene, times, eventName, dayLabel, rehearsa
         </div>
       </div>
       {card && <div className="tc-park-card"><span>{card[0]}</span><b data-long={card[1].length > 7 ? "2" : card[1].length > 5 ? "1" : undefined}>{card[1]}</b><i>{card[2]}</i></div>}
-      {qr && <div className="tc-park-qr"><img src={qr} alt={entry("guestQr")} /><span>{entryQr ? entry("guestScan") : wait("monitorQr")}</span></div>}
     </>}
+    {qr && <div className="tc-park-qr"><img src={qr} alt={entry("guestQr")} /><span>{entryQr ? entry("guestScan") : wait("monitorStatusQr")}</span></div>}
     <ParkFriends eventId={eventId} />
     {desk ? <p className="tc-park-notice" role="status" data-kind={desk}><b>{t(`desk.${desk}`)}</b><span>{t(`desk.${desk}Sub`)}</span></p>
       : times ? <ParkTrack times={times} scene={scene} /> : <p className="tc-park-strip">Trade · Card · Convention</p>}
