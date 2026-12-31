@@ -10,7 +10,7 @@ const rpc = async <T = Record<string, unknown>,>(who: string | null, sql: string
 const sell = (lines: { key: string; qty: number; cents: number }[], request: string = crypto.randomUUID()) =>
   rpc<{ sale: { receipt: number; ticketCode: string } }>(anna, "pos_sell($1,true,$2,0,$3,'bar','12:00','regular')", [event, request, JSON.stringify(lines)]);
 const tickets = async (sale: number) => (await rpc<Record<string, Ticket[]>>(anna, "pos_sale_tickets($1,true,$2)", [event, [sale]]))[String(sale)];
-const check = (code: string, admit: string | null = null) => rpc<Check>(anna, "pos_ticket_check($1,true,$2,$3)", [event, code, admit]);
+const check = (code: string, admit: string | null = null) => rpc<Check>(admin, "pos_ticket_check($1,true,$2,$3)", [event, code, admit]);
 const door = async (action: string, value: number | null = null) => {
   const s = await rpc<{ revision: number } | null>(admin, "entry_status_v3($1,true,true,false)", [event]);
   return rpc(admin, "entry_command_v3($1,true,$2,$3,$4,$5,0,false)", [event, action, value, s?.revision ?? 0, crypto.randomUUID()]);
@@ -102,6 +102,9 @@ it("zählt die Halle und merkt sich den Grund der Pause", async () => {
   expect(await rpc(anna, "entry_hall_change($1,true,1)", [event])).toMatchObject({ inside: 781, capacity: 900 });
   await expect(rpc(guest, "entry_hall_change($1,true,1)", [event])).rejects.toThrow();
 
+  await expect(rpc(anna, "entry_reason_set($1,true,'full')", [event])).rejects.toThrow(/forbidden/);
+  await expect(rpc(anna, "pos_ticket_check($1,true,$2,$3)", [event, "TEST", null])).rejects.toThrow(/forbidden/);
+  await expect(rpc(anna, "pos_ticket_check($1,true,$2,$3)", [event, "TEST", "one"])).rejects.toThrow(/forbidden/);
   await rpc(admin, "entry_reason_set($1,true,'wardrobe')", [event]);
   expect(await rpc(admin, "entry_status_v4($1,true,true,false)", [event])).toMatchObject({ pauseReason: "wardrobe" });
   expect(await rpc(admin, "entry_reason_set($1,true,'quatsch')", [event])).toEqual({ error: "invalid" });
@@ -113,13 +116,15 @@ it("setzt beim Neustart der Probe alles zurück und lässt sich zweimal ausführ
   expect(await rpc(anna, "entry_hall_get($1,true)", [event])).toMatchObject({ inside: 0, capacity: null });
   expect((await t.db.query<{ n: number }>("select count(*)::int n from public.pos_tickets where event_id=$1", [event])).rows[0].n).toBe(0);
   await t.db.exec(readFileSync(new URL("../../supabase/migrations/20261225220000_einlass_ordnen.sql", import.meta.url), "utf8"));
+  await t.db.exec(readFileSync(new URL("../../supabase/migrations/20261231040000_einlass_admin_rpc.sql", import.meta.url), "utf8"));
+  await t.db.exec(readFileSync(new URL("../../supabase/migrations/20261231040000_einlass_admin_rpc.sql", import.meta.url), "utf8"));
   await rpc(anna, "pos_desk_action($1,true,'open',null,$2)", [event, crypto.randomUUID()]);
   const { sale } = await sell([{ key: "adult", qty: 2, cents: 1490 }]);
   expect(await tickets(sale.receipt)).toHaveLength(2);
 });
 
 it("versieht ältere Verkäufe nachträglich mit Tickets", async () => {
-  const old = await createDb(["20261225220000_einlass_ordnen.sql", "20261225230000_hallenzaehler_stationen.sql", "20261229100000_belegungsmonitor_gast.sql"]);
+  const old = await createDb(["20261225220000_einlass_ordnen.sql", "20261225230000_hallenzaehler_stationen.sql", "20261229100000_belegungsmonitor_gast.sql", "20261231040000_einlass_admin_rpc.sql"]);
   const o = uid(1195), ev = uid(1196);
   await old.member(o, "Olli");
   await old.db.query("update public.profiles set role='admin' where id=$1", [o]);
