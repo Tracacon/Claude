@@ -9,6 +9,7 @@ import { dealerAvatarUrl, dealerLogoUrl } from "@/lib/dealer-challenge";
 import { DEALER_PRODUCTS, DEALER_TCGS } from "@/lib/event-details";
 import { FLOOR_DEALERS, FLOOR_TABLES, standLabel } from "@/lib/event-floor-plan";
 import { eventDay, eventSheet } from "@/lib/event-format";
+import { dealerChallengeEnabled } from "@/lib/event-feature-availability";
 import { hasDasKHallPlan } from "@/lib/event-hall-plan";
 import type { EventSummary } from "@/lib/events";
 import type { DealerOverviewEvent, DealerShop } from "@/lib/profiles";
@@ -203,7 +204,7 @@ export async function DealerProfile({ events, shop: ownShop, isMe, isPrivate = f
                     <div className="flex flex-wrap gap-1.5 text-xs">
                       {stand && stand.tables > 0 && <span className="rounded-full bg-tint/10 px-2.5 py-1 font-semibold"><InlineIcon name="table" /> {t("tables", { count: stand.tables })}</span>}
                       <span className="rounded-full bg-tint/10 px-2.5 py-1">{t("exhibitsAs", { name: ev.name })}</span>
-                      {c?.status === "approved" && <span className="rounded-full bg-brand/15 px-2.5 py-1 font-semibold text-brand-ink"><InlineIcon name="medal" /> {t("challengeOn")}</span>}
+                      {dealerChallengeEnabled(ev.event_id) && c?.status === "approved" && <span className="rounded-full bg-brand/15 px-2.5 py-1 font-semibold text-brand-ink"><InlineIcon name="medal" /> {t("challengeOn")}</span>}
                     </div>
 
                     {(hasOffer || isMe) && (
@@ -231,7 +232,7 @@ export async function DealerProfile({ events, shop: ownShop, isMe, isPrivate = f
                       </div>
                     )}
 
-                    {isMe && hasDasKHallPlan(ev) && (
+                    {isMe && hasDasKHallPlan(ev) && dealerChallengeEnabled(ev.event_id) && (
                       <p className="text-sm">
                         {c ? t(`challenge_${c.status}`) : t("challengeNone")}
                         {c?.claims != null && c.status === "approved" && ` ${t("claims", { count: c.claims })}`}
@@ -243,7 +244,7 @@ export async function DealerProfile({ events, shop: ownShop, isMe, isPrivate = f
                       ) : (
                         <Link href={`/termine/${ev.event_id}`} className="btn-primary flex-1">{t("toEvent")}</Link>
                       )}
-                      {isMe && hasDasKHallPlan(ev) && (
+                      {isMe && hasDasKHallPlan(ev) && dealerChallengeEnabled(ev.event_id) && (
                         <Link href={`/termine/${ev.event_id}/haendler-challenge`} className="btn-ghost flex-1">
                           {c ? t("challengeEdit") : t("challengeJoin")}
                         </Link>
