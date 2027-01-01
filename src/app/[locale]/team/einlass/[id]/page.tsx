@@ -74,7 +74,7 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   const watchQr=desk||rehearsal?null:await QRCode.toDataURL("https://tracacon-app.sm-f98.workers.dev"+publicMonitorPath(locale,id),{margin:4,width:480});
   const here = `/team/einlass/${id}`;
   const tab = (key: "admissionLane" | "deskControl" | "deskPos", active: boolean, params: string[]) => <Link aria-current={active ? "page" : undefined}
-    className={`${active ? "btn-primary" : "btn-ghost"} min-h-11 text-center`} href={`${here}${params.length ? `?${params.join("&")}` : ""}`}>{t(key)}</Link>;
+    className={`${active ? "btn-primary" : "btn-ghost"} min-h-11 text-center ${desk?"":"min-w-0 px-1 text-[13px] leading-tight sm:text-base"}`} href={`${here}${params.length ? `?${params.join("&")}` : ""}`}>{t(key)}</Link>;
   const probe = rehearsal ? ["probe=1"] : [];
   const gate = locked && <KasseGate event={id} initial={access && "state" in access ? access : { state: "none" }} practiceHref={`${here}?probe=1&tageskasse=1`} />;
   const leave = access && "state" in access && access.state === "unlocked" && <KasseLeave event={id} />;
@@ -113,21 +113,20 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
     {rehearsal && admin && <RehearsalReset event={id} />}
   </div>;
 
-  return <div className={desk ? "space-y-2" : "space-y-4"}>
+  return <div className="space-y-2">
     <div className="flex flex-wrap items-center justify-between gap-x-3">
       <Link href="/team/einlass" className="link inline-flex min-h-11 items-center gap-2 text-sm"><span aria-hidden>←</span>{t(admin ? "backEvents" : "backTeamEvents")}</Link>
       {switchLink}
     </div>
-    <header className={`rounded-xl border border-line bg-night-2 ${desk ? "px-3 py-1" : "px-4 py-3"}`}>
+    <header className={`rounded-xl border border-line bg-night-2 ${desk ? "px-3 py-1" : "px-3 py-2"}`}>
       <p className={`inline-flex rounded-full border border-line px-2 py-0.5 text-xs font-extrabold ${rehearsal ? "bg-sun/25 text-cream" : "bg-brand/15 text-cream"}`}>
         {t(rehearsal ? "practiceBadge" : admin ? "live" : "liveDesk")}
       </p>
       {desk
         ? <h1 className="text-xl font-extrabold">{t(view === "control" ? "deskControl" : "deskPos")} <span className="text-sm font-bold text-cream/75">· {event.name}</span></h1>
-        : <><h1 className="text-2xl font-extrabold">{t("title")}</h1>
-        <p className="text-sm font-bold">{event.name}</p>
-        <p className="mt-0.5 text-sm text-cream/75">{t(rehearsal ? "practiceHelp" : "liveHelp")}</p></>}
-      {rehearsal && admin && <RehearsalReset event={id} />}
+        : <><h1 className="text-xl font-extrabold">{t("title")} <span className="text-sm font-bold text-cream/75">· {event.name}</span></h1>
+        <p className="text-xs text-cream/75">{t(rehearsal ? "practiceHelp" : "liveHelp")}</p></>}
+      {desk && rehearsal && admin && <RehearsalReset event={id} />}
     </header>
     {!rehearsal && !entryControllable(event, await requestTime()) && <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 px-4 py-3 text-sm font-semibold">{t("tooEarly")}</p>}
     {(admin || rehearsal) && <nav className={`grid ${admin ? "grid-cols-3" : "grid-cols-2"} gap-1 rounded-xl border border-line bg-night-2 p-1`} aria-label={t("deviceChoice")}>
@@ -136,14 +135,12 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
       {tab("deskPos", view === "pos", [...probe, "tageskasse=1"])}
     </nav>}
     {view === "control" && <p className="text-xs text-cream/75">{t("deskControlHelp")}</p>}
-    {!desk && logLink}
-    {view !== "pos" && <Link className="btn-ghost min-h-11 inline-flex" href={`/team/einlass/${id}/warteliste${rehearsal?"?probe=1":""}`}>{tWait("scannerTitle")}</Link>}
+    {view === "control" && <Link className="btn-ghost min-h-11 inline-flex" href={`/team/einlass/${id}/warteliste${rehearsal?"?probe=1":""}`}>{tWait("scannerTitle")}</Link>}
     {!desk && <EntryConsole key={`entry-${id}-${rehearsal}`} entryDigital={entryDigital} initial={state} statusUrl={`${base}/status?team=1${rehearsal ? "&probe=1" : ""}`} screenUrl={screenUrl}
       setup={{ ...monitorDays(event, locale), eventId: id, eventName: event.name, times: park?.times ?? null, rehearsal, guestQr, watchQr }}
-      after={<ParkTimesForm eventId={id} saved={park?.times ?? null} ready={park !== null} suggestion={suggestion} />}>
-      <HallCounter event={id} rehearsal={rehearsal} admin={admin} />
-      {kasseDesk}
-    </EntryConsole>}
+      occupancy={<HallCounter event={id} rehearsal={rehearsal} admin={admin} />}
+      scanner={<Link className="btn-ghost min-h-11 px-2 text-sm" href={`/team/einlass/${id}/warteliste${rehearsal?"?probe=1":""}`}>{tWait("scannerTitle")}</Link>}
+      after={<><ParkTimesForm eventId={id} saved={park?.times ?? null} ready={park !== null} suggestion={suggestion} />{logLink}{rehearsal && admin && <RehearsalReset event={id} />}</>} />}
     {view === "pos" && <div className="mx-auto w-full max-w-2xl space-y-2">{leave}{!locked&&<StaffStation event={id} rehearsal={rehearsal} lane="desk"/>}{kasseDesk || <p className="card border-danger" role="alert">{(await getTranslations("Kasse"))("errors.unavailable")}</p>}</div>}
     {view === "control" && <div className="grid items-start gap-2 lg:grid-cols-2 lg:gap-4">
       <div className="min-w-0 space-y-2">{kasseDesk || <p className="card border-danger" role="alert">{(await getTranslations("Kasse"))("errors.unavailable")}</p>}</div>

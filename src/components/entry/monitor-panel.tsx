@@ -1,15 +1,18 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { saveOwnMusic } from "@/lib/park-sound";
 import { saveMonitorSettings, tellMonitors, type MonitorKind } from "@/lib/monitor-link";
 import { useRemoteMonitor } from "./use-remote-monitor";
 import { useMonitorRemote, useMonitorSettings } from "./use-monitor";
 
+export type MonitorStatus = "on" | "none" | "other" | "offline";
+
 /** Vorschau und Bedienung des Besuchermonitors im Team-Menü. */
-export function MonitorPanel({ kind, eventId, rehearsal, url, preview, children }: {
+export function MonitorPanel({ kind, eventId, rehearsal, url, preview, children, onStatus }: {
   kind: MonitorKind; eventId: string; rehearsal: boolean; url: string; preview: ReactNode; children?: ReactNode;
+  onStatus?: (status: MonitorStatus) => void;
 }) {
   const t = useTranslations("Monitor");
   const park = useTranslations("Park");
@@ -27,6 +30,7 @@ export function MonitorPanel({ kind, eventId, rehearsal, url, preview, children 
   const [screens, setScreens] = useState(0);
   const other = info !== null && (info.event !== eventId || info.probe !== rehearsal);
   const status = remoteConnected ? shared?.offline?"offline":"on" : !info ? "none" : other ? "other" : info.offline ? "offline" : "on";
+  useEffect(() => { onStatus?.(status); }, [onStatus,status]);
   const needsClick = info && !info.full && (hint === "click" || refused > seen);
 
   async function start(chosen?: number) {
@@ -48,7 +52,7 @@ export function MonitorPanel({ kind, eventId, rehearsal, url, preview, children 
         {t(`status.${status}`)}
       </p>
     </div>
-    <div className="overflow-hidden rounded-xl border-2 border-ink" role="img" aria-label={t("preview")}><div inert>{preview}</div></div>
+    {kind !== "einlass" && <div className="overflow-hidden rounded-xl border-2 border-ink" role="img" aria-label={t("preview")}><div inert>{preview}</div></div>}
     <div className="flex flex-wrap gap-2">
       {!info && !remoteConnected && <button type="button" className="btn-primary min-h-11 flex-1" onClick={() => void start()}>{t("open")}</button>}
       {other && <button type="button" className="btn-primary min-h-11 flex-1" onClick={() => tellMonitors({ type: "show", kind, url })}>{t(rehearsal ? "switchPractice" : "switchLive")}</button>}
@@ -64,6 +68,7 @@ export function MonitorPanel({ kind, eventId, rehearsal, url, preview, children 
       : !info&&!remoteConnected ? <p className="text-sm text-cream/75">{t("openHint")}</p> : null}
     {remoteConnected&&!info&&<p className="text-sm font-bold text-brand" data-testid="remote-connected">{t("remoteConnected")}</p>}
     {remoteError&&<p role="alert" className="text-danger">{t("remoteError")} ({remoteError})</p>}
+    {kind === "einlass" && <div className="mx-auto w-full max-w-xl overflow-hidden rounded-xl border-2 border-ink" role="img" aria-label={t("preview")}><div inert>{preview}</div></div>}
     {children}
     {(kind === "einlass" || screens > 1) && <details>
       <summary className="min-h-11 cursor-pointer py-2 font-bold">{t(kind === "einlass" ? "more" : "screen")}</summary>

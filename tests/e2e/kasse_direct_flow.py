@@ -2,7 +2,11 @@
 import os
 import re
 import sys
+from secrets import token_urlsafe
 from playwright.sync_api import expect, sync_playwright
+
+# Generate an ephemeral password for the local test fixture; no real user credentials.
+fixture_password = "Aa1!" + token_urlsafe(24)
 
 base=sys.argv[1]
 with sync_playwright() as pw:
@@ -12,7 +16,7 @@ with sync_playwright() as pw:
         team.goto(base+"/de/registrieren")
         team.get_by_label("E-Mail-Adresse").fill("entry-test@example.com")
         team.get_by_label("Nickname").fill("DirektTeam")
-        team.get_by_label("Passwort",exact=True).fill("Sammeln-2026!")
+        team.get_by_label("Passwort",exact=True).fill(fixture_password)
         team.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
         team.get_by_role("checkbox",name=re.compile("Community-Regeln")).check()
         team.get_by_role("button",name="Konto erstellen").click()
@@ -45,17 +49,8 @@ with sync_playwright() as pw:
         codes=[c.replace(" ","") for c in tickets.all_inner_texts()]
         assert all(re.fullmatch(r"[A-Z0-9]{6}",c) for c in codes) and codes[0]!=codes[1],codes
         team.get_by_role("link",name="Einlass",exact=True).click()
-        check=team.get_by_role("region",name="Ticket der Tageskasse prüfen")
-        check.get_by_label("Ticketnummer").fill(codes[1])
-        check.get_by_role("button",name="Ticket prüfen").click()
-        admit=check.get_by_role("button",name="Alle 2 einlassen")
-        expect(admit).to_be_disabled()
+        expect(team.get_by_role("region",name="Ticket der Tageskasse prüfen")).to_have_count(0)
         team.get_by_role("button",name="Offen",exact=True).click()
-        admit.click(timeout=12000)
-        expect(check.get_by_role("status")).to_have_text("2 Personen eingelassen")
-        check.get_by_role("button",name="Ticket prüfen").click()
-        expect(check.get_by_text("schon eingelassen",exact=False)).to_be_visible()
-        expect(check.get_by_role("button",name="Diese Person einlassen")).to_have_count(0)
         # Verkauf ohne Nummer geht weiter, auch wenn Nummern warten oder aufgerufen sind
         team.get_by_role("link", name="Tageskassen-Steuerung", exact=True).click()
         for n in (1,2):

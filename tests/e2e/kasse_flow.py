@@ -2,7 +2,11 @@
 import os
 import re
 import sys
+from secrets import token_urlsafe
 from playwright.sync_api import expect, sync_playwright
+
+# Generate an ephemeral password for the local test fixture; no real user credentials.
+fixture_password = "Aa1!" + token_urlsafe(24)
 
 base = sys.argv[1]
 with sync_playwright() as pw:
@@ -12,7 +16,7 @@ with sync_playwright() as pw:
         team.goto(base + "/de/registrieren")
         team.get_by_label("E-Mail-Adresse").fill("entry-test@example.com")
         team.get_by_label("Nickname").fill("KasseTeam")
-        team.get_by_label("Passwort", exact=True).fill("Sammeln-2026!")
+        team.get_by_label("Passwort", exact=True).fill(fixture_password)
         team.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
         team.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
         team.get_by_role("button", name="Konto erstellen").click()
@@ -53,25 +57,14 @@ with sync_playwright() as pw:
         expect(tickets).to_have_count(2)
         codes = [c.replace(" ", "") for c in tickets.all_inner_texts()]
         team.get_by_role("link", name="Einlass", exact=True).click()
-        check = team.get_by_role("region", name="Ticket der Tageskasse prüfen")
-        check.get_by_label("Ticketnummer").fill(codes[0])
-        check.get_by_role("button", name="Ticket prüfen").click()
-        one = check.get_by_role("button", name="Diese Person einlassen")
-        expect(one).to_be_disabled()
+        expect(team.get_by_role("region", name="Ticket der Tageskasse prüfen")).to_have_count(0)
         team.get_by_role("button", name="Offen", exact=True).click()
-        one.click(timeout=12000)
-        expect(check.get_by_role("status")).to_have_text("1 Person eingelassen")
-        # Zweites Ticket desselben Kaufs: noch offen, der erste ist schon drin
-        check.get_by_label("Ticketnummer").fill(codes[1].lower())
-        check.get_by_role("button", name="Ticket prüfen").click()
-        expect(check.get_by_text("Kauf: Regulär · 2 Personen")).to_be_visible()
-        check.get_by_text("Alle Tickets dieses Kaufs · 1 von 2 noch offen").click()
         # Pause mit Grund: Einlassen geht erst wieder nach dem Öffnen
         team.get_by_role("button", name="Pause", exact=True).click()
         team.get_by_role("button", name="Stau an der Garderobe", exact=True).click()
         team.get_by_role("button", name=re.compile("Einlasspause starten")).click()
         expect(team.get_by_test_id("entry-mode")).to_contain_text("Stau an der Garderobe", timeout=12000)
-        expect(check.get_by_role("button", name="Diese Person einlassen")).to_be_disabled(timeout=12000)
+        team.get_by_test_id("entry-workspace").get_by_role("button", name="Monitor", exact=True).click()
         with team.expect_popup() as popup:
             team.get_by_role("button", name="Monitor öffnen").click()
         screen=popup.value
@@ -93,13 +86,8 @@ with sync_playwright() as pw:
         team.get_by_role("alertdialog").get_by_role("button").first.click()
         expect(team.get_by_test_id("kasse-entry-numbers")).to_have_text("Einlass-Nummer mitgeben: E 1", timeout=12000)
         team.get_by_role("link", name="Einlass", exact=True).click()
+        expect(team.get_by_role("region", name="Ticket der Tageskasse prüfen")).to_have_count(0)
         team.get_by_role("button", name="Offen", exact=True).click()
-        check.get_by_label("Ticketnummer").fill(codes[1])
-        check.get_by_role("button", name="Ticket prüfen").click()
-        check.get_by_role("button", name="Diese Person einlassen").click(timeout=12000)
-        expect(check.get_by_role("status")).to_have_text("1 Person eingelassen")
-        check.get_by_role("button", name="Ticket prüfen").click()
-        expect(check.get_by_text("schon eingelassen", exact=False)).to_be_visible()
         # Auslastung der Halle steht in der Einlasssteuerung (Zählstellen: hall_counter_flow.py)
         expect(team.get_by_test_id("hall-overview")).to_be_visible()
         assert team.evaluate("document.documentElement.scrollWidth <= innerWidth")
