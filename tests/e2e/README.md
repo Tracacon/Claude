@@ -56,6 +56,8 @@ Kamera im Preis-Check (gleicher Server wie `scan_flow.py`, frischer Testserver):
 
 Kleine Fehler (Passwort zurücksetzen, Marktplatz, Drucken): `python3 tests/e2e/kleine_fehler_flow.py http://localhost:3005`
 
+Fehlende Texte im Browser (alle Seiten samt Team): `python3 tests/e2e/browser_texte_flow.py http://localhost:3005`
+
 Binder-Seite bei schlechtem Netz (gleicher Server, frischer Testserver): `python3 tests/e2e/page_scan_flow.py http://localhost:3005`
 
 Preis im Schnellmenü des Binders (frischer Testserver): `python3 tests/e2e/quick_price_flow.py http://localhost:3005`

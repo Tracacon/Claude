@@ -58,6 +58,7 @@ Zwei KIs ändern nie gleichzeitig dieselben Dateien. Ist ein Bereich belegt: Dan
 | Karten ohne Binder schnell einsortieren: Kartenmenü, Mehrfachauswahl, neuer Binder, Rückgängig (`src/components/binder`, `src/lib/actions/binders.ts`) | Claude | dieser PR | Auftrag am 1.1.; keine Datenbankänderung |
 | Zurück an dieselbe Stelle, neue Seiten beginnen oben, Feed behält nachgeladene Beiträge (`nav-tracker.tsx`, `scroll-memory.ts`, `feed-memory.ts`, `feed-list.tsx`) | Claude | dieser PR | Auftrag am 1.1. (Fehlersuche in der ganzen App); keine Datenbankänderung |
 | Kleine Fehler aus der Gesamtprüfung (Passwort zurücksetzen, Meine Inserate, Binder, Messepass-Kamera, Mitteilungen, Drucken) | Claude | dieser PR | nach der Messe übernehmen; keine Datenbankänderung |
+| Schnellere Seiten: nur nötige Texte an den Browser (`src/i18n/client-messages.ts`, Rahmen für Team, Admin, Moderation) | Claude | dieser PR | nach der Messe übernehmen; keine Datenbankänderung |
 | Kartenscanner, Kartenkatalog (`src/lib/card-*`, `scripts/katalog`, `scripts/scanner-messung`, `src/components/scan`) | Claude | – | frei für Absprache |
 | DAS-K-Rundgang in der App | ChatGPT | #168, #169 (übernommen) | Gemeinsamer Besucherraum und bestehender 3D-Einstieg |
 | Händlerstände im DAS-K-Rundgang (`public/rundgang-das-k/staende.v1.js`, kleine Anschlüsse in Grundriss, Bühne, Rundgang, Spiel; `src/lib/tour-stands*`, `/api/rundgang/staende`, `/api/rundgang/standbild`) | Claude | #172 (übernommen) | Auftrag von Daniel; Tische und Probe-Challenge unverändert |
