@@ -1,7 +1,7 @@
 import type { EntryState, PauseReason } from "./entry-state";
 import { parkSounds, type ParkScene } from "./park-monitor";
 
-export type ParkCue = string | { speech: string } | { signal: "notice" | "confirm" | "warning" };
+export type ParkCue = string | { speech: string; fallback?: string } | { signal: "notice" | "confirm" | "warning" };
 export type AnnouncementSnapshot = {
   scene: ParkScene;
   state: EntryState | null;
@@ -9,6 +9,9 @@ export type AnnouncementSnapshot = {
   manual: boolean;
   remainingSeconds?: number;
   handoff: number | null;
+  /** Bestätigte, bereits berücksichtigte Aufrufe; während Countdown/Pause halten. */
+  callCursor?: number;
+  paidCursor?: number[];
 };
 
 const reasons: Record<PauseReason, string> = {
@@ -17,7 +20,7 @@ const reasons: Record<PauseReason, string> = {
   full: "Die Halle ist momentan voll. Sobald wieder Platz frei ist, geht der Einlass weiter.",
   short: "Der Einlass pausiert kurz. Danke für eure Geduld.",
 };
-const speech = (value: string): ParkCue => ({ speech: value });
+const speech = (value: string, fallback?: string): ParkCue => fallback ? { speech: value, fallback } : { speech: value };
 const signal = (value: "notice" | "confirm" | "warning"): ParkCue => ({ signal: value });
 
 function estimate(now: AnnouncementSnapshot): string {
@@ -28,7 +31,7 @@ function estimate(now: AnnouncementSnapshot): string {
 function pauseCues(now: AnnouncementSnapshot): ParkCue[] {
   const reason = now.state?.pauseReason;
   return [signal("notice"), speech((reason ? reasons[reason] ?? "Der Einlass ist vorübergehend pausiert." : "Der Einlass ist vorübergehend pausiert.") +
-    estimate(now) + " Eure Tickets bleiben gültig. Bitte achtet auf die Anzeige und die Anweisungen des Teams.")];
+    estimate(now) + " Eure Tickets bleiben gültig. Achtet bitte auf die Anzeige.", reason === "full" ? "pause" : undefined)];
 }
 
 /** Eine Ansage entsteht aus einem bestätigten, sichtbaren Wechsel, nicht aus einem Button-Klick
@@ -37,11 +40,12 @@ export function entryAnnouncements(before: AnnouncementSnapshot | null, now: Ann
   if (!before) return [];
   const { scene, state, offline, manual, handoff } = now;
   const previous = before.scene;
-  if (offline || scene.kind === "check") {
-    return before.offline || previous.kind === "check" ? [] :
+  if (scene.kind === "check") {
+    return previous.kind === "check" ? [] :
       [signal("warning"), speech("Die Live-Anzeige ist gerade nicht verfügbar. Bitte achtet auf die Anweisungen des Einlass-Teams.")];
   }
-  if (before.offline || previous.kind === "check") {
+  if (offline) return []; // kurzer Aussetzer innerhalb der visuellen Schonfrist
+  if (previous.kind === "check") {
     // Nicht alte Aufrufe oder automatisch errechnete Öffnung nach einer Unterbrechung wiederholen.
     if (scene.kind === "pause") return pauseCues(now);
     if (scene.kind === "closed") return [signal("notice"), speech("Der Einlass ist geschlossen. Bei Fragen wendet euch bitte an das Team.")];
@@ -76,20 +80,48 @@ export function entryAnnouncements(before: AnnouncementSnapshot | null, now: Ann
     if (before.state && state?.hasQueue && !state.calledThrough && (!before.state.hasQueue || changed))
       cues.push(signal("notice"), speech("Bitte wartet auf den Aufruf eurer Wartenummer."));
     // Nur tatsächlich neu aufgerufene Nummern und ausschließlich im bestätigten offenen Status.
-    if (before.state && state && state.calledThrough > before.state.calledThrough) {
-      const first = state.lastCallFrom > 0 ? state.lastCallFrom : state.calledThrough;
+    const cursor = before.callCursor ?? before.state?.calledThrough;
+    if (cursor !== undefined && state && state.calledThrough > cursor) {
+      const first = Math.min(state.lastCallFrom || state.calledThrough, cursor + 1);
       cues.push(signal("confirm"), speech(first === state.calledThrough
         ? `Wartenummer E ${state.calledThrough}, bitte zum Haupteingang.`
         : `Wartenummern E ${first} bis ${state.calledThrough}, bitte zum Haupteingang.`));
     }
-    const previousPaid = new Set(before.state?.paidCalling ?? []);
+    const previousPaid = new Set(before.paidCursor ?? before.state?.paidCalling ?? []);
     const newPaid = before.state ? (state?.paidCalling ?? []).filter(n => !previousPaid.has(n)) : [];
     if (newPaid.length) cues.push(signal("confirm"), speech(newPaid.length === 1
-      ? `Tageskassen-Wartenummer E ${newPaid[0]}, bitte zum Haupteingang.`
-      : newPaid.length <= 8 ? `Tageskassen-Wartenummern E ${newPaid.join(", ")}, bitte zum Haupteingang.`
+      ? `Tageskassen-Wartenummer K ${newPaid[0]}, bitte zum Haupteingang.`
+      : newPaid.length <= 8 ? `Tageskassen-Wartenummern K ${newPaid.join(", ")}, bitte zum Haupteingang.`
       : "Die neu aufgerufenen Tageskassen-Wartenummern seht ihr auf der Anzeige. Bitte kommt zum Haupteingang."));
   }
   if (handoff !== null && handoff !== before.handoff)
     cues.push(signal("notice"), speech("Euer Warteplatz ist erstellt. Bitte scannt den angezeigten QR-Code."));
   return cues;
+}
+
+/** Der Ton folgt demselben bestätigten Zustand wie die Anzeige. Kurz verlorene
+ * Polls verändern den Ausgangspunkt nicht; nach echtem Check keine alten Aufrufe.
+ * Countdown und Pause halten den Aufrufcursor bis zur bestätigten Öffnung fest. */
+export function advanceAnnouncements(before: AnnouncementSnapshot | null, now: AnnouncementSnapshot) {
+  if (now.offline && (now.scene.kind !== "check" || !before)) return { next: before, cues: [] as ParkCue[], replace: false };
+  const cues = entryAnnouncements(before, now);
+  const old = before?.scene.kind;
+  const kind = now.scene.kind;
+  const prevCall = before?.callCursor ?? before?.state?.calledThrough;
+  const newCall = now.state?.calledThrough;
+  const reset = before?.state && now.state && (now.state.calledThrough < before.state.calledThrough || now.state.revision < before.state.revision);
+  const fresh = !before || old === "check" || kind === "check" || kind === "over" || reset;
+  // Nur sichtbare, bestätigte offene Aufrufe gelten als verarbeitet.
+  // Während einer Pause ist paidCalling absichtlich leer: bisherige K-Nummern behalten.
+  const next = {
+    ...now,
+    callCursor: fresh || kind === "open" ? newCall : prevCall ?? newCall,
+    paidCursor: fresh ? now.state?.paidCalling ?? [] : kind === "open"
+      ? [...new Set([...(before.paidCursor ?? before.state?.paidCalling ?? []), ...(now.state?.paidCalling ?? [])])]
+      : before.paidCursor ?? before.state?.paidCalling ?? [],
+  };
+  const critical = kind === "check" || kind === "closed" || kind === "over" || kind === "pause" &&
+    (old !== kind || before?.state?.pauseReason !== now.state?.pauseReason || (!before?.manual && now.manual));
+  const replace = !!reset || critical && (old !== kind || cues.length > 0);
+  return { next, cues, replace };
 }

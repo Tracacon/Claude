@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entryAnnouncements, type AnnouncementSnapshot } from "@/lib/entry-announcements";
+import { advanceAnnouncements, entryAnnouncements, type AnnouncementSnapshot } from "@/lib/entry-announcements";
 import { parkScene } from "@/lib/park-monitor";
 import type { EntryState } from "@/lib/entry-state";
 
@@ -52,17 +52,17 @@ describe("Einlass-Durchsagen", () => {
     expect(spoken(entryAnnouncements(b, snapshot("open", { calledThrough: 7, lastCallFrom: 7, hasQueue: true })))).toContain("Wartenummer E 7");
   });
   it("trennt Tageskassennummern, neuen persönlichen QR und Wartelistenmodus", () => {
-    expect(spoken(entryAnnouncements(snapshot("open"), snapshot("open", { paidCalling: [12] })))).toContain("Tageskassen-Wartenummer E 12");
+    expect(spoken(entryAnnouncements(snapshot("open"), snapshot("open", { paidCalling: [12] })))).toContain("Tageskassen-Wartenummer K 12");
     expect(entryAnnouncements(snapshot("open", { paidCalling: [12] }), snapshot("open", { paidCalling: [12] }))).toEqual([]);
     expect(spoken(entryAnnouncements(snapshot("pause"), snapshot("pause", {}, { handoff: 7 })))).toContain("QR-Code");
     expect(spoken(entryAnnouncements(snapshot("open"), snapshot("open", { hasQueue: true })))).toContain("Wartenummer");
   });
   it("stoppt bei Offline und sagt nach Wiederverbindung keine alten Nummern an", () => {
     const a = snapshot("open", { hasQueue: true, calledThrough: 3 });
-    const b = snapshot("open", { hasQueue: true, calledThrough: 6, lastCallFrom: 4 }, {offline: true});
+    const b = snapshot("check", { hasQueue: true, calledThrough: 6, lastCallFrom: 4 }, {offline: true});
     expect(spoken(entryAnnouncements(a, b))).toContain("nicht verfügbar");
     expect(spoken(entryAnnouncements(a, b))).not.toContain("Nummer 6");
-    expect(entryAnnouncements(b, {...b, offline: false})).toEqual([]);
+    expect(entryAnnouncements(b, snapshot("open", { hasQueue: true, calledThrough: 6, lastCallFrom: 4 }))).toEqual([]);
     expect(entryAnnouncements(b, b)).toEqual([]);
   });
   it("erhält Phasenfanfare und Ende, unterscheidet Schließung und Wiederöffnung", () => {
@@ -72,5 +72,45 @@ describe("Einlass-Durchsagen", () => {
     expect(spoken(entryAnnouncements(snapshot("open"), snapshot("closed")))).toContain("geschlossen");
     expect(spoken(entryAnnouncements(snapshot("closed"), snapshot("open")))).toContain("fortgesetzt");
     expect(entryAnnouncements(snapshot("closed"), snapshot("over"))).toEqual(["fanfare", "ende"]);
+  });
+});
+
+describe("Bestätigte Aufrufreihenfolge",()=>{
+  function step(before:AnnouncementSnapshot|null, now:AnnouncementSnapshot){return advanceAnnouncements(before,now);}
+  const open=(calledThrough:number,lastCallFrom=1,paidCalling:number[]=[])=>snapshot("open",{hasQueue:true,calledThrough,lastCallFrom,paidCalling});
+  it("kurzer Netzaussetzer überspringt keine E-Nummern, echte Check-Phase meldet nur einmal",()=>{
+    const a=step(null,open(3)).next;
+    const b=step(a,{...open(3),offline:true});
+    expect(b.next).toBe(a);expect(b.cues).toEqual([]);expect(b.replace).toBe(false);
+    const c=step(b.next,open(9,7));
+    expect(spoken(c.cues)).toContain("E 4 bis 9");expect(c.replace).toBe(false);
+    const d=step(c.next,snapshot("check",{calledThrough:9},{offline:true}));
+    expect(d.replace).toBe(true);expect(spoken(d.cues)).toContain("nicht verfügbar");
+    expect(step(d.next,snapshot("check",{calledThrough:9},{offline:true})).cues).toEqual([]);
+    expect(step(d.next,open(12,10)).cues).toEqual([]);
+  });
+  it("Aufrufe im Countdown werden nach der bestätigten Öffnung vollständig angesagt",()=>{
+    const a=step(null,open(3)).next;
+    let b=step(a,snapshot("countdown",{hasQueue:true,calledThrough:6,lastCallFrom:4}));
+    expect(spoken(b.cues)).not.toContain("E 4");expect(b.replace).toBe(false);
+    b=step(b.next,snapshot("countdown",{hasQueue:true,calledThrough:9,lastCallFrom:7}));
+    expect(b.cues).toEqual([]);
+    const c=step(b.next,open(9,7));
+    expect(spoken(c.cues)).toContain("E 4 bis 9");
+    expect(step(c.next,open(9,7)).cues).toEqual([]);
+  });
+  it("alte K-Gruppen nach Pause nicht erneut aufrufen, neue K-Nummern korrekt ansagen",()=>{
+    const a=step(null,open(3,1,[12])).next;
+    const b=step(a,snapshot("pause",{hasQueue:true,calledThrough:3,paidCalling:[],pauseReason:"full"}));
+    expect(b.replace).toBe(true);
+    const c=step(b.next,open(3,1,[12,13]));
+    expect(spoken(c.cues)).not.toContain("K 12");expect(spoken(c.cues)).toContain("K 13");
+    const q=step(c.next,{...open(3,1,[12,13]),handoff:7});
+    expect(q.replace).toBe(false);expect(spoken(q.cues)).toContain("QR-Code");
+  });
+  it("bei Abwärtskorrektur werden die alten ausstehenden Aufrufe verworfen",()=>{
+    const a=step(null,open(9)).next;const b=step(a,open(3));
+    expect(b.replace).toBe(true);expect(b.cues).toEqual([]);
+    expect(spoken(step(b.next,open(4,4)).cues)).toContain("E 4");
   });
 });
