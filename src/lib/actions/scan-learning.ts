@@ -24,7 +24,7 @@ export async function setScanLearning(allowed: boolean): Promise<{ ok: true } | 
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_scan_learning", { p_allowed: allowed === true });
   if (error) return { error: mapDbError(error) };
-  revalidatePath("/einstellungen/privatsphaere");
+  revalidatePath("/[locale]/einstellungen/privatsphaere", "page");
   return { ok: true };
 }
 

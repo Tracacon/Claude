@@ -27,8 +27,8 @@ export async function saveSearch(_prev: SavedSearchState, formData: FormData): P
     p_max_cents: max !== null && !Number.isNaN(max) && max <= 10_000_000 ? max : null,
   });
   if (error) return { error: mapDbError(error) };
-  revalidatePath("/marktplatz");
-  revalidatePath("/suchauftraege");
+  revalidatePath("/[locale]/marktplatz", "page");
+  revalidatePath("/[locale]/suchauftraege", "page");
   return { ok: true };
 }
 
@@ -39,7 +39,7 @@ export async function deleteSavedSearch(_prev: SavedSearchState, formData: FormD
   const supabase = await createClient();
   const { error } = await supabase.rpc("delete_saved_search", { p_id: id });
   if (error) return { error: mapDbError(error) };
-  revalidatePath("/suchauftraege");
-  revalidatePath("/marktplatz");
+  revalidatePath("/[locale]/suchauftraege", "page");
+  revalidatePath("/[locale]/marktplatz", "page");
   return { ok: true };
 }

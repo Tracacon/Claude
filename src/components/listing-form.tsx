@@ -525,7 +525,7 @@ export function ListingForm({
       </section>
 
       {/* Fester Knopf unten (über der unteren Leiste) */}
-      <div className="fixed inset-x-0 bottom-[calc(max(env(safe-area-inset-bottom),0.25rem)+3.5rem)] z-20 border-t border-line bg-night/95 px-4 py-3 backdrop-blur sm:bottom-[env(safe-area-inset-bottom)]">
+      <div className="fixed inset-x-0 bottom-[var(--bottom-nav)] z-20 border-t border-line bg-night/95 px-4 py-3 backdrop-blur md:bottom-[env(safe-area-inset-bottom)]">
         <div className="mx-auto max-w-2xl space-y-1">
           <FormError code={e._form} />
           {uploading && <p className="text-sm text-cream/70">{tErr("photos_pending")}</p>}

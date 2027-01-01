@@ -683,7 +683,7 @@ export function BinderView({
               data-testid="binder-select-bar"
               role="group"
               aria-label={t("moveMany")}
-              className="fixed inset-x-0 bottom-[calc(max(env(safe-area-inset-bottom),0.25rem)+3.5rem)] z-[45] border-t-[3px] border-ink bg-night-2 px-4 py-3 md:bottom-0"
+              className="fixed inset-x-0 bottom-[var(--bottom-nav)] z-[45] border-t-[3px] border-ink bg-night-2 px-4 py-3 md:bottom-0"
             >
               <div className="mx-auto max-w-2xl space-y-2">
                 <div className="flex items-center gap-4">

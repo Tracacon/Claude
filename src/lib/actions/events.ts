@@ -28,7 +28,7 @@ export async function renewCheckinCode(_prev: CodeState, formData: FormData): Pr
   const supabase = await createClient();
   const { error } = await supabase.rpc("team_checkin_code", { p_event: id, p_renew: true });
   if (error) return { error: mapDbError(error) };
-  revalidatePath(`/team/termine/${id}/aushang`);
+  revalidatePath("/[locale]/team/termine/[id]/aushang", "page");
   return { ok: true };
 }
 

@@ -269,7 +269,7 @@ export function ImageCropper({
 
   return (
     <div className="theme-dark fixed inset-0 z-50 flex flex-col bg-night" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="flex items-center justify-between border-b border-line px-4 py-3">
+      <div className="flex items-center justify-between border-b border-line px-4 py-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
         <button type="button" onClick={onCancel} className="text-cream/80">{t("cancel")}</button>
         <p className="font-semibold">{title}</p>
         <button type="button" onClick={confirm} className="font-bold text-brand-ink">{confirmLabel ?? t("apply")}</button>

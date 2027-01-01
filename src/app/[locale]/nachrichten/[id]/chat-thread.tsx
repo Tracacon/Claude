@@ -262,7 +262,7 @@ export function ChatThread({
 
       {canSend ? (
         <form
-          className="sticky bottom-[calc(env(safe-area-inset-bottom)+3.2rem)] z-10 -mx-4 border-t border-line bg-night/95 px-4 py-3 backdrop-blur md:bottom-0"
+          className="sticky bottom-[var(--bottom-nav)] z-10 -mx-4 border-t border-line bg-night/95 px-4 py-3 backdrop-blur md:bottom-0"
           onSubmit={(e) => {
             e.preventDefault();
             void send();
@@ -317,7 +317,7 @@ export function ChatThread({
 
       {preview && (
         <div className="fixed inset-0 z-50 flex flex-col bg-night" role="dialog" aria-modal="true" aria-label={t("previewTitle")}>
-          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
             <button type="button" onClick={closePreview} className="text-cream/80">{t("cancel")}</button>
             <p className="font-semibold">{t("previewTitle")}</p>
             <span className="w-16" />
