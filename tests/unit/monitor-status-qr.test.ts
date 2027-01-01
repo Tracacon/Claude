@@ -6,6 +6,7 @@ import { activeDeskNotice, MONITOR_DEFAULTS, parseMonitorSettings } from "@/lib/
 import { entryTime } from "@/lib/entry-state";
 import { parkScene, parkSeconds, type ParkTimes } from "@/lib/park-monitor";
 import {validDeskDisplay,deskDisplayKey} from "@/lib/desk-handoff-display";
+vi.mock("@/lib/actions/monitor-remote",()=>({readRemoteMonitor:vi.fn(),setRemoteMonitor:vi.fn()}));
 vi.mock("next-intl", () => ({ useTranslations: () => (key:string,params?:Record<string,number>) => key+(params?JSON.stringify(params):'') }));
 vi.mock("@/components/entry/park-friends", () => ({ ParkFriends: () => null }));
 const { DeskStage } = await import("@/components/entry/desk-stage");
@@ -28,4 +29,12 @@ describe("Wartelisten-Anzeige und Wartezeit",()=>{
  it("nur bei Verbindung innerhalb der Messe oder in Probe",()=>{expect(desk(null,true)).toContain('data-mode="issuing"');expect(desk({...base,closed:true},true,true)).not.toContain('data-mode="issuing"');expect(desk(null,true,false,6000)).not.toContain('data-mode="issuing"');expect(desk(null,true,false,6000,true)).toContain('data-mode="issuing"');});
  it("Aufruf und Öffnung unverändert, Schätzung ausdrücklich als Schätzung",()=>{expect(desk(base,true)).toContain('data-mode="open"');expect(desk({...base,cashManaged:true,cashCurrent:3},true)).toContain('data-mode="customer"');expect(desk({...base,closed:true,estimatedWaitMinutes:30},true)).toContain('estimatedMinutes');expect(desk({...base,closed:true,estimatedWaitMinutes:30},true,true)).not.toContain('estimatedMinutes');});
  it("trennt Event, Probe und Live; Auswahl verfällt nach 12 Stunden",()=>{const s=parseMonitorSettings(JSON.stringify({...MONITOR_DEFAULTS,deskNotice:{event:eventId,probe:true,at:1000}}));expect(activeDeskNotice(s,eventId,true,2000)).toBe(true);expect(activeDeskNotice(s,eventId,false,2000)).toBe(false);expect(activeDeskNotice(s,'other',true,2000)).toBe(false);expect(activeDeskNotice(s,eventId,true,1000+12*3600_000)).toBe(false);});
+});
+
+it("öffentlicher Live-QR bleibt getrennt vom persönlichen QR; persönlicher QR hat vorübergehend Vorrang",()=>{
+ const seconds=parkSeconds("12:00"),state={...base,hasQueue:true,entryDigitalWait:true};
+ const props={eventId,eventName:"Test",dayLabel:"Sonntag",times,rehearsal:false,state,time:entryTime(state,0),scene:{seconds,...parkScene(times,seconds,{hold:false,closed:false,live:true},0)},guestQr:null,party:0};
+ const watch=renderToStaticMarkup(React.createElement(ParkStage,{...props,watchQr:entryQr}));expect(watch).toContain(entryQr);expect(watch).toContain("watchQr");expect(watch).not.toContain(qr);
+ const personal=renderToStaticMarkup(React.createElement(ParkStage,{...props,watchQr:entryQr,handoff:{number:1,to:2,qr}}));expect(personal).toContain(qr);expect(personal).not.toContain(entryQr);
+ const mobile=renderToStaticMarkup(React.createElement(ParkStage,{...props,publicView:true}));expect(mobile).toContain('data-qr="false"');expect(mobile).not.toContain(entryQr);expect(mobile).not.toContain(qr);
 });

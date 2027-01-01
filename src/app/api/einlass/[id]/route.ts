@@ -29,11 +29,12 @@ export async function GET(request: Request, { params }: RouteContext<"/api/einla
   const cf = (() => { try { return getCloudflareContext(); } catch { return null; } })();
   const limiter = (cf?.env as { RL_IP_FLOOD?: RateLimiter } | undefined)?.RL_IP_FLOOD;
   const ip = request.headers.get("cf-connecting-ip");
-  if (limiter && ip) {
-    const permit = await limiter.limit({ key: `entry:${ip}` }).catch(() => ({ success: true }));
-    if (!permit.success) return Response.json(null, { status: 429, headers: clientHeaders });
+  async function allowed() {
+    if (!limiter || !ip) return true;
+    return (await limiter.limit({ key: `entry:${ip}` }).catch(() => ({ success: true }))).success;
   }
   if (number !== null) {
+    if (!await allowed()) return Response.json(null, { status: 429, headers: clientHeaders });
     if (!/^[1-9]\d{0,8}$/.test(number)) return Response.json(null, { status: 400, headers: clientHeaders });
     try {
       return Response.json({ ready: await readEntryTicket(id, desk, Number(number)) }, { headers: clientHeaders });
@@ -47,6 +48,8 @@ export async function GET(request: Request, { params }: RouteContext<"/api/einla
     const hit = await cache?.match(key).catch(() => undefined);
     if (hit) state = (await hit.json() as { state: PublicEntryState | null }).state;
     else {
+      // Hundreds of visitors can share one Wi-Fi IP. Cache hits read the same public snapshot; only uncached requests reach the database or rate limiter.
+      if (!await allowed()) return Response.json(null, { status: 429, headers: clientHeaders });
       state = await sharedRequest(id.toLowerCase(), desk);
       if (state && cache && cf) {
         const response = Response.json({ state }, { headers: { "Cache-Control": `public, max-age=${cacheSeconds}` } });

@@ -18,7 +18,7 @@ const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matc
 
 export type ParkSetup = {
   eventId: string; eventName: string; timeZone: string; firstDay: string; lastDay: string; dayLabel: string;
-  times: ParkTimes | null; rehearsal: boolean; guestQr: string | null;
+  times: ParkTimes | null; rehearsal: boolean; guestQr: string | null; watchQr?:string|null;
 };
 type Live = Pick<ReturnType<typeof useEntryState>, "state" | "offline" | "time">;
 
@@ -44,12 +44,12 @@ export function useParkScene({ eventId, times: initialTimes, timeZone, firstDay,
   return { scene, times, shift, jump };
 }
 
-export function ParkStage({ eventId, scene, times, eventName, dayLabel, rehearsal, state, time, guestQr, party, desk = null, handoff=null }: {
+export function ParkStage({ eventId, scene, times, eventName, dayLabel, rehearsal, state, time, guestQr, party, desk = null, handoff=null,watchQr=null,publicView=false }: {
   eventId: string;
   scene: ParkScene & { seconds: number }; times: ParkTimes | null; eventName: string; dayLabel: string; rehearsal: boolean;
   state: EntryState | null; time: ReturnType<typeof useEntryState>["time"]; guestQr: string | null; party: number;
   /** Tageskasse hat gerade geöffnet oder geschlossen */
-  desk?: "open" | "closed" | null; handoff?:DeskHandoffDisplay|null;
+  desk?: "open" | "closed" | null; handoff?:DeskHandoffDisplay|null; watchQr?:string|null;publicView?:boolean;
 }) {
   const t = useTranslations("Park");
   const ew=useTranslations("EntryWait");
@@ -98,7 +98,8 @@ export function ParkStage({ eventId, scene, times, eventName, dayLabel, rehearsa
     : times ? [t("cardEnds"), times.ends, t("clock")] : null;
   const personal=handoff&&state&&!state.closed&&kind!=="over"&&kind!=="check"&&state.calledThrough<handoff.number?handoff:null;
   if(personal){head=ew("head");title=entryRange(personal.number,personal.to??personal.number);sub=ew("scanNow");extra=null;}
-  const qr = personal?.qr??(guestQr && (kind === "pause" || kind === "open" && state?.hasQueue) ? guestQr : null);
+  const watching=!!watchQr&&!personal&&kind!=="over"&&kind!=="check";
+  const qr = personal?.qr??(watching?watchQr:null)??(guestQr && (kind === "pause" || kind === "open" && state?.hasQueue) ? guestQr : null);
 
   return <div className="tc-park-stage" data-kind={kind} data-card={!!card} data-stop={stop} data-qr={!!qr} data-soon={soon}>
     <div className="tc-park-bar"><img src="/tracacon-wortmarke.webp" alt="Tracacon" /><span>{rehearsal ? t("practice") : eventName}</span><b data-testid="park-clock">{clock} {t("clock")}</b></div>
@@ -124,8 +125,8 @@ export function ParkStage({ eventId, scene, times, eventName, dayLabel, rehearsa
       </div>
       {card && <div className="tc-park-card"><span>{card[0]}</span><b data-long={card[1].length > 7 ? "2" : card[1].length > 5 ? "1" : undefined}>{card[1]}</b><i>{card[2]}</i></div>}
     </>}
-    {qr && <div className="tc-park-qr"><img src={qr} alt={entry("guestQr")} /><span>{personal?ew("qr"):entry("guestScan")}</span></div>}
-    <ParkFriends eventId={eventId} />
+    {qr && <div className="tc-park-qr"><img src={qr} alt={watching?t("watchQr"):entry("guestQr")} /><span>{personal?ew("qr"):watching?t("watchQr"):entry("guestScan")}</span></div>}
+    <ParkFriends eventId={eventId} publicView={publicView} />
     {desk ? <p className="tc-park-notice" role="status" data-kind={desk}><b>{t(`desk.${desk}`)}</b><span>{t(`desk.${desk}Sub`)}</span></p>
       : times ? <ParkTrack times={times} scene={scene} /> : <p className="tc-park-strip">Trade · Card · Convention</p>}
     {kind === "open" && <Confetti key={party} party={party} />}

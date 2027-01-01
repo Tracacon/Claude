@@ -15,7 +15,9 @@ const controlRole=async (rehearsal:boolean)=>{const p=await getMyProfile();retur
 export async function deskWaitIssue(input: {event:string;rehearsal:boolean;request:string;code:string;persons:number}):Promise<{ok:true;number:number}|Fail>{
  const v=z.object({...base,request:z.uuid(),code,persons:z.number().int().min(1).max(50)}).safeParse(input);
  if(!v.success||!await controlRole(v.data.rehearsal))return {error:'forbidden'};
- const p=v.data;const {data,error}=await (await createClient()).rpc('desk_wait_issue_handoff',{p_event:p.event,p_rehearsal:p.rehearsal,p_request:p.request,p_handoff:p.code,p_persons:p.persons});
+ const p=v.data;const db=await createClient();const args={p_event:p.event,p_rehearsal:p.rehearsal,p_request:p.request,p_handoff:p.code};
+ let {data,error}=await db.rpc('monitor_remote_issue',{...args,p_lane:'desk',p_count:p.persons});
+ if(error?.code==='PGRST202')({data,error}=await db.rpc('desk_wait_issue_handoff',{...args,p_persons:p.persons}));
  return error||!data?{error:error?.code==='PGRST202'?'missing':'unavailable'}:data;
 }
 export async function deskWaitRedeem(input:{event:string;rehearsal:boolean;handoff:string;privateCode:string}):Promise<{ok:true;number:number}|Fail>{

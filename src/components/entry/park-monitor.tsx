@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslations } from "next-intl";
 import type { EntryState } from "@/lib/entry-state";
+import { useRemoteMonitor } from "./use-remote-monitor";
 import { saveMonitorSettings } from "@/lib/monitor-link";
 import { parkSounds, type ParkKind, type ParkScene } from "@/lib/park-monitor";
 import { loadOwnMusic, ParkSound } from "@/lib/park-sound";
@@ -18,8 +19,11 @@ export function ParkMonitor({ setup, initial, statusUrl, deskUrl }: { setup: Par
   const stage = useRef<HTMLDivElement>(null);
   const live = useEntryState(initial, statusUrl, 2300, true);
   const { scene, times, shift } = useParkScene(setup, live);
-  const handoff=useDeskDisplay(setup.eventId,setup.rehearsal,"entry");
-  const { sound: soundOn, volume, music } = useMonitorSettings();
+  const local=useMonitorSettings();
+  const remote=useRemoteMonitor(setup.eventId,setup.rehearsal,"entry",{full:false,offline:live.offline,sound:local.sound,volume:local.volume});
+  const shared=remote.state&&!("error"in remote.state)?remote.state:null;
+  const handoff=useDeskDisplay(setup.eventId,setup.rehearsal,"entry",remote.state);
+  const soundOn=shared?.sound??local.sound,volume=shared?.volume??local.volume,music=local.music;
   const { party, sound, retry, player } = useShow(scene, live.state?.calledThrough ?? 0, { soundOn, volume, music, shift }, live.state?.pauseReason ?? null);
   const desk = useDeskNotice(deskUrl, scene?.kind === "countdown", player);
   const { full, fullscreen } = useMonitorHost("einlass", () => stage.current, { event: setup.eventId, probe: setup.rehearsal, sound, offline: live.offline });
@@ -29,13 +33,15 @@ export function ParkMonitor({ setup, initial, statusUrl, deskUrl }: { setup: Par
   return <div className="tc-park-page" onPointerDown={retry}>
     <div className="tc-park" ref={stage} onClick={() => { if (!full) void fullscreen(); }}>
       {scene && <ParkStage eventId={setup.eventId} scene={scene} times={times} eventName={setup.eventName} dayLabel={setup.dayLabel} rehearsal={setup.rehearsal}
-        state={live.state} time={live.time} guestQr={live.state?.entryDigitalWait?null:setup.guestQr} handoff={live.offline?null:handoff} party={party} desk={desk} />}
+        state={live.state} time={live.time} guestQr={live.state?.entryDigitalWait?null:setup.guestQr} handoff={live.offline?null:handoff} watchQr={setup.watchQr} party={party} desk={desk} />}
     </div>
-    <MonitorBar fullscreen={fullscreen}>
-      <button type="button" className="tc-monitor-button" aria-pressed={soundOn} onClick={() => saveMonitorSettings({ sound: !soundOn })}>{t(soundOn ? "soundOff" : "soundOn")}</button>
+    <MonitorBar fullscreen={fullscreen}>{remote.state&&"error"in remote.state&&remote.state.error==="forbidden"&&<RemoteLogin/>}
+      <button type="button" className="tc-monitor-button" aria-pressed={soundOn} onClick={() => {void remote.change("sound",soundOn?0:1).then(r=>{if("error"in r)saveMonitorSettings({sound:!soundOn});});}}>{t(soundOn ? "soundOff" : "soundOn")}</button>
     </MonitorBar>
   </div>;
 }
+
+function RemoteLogin(){const t=useTranslations("Monitor");return <span>{t("remoteLogin")}</span>;}
 
 /** Ton und Konfetti beim Wechsel der Bilder */
 function useShow(scene: ParkScene | null, called: number, { soundOn, volume, music, shift }: { soundOn: boolean; volume: number; music: number; shift: number | null }, reason: string | null = null) {

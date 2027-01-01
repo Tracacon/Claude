@@ -10,6 +10,7 @@ import { ParkFriends } from "./park-friends";
 import { useLost, useWakeLock } from "./park-stage";
 import { useEntryState } from "./use-entry-state";
 import { useMonitorHost, useMonitorSettings, useMonitorClock } from "./use-monitor";
+import { useRemoteMonitor } from "./use-remote-monitor";
 import { useDeskDisplay } from "./use-desk-display";
 import type { DeskHandoffDisplay } from "@/lib/desk-handoff-display";
 import { activeDeskNotice } from "@/lib/monitor-link";
@@ -20,15 +21,18 @@ export type DeskSetup = { eventId: string; eventName: string; rehearsal: boolean
 /** Besuchermonitor an der Tageskasse. Gesteuert wird er im Team-Menü. */
 export function DeskScreen({ setup, initial, statusUrl }: { setup: DeskSetup; initial: EntryState | null; statusUrl: string }) {
   const stage = useRef<HTMLDivElement>(null);
+  const t=useTranslations("Monitor");
   const live = useEntryState(initial, statusUrl, 2300, true);
   const { full, fullscreen } = useMonitorHost("kasse", () => stage.current, { event: setup.eventId, probe: setup.rehearsal, sound: "off", offline: live.offline });
   const notice = useMonitorSettings();
   const now=useMonitorClock();
-  const handoff=useDeskDisplay(setup.eventId,setup.rehearsal);
+  const remote=useRemoteMonitor(setup.eventId,setup.rehearsal,"desk",{full,offline:live.offline});
+  const handoff=useDeskDisplay(setup.eventId,setup.rehearsal,"desk",remote.state);
+  const selected=remote.state&&!("error"in remote.state)?remote.state.notice:remote.state&&"error"in remote.state&&remote.state.error==="missing"?activeDeskNotice(notice,setup.eventId,setup.rehearsal,now):false;
   useWakeLock();
   return <div className="tc-park-page">
-    <div className="tc-park" ref={stage} onClick={() => { if (!full) void fullscreen(); }}><DeskStage setup={setup} live={live} queueNotice={activeDeskNotice(notice, setup.eventId, setup.rehearsal, now)} now={now} handoff={handoff} /></div>
-    <MonitorBar fullscreen={fullscreen} />
+    <div className="tc-park" ref={stage} onClick={() => { if (!full) void fullscreen(); }}><DeskStage setup={setup} live={live} queueNotice={selected} now={now} handoff={handoff} /></div>
+    <MonitorBar fullscreen={fullscreen}>{remote.state&&"error"in remote.state&&remote.state.error==="forbidden"&&<span>{t("remoteLogin")}</span>}</MonitorBar>
   </div>;
 }
 
@@ -53,7 +57,7 @@ export function DeskStage({ setup, live: { state, offline, time }, queueNotice=f
     : mode === "call" ? state!.lastCallFrom === state!.calledThrough ? t("numberOne", { number: state!.calledThrough }) : t("numberRange", { from: state!.lastCallFrom, to: state!.calledThrough })
     : t(`title.${mode}`);
   const sub = mode === "open" && state?.hasQueue ? t("sub.openQueue") : t(`sub.${mode}`);
-  // Kein generischer QR. Nur der zuletzt ausgegebene Einmal-QR am lokalen Kassenmonitor.
+  // Kein generischer QR. Nur der zuletzt ausgegebene Einmal-QR am Kassenmonitor.
   const qr = activeQr?.qr??null;
   const clock = mode === "stop" && !time.manual;
 

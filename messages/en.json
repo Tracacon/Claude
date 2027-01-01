@@ -301,7 +301,18 @@
       "early": "Early Access first, then regular entry.",
       "app": "Get the Tracacon App: event pass, raffle and card scanner."
     },
-    "tryHour": "1 hour before start"
+    "tryHour": "1 hour before start",
+    "watchQr": "LIVE ENTRY ON YOUR PHONE",
+    "watchTitle": "Live admission",
+    "watchBack": "Event",
+    "watchOffline": "Checking connection",
+    "watchOnline": "Updates automatically",
+    "watchHint": "Live information is not permission to enter. Follow announcements at the venue.",
+    "watchQueue": "My admission waiting list",
+    "watchDesk": "Ticket desk",
+    "watchEventToday": "Admission status, calls and countdown directly on your phone.",
+    "watchEventLater": "Live on event day: admission status and countdown.",
+    "watchOpen": "Open live view"
   },
   "Entry": {
     "deskSingleCall": "Customer K {number}: Please come to the ticket desk",
@@ -3611,14 +3622,17 @@
     "screenNumber": "Screen {number}",
     "startFull": "Start full screen",
     "barHint": "Click the picture to start full screen. Control it in the team menu. Press Esc to exit.",
-    "fullFailed": "Full screen didn’t work. Press F11."
+    "fullFailed": "Full screen didn’t work. Press F11.",
+    "remoteConnected": "Visitor screen connected · remote controls active",
+    "remoteError": "Could not update the screen. Check your connection.",
+    "remoteLogin": "Sign in as team or admin on this computer to show individual QR codes."
   },
   "DeskScreen": {
     "strip": "Get your ticket for today right here",
     "noticeLabel": "Display while the desk is closed",
     "noticeClosed": "Desk closed",
     "noticeQueue": "Show waiting list",
-    "noticeHint": "Only the monitor display changes. Ticket sales stay closed; the display updates immediately on this computer.",
+    "noticeHint": "Only the screen changes, including other connected devices. Ticket sales stay closed.",
     "stripIssuing": "We’ll call you when tickets become available.",
     "handoffLabel": "Scan QR code",
     "stripHandoff": "This code can only be claimed once.",
@@ -3661,7 +3675,8 @@
     },
     "stripPause": "Thanks for your patience",
     "numberOne": "Number K {number}",
-    "numberRange": "Numbers K {from}–{to}"
+    "numberRange": "Numbers K {from}–{to}",
+    "remoteError": "Could not update the screen."
   },
   "MonitorFigures": {
     "title": "Figures on the monitor",
