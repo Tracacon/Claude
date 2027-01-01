@@ -69,6 +69,7 @@ describe("Ausgabe nach Netzabbruch", () => {
   it("liest eine offene Ausgabe nach dem Neuladen wieder ein", () => {
     const first = issueAttempt(null, 4);
     expect(storedAttempt(JSON.stringify(first))).toEqual(first);
+    expect(storedAttempt('{"request":"a","code":"b","persons":2}')).toEqual({ request: "a", handoff: "b", persons: 2 }); // alte Fassung
     for (const bad of [null, "", "{", "{}", '{"request":"a","handoff":"b"}']) expect(storedAttempt(bad)).toBeNull();
   });
 

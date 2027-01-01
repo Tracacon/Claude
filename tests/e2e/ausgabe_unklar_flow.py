@@ -76,4 +76,16 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.environ.get(
         p.get_by_role("heading", name="Messe Kornwestheim").locator("..").get_by_role("link", name="Probe starten").click()
         p.get_by_role("link", name="Tageskassen-Steuerung", exact=True).click()
         check(p.get_by_test_id("desk-wait-control"), "Wartelistennummer erstellen", "K 1")
-        print("ok  Tageskasse")
+        # Platz angelegt, aber der QR-Code lässt sich nicht zeichnen: Nach dem Neuladen gibt es denselben Platz, keinen zweiten
+        sent.clear()
+        control, box = p.get_by_test_id("desk-wait-control"), p.get_by_test_id("open-issue")
+        p.evaluate("() => { HTMLCanvasElement.prototype.toDataURL = () => { throw new Error('QR') } }")
+        control.get_by_role("button", name="Wartelistennummer erstellen", exact=True).click()
+        expect(box).to_be_visible()
+        p.reload()
+        expect(box).to_be_visible()
+        box.get_by_role("button", name=re.compile("^Dieselbe Gruppe")).click()
+        expect(p.get_by_test_id("private-desk-qr")).to_contain_text("K 2")
+        expect(box).to_have_count(0)
+        assert len(sent) == 2 and sent[0] == sent[1], "Nach dem QR-Fehler darf kein zweiter Platz entstehen"
+        print("ok  Tageskasse, auch nach QR-Fehler")

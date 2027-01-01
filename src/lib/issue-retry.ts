@@ -12,11 +12,13 @@ export function issueAttempt(previous: unknown, persons: number): IssueAttempt {
   return { request: crypto.randomUUID(), handoff: newDeskCode(), persons };
 }
 
-/** Gespeicherte offene Ausgabe lesen; Unbrauchbares zählt als keine */
+/** Gespeicherte offene Ausgabe lesen; Unbrauchbares zählt als keine. Ältere Fassungen der Tageskasse nannten handoff noch code. */
 export function storedAttempt(raw: string | null): IssueAttempt | null {
   try {
-    const p = JSON.parse(raw ?? "null") as Partial<IssueAttempt> | null;
-    return p && typeof p.request === "string" && typeof p.handoff === "string" && Number.isInteger(p.persons) ? (p as IssueAttempt) : null;
+    const p = JSON.parse(raw ?? "null") as (Partial<IssueAttempt> & { code?: unknown }) | null;
+    const handoff = p?.handoff ?? p?.code;
+    if (!p || typeof p.request !== "string" || typeof handoff !== "string" || typeof p.persons !== "number" || !Number.isInteger(p.persons)) return null;
+    return { request: p.request, handoff, persons: p.persons };
   } catch {
     return null;
   }

@@ -23,9 +23,10 @@ export function EntryWaitControl({event,rehearsal,enabled,onEnabledChange,canIss
    const r=await entryWaitIssue({event,rehearsal,...p});
    if('error'in r&&r.error!=='unavailable'){forget();setError(t('issueError'));return;}
    if('error'in r||r.from===null||r.to===null){setOpen(p);return;}
-   forget();
    const qr=await QRCode.toDataURL(`${window.location.origin}/${locale}/einlass/${event}${rehearsal?'?probe=1':''}#einlass=${p.handoff}`,{width:400,margin:4});
-   setLast({from:r.from,to:r.to,qr,handoff:p.handoff});publishDeskDisplay(event,rehearsal,{number:r.from,to:r.to,qr},'entry');void refresh();
+   setLast({from:r.from,to:r.to,qr,handoff:p.handoff});publishDeskDisplay(event,rehearsal,{number:r.from,to:r.to,qr},'entry');
+   forget(); // erst jetzt: Ohne angezeigten QR-Code bleibt die Ausgabe offen, auch nach dem Neuladen
+   void refresh();
   }catch{setOpen(p)}})}
  function toggle(){start(async()=>{try{setError('');const r=await entryWaitConfigure(event,!enabled);if('error'in r){setError(t('issueError'));return;}onEnabledChange(!enabled);if(enabled){setLast(null);publishDeskDisplay(event,rehearsal,null,'entry');}}catch{setError(t('issueError'))}})}
  function warn(){start(async()=>{const r=await entryWaitWarn({event,rehearsal}).catch(()=>({error:'unavailable'}));setError('error'in r?t('warnError'):t('warnSent'));})}

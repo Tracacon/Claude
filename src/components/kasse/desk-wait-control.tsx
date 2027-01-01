@@ -26,9 +26,10 @@ export function DeskWaitControl({event,rehearsal,enabled,admin,afterChange,onEna
   try{setMessage('');remember(p);
    const r=await deskWaitIssue({event,rehearsal,request:p.request,code:p.handoff,persons:p.persons});
    if('error'in r){if(r.error==='unavailable'){setOpen(p);return;}forget();setMessage(t(r.error==='missing'?'handoffMigrationMissing':'issueError'));return;}
-   forget();
    const url=`${window.location.origin}/${locale}${deskGuestPath(event,rehearsal)}#uebergabe=${p.handoff}`;
-   const qr=await QRCode.toDataURL(url,{width:400,margin:4});setIssued({number:r.number,code:p.handoff,qr});publishDeskDisplay(event,rehearsal,{number:r.number,qr});afterChange?.();void refresh();
+   const qr=await QRCode.toDataURL(url,{width:400,margin:4});setIssued({number:r.number,code:p.handoff,qr});publishDeskDisplay(event,rehearsal,{number:r.number,qr});
+   forget(); // erst jetzt: Ohne angezeigten QR-Code bleibt die Ausgabe offen, auch nach dem Neuladen
+   afterChange?.();void refresh();
   }catch{setOpen(p)}})}
  function clearDisplay(){const number=displayed?.number;setIssued(null);publishDeskDisplay(event,rehearsal,null);saveMonitorSettings({deskNotice:null});if(number)void setRemoteMonitor({event,rehearsal,lane:"desk",action:"clear",number}).then(r=>{if("error"in r&&r.error!=="missing")setMessage(t("issueError"));});}
  function saveEstimate(minutes:number|null){start(async()=>{try{const r=await deskWaitSetEstimate({event,rehearsal,minutes});if('error'in r){setMessage(t('issueError'));return;}setEstimateDraft(null);setMessage(t('estimateSaved'));void refresh();}catch{setMessage(t('issueError'))}})}
