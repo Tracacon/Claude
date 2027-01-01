@@ -24,7 +24,9 @@ import {
   standPath,
 } from "@/lib/event-floor-plan";
 
-const FLOOR_WIDTH = Number(FLOOR_VIEWBOX.split(" ")[2]);
+const [, , FLOOR_WIDTH, FLOOR_HEIGHT] = FLOOR_VIEWBOX.split(" ").map(Number);
+const ZOOM_WIDTHS = [0, 1260, 2100, 3150] as const;
+const searchable = (value: string) => value.normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "");
 const TABLE_FILL = { purple: "#653aa5", red: "#d84b60", lime: "#b9ed74", turquoise: "#52cbd4" } as const;
 
 /** Erste Position jeder Standnummer (manche Stände haben zwei Schilder): dort steht der Charakter der Händler-Challenge */
@@ -55,9 +57,19 @@ export function EventFloorPlan({ logos, brands = {}, infos = {}, characters = {}
   const events = useTranslations("Events");
   const tD = useTranslations("DealerProfile");
   const [active, setActive] = useState<number | null>(() => (initialStand && FLOOR_DEALERS.some((d) => d.nr === initialStand) ? initialStand : null));
-  const toggle = (nr: number) => setActive((cur) => (cur === nr ? null : nr));
+  const [query, setQuery] = useState("");
+  const [zoom, setZoom] = useState(initialStand ? 2 : 1);
+  const [locateTick, setLocateTick] = useState(0);
+  const locate = () => { setZoom(z => Math.max(z, 2)); setLocateTick(n => n + 1); };
+  const select = (nr: number) => { setActive(nr); locate(); };
+  const toggle = (nr: number) => { if (active === nr) setActive(null); else select(nr); };
   const nameFor = (nr: number, fallback: string) => brands[nr]?.name ?? fallback;
   const activeDealer = FLOOR_DEALERS.find((d) => d.nr === active);
+  const q = searchable(query.trim());
+  const numberQuery = q.match(/^(?:stand\s*)?#?\s*0*(\d+)$/);
+  const dealers = FLOOR_DEALERS.filter(d => !q || (numberQuery
+    ? standLabel(d.nr) === Number(numberQuery[1])
+    : searchable([d.name, nameFor(d.nr, d.name), infos[d.nr]?.shopName ?? ""].join(" ")).includes(q)));
   const [unavailable, setUnavailable] = useState<ReadonlySet<string>>(() => new Set());
   const sourcesFor = (nr: number) => (logos[nr] ?? [])
     .map(group => group.find(src => !unavailable.has(src))).filter((src): src is string => Boolean(src));
@@ -72,29 +84,37 @@ export function EventFloorPlan({ logos, brands = {}, infos = {}, characters = {}
   const activeInfo = active === null ? null : infos[active] ?? null;
   const scroller = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
-  const next = () => setActive((cur) => {
-    const i = FLOOR_DEALERS.findIndex((d) => d.nr === cur);
-    return FLOOR_DEALERS[(i + 1) % FLOOR_DEALERS.length].nr;
-  });
+  const svgRef = useRef<SVGSVGElement>(null);
+  const detailsRef = useRef<HTMLDivElement>(null);
+  const centerMap = (x: number, y: number) => {
+    const el = scroller.current;
+    const svg = svgRef.current;
+    if (!el || !svg) return;
+    const bounds = svg.getBoundingClientRect();
+    el.scrollLeft = bounds.width * x / FLOOR_WIDTH - el.clientWidth / 2;
+    el.scrollTop = bounds.height * y / FLOOR_HEIGHT - el.clientHeight / 2;
+  };
+  const next = () => {
+    const i = FLOOR_DEALERS.findIndex(d => d.nr === active);
+    setQuery("");
+    select(FLOOR_DEALERS[(i + 1) % FLOOR_DEALERS.length].nr);
+  };
 
   // Händlerleiste: den gewählten Händler in die Mitte schieben (nur die Leiste, nicht die Seite)
   useEffect(() => {
     const el = strip.current;
     const chip = active === null ? null : el?.querySelector<HTMLElement>(`[data-stand-chip="${active}"]`);
-    if (!el || !chip) return;
+    if (!el || !chip || q) return;
     el.scrollTo({ left: chip.offsetLeft - (el.clientWidth - chip.offsetWidth) / 2, behavior: "smooth" });
-  }, [active]);
+  }, [active, q]);
 
-  // Am Handy ist der Plan breiter als der Bildschirm: zu den Tischen des gewählten Händlers schieben
+  // Nur die Kartenfläche bewegen, niemals die gesamte Seite.
+  // Der erste Schildanker gehört auch bei mehrteiligen Ständen eindeutig zu diesem Stand.
   useEffect(() => {
-    const el = scroller.current;
-    if (!el || active === null || el.scrollWidth <= el.clientWidth) return;
-    const xs = FLOOR_TABLES.filter((tb) => tb.nr === active).map((tb) => tb.x + tb.w / 2);
-    if (!xs.length) return;
-    const center = (Math.min(...xs) + Math.max(...xs)) / 2 / FLOOR_WIDTH;
-    el.scrollTo({ left: center * el.scrollWidth - el.clientWidth / 2, behavior: "smooth" });
-    el.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [active]);
+    const badge = FLOOR_BADGES.find(([nr]) => nr === active);
+    if (badge && zoom !== 0) centerMap(badge[1], badge[2]);
+    else if (zoom === 0) scroller.current?.scrollTo({ left: 0, top: 0 });
+  }, [active, zoom, locateTick]);
 
   return (
     <section id={id} aria-labelledby={`${id}-titel`} className="card scroll-mt-24 space-y-4 p-4 sm:p-6">
@@ -102,20 +122,125 @@ export function EventFloorPlan({ logos, brands = {}, infos = {}, characters = {}
         <div className="min-w-0 flex-1 basis-64">
           <h2 id={`${id}-titel`} className="text-3xl">{t("title")}</h2>
           <p className="text-sm text-cream/80">{t("hint")}</p>
-          <p className="text-xs text-cream/70 sm:hidden">{t("swipe")}</p>
         </div>
         {showTour && eventId && <EventWalkthroughLink label={t("tour")} eventId={eventId} />}
       </div>
 
-      <select aria-label={t("title")} className="input w-full min-w-0 max-w-full" value={active ?? ""}
-        onChange={(e) => setActive(e.target.value ? Number(e.target.value) : null)}>
-        <option value="">{t("title")}</option>
-        {FLOOR_DEALERS.map((d) => (
-          <option value={d.nr} key={d.nr}>{standLabel(d.nr)} · {nameFor(d.nr, d.name)}</option>
-        ))}
-      </select>
-      <div ref={scroller} className="overflow-x-auto rounded-xl border-2 border-ink bg-[#fbf8f3] p-1 sm:p-2">
-        <svg viewBox={FLOOR_VIEWBOX} className="block h-auto w-full min-w-[640px]" role="img" aria-label={t("alt")} aria-describedby={`${id}-durchgang`}>
+      <div className="space-y-2">
+        <label htmlFor={`${id}-suche`} className="block text-sm font-bold">{t("searchLabel")}</label>
+        <div className="flex items-center gap-2">
+          <input id={`${id}-suche`} type="search" value={query} onChange={e => setQuery(e.target.value)}
+            onKeyDown={e => { if (e.key === "Enter" && dealers.length === 1) { e.preventDefault(); select(dealers[0].nr); } }}
+            placeholder={t("searchPlaceholder")} className="input min-h-11 min-w-0 flex-1" autoComplete="off" />
+          {query && <button type="button" className="btn-ghost min-h-11 shrink-0" onClick={() => setQuery("")}>{t("clearSearch")}</button>}
+        </div>
+        {q && <p role="status" className="text-sm">{t("searchResults", { count: dealers.length })}</p>}
+      </div>
+      <div ref={strip} role="list" aria-label={t("stripLabel")}
+        className={q ? "flex max-h-52 flex-wrap gap-2 overflow-y-auto" : "-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6"}>
+        {dealers.map((d) => {
+          const on = d.nr === active;
+          const logo = logosFor(d.nr)[0];
+          return (
+            <div key={d.nr} role="listitem" className="min-w-0 max-w-full shrink-0 snap-center">
+              <button
+                type="button"
+                data-stand-chip={d.nr}
+                aria-pressed={on}
+                onClick={() => select(d.nr)}
+                className={`flex min-h-11 items-center gap-2 rounded-full border-2 py-1 pl-1 pr-3 text-left text-sm font-bold transition ${on ? "border-ink bg-sun text-[#120d17]" : "border-line bg-night-2 hover:border-brand/60"}`}
+              >
+                {logo ? (
+                  <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full border border-ink" style={{ backgroundColor: bgFor(d.nr) }}>
+                    <img src={logo} className="size-full object-contain" loading="lazy" onError={() => hideBroken(logo)} alt="" />
+                  </span>
+                ) : characters[d.nr] ? (
+                  <img src={characters[d.nr].src} alt="" loading="lazy" className="size-8 shrink-0 rounded-full border border-ink object-cover" />
+                ) : null}
+                <span className="grid h-6 min-w-7 place-items-center rounded-md bg-brand px-1 text-xs font-black text-on-brand">{standLabel(d.nr)}</span>
+                <span className="min-w-0 break-words">{nameFor(d.nr, d.name)}</span>
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      <div ref={detailsRef} aria-live="polite" tabIndex={-1}>
+        {activeDealer ? (
+          <div className="space-y-3 rounded-2xl border-[3px] border-ink bg-night-2 p-4 shadow-pop" data-stand-karte={activeDealer.nr}>
+            <div className="flex items-center gap-3">
+              {logosFor(activeDealer.nr).slice(0, 2).map((src) => (
+                <span key={src} className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-ink" style={{ backgroundColor: bgFor(activeDealer.nr) }}>
+                  <img src={src} className="size-full object-contain" onError={() => hideBroken(src)} alt="" />
+                </span>
+              ))}
+              <div className="min-w-0">
+                <h3 className="break-words text-xl font-bold normal-case">{nameFor(activeDealer.nr, activeDealer.name)}</h3>
+                <p className="text-sm text-cream/75">
+                  {t("standLine", { nr: standLabel(activeDealer.nr), count: TABLE_COUNT.get(activeDealer.nr) ?? 0 })}
+                  {activeInfo?.shopName && activeInfo.shopName.toLowerCase() !== nameFor(activeDealer.nr, activeDealer.name).toLowerCase() ? ` · ${activeInfo.shopName}` : ""}
+                </p>
+              </div>
+            </div>
+            {activeInfo && (activeInfo.tcgs.length > 0 || activeInfo.products.length > 0) && (
+              <div className="flex flex-wrap gap-1.5">
+                {activeInfo.tcgs.map((x) => <span key={x} className="rounded-lg bg-brand px-2 py-0.5 text-xs font-bold text-on-brand">{x}</span>)}
+                {activeInfo.products.map((x) => <span key={x} className="rounded-lg bg-sun px-2 py-0.5 text-xs font-bold text-[#120d17]">{tD(`product_${x}` as "product_singles")}</span>)}
+              </div>
+            )}
+            {activeInfo?.about && <p className="whitespace-pre-line break-words text-sm text-cream/90">{activeInfo.about}</p>}
+            {activeInfo && (activeInfo.note || activeInfo.city || activeInfo.address || activeInfo.link) ? (
+              <dl className="grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-1.5 text-sm">
+                {activeInfo.note && (<><dt className="text-cream/60">{t("infoBrings")}</dt><dd className="whitespace-pre-line break-words">{activeInfo.note}</dd></>)}
+                {activeInfo.city && (<><dt className="text-cream/60">{t("infoFrom")}</dt><dd className="break-words">{activeInfo.city}</dd></>)}
+                {activeInfo.address && (<><dt className="text-cream/60">{t("infoShop")}</dt><dd className="break-words">{activeInfo.address}</dd></>)}
+                {activeInfo.link && (<><dt className="text-cream/60">{t("infoLink")}</dt><dd className="break-all"><a href={activeInfo.link.href} target="_blank" rel="noopener noreferrer nofollow" className="link">{activeInfo.link.label}</a></dd></>)}
+              </dl>
+            ) : !activeInfo ? (
+              <p className="text-sm text-cream/70">{t("infoEmpty")}</p>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              {eventId && <ShareButton key={activeDealer.nr} title={`${standLabel(activeDealer.nr)} · ${nameFor(activeDealer.nr, activeDealer.name)}`}
+                path={standPath(eventId, activeDealer.nr)} label={events("share")} copied={events("copied")} />}
+              {activeInfo?.shop && (
+                <Link
+                  href={activeInfo.shop.listings > 0
+                    ? { pathname: `/u/${activeInfo.shop.nickname}`, query: { tab: "inserate" } }
+                    : `/u/${activeInfo.shop.nickname}`}
+                  className="btn-primary flex-1 whitespace-nowrap"
+                >
+                  {activeInfo.shop.listings > 0 ? t("toShop", { count: activeInfo.shop.listings }) : t("toDealerProfile")}
+                </Link>
+              )}
+              {showTour && eventId && (
+                <EventWalkthroughLink
+                  label={t("viewStandIn3d")}
+                  eventId={eventId}
+                  stand={standLabel(activeDealer.nr)}
+                  className={`${activeInfo?.shop ? "btn-ghost" : "btn-primary"} inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap`}
+                />
+              )}
+              <button type="button" className="btn-ghost min-h-11 flex-1" onClick={() => { locate(); scroller.current?.scrollIntoView({ block: "nearest" }); }}>{t("locateStand")}</button>
+              <button type="button" className="btn-ghost min-h-11 flex-1 whitespace-nowrap" onClick={next}>{t("nextStand")} ›</button>
+            </div>
+          </div>
+        ) : (
+          <p className="min-h-6 text-sm font-bold">{t("tapHint")}</p>
+        )}
+      </div>
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1">
+            <button type="button" aria-pressed={zoom === 0} onClick={() => setZoom(0)} className="btn-ghost min-h-11">{t("overview")}</button>
+            <button type="button" aria-label={t("zoomOut")} onClick={() => setZoom(z => Math.max(0, z - 1))} disabled={zoom === 0} className="btn-ghost size-11 p-0 text-xl disabled:opacity-40">−</button>
+            <button type="button" aria-label={t("zoomIn")} onClick={() => setZoom(z => Math.min(ZOOM_WIDTHS.length - 1, z + 1))} disabled={zoom === ZOOM_WIDTHS.length - 1} className="btn-ghost size-11 p-0 text-xl disabled:opacity-40">+</button>
+          </div>
+          <p className="text-xs text-cream/75">{t("mapMove")}</p>
+        </div>
+        {activeDealer && <button type="button" className="btn-ghost min-h-11 w-full text-left" onClick={() => { detailsRef.current?.scrollIntoView({ block: "nearest" }); detailsRef.current?.focus({ preventScroll: true }); }}>{standLabel(activeDealer.nr)} · {nameFor(activeDealer.nr, activeDealer.name)} · {t("standDetails")} ↑</button>}
+      </div>
+      <div ref={scroller} data-floor-map className="relative max-h-[min(55dvh,520px)] overflow-auto rounded-xl border-2 border-ink bg-[#fbf8f3] p-1 sm:p-2">
+        <svg ref={svgRef} viewBox={FLOOR_VIEWBOX} style={{ width: zoom === 0 ? "100%" : `max(100%, ${ZOOM_WIDTHS[zoom]}px)` }} className="block h-auto max-w-none" role="img" aria-label={t("alt")} aria-describedby={`${id}-durchgang`}>
           <path d={FLOOR_PATH} fill="#e1f4ef" stroke="#7cc8b4" strokeWidth="1.5" />
           {FLOOR_AREAS.map((a) => (
             <g key={a.key}>
@@ -183,12 +308,12 @@ export function EventFloorPlan({ logos, brands = {}, infos = {}, characters = {}
                     <image href={logo} x={on ? -12.5 : -10} y={on ? -12.5 : -10} width={on ? 25 : 20} height={on ? 25 : 20}
                       clipPath={`url(#${clip})`} preserveAspectRatio="xMidYMid meet" onError={() => hideBroken(logo)} />
                     <g transform={`translate(${on ? 11 : 9} ${on ? -11 : -9})`}>
-                      <circle r="6.5" fill="#120d17" stroke="#fff" strokeWidth="0.8" />
-                      <text textAnchor="middle" dominantBaseline="central" fill="#fff" fontSize="7.5" fontWeight="900" fontFamily="system-ui, sans-serif">{standLabel(nr)}</text>
+                      <circle r="8.5" fill="#120d17" stroke="#fff" strokeWidth="0.8" />
+                      <text textAnchor="middle" dominantBaseline="central" fill="#fff" fontSize="10.5" fontWeight="900" fontFamily="system-ui, sans-serif">{standLabel(nr)}</text>
                     </g>
                   </>
                 ) : (
-                  <text textAnchor="middle" dominantBaseline="central" fill="#120d17" fontSize="10.5" fontWeight="900" fontFamily="system-ui, sans-serif">{standLabel(nr)}</text>
+                  <text textAnchor="middle" dominantBaseline="central" fill="#120d17" fontSize="13" fontWeight="900" fontFamily="system-ui, sans-serif">{standLabel(nr)}</text>
                 )}
                 <title>{`${standLabel(nr)} · ${nameFor(nr, FLOOR_DEALERS.find((d) => d.nr === nr)?.name ?? "")}`}</title>
               </g>
@@ -219,107 +344,12 @@ export function EventFloorPlan({ logos, brands = {}, infos = {}, characters = {}
         <p id={`${id}-durchgang`} className="text-sm text-cream/80">
           <span aria-hidden="true" className="mr-2 font-black text-brand">↔</span>{t("foodChill")}
         </p>
-        <button type="button" className="link min-h-11 text-sm sm:hidden" onClick={() => {
-          const el = scroller.current;
-          if (!el) return;
-          const center = (FLOOR_FOOD_CHILL.bridge[0] + FLOOR_FOOD_CHILL.bridge[2] / 2) / FLOOR_WIDTH;
-          el.scrollTo({ left: center * el.scrollWidth - el.clientWidth / 2 });
-          el.scrollIntoView({ block: "nearest" });
-        }}>
-          {t("showConnection")}
-        </button>
-      </div>
-      <div ref={strip} role="list" aria-label={t("stripLabel")}
-        className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6">
-        {FLOOR_DEALERS.map((d) => {
-          const on = d.nr === active;
-          const logo = logosFor(d.nr)[0];
-          return (
-            <div key={d.nr} role="listitem" className="shrink-0 snap-center">
-              <button
-                type="button"
-                data-stand-chip={d.nr}
-                aria-pressed={on}
-                onClick={() => toggle(d.nr)}
-                className={`flex min-h-11 items-center gap-2 rounded-full border-2 py-1 pl-1 pr-3 text-left text-sm font-bold transition ${on ? "border-ink bg-sun text-[#120d17]" : "border-line bg-night-2 hover:border-brand/60"}`}
-              >
-                {logo ? (
-                  <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full border border-ink" style={{ backgroundColor: bgFor(d.nr) }}>
-                    <img src={logo} className="size-full object-contain" loading="lazy" onError={() => hideBroken(logo)} alt="" />
-                  </span>
-                ) : characters[d.nr] ? (
-                  <img src={characters[d.nr].src} alt="" loading="lazy" className="size-8 shrink-0 rounded-full border border-ink object-cover" />
-                ) : null}
-                <span className="grid h-6 min-w-7 place-items-center rounded-md bg-brand px-1 text-xs font-black text-on-brand">{standLabel(d.nr)}</span>
-                <span className="whitespace-nowrap">{nameFor(d.nr, d.name)}</span>
-              </button>
-            </div>
-          );
-        })}
+        <button type="button" className="link min-h-11 text-sm" onClick={() => {
+          centerMap(FLOOR_FOOD_CHILL.bridge[0] + FLOOR_FOOD_CHILL.bridge[2] / 2, FLOOR_FOOD_CHILL.bridge[1] + FLOOR_FOOD_CHILL.bridge[3] / 2);
+          scroller.current?.scrollIntoView({ block: "nearest" });
+        }}>{t("showConnection")}</button>
       </div>
 
-      <div aria-live="polite">
-        {activeDealer ? (
-          <div className="space-y-3 rounded-2xl border-[3px] border-ink bg-night-2 p-4 shadow-pop" data-stand-karte={activeDealer.nr}>
-            <div className="flex items-center gap-3">
-              {logosFor(activeDealer.nr).slice(0, 2).map((src) => (
-                <span key={src} className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-ink" style={{ backgroundColor: bgFor(activeDealer.nr) }}>
-                  <img src={src} className="size-full object-contain" onError={() => hideBroken(src)} alt="" />
-                </span>
-              ))}
-              <div className="min-w-0">
-                <h3 className="break-words text-xl font-bold normal-case">{nameFor(activeDealer.nr, activeDealer.name)}</h3>
-                <p className="text-sm text-cream/75">
-                  {t("standLine", { nr: standLabel(activeDealer.nr), count: TABLE_COUNT.get(activeDealer.nr) ?? 0 })}
-                  {activeInfo?.shopName && activeInfo.shopName.toLowerCase() !== nameFor(activeDealer.nr, activeDealer.name).toLowerCase() ? ` · ${activeInfo.shopName}` : ""}
-                </p>
-              </div>
-            </div>
-            {activeInfo && (activeInfo.tcgs.length > 0 || activeInfo.products.length > 0) && (
-              <div className="flex flex-wrap gap-1.5">
-                {activeInfo.tcgs.map((x) => <span key={x} className="rounded-lg bg-brand px-2 py-0.5 text-xs font-bold text-on-brand">{x}</span>)}
-                {activeInfo.products.map((x) => <span key={x} className="rounded-lg bg-sun px-2 py-0.5 text-xs font-bold text-[#120d17]">{tD(`product_${x}` as "product_singles")}</span>)}
-              </div>
-            )}
-            {activeInfo?.about && <p className="whitespace-pre-line break-words text-sm text-cream/90">{activeInfo.about}</p>}
-            {activeInfo && (activeInfo.note || activeInfo.city || activeInfo.address || activeInfo.link) ? (
-              <dl className="grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-1.5 text-sm">
-                {activeInfo.note && (<><dt className="text-cream/60">{t("infoBrings")}</dt><dd className="whitespace-pre-line break-words">{activeInfo.note}</dd></>)}
-                {activeInfo.city && (<><dt className="text-cream/60">{t("infoFrom")}</dt><dd className="break-words">{activeInfo.city}</dd></>)}
-                {activeInfo.address && (<><dt className="text-cream/60">{t("infoShop")}</dt><dd className="break-words">{activeInfo.address}</dd></>)}
-                {activeInfo.link && (<><dt className="text-cream/60">{t("infoLink")}</dt><dd className="break-all"><a href={activeInfo.link.href} target="_blank" rel="noopener noreferrer nofollow" className="link">{activeInfo.link.label}</a></dd></>)}
-              </dl>
-            ) : !activeInfo ? (
-              <p className="text-sm text-cream/70">{t("infoEmpty")}</p>
-            ) : null}
-            <div className="flex flex-wrap gap-2">
-              {eventId && <ShareButton key={activeDealer.nr} title={`${standLabel(activeDealer.nr)} · ${nameFor(activeDealer.nr, activeDealer.name)}`}
-                path={standPath(eventId, activeDealer.nr)} label={events("share")} copied={events("copied")} />}
-              {activeInfo?.shop && (
-                <Link
-                  href={activeInfo.shop.listings > 0
-                    ? { pathname: `/u/${activeInfo.shop.nickname}`, query: { tab: "inserate" } }
-                    : `/u/${activeInfo.shop.nickname}`}
-                  className="btn-primary flex-1 whitespace-nowrap"
-                >
-                  {activeInfo.shop.listings > 0 ? t("toShop", { count: activeInfo.shop.listings }) : t("toDealerProfile")}
-                </Link>
-              )}
-              {showTour && eventId && (
-                <EventWalkthroughLink
-                  label={t("viewStandIn3d")}
-                  eventId={eventId}
-                  stand={standLabel(activeDealer.nr)}
-                  className={`${activeInfo?.shop ? "btn-ghost" : "btn-primary"} inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap`}
-                />
-              )}
-              <button type="button" className="btn-ghost flex-1 whitespace-nowrap" onClick={next}>{t("nextStand")} ›</button>
-            </div>
-          </div>
-        ) : (
-          <p className="min-h-6 text-sm font-bold">{t("tapHint")}</p>
-        )}
-      </div>
     </section>
   );
 }
