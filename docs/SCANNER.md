@@ -319,9 +319,10 @@ Die Datenbank erlaubt nur die festen Adressen aus `20261231190000_kartenbilder_n
 
 ## Kamera und Signale (31.12.)
 
-- **Kamera nur einmal erlauben:** Alle Scan-Ansichten holen die Kamera über `src/lib/scan-camera.ts`. Beim Verlassen wird sie
-  nur angehalten (`track.enabled = false`, Licht aus) und beim nächsten Scan ohne neues `getUserMedia` weiterbenutzt. Fünf Minuten
-  ohne Scan (`PARK_MS`): ganz aus. So lange kann das Handy die Kamera-Anzeige zeigen, obwohl kein Bild ankommt.
+- **Kamera nur einmal erlauben:** Alle Scan-Ansichten holen die Kamera über `src/lib/scan-camera.ts`. Zwischen Karten und
+  Ansichten wird sie nur angehalten (`track.enabled = false`) und ohne neues `getUserMedia` weiterbenutzt, höchstens zwei Minuten
+  (`PARK_MS`). Seit 1.1.: Nach dem Verlassen des Scanners oder mit der App im Hintergrund geht sie gleich ganz aus (`leaveCamera`,
+  1,5 Sekunden; iPhone 20 Sekunden, weil es sonst bei jedem kurzen Wechsel wieder fragen könnte).
   Nach dem Schließen oder Neuladen der App entscheidet das Handy, ob es wieder fragt; das kann eine Web-App nicht abschalten.
 - **Karte erkannt:** `src/lib/scan-signal.ts` spielt zwei helle Töne und vibriert 90 ms, dazu ein großer Haken mit Kartenname
   (gelb: bitte prüfen, rot: nicht erkannt). Beim Foto selbst nur ein leiser Klick. Ton abschaltbar (Lautsprecher-Knopf,

@@ -31,6 +31,30 @@ describe("Kamera des Scanners", () => {
     expect(streams[0].track.readyState).toBe("live");
   });
 
+  it("beendet die Kamera gleich nach dem Verlassen, auf dem iPhone etwas später", async () => {
+    await cam.openCamera({ video: true });
+    cam.leaveCamera();
+    expect(streams[0].track.enabled).toBe(false);
+    await vi.advanceTimersByTimeAsync(cam.LEAVE_MS);
+    expect(streams[0].track.readyState).toBe("ended");
+
+    vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: ask }, userAgent: "iPhone" });
+    await cam.openCamera({ video: true });
+    cam.leaveCamera();
+    await vi.advanceTimersByTimeAsync(cam.LEAVE_MS);
+    expect(streams[1].track).toMatchObject({ enabled: false, readyState: "live" });
+    await vi.advanceTimersByTimeAsync(cam.LEAVE_IOS_MS);
+    expect(streams[1].track.readyState).toBe("ended");
+  });
+
+  it("beendet auch eine erst nach dem Verlassen erlaubte Kamera", async () => {
+    const late = cam.openCamera({ video: true });
+    cam.leaveCamera();
+    await late;
+    await vi.advanceTimersByTimeAsync(cam.LEAVE_MS);
+    expect(streams[0].track.readyState).toBe("ended");
+  });
+
   it("geht nach einer Weile ohne Scan ganz aus", async () => {
     await cam.openCamera({ video: true });
     cam.parkCamera();

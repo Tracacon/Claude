@@ -101,7 +101,7 @@ export async function addComment(_prev: PostState, formData: FormData): Promise<
   const { error } = await supabase.rpc("add_comment", { p_post: postId, p_body: body });
   if (error) return { error: mapDbError(error) };
   pushNotifyPostAuthor(postId);
-  revalidatePath(`/p/${postId}`);
+  revalidatePath("/[locale]/p/[id]", "page");
   return { ok: true };
 }
 
@@ -113,7 +113,7 @@ export async function deleteComment(_prev: PostState, formData: FormData): Promi
   const supabase = await createClient();
   const { error } = await supabase.rpc("delete_comment", { p_id: id });
   if (error) return { error: mapDbError(error) };
-  if (UUID_PATTERN.test(postId)) revalidatePath(`/p/${postId}`);
+  if (UUID_PATTERN.test(postId)) revalidatePath("/[locale]/p/[id]", "page");
   return { ok: true };
 }
 

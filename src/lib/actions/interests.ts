@@ -21,6 +21,6 @@ export async function toggleInterest(_prev: InterestActionState, formData: FormD
   const mine = Boolean(data);
   // Die Mitteilung geht nur an die Person, der das Inserat gehört (dort liegt die neue Benachrichtigung)
   if (mine && UUID_PATTERN.test(ownerId)) pushNotify(ownerId);
-  revalidatePath(`/marktplatz/${listingId}`);
+  revalidatePath("/[locale]/marktplatz/[id]", "page");
   return { ok: true, mine };
 }

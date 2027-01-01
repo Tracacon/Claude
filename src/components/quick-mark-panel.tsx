@@ -6,7 +6,7 @@ import { OfferIcon } from "@/components/offer-icon";
 import { useRouter } from "@/i18n/navigation";
 import { PendingLink } from "@/components/pending-link";
 import { quickMark } from "@/lib/actions/listings";
-import { centsToInput } from "@/lib/marketplace";
+import { centsToInput, parseEuroToCents } from "@/lib/marketplace";
 import {
   activeMarkToggles,
   MARK_OPTIONS,
@@ -128,16 +128,21 @@ export function QuickMarkPanel({
   function apply(opt: MarkOption) {
     setError(undefined);
     setSaved(false);
+    // Dieselbe Umrechnung wie beim Speichern, damit „12.50“ hier nicht als 1.250 € erscheint
+    const withPrice = opt === "sell" || opt === "sell_or_trade";
+    const cents = withPrice ? parseEuroToCents(price) : null;
+    if (withPrice && (cents === null || Number.isNaN(cents))) {
+      setError(cents === null ? "price_required" : "invalid_price");
+      return;
+    }
     startTransition(async () => {
-      const r = await quickMark(listingId, opt, price, negotiable);
+      const r = await quickMark(listingId, opt, price, negotiable).catch(() => ({ error: "generic" }));
       if (r.error) {
         setError(r.error);
+        // Nicht gespeichert (z. B. kein Netz): wieder die bisherige Markierung zeigen
+        if (r.error === "generic" && !withPrice) setChoice(current);
         return;
       }
-      const cents =
-        opt === "sell" || opt === "sell_or_trade"
-          ? Math.round(Number(price.replace(/\./g, "").replace(",", ".")) * 100)
-          : null;
       setSaved(true);
       onMarked?.(opt === "collection" ? null : opt, opt === "collection" ? offer : opt, cents);
       router.refresh();
@@ -162,7 +167,13 @@ export function QuickMarkPanel({
           <span className="text-2xl font-black text-brand-ink" aria-hidden>€</span>
           <input
             value={price}
-            onChange={(e) => setPrice(e.target.value)}
+            disabled={pending}
+            onChange={(e) => {
+              // Geänderter Preis ist noch nicht gespeichert: alte Meldung ausblenden
+              setPrice(e.target.value);
+              setSaved(false);
+              setError(undefined);
+            }}
             inputMode="decimal"
             placeholder={tL("priceHint")}
             aria-label={tL("price")}
@@ -170,7 +181,7 @@ export function QuickMarkPanel({
           />
           {/* Darf umbrechen, damit der Preis auch in schmalen Kästen ganz zu sehen ist */}
           <label className="flex min-w-0 items-center gap-2 break-words text-sm leading-tight [hyphens:auto]">
-            <input type="checkbox" checked={negotiable} onChange={(e) => setNegotiable(e.target.checked)} className="size-5 shrink-0 accent-brand" />
+            <input type="checkbox" checked={negotiable} disabled={pending} onChange={(e) => { setNegotiable(e.target.checked); setSaved(false); }} className="size-5 shrink-0 accent-brand" />
             {tL("negotiable")}
           </label>
         </div>

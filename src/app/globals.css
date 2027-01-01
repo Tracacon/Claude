@@ -36,6 +36,8 @@
 :root {
   color-scheme: light;
   --pill: rgb(92 229 233 / 0.7); /* gleitende Markierung hinter Reitern */
+  /* Höhe der unteren Leiste (bottom-nav.tsx): Was fest darüber steht, richtet sich danach */
+  --bottom-nav: calc(max(env(safe-area-inset-bottom), 0.25rem) + 4.1875rem);
 }
 
 /* ---------------------------------------------------------------------------

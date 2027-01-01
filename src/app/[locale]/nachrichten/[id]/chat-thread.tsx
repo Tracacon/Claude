@@ -209,7 +209,7 @@ export function ChatThread({
         p_photo_id: id,
       });
       if (err) throw new Error(errorCode(err.message ?? ""));
-      if (text.trim() === draft.trim()) setDraft("");
+      setDraft((now) => (now.trim() === text.trim() ? "" : now));
       if (data) add([data as ChatMessage]);
     } catch (e) {
       const code = e instanceof Error && e.message !== "not_an_image" ? e.message : "upload_failed";
@@ -234,7 +234,8 @@ export function ChatThread({
       setError(tErr(errorCode(err.message ?? "")));
       return;
     }
-    setDraft("");
+    // Nur das Gesendete entfernen: Wer schon weitergetippt hat, behält seinen Text
+    setDraft((now) => (now.trimStart().startsWith(body) ? now.trimStart().slice(body.length).trimStart() : now));
     if (data) add([data as ChatMessage]);
   }
 
@@ -278,7 +279,7 @@ export function ChatThread({
 
       {canSend ? (
         <form
-          className="sticky bottom-[calc(env(safe-area-inset-bottom)+3.2rem)] z-10 -mx-4 border-t border-line bg-night/95 px-4 py-3 backdrop-blur md:bottom-0"
+          className="sticky bottom-[var(--bottom-nav)] z-10 -mx-4 border-t border-line bg-night/95 px-4 py-3 backdrop-blur md:bottom-0"
           onSubmit={(e) => {
             e.preventDefault();
             void send();
@@ -333,7 +334,7 @@ export function ChatThread({
 
       {preview && (
         <div className="fixed inset-0 z-50 flex flex-col bg-night" role="dialog" aria-modal="true" aria-label={t("previewTitle")}>
-          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
             <button type="button" onClick={closePreview} className="text-cream/80">{t("cancel")}</button>
             <p className="font-semibold">{t("previewTitle")}</p>
             <span className="w-16" />

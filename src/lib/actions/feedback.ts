@@ -27,7 +27,7 @@ export async function submitFeedback(_prev: FeedbackState, formData: FormData): 
   const supabase = await createClient();
   const { error } = await supabase.rpc("submit_feedback", { p_kind: kind, p_body: body, p_page: page, p_device: device });
   if (error) return { error: mapDbError(error), values };
-  revalidatePath("/kummerkasten");
+  revalidatePath("/[locale]/kummerkasten", "page");
   return { ok: true };
 }
 

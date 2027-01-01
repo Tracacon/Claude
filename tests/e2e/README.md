@@ -54,6 +54,12 @@ python3 tests/e2e/scan_flow.py http://127.0.0.1:3005
 
 Kamera im Preis-Check (gleicher Server wie `scan_flow.py`, frischer Testserver): `python3 tests/e2e/price_camera_flow.py http://localhost:3005` prüft Sofortstart, nur eine Kamera-Anfrage für mehrere Karten und das Ausschalten beim Verlassen.
 
+Binder-Seite bei schlechtem Netz (gleicher Server, frischer Testserver): `python3 tests/e2e/page_scan_flow.py http://localhost:3005`
+
+Preis im Schnellmenü des Binders (frischer Testserver): `python3 tests/e2e/quick_price_flow.py http://localhost:3005`
+
+Eingabezeilen über der unteren Leiste (frischer Testserver): `python3 tests/e2e/bottom_bar_flow.py http://localhost:3005`
+
 Slabs im Preis-Check (Server wie `scan_flow.py`, frischer Testserver, zusätzlich `CARD_SCAN_TEST_SLAB='{"company":"PSA","grade":"10","cert":"81234567","name":"SABLEYE","number":"060"}'`): `python3 tests/e2e/slab_flow.py http://localhost:3005 [screenshot-ordner]`
 
 Preis-Check ohne Konto (Server wie beim nächsten Block, zusätzlich `SUPABASE_SECRET_KEY=sb_secret_test`): `python3 tests/e2e/guest_scan_flow.py http://localhost:3005`

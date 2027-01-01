@@ -1366,6 +1366,17 @@ class Handler(BaseHTTPRequestHandler):
             if "bulk_holo" in data["p"]:
                 l["bulk_holo"] = data["p"]["bulk_holo"]
             return self.send(204)
+        if name == "quick_mark":
+            l = listings.get(data["p_id"])
+            if not l or l["owner_id"] != u["id"]:
+                raise RpcError(404, "P0002", "not_found")
+            # "collection" = nur Sammlung, sonst ins Angebot
+            l["status"] = "collection" if data["p_offer"] == "collection" else "active"
+            if data["p_offer"] != "collection":
+                l["offer"] = data["p_offer"]
+            l["price_cents"] = data["p_price_cents"]
+            l["negotiable"] = data["p_negotiable"]
+            return self.send(204)
         if name == "update_listing":
             l = listings.get(data["p_id"])
             if not l or l["owner_id"] != u["id"]:
