@@ -301,7 +301,18 @@
       "early": "Early Access zuerst, danach der reguläre Einlass.",
       "app": "Hol dir die Tracacon App: Messepass, Gewinnspiel und Kartenscanner."
     },
-    "tryHour": "1 Stunde vor Beginn"
+    "tryHour": "1 Stunde vor Beginn",
+    "watchQr": "LIVE-EINLASS AUFS HANDY",
+    "watchTitle": "Live-Einlass",
+    "watchBack": "Event",
+    "watchOffline": "Verbindung wird geprüft",
+    "watchOnline": "Aktualisiert automatisch",
+    "watchHint": "Die Live-Informationen sind noch keine Eintrittsfreigabe. Beachte die Durchsagen vor Ort.",
+    "watchQueue": "Meine Einlass-Warteliste",
+    "watchDesk": "Tageskasse",
+    "watchEventToday": "Einlassstatus, Aufrufe und Countdown direkt auf deinem Handy.",
+    "watchEventLater": "Am Messetag live: Einlassstatus und Countdown.",
+    "watchOpen": "Live-Anzeige öffnen"
   },
   "Entry": {
     "deskSingleCall": "Kunde K {number}: Bitte zur Tageskasse",
@@ -3611,14 +3622,17 @@
     "screenNumber": "Bildschirm {number}",
     "startFull": "Vollbild starten",
     "barHint": "Ein Klick auf das Bild startet das Vollbild. Gesteuert wird im Team-Menü. Beenden mit Esc.",
-    "fullFailed": "Vollbild ging nicht. Drück die Taste F11."
+    "fullFailed": "Vollbild ging nicht. Drück die Taste F11.",
+    "remoteConnected": "Besuchermonitor verbunden · Fernsteuerung aktiv",
+    "remoteError": "Anzeige konnte nicht aktualisiert werden. Verbindung prüfen.",
+    "remoteLogin": "Für individuelle QR-Codes auf diesem Rechner als Team oder Admin anmelden."
   },
   "DeskScreen": {
     "strip": "Tickets für heute gibt es genau hier",
     "noticeLabel": "Anzeige bei geschlossener Kasse",
     "noticeClosed": "Kasse geschlossen",
     "noticeQueue": "Warteliste anzeigen",
-    "noticeHint": "Nur die Monitoranzeige ändert sich. Der Ticketverkauf bleibt geschlossen; auf diesem Rechner wird die Anzeige sofort übernommen.",
+    "noticeHint": "Nur die Monitoranzeige ändert sich, auch auf anderen verbundenen Geräten. Der Ticketverkauf bleibt geschlossen.",
     "stripIssuing": "Wir rufen dich auf, sobald Tickets verfügbar sind.",
     "handoffLabel": "QR-Code scannen",
     "stripHandoff": "Dieser Code ist nur einmal einlösbar.",
@@ -3661,7 +3675,8 @@
     },
     "stripPause": "Danke für deine Geduld",
     "numberOne": "Nummer K {number}",
-    "numberRange": "Nummern K {from}–{to}"
+    "numberRange": "Nummern K {from}–{to}",
+    "remoteError": "Anzeige konnte nicht aktualisiert werden."
   },
   "MonitorFigures": {
     "title": "Figuren auf dem Monitor",

@@ -67,6 +67,7 @@ class KasseHandler(EntryHandler):
             return self.send(200,{"state":"none"})
 
     def rpc_inner(self,name,data):
+        if name.startswith("monitor_remote_"): return self.send(404, {"code":"PGRST202","message":"Optional migration missing"})
         if name in ("desk_wait_enabled","entry_wait_enabled"): return self.send(200,False)  # klassische Kasse, kein QR-Modus
         if name.startswith("kasse_access_"):
             return self.access_rpc(name,data)

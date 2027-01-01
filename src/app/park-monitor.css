@@ -101,3 +101,34 @@ clip-path:polygon(2.2cqw 0,calc(100% - .9cqw) 0,calc(100% - 1.6cqw) 14%,calc(100
 @media(prefers-reduced-motion:reduce){.tc-park-stage *,.tc-park-stage *::before{animation:none!important;transition:none!important}}
 
 .tc-park-stage.tc-desk[data-mode=handoff] h1{font-size:10cqw}
+
+/* Live-Einlass auf dem eigenen Handy: dieselbe Bühne, vertikal gesetzt, statt einer winzigen 16:9-Vorschau. */
+.tc-watch{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:#120d17;color:#fbf8f3;overflow:auto}
+.tc-watch-header{display:flex;align-items:center;justify-content:space-between;gap:.45rem;padding:.8rem 1rem;font-size:.8rem;border-bottom:2px solid #5ce5e9}
+.tc-watch-header a,.tc-watch-header strong{color:#5ce5e9}
+.tc-watch-view{flex:1;min-height:12rem;container-type:size;display:grid;place-items:center;overflow:hidden}
+.tc-watch-footer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.6rem;padding:.8rem 1rem max(.8rem,env(safe-area-inset-bottom));text-align:center}
+.tc-watch-footer p{width:100%;margin:0;font-size:.8rem}
+@media (orientation:portrait){
+ .tc-watch-view .tc-park-stage{width:100%;height:100%;min-height:16rem;aspect-ratio:auto}
+ .tc-watch-view .tc-park-bar{height:8cqw;inset:4cqw 4cqw auto}
+ .tc-watch-view .tc-park-bar img{height:7cqw}
+ .tc-watch-view .tc-park-bar span{font-size:2.5cqw;min-width:0}
+ .tc-watch-view .tc-park-bar b{font-size:6cqw}
+ .tc-watch-view .tc-park-board{width:92cqw;left:4cqw;top:15cqw;bottom:30cqw}
+ .tc-watch-view .tc-park-board>div{justify-content:center;align-items:flex-start}
+ .tc-watch-view .tc-park-stage .tc-park-head{font-size:5cqw}
+ .tc-watch-view .tc-park-stage h1{font-size:10cqw}
+ .tc-watch-view .tc-park-stage .tc-park-sub{font-size:3.8cqw;line-height:1.2}
+ .tc-watch-view .tc-park-stage .tc-park-extra,.tc-watch-view .tc-park-stage .tc-park-guess,.tc-watch-view .tc-park-tips{font-size:3cqw}
+ .tc-watch-view .tc-park-board .tc-entry-clock-slot{--entry-clock-size:15cqw}
+ .tc-watch-view .tc-park-board .tc-entry-track{width:72cqw}
+ .tc-watch-view .tc-park-card{bottom:17cqw;left:4cqw;font-size:3cqw;max-width:92cqw;white-space:normal}
+ .tc-watch-view .tc-park-card b{font-size:5cqw}
+ .tc-watch-view .tc-park-track,.tc-watch-view .tc-park-stage .tc-park-strip{height:13cqw}
+ .tc-watch-view .tc-park-labels div{font-size:2.3cqw}
+ .tc-watch-view .tc-park-labels b{font-size:3.25cqw}
+ .tc-watch-view .tc-park-figure{width:35cqw;height:38cqw;bottom:13cqw;opacity:.63}
+ .tc-watch-view .tc-park-last{top:15cqw;bottom:17cqw;width:90cqw}
+ .tc-watch-view .tc-park-last p{font-size:6cqw}
+}

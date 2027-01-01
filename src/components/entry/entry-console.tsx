@@ -149,7 +149,7 @@ export function EntryConsole({ setup, initial, statusUrl, screenUrl, children, a
     <div className="min-w-0 space-y-4 lg:sticky lg:top-20">
       <MonitorPanel kind="einlass" eventId={eventId} rehearsal={rehearsal} url={screenUrl}
         preview={<div className="tc-park-preview">{scene && <ParkStage eventId={setup.eventId} scene={scene} times={times} eventName={setup.eventName} dayLabel={setup.dayLabel} rehearsal={rehearsal}
-          state={state} time={time} guestQr={digital?null:setup.guestQr} handoff={digital&&!offline?handoff:null} party={0} />}</div>}>
+          state={state} time={time} guestQr={digital?null:setup.guestQr} handoff={digital&&!offline?handoff:null} watchQr={setup.watchQr} party={0} />}</div>}>
         {rehearsal && times && <div className="space-y-2 rounded-xl border border-line p-3">
           <p className="text-sm font-bold">{park("tryOut")}</p>
           <div className="flex flex-wrap gap-2">

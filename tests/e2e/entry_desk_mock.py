@@ -88,6 +88,7 @@ class EntryHandler(Handler):
                                    me=uid, mine=hall["counters"].get(uid, {}).get("station"), serverNow=now_iso()))
 
     def rpc_inner(self, name, data):
+        if name.startswith("monitor_remote_"): return self.send(404, {"code":"PGRST202","message":"Optional migration missing"})
         if name.startswith("monitor_figure"):
             return self.figure_rpc(name, data)
         if name == "entry_times_get":

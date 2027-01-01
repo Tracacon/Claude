@@ -116,6 +116,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
   const [entryStatus, deskStatus] = entryWindow
     ? await Promise.all([readEntry(id).catch(() => null), readEntry(id, false, false, true).catch(() => null)]) : [null, null];
   const entryLabels = entryStatus || deskStatus ? await getTranslations("Entry") : null;
+  const watch=await getTranslations("Park");
 
   return (
     <div className="space-y-6">
@@ -176,6 +177,10 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
           </div>
         )}
 
+        {(!e.is_past||entryWindow)&&e.published&&<section className="rounded-xl border-2 border-brand/65 bg-night-2 p-3 flex flex-wrap items-center justify-between gap-3" aria-label={watch("watchTitle")} data-testid="event-live-entry">
+          <div className="min-w-0"><h2 className="text-lg font-extrabold">{watch("watchTitle")}</h2><p className="text-sm text-cream/75">{watch(entryWindow?"watchEventToday":"watchEventLater")}</p></div>
+          <Link href={`/einlass/${id}?live=1`} className="btn-primary min-h-11">{watch("watchOpen")}</Link>
+        </section>}
         {promoteCheckin && hasMessepass && <MessepassEntryCard />}
 
         {(!e.is_past || dealers.length > 0) && (

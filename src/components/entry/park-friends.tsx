@@ -9,8 +9,8 @@ import { startParkScene, type ParkRoom } from "@/lib/park-scene";
  * Das Axolotl von Zebi Art mit seinen Freunden. Die Szene liegt hinter allen Texten.
  * Ohne WebGL oder bei „Bewegung reduzieren“ steht die Originalzeichnung still an derselben Stelle.
  */
-export function ParkFriends({ eventId }: { eventId: string }) {
-  const guestFigures = useGuestFigures(eventId);
+export function ParkFriends({ eventId, publicView=false }: { eventId: string; publicView?:boolean }) {
+  const guestFigures = useGuestFigures(eventId,!publicView);
   const canvas = useRef<HTMLCanvasElement>(null);
   const figure = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState(false);
@@ -39,9 +39,10 @@ export function ParkFriends({ eventId }: { eventId: string }) {
 }
 
 /** Freigegebene Figuren der Gäste; bei Verbindungsfehlern sofort ausblenden. */
-function useGuestFigures(eventId: string) {
+function useGuestFigures(eventId: string,enabled:boolean) {
   const figures = useRef<Friend[]>([]);
   useEffect(() => {
+    if(!enabled)return;
     let stopped = false;
     async function load() {
       try {
@@ -55,6 +56,6 @@ function useGuestFigures(eventId: string) {
     void load();
     const timer = setInterval(load, 15_000);
     return () => { stopped = true; clearInterval(timer); figures.current = []; };
-  }, [eventId]);
+  }, [eventId,enabled]);
   return figures;
 }

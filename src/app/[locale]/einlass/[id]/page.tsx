@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import QRCode from "qrcode";
+import { ParkWatch } from "@/components/entry/park-watch";
+import { publicMonitorPath } from "@/lib/monitor-remote";
 import { ParkMonitor } from "@/components/entry/park-monitor";
 import { DeskScreen } from "@/components/entry/desk-stage";
 import { EntryDisplay } from "@/components/entry/entry-display";
@@ -35,14 +37,19 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/[l
   const base = `/${locale}/einlass/${id}`;
   const query = [rehearsal ? "probe=1" : "", desk ? "tageskasse=1" : ""].filter(Boolean).join("&");
   const guestUrl = `https://tracacon-app.sm-f98.workers.dev${base}${query ? `?${query}` : ""}`;
+  if(options.live==="1"&&!rehearsal){
+    const [state,times]=await Promise.all([readEntry(id).catch(()=>null),readParkTimes(id).catch(()=>null)]);
+    return <ParkWatch setup={{...monitorDays(e,locale),eventId:id,eventName:e.name,times,rehearsal:false,guestQr:null}} initial={state} statusUrl={entryApiUrl(id,false)}/>;
+  }
   const digitalWait = await readDeskWaitEnabled(id,rehearsal);
   const entryDigital = await entryWaitEnabled(id,rehearsal);
   // Ein Monitor am Eingang: Einlasszeiten, Einlassstopp und Wartenummern. ?park=1 bleibt für offene Fenster gültig.
   if (!desk && (screen || options.park === "1")) {
-    const [state, times, guestQr] = await Promise.all([
+    const [state, times, guestQr, watchQr] = await Promise.all([
       readEntry(id, rehearsal).catch(() => null), readParkTimes(id).catch(() => null), entryDigital?null:QRCode.toDataURL(guestUrl, { margin: 2, width: 480 }),
+      rehearsal?null:QRCode.toDataURL("https://tracacon-app.sm-f98.workers.dev"+publicMonitorPath(locale,id),{margin:4,width:480}),
     ]);
-    return <ParkMonitor setup={{ ...monitorDays(e, locale), eventId: id, eventName: e.name, times, rehearsal, guestQr }} initial={state}
+    return <ParkMonitor setup={{ ...monitorDays(e, locale), eventId: id, eventName: e.name, times, rehearsal, guestQr, watchQr }} initial={state}
       statusUrl={rehearsal ? `${base}/status?probe=1` : entryApiUrl(id, false)}
       deskUrl={rehearsal ? `${base}/status?probe=1&tageskasse=1` : entryApiUrl(id, true)} />;
   }
