@@ -1,5 +1,5 @@
 import "server-only";
-import { hasMarket, marketFromCardLadder, marketFromPsa, MAX_SALES, type SlabMarket, type SlabMarketAnswer } from "@/lib/slab-market";
+import { hasMarket, marketFromCardLadder, marketFromPsa, MAX_SALES, type SalesProblem, type SlabMarket, type SlabMarketAnswer } from "@/lib/slab-market";
 import type { SlabCompany } from "@/lib/slab";
 
 /**
@@ -15,8 +15,10 @@ const TTL = 24 * 60 * 60_000;
 const MAX_CACHED = 500;
 const PAUSE = 10 * 60_000;
 
-const memory = new Map<string, { at: number; market: SlabMarket | null }>();
+const memory = new Map<string, Found & { at: number }>();
 let pausedUntil = 0;
+/** Grund der laufenden Pause */
+let pausedFor: SalesProblem = { why: "down", detail: null };
 let rate: { at: number; usdPerEur: number } | null = null;
 
 const token = () => (process.env.COMPSNIPER_API_KEY ?? "").trim().replace(/^["']|["']$/g, "").replace(/^bearer\s+/i, "").trim();
@@ -26,20 +28,26 @@ type EdgeCache = { match(url: string): Promise<Response | undefined>; put(url: s
 const edge = () => (globalThis as unknown as { caches?: { default?: EdgeCache } }).caches?.default;
 const edgeUrl = (key: string) => `https://slab-verkaeufe.tracacon.internal/v1/${encodeURIComponent(key)}`;
 
-function remember(key: string, market: SlabMarket | null) {
+function remember(key: string, answer: Found) {
   if (memory.size >= MAX_CACHED) memory.delete(memory.keys().next().value!);
-  memory.set(key, { at: Date.now(), market });
+  memory.set(key, { at: Date.now(), ...answer });
+  return answer;
 }
 
-async function read(company: SlabCompany, cert: string): Promise<SlabMarket | null> {
+type Found = { market: SlabMarket | null; problem: SalesProblem | null };
+const found = (market: SlabMarket): Found => ({ market, problem: null });
+const failed = (why: SalesProblem["why"], detail: string | null = null): Found => ({ market: null, problem: { why, detail } });
+
+async function read(company: SlabCompany, cert: string): Promise<Found> {
   const apiKey = token();
-  if (!apiKey || !hasMarket({ company, cert })) return null;
+  if (!apiKey) return failed("key");
+  if (!hasMarket({ company, cert })) return failed("unknown");
   const key = `${company}-${cert}`;
   const hit = memory.get(key);
-  if (hit && Date.now() - hit.at < TTL) return hit.market;
+  if (hit && Date.now() - hit.at < TTL) return { market: hit.market, problem: hit.problem };
   const saved = await edge()?.match(edgeUrl(key)).then((r) => r?.json() as Promise<SlabMarket> | undefined).catch(() => undefined);
-  if (saved) return saved;
-  if (Date.now() < pausedUntil) return null;
+  if (saved) return found(saved);
+  if (Date.now() < pausedUntil) return { market: null, problem: pausedFor };
 
   const path = company === "PSA"
     ? `/v1/psa/cert?${new URLSearchParams({ cert, count: String(MAX_SALES) })}`
@@ -47,26 +55,33 @@ async function read(company: SlabCompany, cert: string): Promise<SlabMarket | nu
   try {
     const res = await fetch(API + path, { signal: AbortSignal.timeout(TIMEOUT), headers: { Accept: "application/json", Authorization: `Bearer ${apiKey}` }, cache: "no-store" });
     if (res.status === 404) {
-      remember(key, null);
-      return null;
+      return remember(key, failed("unknown", "404"));
     }
     if (!res.ok) {
       // Nie den Zugang ins Protokoll schreiben
       console.error("Slab-Verkäufe: Antwort", res.status);
-      if ([401, 402, 403, 429].includes(res.status)) pausedUntil = Date.now() + PAUSE;
-      return null;
+      const code = ((await res.json().catch(() => null)) as { code?: unknown } | null)?.code;
+      const detail = [res.status, typeof code === "string" && /^[a-z_]{1,40}$/.test(code) ? code : null].filter(Boolean).join(" ");
+      const answer = failed([401, 403].includes(res.status) ? "denied" : [402, 429].includes(res.status) ? "quota" : "down", detail);
+      if ([401, 402, 403, 429].includes(res.status)) {
+        pausedUntil = Date.now() + PAUSE;
+        pausedFor = answer.problem!;
+      }
+      return answer;
     }
     const answer = await res.json();
     const market = company === "PSA" ? marketFromPsa(cert, answer) : marketFromCardLadder(company, cert, answer);
+    if (!market) return remember(key, failed("unreadable"));
     // Waren nur die Verkäufe nicht abrufbar, beim nächsten Mal neu fragen
-    if (!market || market.salesKnown) remember(key, market);
-    if (market?.salesKnown) {
+    if (market.salesKnown) {
+      remember(key, found(market));
       await edge()?.put(edgeUrl(key), Response.json(market, { headers: { "Cache-Control": `public, max-age=${TTL / 1000}` } })).catch(() => {});
     }
-    return market;
+    return found(market);
   } catch (e) {
-    console.error("Slab-Verkäufe", e instanceof Error ? e.name : "Fehler");
-    return null;
+    const name = e instanceof Error ? e.name : "Fehler";
+    console.error("Slab-Verkäufe", name);
+    return failed(name === "TimeoutError" ? "timeout" : "down", name);
   }
 }
 
@@ -84,7 +99,12 @@ async function usdPerEur(): Promise<number | null> {
   }
 }
 
+/** Verkäufe zur Nummer und, wenn es keine gibt, der Grund dafür */
+export async function slabMarketOrProblem(company: SlabCompany, cert: string): Promise<{ sales: SlabMarketAnswer | null; problem: SalesProblem | null }> {
+  const { market, problem } = await read(company, cert);
+  return { sales: market && { market, usdPerEur: market.sales.length > 0 ? await usdPerEur() : null }, problem };
+}
+
 export async function slabMarket(company: SlabCompany, cert: string): Promise<SlabMarketAnswer | null> {
-  const market = await read(company, cert);
-  return market && { market, usdPerEur: market.sales.length > 0 ? await usdPerEur() : null };
+  return (await slabMarketOrProblem(company, cert)).sales;
 }

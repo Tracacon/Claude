@@ -6,18 +6,20 @@ vi.mock("@/lib/card-scan", () => ({ matchReading: async (reading: object) => ({ 
 const answer = { cert: "81234567", grade: "10", card: { brand: "POKEMON", subject: "SABLEYE", cardNumber: "060" }, items: [{ saleDate: "2026-12-28", salePrice: 150, marketplace: "eBay" }] };
 const rates = "<Cube currency='USD' rate='1.2'/>";
 let status = 200;
+let body: object = answer;
 const calls: string[] = [];
 
 beforeEach(() => {
   vi.resetModules();
   vi.spyOn(console, "error").mockImplementation(() => {});
   status = 200;
+  body = answer;
   calls.length = 0;
   process.env.COMPSNIPER_API_KEY = " Bearer cs-test ";
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     if (url.includes("ecb.europa.eu")) return new Response(rates);
     calls.push(`${url} ${new Headers(init.headers).get("authorization")}`);
-    return Response.json(answer, { status });
+    return Response.json(body, { status });
   });
 });
 const load = async () => (await import("@/lib/slab-sales")).slabMarket;
@@ -41,6 +43,25 @@ describe("Abfrage der letzten Verkäufe", () => {
     process.env.COMPSNIPER_API_KEY = "";
     expect(await (await load())("PSA", "81234567")).toBeNull();
     expect(calls).toHaveLength(0);
+  });
+  it("nennt den Grund, wenn nichts kommt", async () => {
+    const why = async (code: number, answer: object = {}) => {
+      vi.resetModules();
+      status = code;
+      body = answer;
+      const { slabMarketOrProblem } = await import("@/lib/slab-sales");
+      const first = await slabMarketOrProblem("PSA", "81234567");
+      // Beim zweiten Mal (Pause oder gemerkt) derselbe Grund
+      expect((await slabMarketOrProblem("PSA", "81234567")).problem?.why).toBe(first.problem?.why);
+      return first.problem;
+    };
+    expect(await why(401, { code: "unauthorized", error: "geheim" })).toEqual({ why: "denied", detail: "401 unauthorized" });
+    expect(await why(429, { code: "<b>" })).toEqual({ why: "quota", detail: "429" });
+    expect((await why(404))?.why).toBe("unknown");
+    expect((await why(502))?.why).toBe("down");
+    expect((await why(200, { cert: "99999999" }))?.why).toBe("unreadable");
+    process.env.COMPSNIPER_API_KEY = "";
+    expect(await why(500)).toEqual({ why: "key", detail: null });
   });
   it("findet die Karte zum QR-Code auch ohne Zugang bei PSA, mit einer einzigen Abfrage", async () => {
     delete process.env.PSA_API_TOKEN;

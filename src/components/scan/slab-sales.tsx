@@ -5,12 +5,13 @@ import { useEffect, useState } from "react";
 import type { Slab } from "@/lib/slab";
 import { SlabSalesChart } from "./slab-sales-chart";
 import type { SlabLookup } from "@/lib/slab-lookup";
-import { hasMarket, marketFits, middlePrice, type SlabMarketAnswer } from "@/lib/slab-market";
+import { hasMarket, marketFits, MARKET_COMPANIES, middlePrice, type SalesProblem, type SlabMarketAnswer } from "@/lib/slab-market";
 
 type Key = Pick<Slab, "company" | "cert">;
 
 /** Schon geladene Nummern: Jede Abfrage zählt vom Kontingent, daher je Besuch nur einmal */
-const loaded = new Map<string, Promise<SlabMarketAnswer | null>>();
+type Loaded = { sales: SlabMarketAnswer | null; problem?: SalesProblem };
+const loaded = new Map<string, Promise<Loaded>>();
 const keyOf = (s: Key) => `${s.company}-${s.cert}`;
 const address = (s: Key, extra = "") => `/api/slab?${new URLSearchParams({ firma: s.company, nummer: s.cert ?? "" })}${extra}`;
 const get = async <T,>(url: string): Promise<T | null> => {
@@ -21,7 +22,7 @@ const get = async <T,>(url: string): Promise<T | null> => {
 /** QR-Code gelesen: Karte und Note zur Nummer holen. Bringt die Antwort die Verkäufe schon mit, werden sie gemerkt */
 export async function lookUpCert(slab: Key): Promise<SlabLookup | null> {
   const r = await get<SlabLookup>(address(slab, "&karte=1"));
-  if (r?.sales) loaded.set(keyOf(slab), Promise.resolve(r.sales));
+  if (r?.sales) loaded.set(keyOf(slab), Promise.resolve({ sales: r.sales }));
   return r;
 }
 
@@ -29,10 +30,10 @@ function loadSales(slab: Key) {
   const key = keyOf(slab);
   let p = loaded.get(key);
   if (!p) {
-    p = get<{ sales: SlabMarketAnswer | null }>(address(slab)).then((r) => r?.sales ?? null).catch(() => null);
+    p = get<Loaded>(address(slab)).then((r) => r ?? { sales: null }).catch(() => ({ sales: null }));
     loaded.set(key, p);
     // Nicht geklappt: beim nächsten Mal wieder versuchen
-    void p.then((r) => r ?? loaded.delete(key));
+    void p.then((r) => r.sales ?? loaded.delete(key));
   }
   return p;
 }
@@ -42,33 +43,43 @@ export const Arrow = () => (
   <svg viewBox="0 0 24 24" className="size-5 shrink-0 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
 );
 
-export type SalesState = "none" | "loading" | "missing" | "other" | "ready";
+export type SalesState = "none" | "nocert" | "nocompany" | "loading" | "missing" | "other" | "ready";
 
-/** Verkäufe und POP-Zahl zur Nummer des Slabs. „missing“: keine Antwort, „other“: Nummer gehört zu einer anderen Karte oder Note */
-export function useSlabSales(slab: Slab, number: string | null, enabled: boolean): { state: SalesState; answer: SlabMarketAnswer | null } {
+/** Verkäufe und POP-Zahl zur Nummer des Slabs. „nocert“: Nummer fehlt, „nocompany“: Firma ohne Verkaufsdaten, „missing“: keine Antwort, „other“: Nummer gehört zu einer anderen Karte oder Note */
+export function useSlabSales(slab: Slab, number: string | null, enabled: boolean): { state: SalesState; answer: SlabMarketAnswer | null; problem?: SalesProblem } {
   const { company, cert } = slab;
   const key = keyOf(slab);
   const on = enabled && hasMarket({ company, cert });
-  const [got, setGot] = useState<{ key: string; answer: SlabMarketAnswer | null } | null>(null);
+  const [got, setGot] = useState<(Loaded & { key: string }) | null>(null);
   useEffect(() => {
     if (!on) return;
     let gone = false;
-    void loadSales({ company, cert }).then((answer) => { if (!gone) setGot({ key, answer }); });
+    void loadSales({ company, cert }).then((r) => { if (!gone) setGot({ key, ...r }); });
     return () => { gone = true; };
   }, [company, cert, key, on]);
-  if (!on) return { state: "none", answer: null };
+  if (!enabled) return { state: "none", answer: null };
+  if (!on) return { state: MARKET_COMPANIES.includes(company) ? "nocert" : "nocompany", answer: null };
   if (got?.key !== key) return { state: "loading", answer: null };
-  if (!got.answer) return { state: "missing", answer: null };
-  return { state: marketFits(slab, number, got.answer.market) ? "ready" : "other", answer: got.answer };
+  if (!got.sales) return { state: "missing", answer: null, problem: got.problem };
+  return { state: marketFits(slab, number, got.sales.market) ? "ready" : "other", answer: got.sales };
 }
 
 /** Letzte Verkäufe derselben Karte in derselben Note: letzter und mittlerer Preis, Kurve, Liste zum Aufklappen */
-export function SlabSales({ state, answer }: { state: SalesState; answer: SlabMarketAnswer | null }) {
+export function SlabSales({ company, state, answer, problem }: { company: string; state: SalesState; answer: SlabMarketAnswer | null; problem?: SalesProblem }) {
   const t = useTranslations("Slab");
   const format = useFormatter();
   if (state === "none") return null;
   if (state === "loading") return <p role="status" className="font-semibold" data-testid="slab-sales-loading">{t("salesLoading")}</p>;
-  if (!answer) return <p role="status" data-testid="slab-sales-missing">{t("salesMissing")}</p>;
+  if (state === "nocert") return <p data-testid="slab-sales-nocert">{t("salesNoCert")}</p>;
+  if (state === "nocompany") return <p data-testid="slab-sales-nocompany">{t("salesNoCompany", { company })}</p>;
+  if (!answer) {
+    return (
+      <div role="status" className="space-y-2" data-testid="slab-sales-missing">
+        <p>{t("salesMissing")}</p>
+        {problem && <p className="rounded-xl border-2 border-ink bg-sun px-3 py-2 text-sm font-semibold text-ink" data-testid="slab-sales-problem">{t("problemAdmin")} {t(`problem_${problem.why}`)}{problem.detail && ` (${problem.detail})`}</p>}
+      </div>
+    );
+  }
   const { market, usdPerEur } = answer;
   if (state === "other") return <p role="status" className="font-semibold" data-testid="slab-sales-other">{t("salesOther", { card: market.title })}</p>;
 
@@ -95,6 +106,7 @@ export function SlabSales({ state, answer }: { state: SalesState; answer: SlabMa
         )}
       </dl>
       {market.sales.length >= 3 && <SlabSalesChart key={last.date + market.title} currency={usdPerEur ? "EUR" : "USD"} sales={market.sales} value={(usd) => (usdPerEur ? usd / usdPerEur : usd)} money={price} day={day} />}
+      {market.sales.length < 3 && <p className="text-sm" data-testid="slab-sales-few">{t("salesFew")}</p>}
       <details className="group border-y border-line">
         <summary className="flex min-h-11 cursor-pointer items-center font-semibold"><span className="flex-1">{t("salesAll", { count: market.sales.length })}</span><Arrow /></summary>
         <ul className="divide-y divide-line">

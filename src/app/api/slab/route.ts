@@ -1,7 +1,7 @@
 import { canUseScanner, getMyProfile } from "@/lib/auth";
 import { cleanCert, SLAB_COMPANIES } from "@/lib/slab";
 import { lookUpSlab } from "@/lib/slab-lookup";
-import { slabMarket } from "@/lib/slab-sales";
+import { slabMarketOrProblem } from "@/lib/slab-sales";
 
 /**
  * Angaben zur Nummer eines Slabs: ?firma=PSA&nummer=12345678 → letzte Verkäufe, mit &karte=1 auch Karte und Note.
@@ -16,5 +16,9 @@ export async function GET(request: Request) {
   if (!company || !cert) return Response.json(null, { status: 400, headers });
   const profile = await getMyProfile();
   if (!profile?.nickname || !canUseScanner(profile)) return Response.json(null, { status: 401, headers });
-  return Response.json(q.get("karte") ? await lookUpSlab(company, cert) : { sales: await slabMarket(company, cert) }, { headers });
+  if (q.get("karte")) return Response.json(await lookUpSlab(company, cert), { headers });
+  const { sales, problem } = await slabMarketOrProblem(company, cert);
+  // Den Grund sieht nur die Verwaltung, auch wenn sie die App gerade als Besucher ansieht
+  const admin = (profile.real_role ?? profile.role) === "admin";
+  return Response.json({ sales, ...(admin && problem ? { problem } : {}) }, { headers });
 }

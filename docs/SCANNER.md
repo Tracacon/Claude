@@ -281,6 +281,8 @@ Browsertest des Scan-Modus: `tests/e2e/scan_flow.py` (ohne echte KI, siehe `test
   `/v1/cardladder/cert`; TAG und ACE nicht. Kennt PSA selbst die Karte nicht (oder fehlt `PSA_API_TOKEN`), kommen auch Name und Note von dort.
   Zugang: `COMPSNIPER_API_KEY` als „Secret“ bei Cloudflare. Jede beantwortete Nummer zählt vom Monatskontingent (kostenlos 100 für die
   ganze App), daher nur für angemeldete Mitglieder und 24 Stunden gemerkt. Ohne Zugang, bei leerem Kontingent oder Störung bleiben die Links.
+  - Kommt nichts, sieht die Verwaltung im Ergebnis den Grund (`SalesProblem`): Schlüssel fehlt oder abgelehnt, Kontingent leer, Nummer
+    unbekannt, Zeit überschritten, Störung, Antwort nicht lesbar. Alle anderen sehen nur, dass es keine Verkäufe gibt.
   - Passen Note oder Kartennummer nicht zum Etikett (`marketFits`), zeigt die App keine Preise, sondern einen Hinweis.
   - Preiskurve (`slab-sales-chart.tsx`) ab 3 Verkäufen: jeder Punkt ist ein Verkauf, Antippen zeigt Tag und Preis. Die Liste ist
     zum Aufklappen. Ohne Antwort von CompSniper steht dort, dass es keine Verkäufe und darum keine Kurve gibt.

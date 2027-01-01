@@ -23,6 +23,12 @@ export type SlabMarket = {
 /** Dollar je Euro laut Europäischer Zentralbank */
 export type SlabMarketAnswer = { market: SlabMarket; usdPerEur: number | null };
 
+/**
+ * Warum es keine Verkäufe gibt (nur für die Verwaltung): Schlüssel fehlt, abgelehnt, Kontingent leer, Nummer unbekannt,
+ * keine Antwort in der Zeit, Störung oder Antwort nicht lesbar. detail = Antwortnummer und Kennwort des Anbieters
+ */
+export type SalesProblem = { why: "key" | "denied" | "quota" | "unknown" | "timeout" | "down" | "unreadable"; detail: string | null };
+
 /** Für diese Firmen gibt es Verkäufe zur Nummer; TAG und ACE nicht */
 export const MARKET_COMPANIES: readonly SlabCompany[] = ["PSA", "CGC", "BGS", "SGC"];
 export const hasMarket = (slab: Pick<Slab, "company" | "cert">) => !!slab.cert && MARKET_COMPANIES.includes(slab.company);

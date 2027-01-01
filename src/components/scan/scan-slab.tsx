@@ -71,7 +71,7 @@ export function ScanSlab({ item, slab, prices = null, guest = false, messe = fal
   const known = prices && pricesFor(prices, null) ? prices : null;
   const rawPrice = known ? referencePrice(pricesFor(known, null)!.set) : null;
   const euro = (v: number) => format.number(v, { style: "currency", currency: "EUR", minimumFractionDigits: Number.isInteger(v) ? 0 : 2 });
-  const { state, answer } = useSlabSales(slab, slab.number ?? number, !guest && !messe);
+  const { state, answer, problem } = useSlabSales(slab, slab.number ?? number, !guest && !messe);
   const pop = slab.pop ?? (state === "ready" ? answer?.market.pop : null);
   // Alle Seiten zum Nachsehen an einer Stelle, je Kachel ein Wort und wozu sie gut ist
   const links = [
@@ -140,7 +140,7 @@ export function ScanSlab({ item, slab, prices = null, guest = false, messe = fal
 
       <section className="card space-y-3" aria-labelledby="slab-price-title">
         <h2 id="slab-price-title" className="text-xl font-bold">{t("priceTitle", { label })}</h2>
-        <SlabSales state={state} answer={answer} />
+        <SlabSales company={slab.company} state={state} answer={answer} problem={problem} />
         {!words && <p className="error">{t("cardMissing")}</p>}
         <ul className="grid grid-cols-2 gap-2" data-testid="slab-links">
           {links.map((l) => (

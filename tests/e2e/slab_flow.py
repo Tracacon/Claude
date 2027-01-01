@@ -235,6 +235,17 @@ with sync_playwright() as p:
     shot(page, "psa-preise.png")
     print("  ✓ PSA-Abfrage: Karte, Note und POP-Zahl nur mit dem QR-Code")
 
+    # Keine Verkäufe: Die Verwaltung (erstes Konto im Test) sieht den Grund, ohne Nummer steht, was fehlt
+    for cert, box, text in (("81230000", "slab-sales-problem", "CompSniper kennt diese Nummer nicht"), ("", "slab-sales-nocert", "fehlt die Nummer")):
+        page.get_by_role("button", name="Nächste Karte").click()
+        dialog.get_by_role("button", name="Nummer eintippen").click()
+        form.get_by_label("Karte und Note").fill("Glurak ex 199/165, Note 10")
+        form.get_by_label("Nummer auf dem Etikett").fill(cert)
+        form.get_by_role("button", name="Preis suchen").click()
+        expect(page.get_by_test_id(box)).to_contain_text(text, timeout=15000)
+        shot(page, f"{box}.png")
+    print("  ✓ Ohne Verkäufe: Grund für die Verwaltung, Hinweis bei fehlender Nummer")
+
     page.get_by_role("button", name="Nächste Karte").click()
     expect(page.get_by_test_id("slab-front")).to_have_count(0)
     # Danach wieder normal von Hand: nichts vom vorigen Slab übrig

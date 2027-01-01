@@ -2571,6 +2571,17 @@
     "posterBack": "Team"
   },
   "Slab": {
+    "salesNoCert": "Für Preis und Kurve fehlt die Nummer vom Etikett. Scanne den QR-Code auf der Rückseite.",
+    "salesNoCompany": "Für {company} hat die App keine Verkäufe. Schau hier nach:",
+    "salesFew": "Für eine Preiskurve braucht es mindestens 3 Verkäufe.",
+    "problemAdmin": "Nur für die Verwaltung sichtbar:",
+    "problem_key": "Die App findet den Schlüssel COMPSNIPER_API_KEY nicht.",
+    "problem_denied": "CompSniper lehnt den Schlüssel ab.",
+    "problem_quota": "Das Kontingent bei CompSniper ist aufgebraucht oder gerade zu viel los.",
+    "problem_unknown": "CompSniper kennt diese Nummer nicht.",
+    "problem_timeout": "CompSniper hat nicht rechtzeitig geantwortet.",
+    "problem_down": "CompSniper ist gerade gestört oder nicht erreichbar.",
+    "problem_unreadable": "Die Antwort von CompSniper passt nicht zur App.",
     "salesMissing": "Zu diesem Slab hat die App keine Verkäufe, darum gibt es keine Preiskurve. Schau hier nach:",
     "tips": "Gut zu wissen",
     "linkCheck": "Nummer prüfen",
