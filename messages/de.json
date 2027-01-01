@@ -3787,13 +3787,15 @@
     "pageHelp": "Zählstelle wählen und das Handy offen lassen. Alle Geräte sehen denselben Stand.",
     "sumScanned": "Gescannte Tickets",
     "scannedWhen": "{minutes, plural, =0 {gerade eben} other {vor # Min.}} von {name}",
-    "sumBand": "Rein mit Bändchen",
+    "sumPaidWait": "Tageskasse über E-Nummer eingelassen",
+    "paidWaitMissing": "Belegung unvollständig: Die neue Wartelisten-Zählung fehlt in der Datenbank. Keine Einlassfreigabe anhand dieser Zahl.",
+    "sumBand": "Manueller Einlass / Wiedereinlass",
     "sumOut": "Alle tatsächlichen Abgänge",
     "sumCorrection": "Korrektur",
     "sumTotal": "Belegung",
     "scanMissing": "Belegung unsicher: Es fehlt noch der Stand vom Ticketscanner. Vorverkaufs-Tickets, die schon gescannt sind, fehlen in der Zahl.",
     "scanOld": "Belegung unsicher: Der Scannerstand ist {minutes} Min. alt. Bei vollem Einlass können seitdem Hunderte Tickets gescannt worden sein. Bitte neuen Gesamtstand nachtragen.",
-    "sold": "An der Tageskasse verkauft: {count, plural, one {# Person} other {# Personen}}. Sie kommen mit Bändchen rein und zählen am Bändchen-Zähler.",
+    "sold": "An der Tageskasse verkauft: {count, plural, one {# Person} other {# Personen}}. Verkauft ist nicht eingelassen. E-Nummern zählen beim Abhaken; ohne E-Nummer manuell zählen.",
     "liveTitle": "Zählt gerade: {count}",
     "nobody": "Noch niemand an einer Zählstelle.",
     "notCounting": "zählt gerade nicht",
@@ -3810,7 +3812,7 @@
       "scan": "Ticketscanner"
     },
     "placeHelp": {
-      "band": "Jede Person, die mit Bändchen reinkommt (Tageskasse, Wiedereinlass): +1. Gescannte Tickets nicht tippen, die kommen vom Scanner.",
+      "band": "Nur Wiedereinlass mit Bändchen und Tageskasse ohne E-Nummer: +1. Eventim-Scans und eingelassene bezahlte E-Nummern zählen automatisch, nicht extra tippen.",
       "out": "Jede Person, die die Halle verlässt: +1.",
       "scan": "Eine verantwortliche Person (plus Vertretung) zählt die Gesamtzahl aller Scanner zusammen und trägt sie regelmäßig nach, bei vollem Einlass alle 5 bis 10 Minuten."
     },
@@ -3870,7 +3872,7 @@
       "chillout": "Chillout-Ausgang"
     },
     "emergencyRule": "Nur Haupteingang und Hauptausgang zählen. Andere Türen überwachen, Rettungswege frei halten; tatsächliche Sonderabgänge der Einlassleitung melden. Evakuierung nicht verzögern.",
-    "entryRule": "Jede Person mit Bändchen zählen, die nicht zusätzlich als Ticket-Scan erfasst wird. Gescannte Erstbesucher nicht tippen.",
+    "entryRule": "Nur Wiedereinlass mit Bändchen und Tageskasse ohne E-Nummer zählen. Bereits per Eventim gescannte Tickets und bezahlte E-Nummern beim ersten Einlass nicht extra tippen.",
     "exitRule": "Jede Person beim Verlassen zählen. Nur am Hauptausgang Bändchen ausgeben, sofern die Wiedereinlassregel freigegeben ist und noch keines vorhanden ist. Wiedereinlass ausschließlich am Haupteingang.",
     "exceptionRule": "Kein regulärer Ausgang. Nur zählen, wenn jemand tatsächlich ins Freie geht. Notausgang niemals blockieren.",
     "practice": "PROBE",

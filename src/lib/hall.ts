@@ -40,7 +40,7 @@ export function hallStatus(hall: KasseHall, clock: HallClock = { sinceMs: 0 }): 
 export function confirmedHallScan(hall: KasseHall, scanned: number): boolean {
   return hall.scanned === scanned && !!hall.scannedAt &&
     [hall.band, hall.out, hall.correction].every(Number.isInteger) &&
-    hall.inside === Math.max(0, scanned + hall.band! - hall.out! + hall.correction!);
+    hall.inside === Math.max(0, scanned + hall.band! + (hall.paidWait ?? 0) - hall.out! + hall.correction!);
 }
 
 /** A read started before an action or a more recent read can never replace the new stand. */

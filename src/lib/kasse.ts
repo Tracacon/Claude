@@ -29,7 +29,7 @@ export type HallPerson = { guest?: boolean; place?: import("./hall-guest").HallP
 export type KasseHall = {
   inside: number; capacity: number | null; at: string | null;
   scanned?: number | null; scannedAt?: string | null; scannedBy?: string | null;
-  band?: number; out?: number; correction?: number; sold?: number;
+  band?: number; paidWait?: number; out?: number; correction?: number; sold?: number;
   people?: HallPerson[]; scans?: { scanned: number; at: string; by: string }[]; mine?: HallStation | null; me?: string | null; serverNow?: string;
 };
 
