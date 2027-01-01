@@ -7,7 +7,8 @@ import QRCode from "qrcode";
 import {entryWaitIssue} from "@/lib/actions/entry-wait";
 import {entryRange} from "@/lib/entry-wait";
 import {newDeskCode} from "@/lib/desk-wait";
-import { kasseCashOpen, kasseState } from "@/lib/actions/kasse";
+import { readKasseState as kasseState } from "@/lib/team-state-client";
+import { kasseCashOpen } from "@/lib/actions/kasse";
 import { deskNumber, euro, type KasseState, type KasseTier } from "@/lib/kasse";
 
 const GIVEN = [500, 1000, 2000, 5000, 10000];

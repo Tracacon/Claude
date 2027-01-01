@@ -1,3 +1,4 @@
+export type RemoteMonitorError={error:"missing"|"forbidden"|"unavailable"|"busy";code?:string};
 export type RemoteMonitorState={
  handoff:{number:number;to:number;code:string}|null;
  notice:boolean;sound:boolean|null;volume:number|null;connected:boolean;full:boolean;offline:boolean;

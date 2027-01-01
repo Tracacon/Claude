@@ -20,8 +20,8 @@ export function MonitorPanel({ kind, eventId, rehearsal, url, preview, children 
   const sound=shared?.sound??settings.sound;const [volumeDraft,setVolumeDraft]=useState<number|null>(null);
   const volume=volumeDraft??shared?.volume??settings.volume;
   const remoteConnected=shared?.connected===true;
-  const [remoteError,setRemoteError]=useState(false);
-  async function change(action:"sound"|"volume",value:number){const r=await remote.change(action,value);if("error"in r&&r.error==="missing")saveMonitorSettings(action==="sound"?{sound:!!value}:{volume:value});setRemoteError("error"in r&&r.error!=="missing");setVolumeDraft(null);}
+  const [remoteError,setRemoteError]=useState<string|null>(null);
+  async function change(action:"sound"|"volume",value:number){const r=await remote.change(action,value);if("error"in r&&r.error==="missing")saveMonitorSettings(action==="sound"?{sound:!!value}:{volume:value});setRemoteError("error"in r&&r.error!=="missing"?r.code??r.error:null);setVolumeDraft(null);}
   const [hint, setHint] = useState<"blocked" | "click" | "drag" | null>(null);
   const [seen, setSeen] = useState(0);
   const [screens, setScreens] = useState(0);
@@ -63,7 +63,7 @@ export function MonitorPanel({ kind, eventId, rehearsal, url, preview, children 
       : status === "offline" ? <p role="alert" className="text-sm">{t("offlineHint")}</p>
       : !info&&!remoteConnected ? <p className="text-sm text-cream/75">{t("openHint")}</p> : null}
     {remoteConnected&&!info&&<p className="text-sm font-bold text-brand" data-testid="remote-connected">{t("remoteConnected")}</p>}
-    {remoteError&&<p role="alert" className="text-danger">{t("remoteError")}</p>}
+    {remoteError&&<p role="alert" className="text-danger">{t("remoteError")} ({remoteError})</p>}
     {children}
     {(kind === "einlass" || screens > 1) && <details>
       <summary className="min-h-11 cursor-pointer py-2 font-bold">{t(kind === "einlass" ? "more" : "screen")}</summary>

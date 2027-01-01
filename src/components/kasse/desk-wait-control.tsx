@@ -1,11 +1,12 @@
 "use client";
+import { readDeskWaitSummary as deskWaitSummary } from "@/lib/team-state-client";
 /* eslint-disable @next/next/no-img-element -- QR code generated locally */
 import { useState, useTransition, useRef, useEffect, useCallback } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import QRCode from "qrcode";
-import { deskWaitConfigure, deskWaitIssue, deskWaitWarn, deskWaitSummary, deskWaitSetEstimate } from "@/lib/actions/desk-wait";
+import { deskWaitConfigure, deskWaitIssue, deskWaitWarn, deskWaitSetEstimate } from "@/lib/actions/desk-wait";
 import { useDeskDisplay } from "@/components/entry/use-desk-display";
-import { setRemoteMonitor } from "@/lib/actions/monitor-remote";
+import { setRemoteMonitorClient as setRemoteMonitor } from "@/lib/monitor-remote-client";
 import { saveMonitorSettings } from "@/lib/monitor-link";
 import { publishDeskDisplay } from "@/lib/desk-handoff-display";
 import { deskGuestPath, newDeskCode, type DeskWaitSummary } from "@/lib/desk-wait";

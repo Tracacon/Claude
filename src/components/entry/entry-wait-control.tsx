@@ -1,13 +1,14 @@
 "use client";
+import { readEntryWaitSummary as entryWaitSummary } from "@/lib/team-state-client";
 /* eslint-disable @next/next/no-img-element -- locally generated QR */
 import {useEffect,useRef,useState,useTransition,useCallback} from 'react';
 import {useLocale,useTranslations} from 'next-intl';
 import QRCode from 'qrcode';
 import {newDeskCode} from '@/lib/desk-wait';
 import {entryRange,type EntryWaitView} from '@/lib/entry-wait';
-import {entryWaitConfigure,entryWaitIssue,entryWaitSummary,entryWaitWarn} from '@/lib/actions/entry-wait';
+import {entryWaitConfigure,entryWaitIssue,entryWaitWarn} from '@/lib/actions/entry-wait';
 import {useDeskDisplay} from "./use-desk-display";
-import {setRemoteMonitor} from "@/lib/actions/monitor-remote";
+import {setRemoteMonitorClient as setRemoteMonitor} from "@/lib/monitor-remote-client";
 import {publishDeskDisplay} from '@/lib/desk-handoff-display';
 export function EntryWaitControl({event,rehearsal,enabled,onEnabledChange,canIssue}:{event:string;rehearsal:boolean;enabled:boolean;onEnabledChange:(x:boolean)=>void;canIssue:boolean}){
  const t=useTranslations('EntryWait'),locale=useLocale();const [persons,setPersons]=useState(1),[pending,start]=useTransition(),[error,setError]=useState(''),[groups,setGroups]=useState<EntryWaitView[]>([]),[last,setLast]=useState<{from:number;to:number;qr:string;handoff:string}|null>(null);
