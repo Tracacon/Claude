@@ -2,8 +2,8 @@
 
 import type { EntryState } from "./entry-state";
 
-export type ParkTimes = { early: string | null; regular: string; late: string | null; ends: string };
-export type ParkPhase = "early" | "regular" | "late";
+export type ParkTimes = { early: string | null; regular: string; late: string | null; late16?: string | null; ends: string };
+export type ParkPhase = "early" | "regular" | "late" | "late16";
 export type ParkStep = { key: ParkPhase; at: number };
 /** live = das Einlass-Team steuert gerade; ohne Einlasszeiten gilt dann allein sein Stand. */
 export type ParkGate = { hold: boolean; closed: boolean; live?: boolean; numbers?: "wait" | "call" | null };
@@ -32,12 +32,13 @@ export function parkSteps(times: ParkTimes): ParkStep[] {
   if (times.early) steps.push({ key: "early", at: parkSeconds(times.early) });
   steps.push({ key: "regular", at: parkSeconds(times.regular) });
   if (times.late) steps.push({ key: "late", at: parkSeconds(times.late) });
+  if (times.late16) steps.push({ key: "late16", at: parkSeconds(times.late16) });
   return steps;
 }
 
 /** Reihenfolge der Zeiten, gleiche Regel wie in der Datenbank */
 export function parkTimesValid(times: ParkTimes) {
-  const all = [times.early, times.regular, times.late, times.ends].filter((x): x is string => x !== null);
+  const all = [times.early, times.regular, times.late, times.late16, times.ends].filter((x): x is string => x != null);
   return all.every((x, i) => PARK_TIME.test(x) && (i === 0 || all[i - 1] < x));
 }
 

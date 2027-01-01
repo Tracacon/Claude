@@ -36,7 +36,7 @@ export async function entryCommand(input: z.input<typeof inputSchema>): Promise<
 }
 
 const parkTime = z.string().regex(PARK_TIME);
-const timesSchema = z.object({ event: z.uuid(), early: parkTime.nullable(), regular: parkTime, late: parkTime.nullable(), ends: parkTime });
+const timesSchema = z.object({ event: z.uuid(), early: parkTime.nullable(), regular: parkTime, late: parkTime.nullable(), late16: parkTime.nullable().optional(), ends: parkTime });
 
 /** Einlasszeiten für den Freizeitpark-Monitor speichern */
 export async function entryTimesSave(input: z.input<typeof timesSchema>): Promise<{ error: string } | { times: ParkTimes }> {
@@ -44,8 +44,12 @@ export async function entryTimesSave(input: z.input<typeof timesSchema>): Promis
   if (!parsed.success || !parkTimesValid(parsed.data)) return { error: "order" };
   const profile = await getMyProfile();
   if (profile?.role !== "admin") return { error: "forbidden" };
-  const { event, early, regular, late, ends } = parsed.data;
-  const { data, error } = await (await createClient()).rpc("entry_times_save", { p_event: event, p_early: early, p_regular: regular, p_late: late, p_ends: ends });
+  const { event, early, regular, late, late16, ends } = parsed.data;
+  const args = { p_event: event, p_early: early, p_regular: regular, p_late: late, p_ends: ends };
+  const { data, error } = await (await createClient()).rpc(
+    late16 === undefined ? "entry_times_save" : "entry_times_save_v2",
+    late16 === undefined ? args : { ...args, p_late16: late16 });
+  if (error?.code === "PGRST202" && late16 !== undefined) return { error: "late16Missing" };
   return error || !data ? { error: "unavailable" } : data as { error: string } | { times: ParkTimes };
 }
 

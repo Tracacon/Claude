@@ -1,3 +1,5 @@
+import { DAS_K_EVENT } from "./hall-guest";
+
 /** Kasse für die Tageskasse (Migration 20261218090000_kasse.sql). Die Datenbank rechnet; hier stehen nur Typen und Anzeige. */
 
 export type KasseItem = { key: string; label: string; age: string; cents: number };
@@ -68,6 +70,20 @@ export const HOMEPAGE_PRICES: KasseTier[] = [
     { key: "youth", label: "Jugendliche", age: "12–17 Jahre", cents: 490 },
     { key: "kid", label: "Kinder", age: "0–11 Jahre", cents: 100 }] },
 ];
+
+/** Official NYCS prices from EVENTIM.Light, verified 01.01.2027. Not a global tariff. */
+const NYCS_LATE16: KasseTier = { key: "late16", label: "Late Access 16 Uhr", from: "16:00", items: [
+  { key: "adult", label: "Erwachsene", age: "ab 18 Jahren", cents: 490 },
+  { key: "youth", label: "Jugendliche", age: "12–17 Jahre", cents: 490 },
+  { key: "kid", label: "Kinder", age: "0–11 Jahre", cents: 100 },
+] };
+export const hasLate16Event = (event: string) => event === DAS_K_EVENT;
+/** Only draft/admin and rehearsal defaults. Never append an unconfirmed live price in the cashier. */
+export function kasseSuggestedPrices(event: string, existing: KasseTier[] = []): KasseTier[] {
+  const tiers = existing.length ? existing : HOMEPAGE_PRICES;
+  return structuredClone(hasLate16Event(event) && !tiers.some(t => t.key === "late16" || t.from === "16:00")
+    ? [...tiers, NYCS_LATE16].sort((a,b) => a.from.localeCompare(b.from)) : tiers);
+}
 
 export function euro(cents: number, locale = "de") {
   return new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(cents / 100);

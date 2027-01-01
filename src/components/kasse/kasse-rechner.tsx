@@ -23,7 +23,8 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
   const ew=useTranslations("EntryWait");
   const locale = useLocale();
   const [state, setState] = useState(initial);
-  const [tierKey, setTierKey] = useState(() => tiers.some((x) => x.key === initial.tier?.key) ? initial.tier!.key : tiers[0]?.key ?? "");
+  const hasLate16 = tiers.some(x => x.key === "late16");
+  const [tierKey, setTierKey] = useState<string|null>(() => hasLate16 ? null : tiers.some((x) => x.key === initial.tier?.key) ? initial.tier!.key : tiers[0]?.key ?? "");
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [given, setGiven] = useState<number | null>(null);
   const [done, setDone] = useState<number | null>(null);
@@ -35,7 +36,7 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
   const [error, setError] = useState("");
   const [connected, setConnected] = useState(true);
   const [pending, start] = useTransition();
-  const tier = tiers.find((x) => x.key === tierKey) ?? tiers[0];
+  const tier = tiers.find((x) => x.key === (tierKey ?? state.tier?.key)) ?? tiers[0];
   const lines = (tier?.items ?? []).filter((i) => counts[i.key] > 0).map((i) => ({ ...i, qty: counts[i.key] }));
   const total = lines.reduce((sum, l) => sum + l.cents * l.qty, 0);
   const persons = lines.reduce((sum, l) => sum + l.qty, 0);
@@ -60,13 +61,13 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
   function add(key: string, delta: number) {
     setDone(null); setEntryResult(null); setError("");
     if (pending || simplified&&!cashAllowed&&delta>0) return;
-    if (ctx === null && delta > 0) setCtx(called ?? 0);
+    if (ctx === null && delta > 0) { setCtx(called ?? 0); if(hasLate16&&tier)setTierKey(tier.key); }
     const next = { ...counts, [key]: Math.max(0, Math.min(50, (counts[key] ?? 0) + delta)) };
     setCounts(next);
     // Letztes Ticket entfernt: Korb ist leer, Kunde wieder frei
-    if (Object.values(next).every((n) => !n)) { setCtx(null); setGiven(null); }
+    if (Object.values(next).every((n) => !n)) { setCtx(null); setGiven(null); if(hasLate16)setTierKey(null); }
   }
-  function reset() { setCounts({}); setGiven(null); setError(""); setCtx(null); }
+  function reset() { setCounts({}); setGiven(null); setError(""); setCtx(null); if(hasLate16)setTierKey(null); }
 
   // Kunde mit Wartenummer hat bar bezahlt: Nummer abschließen, ohne Betrag
   function paid(number: number) {
@@ -113,10 +114,10 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
     <div className="grid gap-1.5 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-3" data-testid="rechner-workspace">
       {/* One ticket tile = one tap to add. The minus/count stay directly on that tile. */}
       <div className="min-w-0 space-y-1.5">
-        <div className="grid grid-cols-3 gap-1 rounded-lg border border-line bg-night-2 p-0.5" role="group" aria-label={t("category")}>
+        <div className={`grid ${hasLate16?"grid-cols-4":"grid-cols-3"} gap-1 rounded-lg border border-line bg-night-2 p-0.5`} role="group" aria-label={t("category")}>
           {tiers.map((x) => <button type="button" key={x.key} aria-pressed={x.key === tier.key}
             className={`${x.key === tier.key ? "btn-primary" : "btn-ghost"} min-h-11 min-w-0 px-1 py-1 text-sm leading-tight break-words`}
-            disabled={pending} onClick={() => { setTierKey(x.key); setGiven(null); setDone(null); }}>{x.label}</button>)}
+            disabled={pending} onClick={() => { setTierKey(x.key); setGiven(null); setDone(null); }}>{hasLate16&&(x.key==="late"||x.key==="late16")?<span>Late Access<br/><small>{x.from}</small></span>:x.label}</button>)}
         </div>
         <ul className="grid grid-cols-3 gap-1.5" data-testid="rechner-ticket-grid">
           {tier.items.map((i) => <li key={i.key} className={`min-w-0 overflow-hidden rounded-xl border-2 bg-night-2 ${counts[i.key] ? "border-brand-ink" : "border-line"}`}>

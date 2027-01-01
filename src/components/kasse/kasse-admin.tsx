@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { kassePrices, kasseReport, kasseSavePrices, kasseSetControl, kasseVoid } from "@/lib/actions/kasse";
-import { euro, HOMEPAGE_PRICES, type KasseReport, type KasseTier } from "@/lib/kasse";
+import { euro, kasseSuggestedPrices, type KasseReport, type KasseTier } from "@/lib/kasse";
 
 export function KasseAdmin({ event, rehearsal, controlEnabled, afterChange }: { event:string; rehearsal:boolean; controlEnabled:boolean; afterChange:()=>Promise<unknown> }) {
   const t=useTranslations("Kasse");
@@ -27,7 +27,7 @@ export function KasseAdmin({ event, rehearsal, controlEnabled, afterChange }: { 
   return <section className="card space-y-3">
     <h2 className="text-xl font-bold">{t("admin")}</h2>
     <div className="flex flex-wrap gap-2">
-      <button className="btn-ghost min-h-11" disabled={pending} onClick={()=>run(async()=>{ const x=await kassePrices({event}); if("error" in x)return false;setTiers(x.tiers.length?x.tiers:structuredClone(HOMEPAGE_PRICES));return true;},false)}>{t("editPrices")}</button>
+      <button className="btn-ghost min-h-11" disabled={pending} onClick={()=>run(async()=>{ const x=await kassePrices({event}); if("error" in x)return false;setTiers(kasseSuggestedPrices(event,x.tiers));return true;},false)}>{t("editPrices")}</button>
       <button className="btn-ghost min-h-11" disabled={pending} onClick={()=>run(async()=>{ const x=await kasseReport({event,rehearsal});if("error" in x)return false;setReport(x);return true;},false)}>{t("report")}</button>
     </div>
     {tiers && <div className="space-y-3">
