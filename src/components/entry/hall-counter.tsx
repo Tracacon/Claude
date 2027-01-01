@@ -1,27 +1,30 @@
 "use client";
 import { readHallState as hallState } from "@/lib/team-state-client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition, type RefObject } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { hallJoin, hallScan, hallSet, hallTick } from "@/lib/actions/kasse";
+import { hallJoin, hallScan, hallSet, hallTickMany } from "@/lib/actions/kasse";
 import type { HallStation, KasseHall } from "@/lib/kasse";
 import { HallReadOrder, hallStatus, type HallClock } from "@/lib/hall";
+import {useHallTicks} from "./use-hall-ticks";
+import type {HallDelta,HallTick} from "@/lib/hall-ticks";
 
 type Place = HallStation | "scan";
 type Fail = { error: string };
-type Run = (job: () => Promise<KasseHall | Fail>, guess?: (h: KasseHall) => KasseHall) => Promise<KasseHall | Fail>;
+type Run = (job: () => Promise<KasseHall | Fail>) => Promise<KasseHall | Fail>;
 
 /**
- * Stand des Hallenzählers, alle 3 Sekunden neu. Mit Zählstelle meldet sich das Gerät dabei als „zählt gerade“.
- * Eigene Tipps erscheinen sofort; Antworten, die während offener Tipps kommen, überschreiben sie nicht.
+ * Alle drei Sekunden ein reiner lesender Request. Der sparsame 25s-Heartbeat und bestätigte
+ * Zählstapel melden Aktivität. Unbestätigte Tipps erscheinen separat und ersetzen nie den Serverstand.
  */
-function useHall(event: string, rehearsal: boolean, station: HallStation | null) {
+function useHall(event: string, rehearsal: boolean, station: HallStation | null, localPending: RefObject<boolean>) {
   const [hall, setHall] = useState<KasseHall | null>(null);
   const [error, setError] = useState("");
   const open = useRef(0);
   const order = useRef(new HallReadOrder());
   const queued = useRef<Promise<unknown>>(Promise.resolve());
   const reading = useRef(false);
+  const heartbeat = useRef<{station:HallStation|null;at:number}>({station:null,at:0});
   // Zeitpunkt der letzten erfolgreichen Antwort (Gerätezeit) und ein Takt, damit die Anzeige auch ohne Antwort weiter altert
   const [gotAt, setGotAt] = useState(0);
   const [now, setNow] = useState(0);
@@ -35,21 +38,23 @@ function useHall(event: string, rehearsal: boolean, station: HallStation | null)
     if ("error" in res) { setError(res.error); sticky.current = action; } else { setHall(res); setGotAt(Date.now()); if (action || !sticky.current) setError(""); }
   }, []);
   const load = useCallback(async () => {
-    if (open.current || reading.current) return;
+    if (open.current || reading.current || localPending.current) return;
     reading.current = true;
     const token = order.current.begin();
-    const res = await (station ? hallJoin({ event, rehearsal, station }) : hallState({ event, rehearsal })).catch(() => ({ error: "unavailable" }));
+    const join=!!station&&(heartbeat.current.station!==station||Date.now()-heartbeat.current.at>=25000);
+    const res = await (join ? hallJoin({ event, rehearsal, station }) : hallState({ event, rehearsal })).catch(() => ({ error: "unavailable" }));
+    if(join&&!("error" in res))heartbeat.current={station,at:Date.now()};
     reading.current = false;
-    if (!open.current && order.current.accepts(token)) take(res);
-  }, [event, rehearsal, station, take]);
+    if (!open.current && !localPending.current && order.current.accepts(token)) take(res);
+  }, [event, rehearsal, station, take, localPending]);
   useEffect(() => {
     const readOrder = order.current;
+    heartbeat.current={station:null,at:0};
     const first = setTimeout(() => void load(), 0);
     const poll = setInterval(() => { if (!document.hidden) void load(); }, 3000);
     return () => { readOrder.action(); clearTimeout(first); clearInterval(poll); };
   }, [load]);
-  const run: Run = useCallback(async (job, guess) => {
-    if (guess) setHall((h) => h && guess(h));
+  const run: Run = useCallback(async (job) => {
     order.current.action();
     open.current++;
     // Serialize writes from the same device, while keeping rapid taps responsive.
@@ -58,9 +63,10 @@ function useHall(event: string, rehearsal: boolean, station: HallStation | null)
     const res = await next;
     open.current--;
     if (!open.current || "error" in res) take(res, true);
+    if(station&&!("error" in res)&&res.mine===station)heartbeat.current={station,at:Date.now()};
     if ("error" in res) await load();
     return res;
-  }, [load, take]);
+  }, [load, take, station]);
   const clock = { sinceMs: gotAt && now > gotAt ? now - gotAt : 0 };
   return { hall, error, setError, run, clock };
 }
@@ -182,33 +188,38 @@ export function HallCounter({ event, rehearsal, admin, station = false, compact 
   const t = useTranslations("Hall");
   const [place, setPlace] = useState<Place | null>(null);
   const counting = place === "band" || place === "out" ? place : null;
-  const { hall, error, setError, run, clock } = useHall(event, rehearsal, counting);
-  const [, start] = useTransition();
+  const localPending=useRef(false);
+  const { hall, error, setError, run, clock } = useHall(event, rehearsal, counting, localPending);
+  const [changing, start] = useTransition();
+  const actor=hall?.me;
+  const scope=counting&&actor?`team:${event}:${rehearsal?"probe":"live"}:${actor}:${counting}`:null;
+  const sendBatch=useCallback(async(ops:HallTick[])=>{
+    if(!counting||!actor)return {error:"invalid"};
+    const r=await run(()=>hallTickMany({event,rehearsal,actor,station:counting,ops}));
+    if("error" in r)return r;
+  },[counting,event,rehearsal,actor,run]);
+  const ticks=useHallTicks(scope,sendBatch,localPending);
 
   // Gewählte Zählstelle merken, damit ein Neuladen nicht aus der Zählung wirft
   useEffect(() => {
     if (!station) return;
-    const saved = localStorage.getItem(storeKey(event, rehearsal));
+    let saved:string|null=null;try{saved=localStorage.getItem(storeKey(event,rehearsal));}catch{/* counting queue shows storage error if unavailable */}
     if (saved === "band" || saved === "out" || saved === "scan") { const id = setTimeout(() => setPlace(saved), 0); return () => clearTimeout(id); }
   }, [event, rehearsal, station]);
   function choose(next: Place | null) {
-    if (next) localStorage.setItem(storeKey(event, rehearsal), next); else localStorage.removeItem(storeKey(event, rehearsal));
+    if(localPending.current||changing)return;
+    try{if(next)localStorage.setItem(storeKey(event,rehearsal),next);else localStorage.removeItem(storeKey(event,rehearsal));}catch{/* see queue warning */}
     if (counting && next !== counting) start(async () => { await run(() => hallJoin({ event, rehearsal, station: null })); });
     setPlace(next);
   }
-  function tick(delta: number) {
-    if (!counting) return;
-    navigator.vibrate?.(15);
-    void run(() => hallTick({ event, rehearsal, station: counting, delta }), (h) => {
-      const band = (h.band ?? 0) + (counting === "band" ? delta : 0), out = (h.out ?? 0) + (counting === "out" ? delta : 0);
-      return { ...h, band, out, inside: Math.max(0, (h.scanned ?? 0) + band + (h.paidWait ?? 0) - out + (h.correction ?? 0)),
-        people: h.people?.map((p) => p.id === h.me ? { ...p, band: counting === "band" ? p.band + delta : p.band, out: counting === "out" ? p.out + delta : p.out } : p) };
-    });
+  function tick(delta:HallDelta) {
+    if(!counting||!ticks.ready||hall?.mine!==counting||changing)return;
+    if(ticks.enqueue(delta,mineCount))navigator.vibrate?.(15);
   }
 
   const mineCount = counting && hall?.people ? (hall.people.find((p) => p.id === hall.me)?.[counting] ?? 0) : 0;
   const others = counting && hall?.people ? hall.people.filter((p) => p.active && p.station === counting && p.id !== hall.me) : [];
-  const errorText = error && (t.has(`errors.${error}`) ? t(`errors.${error}`) : t("errors.unavailable"));
+  const errorText = error && !(ticks.count && error==="unavailable") && (t.has(`errors.${error}`) ? t(`errors.${error}`) : t("errors.unavailable"));
 
   if (!station) return <section className="card space-y-3" aria-label={t("title")} data-testid="hall-counter">
     <h2 className="text-xl font-bold">{t("title")}</h2>
@@ -231,7 +242,7 @@ export function HallCounter({ event, rehearsal, admin, station = false, compact 
     {!place && <section className="card space-y-2" aria-label={t("chooseTitle")}>
       <h2 className="text-xl font-bold">{t("chooseTitle")}</h2>
       <p className="text-sm text-cream/75">{t("chooseHelp")}</p>
-      {(["band", "out", "scan"] as const).map((p) => <button key={p} type="button" className="btn-ghost block min-h-16 w-full px-4 py-2 text-left" onClick={() => choose(p)}>
+      {(["band", "out", "scan"] as const).map((p) => <button key={p} type="button" className="btn-ghost block min-h-16 w-full px-4 py-2 text-left" disabled={changing} onClick={() => choose(p)}>
         <span className="block text-lg font-extrabold">{t(`place.${p}`)}</span>
         <span className="block text-sm font-normal normal-case">{t(`placeHelp.${p}`)}</span>
       </button>)}
@@ -240,23 +251,28 @@ export function HallCounter({ event, rehearsal, admin, station = false, compact 
     {counting && <section className="card space-y-3" aria-label={t(`place.${counting}`)} data-testid="hall-station" data-station={counting}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-bold">{t(`place.${counting}`)}</h2>
-        <button type="button" className="btn-ghost min-h-11 text-sm" onClick={() => choose(null)}>{t("leave")}</button>
+        <button type="button" className="btn-ghost min-h-11 text-sm" disabled={!!ticks.count||changing} onClick={() => choose(null)}>{t("leave")}</button>
       </div>
       <p className="text-sm text-cream/75">{t(`placeHelp.${counting}`)}</p>
-      <button type="button" className={`${counting === "band" ? "btn-primary" : "btn-danger"} min-h-48 w-full text-7xl font-black tabular-nums`} disabled={!hall?.people}
+      <button type="button" className={`${counting === "band" ? "btn-primary" : "btn-danger"} min-h-48 w-full text-7xl font-black tabular-nums`} disabled={!hall?.people||!ticks.ready||hall.mine!==counting||changing}
         aria-label={t(counting === "band" ? "tickIn" : "tickOut")} onClick={() => tick(1)}>+1</button>
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" className="btn-ghost min-h-14 text-xl font-black" disabled={!hall?.people} aria-label={t(counting === "band" ? "tickInMany" : "tickOutMany", { count: 5 })} onClick={() => tick(5)}>+5</button>
-        <button type="button" className="btn-ghost min-h-14 text-base font-bold" disabled={!hall?.people || mineCount < 1} onClick={() => tick(-1)}>{t("undo")}</button>
+        <button type="button" className="btn-ghost min-h-14 text-xl font-black" disabled={!hall?.people||!ticks.ready||hall.mine!==counting||changing} aria-label={t(counting === "band" ? "tickInMany" : "tickOutMany", { count: 5 })} onClick={() => tick(5)}>+5</button>
+        <button type="button" className="btn-ghost min-h-14 text-base font-bold" disabled={!hall?.people||!ticks.ready||hall.mine!==counting||changing||ticks.restored||mineCount+ticks.delta<1} onClick={() => tick(-1)}>{t("undo")}</button>
       </div>
       <p className="text-lg font-bold tabular-nums" data-testid="hall-mine">{t("mine", { count: mineCount })}</p>
+      {ticks.count>0 && <div role="status" className="rounded-xl border-2 border-sun bg-sun/15 p-3 font-bold" data-testid="hall-pending">
+        <p>{t("batchPending",{count:ticks.count,delta:ticks.delta})}</p><p className="text-sm">{t(ticks.error?"batchRetryHint":"batchWaitHint")}</p>
+        {ticks.error&&<button type="button" className="btn-ghost min-h-11 w-full" onClick={ticks.retry}>{t("batchRetry")}</button>}
+      </div>}
+      {ticks.storageWarning&&<p role="alert" className="error">{t("batchStorage")}</p>}
       <p className="text-sm text-cream/75">{others.length ? t("others", { names: others.map((p) => p.name).join(", ") }) : t("alone")}</p>
     </section>}
 
     {place === "scan" && hall && <section className="card space-y-3" aria-label={t("place.scan")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-bold">{t("place.scan")}</h2>
-        <button type="button" className="btn-ghost min-h-11 text-sm" onClick={() => choose(null)}>{t("leave")}</button>
+        <button type="button" className="btn-ghost min-h-11 text-sm" disabled={!!ticks.count||changing} onClick={() => choose(null)}>{t("leave")}</button>
       </div>
       {hall.people ? <ScanForm event={event} rehearsal={rehearsal} hall={hall} run={run} /> : <p className="text-sm font-bold text-danger">{t("errors.missing")}</p>}
     </section>}
@@ -265,7 +281,7 @@ export function HallCounter({ event, rehearsal, admin, station = false, compact 
 
     {hall && <details className="card" open={!place}>
       <summary className="cursor-pointer text-lg font-bold">{t("overviewTitle")}</summary>
-      <div className="mt-3"><Overview event={event} rehearsal={rehearsal} hall={hall} clock={clock} admin={admin} big run={run} setError={setError} /></div>
+      <div className="mt-3"><Overview event={event} rehearsal={rehearsal} hall={hall} clock={clock} admin={admin&&!ticks.count} big run={run} setError={setError} /></div>
     </details>}
   </div>;
 }

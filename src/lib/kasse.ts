@@ -96,6 +96,35 @@ export function parseEuro(text: string): number | null {
   return Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
 }
 
+/** Cash input stays as typed; only valid, complete amounts become cents. */
+export type CashTender = { kind: "preset" | "exact"; cents: number } | { kind: "custom"; raw: string } | null;
+export function cashTenderCents(tender: CashTender): number | null {
+  return tender?.kind === "custom" ? parseEuro(tender.raw) : tender?.cents ?? null;
+}
+
+/** Prefer the confirmed server tariff. Example-price rehearsal can still follow Berlin time. */
+export function activeKasseTier(tiers: KasseTier[], key: string | null | undefined, berlinTime: string): KasseTier | undefined {
+  return tiers.find(t => t.key === key)
+    ?? tiers.filter(t => t.from <= berlinTime.slice(0, 5)).sort((a,b) => b.from.localeCompare(a.from))[0]
+    ?? [...tiers].sort((a,b) => a.from.localeCompare(b.from))[0];
+}
+
+/** No automatic price change after the first ticket. Manual choice is only for the next basket. */
+export function cashierTier(tiers: KasseTier[], key: string | null | undefined, berlinTime: string,
+  manual: string | null, pinned: KasseTier | null): KasseTier | undefined {
+  return pinned ?? tiers.find(t => t.key === manual) ?? activeKasseTier(tiers,key,berlinTime);
+}
+
+/** Admin price strings are validated together before sending a single configuration. */
+export function priceDraftKey(tier: string, item: string): string { return `${tier}/${item}`; }
+export function parsePriceDraft(tiers: KasseTier[], raw: Record<string,string>): KasseTier[] | null {
+  const values = tiers.map(t => ({...t, items:t.items.map(i => {
+    const cents = parseEuro(raw[priceDraftKey(t.key,i.key)] ?? String(i.cents/100));
+    return {...i, cents:cents ?? -1};
+  })}));
+  return values.some(t=>t.items.some(i=>i.cents<0||i.cents>100000)) ? null : values;
+}
+
 export const KASSE_ERRORS = ["stale", "tier_changed", "prices_unconfirmed", "inactive", "invalid", "invalid_item", "no_prices", "unavailable", "forbidden"] as const;
 
 export type KasseBlocks = {serverNow:string;current:number | null; nextAfter:string | null; waiting:number; open:{number:number;persons:number;block:number;called:boolean}[]};

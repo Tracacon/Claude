@@ -13,8 +13,8 @@ export function passConfigured() {
   return process.env.EVENT_PASS_ENABLED === "true" && hasServiceKey();
 }
 /** Freigabe am Server und ausdrücklich in der Regie eingeschaltet. */
-export async function passPublic() {
-  return passConfigured() && (await readRegie())?.live === true;
+export async function passPublic({ reportFailure = false } = {}) {
+  return passConfigured() && (await readRegie(reportFailure))?.live === true;
 }
 
 export function validOnSiteCode(bucket: Bucket, raw: string) {

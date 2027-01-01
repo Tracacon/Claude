@@ -55,12 +55,14 @@ export function StaffStation({event,rehearsal,lane}:{event:string;rehearsal:bool
 type Attempt={request:string;code:string;persons:number};
 function StaffDeskIssue({event,rehearsal,afterChange}:{event:string;rehearsal:boolean;afterChange:()=>void}){
  const t=useTranslations("StaffStation");
- const [persons,setPersons]=useState(1),[issued,setIssued]=useState<number|null>(null),[error,setError]=useState(""),[retryPersons,setRetryPersons]=useState<number|null>(null),[pending,start]=useTransition();
+ const [persons,setPersons]=useState(1),[issued,setIssued]=useState<{number:number;code:string}|null>(null),[error,setError]=useState(""),[retryPersons,setRetryPersons]=useState<number|null>(null),[pending,start]=useTransition();
  const attempt=useRef<Attempt|null>(null);
  const key=`tc.staff.desk.issue.${event}.${rehearsal}`;
  const displayed=useDeskDisplay(event,rehearsal);
  async function issue(){
   setError("");
+  // The preceding group must never see its stale QR while a new slot is in flight.
+  setIssued(null);
   if(!attempt.current){try{const p=JSON.parse(sessionStorage.getItem(key)??"null");if(p&&typeof p.request==="string"&&validDeskCode(p.code)&&Number.isInteger(p.persons)&&p.persons>=1&&p.persons<=50)attempt.current=p;}catch{}}
   attempt.current??={request:crypto.randomUUID(),code:newDeskCode(),persons};
   const p=attempt.current;try{sessionStorage.setItem(key,JSON.stringify(p));}catch{}
@@ -69,7 +71,7 @@ function StaffDeskIssue({event,rehearsal,afterChange}:{event:string;rehearsal:bo
    setError(r.error==="not_released"||r.error==="locked"||r.error==="disabled"?t("changed"):t("issueFailed"));
    if(r.error!=="unavailable"){attempt.current=null;setRetryPersons(null);try{sessionStorage.removeItem(key)}catch{}}else setRetryPersons(p.persons);
   }else{
-   setIssued(r.number);attempt.current=null;setRetryPersons(null);try{sessionStorage.removeItem(key)}catch{}
+   setIssued({number:r.number,code:p.code});attempt.current=null;setRetryPersons(null);try{sessionStorage.removeItem(key)}catch{}
   }
   afterChange();
  }
@@ -83,8 +85,8 @@ function StaffDeskIssue({event,rehearsal,afterChange}:{event:string;rehearsal:bo
   </div>
   </div>
   <button type="button" onClick={()=>start(issue)} disabled={pending} className="btn-primary min-h-14 w-full text-lg font-black" data-testid="staff-issue-button">{retryPersons!==null?t("retry"):t("issue")}</button>
-  {issued!==null&&<p className="text-lg font-black" role="status">K {issued} · {t("issued")}</p>}
-  {displayed&&<div className="rounded-xl border-2 border-brand p-3 text-center" data-testid="staff-private-qr"><p className="text-2xl font-black">K {displayed.number}</p><img className="mx-auto w-44 rounded-lg bg-white" src={displayed.qr} alt={t("qr")}/><p className="text-sm">{t("scan")}</p></div>}
+  {issued!==null&&<p className="text-lg font-black" role="status">K {issued.number} · {t("issued")}</p>}
+  {!pending&&issued&&displayed&&displayed.number===issued.number&&"code"in displayed&&displayed.code===issued.code&&<div className="rounded-xl border-2 border-brand p-3 text-center" data-testid="staff-private-qr"><p className="text-2xl font-black">K {displayed.number}</p><img className="mx-auto w-44 rounded-lg bg-white" src={displayed.qr} alt={t("qr")}/><p className="text-sm">{t("scan")}</p></div>}
   {error&&<p role="alert" className="error">{error}</p>}
  </div>;
 }

@@ -71,7 +71,7 @@ export async function saveDealerProfile(_prev: ShopState, fd: FormData): Promise
   }
   if (billing.data !== "ok") return { error: known(billing.data) };
   // Altes Logo aufräumen
-  if (before?.logo && before.logo !== `${me.id}/${logo}.jpg`) {
+  if (logo && before?.logo && before.logo !== `${me.id}/${logo}.jpg`) {
     await supabase.storage.from(DEALER_LOGO_BUCKET).remove([before.logo]);
   }
   revalidatePath("/[locale]/profil", "page");

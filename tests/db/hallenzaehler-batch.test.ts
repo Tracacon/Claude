@@ -1,0 +1,62 @@
+import {beforeAll,afterAll,expect,it} from "vitest";
+import {createDb,uid} from "./helpers";
+import {readFileSync} from "node:fs";
+
+let t:Awaited<ReturnType<typeof createDb>>;
+const team=uid(2301),member=uid(2302),event=uid(2303),other=uid(2304);
+const hash=(n:number)=>n.toString(16).padStart(64,"0");
+const tick=(n:number,delta=1)=>({op:uid(3000+n),delta});
+const rpc=async(who:string|null,sql:string,args:unknown[])=>(await t.as<{r:Record<string,unknown>}>(who,`select public.${sql} r`,args)).rows[0].r;
+const svc=async(sql:string,args:unknown[])=>{await t.db.exec("set role service_role");try{return(await t.db.query<{r:Record<string,unknown>}>(`select public.${sql} r`,args)).rows[0].r;}finally{await t.db.exec("reset role");}};
+const get=(rehearsal=true)=>rpc(team,"entry_hall_get($1,$2)",[event,rehearsal]);
+const batch=(ops:ReturnType<typeof tick>[],station="band",rehearsal=true,who:string|null=team)=>rpc(who,"entry_hall_tick_many($1,$2,$3,$4::jsonb)",[event,rehearsal,station,JSON.stringify(ops)]);
+beforeAll(async()=>{
+ t=await createDb();await t.member(team,"TeamBatch");await t.member(member,"MemberBatch");
+ await t.db.query("update public.profiles set role='team' where id=$1",[team]);
+ for(const [id,n] of [[event,2303],[other,2304]])await t.db.query("insert into public.events(id,odoo_id,name,starts_at,ends_at,published) values ($1,$2,'Event',now()-interval '1 hour',now()+interval '5 hours',true)",[id,n]);
+});
+afterAll(async()=>{await t.db.close();});
+it("counts a 100-tap burst once even when the response is lost, and keeps overlapping retry IDs",async()=>{
+ await rpc(team,"entry_hall_scan($1,true,450)",[event]);
+ const first=Array.from({length:100},(_,i)=>tick(i+1));
+ expect(await batch(first)).toMatchObject({inside:550,band:100,paidWait:0});
+ expect(await batch(first)).toMatchObject({inside:550,band:100,paidWait:0});
+ expect(await batch([first[99],tick(101,5),tick(102,-1)])).toMatchObject({inside:554,band:104});
+ expect(await batch([tick(103),tick(102,5)])).toEqual({error:"invalid"});
+ expect(await get()).toMatchObject({inside:554,band:104});
+ expect(await batch([tick(104,5),tick(104,5)])).toEqual({error:"invalid"});
+ expect(await batch([tick(105,-1)],"out")).toEqual({error:"invalid"});
+ expect(await batch([tick(106,5),tick(107,-1)],"out")).toMatchObject({inside:550,out:4});
+ expect(await batch([tick(1)],"band",false)).toMatchObject({inside:1,band:1});
+ expect(await get()).toMatchObject({inside:550,band:104,out:4});
+ expect(await get(false)).toMatchObject({inside:1,band:1});
+ await expect(batch([tick(108)],"band",true,member)).rejects.toThrow();
+ await expect(batch([tick(108)],"band",true,null)).rejects.toThrow();
+});
+it("guest batches preserve the original guest operation ids, protect identity/position and are atomic",async()=>{
+ const inv=await rpc(team,"entry_hall_guest_invite($1,true,$2)",[event,hash(1)]);
+ const guest=await svc("entry_hall_guest_redeem($1,$2,$3)",[event,hash(1),hash(2)]);
+ expect(guest.id).toBe(inv.id);
+ await svc("entry_hall_guest_step($1,$2,'choose','exit',null,null)",[event,hash(2)]);
+ const guestBatch=(ops:ReturnType<typeof tick>[],id=guest.id,place="exit",session=hash(2),ev=event)=>svc("entry_hall_guest_tick_many($1,$2,$3,$4,$5::jsonb)",[ev,session,id,place,JSON.stringify(ops)]);
+ const ops=Array.from({length:100},(_,i)=>tick(i+200));
+ expect(await guestBatch(ops)).toMatchObject({count:100,place:"exit"});
+ expect(await guestBatch(ops)).toMatchObject({count:100});
+ expect(await guestBatch([tick(300,5),tick(301,-1)])).toMatchObject({count:104});
+ expect(await guestBatch([tick(302),tick(301,5)])).toEqual({error:"invalid"});
+ expect(await guestBatch([tick(303)],guest.id,"entrance")).toEqual({error:"invalid"});
+ expect(await guestBatch([tick(303)],guest.id,"hall-a")).toEqual({error:"invalid"});
+ expect(await guestBatch([tick(303)],uid(9999))).toEqual({error:"expired"});
+ expect(await guestBatch([tick(303)],guest.id,"exit",hash(3))).toEqual({error:"expired"});
+ expect(await guestBatch([tick(303)],guest.id,"exit",hash(2),other)).toEqual({error:"expired"});
+ expect(await get()).toMatchObject({inside:446,out:108});
+ await expect(rpc(team,"entry_hall_guest_tick_many($1,$2,$3,'exit',$4::jsonb)",[event,hash(2),guest.id,JSON.stringify([tick(303)])])).rejects.toThrow();
+ await rpc(team,"entry_hall_guest_revoke($1,true,$2)",[event,guest.id]);
+ expect(await guestBatch([tick(303)])).toEqual({error:"expired"});
+ expect(await get()).toMatchObject({inside:446,out:108});
+});
+it("is a repeatable migration with no resets and the existing scanned/paid/guest sums intact",async()=>{
+ await t.db.exec(readFileSync("supabase/migrations/20270101080000_hallenzaehler_batch.sql","utf8"));
+ expect(await get()).toMatchObject({inside:446,scanned:450,band:104,out:108,paidWait:0});
+ expect(await batch([tick(1)])).toMatchObject({inside:446});
+});

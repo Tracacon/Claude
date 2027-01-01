@@ -42,11 +42,18 @@ class HallGuestHandler(KasseHandler):
         else:
             g=next((g for g in grants.values() if g["event"]==ev and not g["revoked"] and g["session"]==data["p_session"]),None)
             if not g:return self.send(200,{"error":"expired"})
-            action=data["p_action"]
+            action="batch" if name=="entry_hall_guest_tick_many" else data["p_action"]
             if action=="leave":
                 g["revoked"]=True
                 return self.send(200,{"closed":True})
             if action=="choose":g["place"]=data["p_place"]
+            if action=="batch":
+                if g["id"]!=data["p_guest"]:return self.send(200,{"error":"expired"})
+                if not g["place"] or g["place"]!=data["p_place"]:return self.send(200,{"error":"invalid"})
+                for op in data["p_ops"]:
+                    if op["op"] not in g["ops"]:
+                        g["ops"].add(op["op"])
+                        g["counts"][g["place"]]=g["counts"].get(g["place"],0)+op["delta"]
             if action=="tick":
                 if not g["place"] or g["place"]!=data["p_place"]:return self.send(200,{"error":"invalid"})
                 op=data["p_op"]

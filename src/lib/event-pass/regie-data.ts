@@ -4,9 +4,10 @@ import { hasServiceKey, serviceClient } from "@/lib/service";
 import { EVENT_SLUG, type Bucket, type Round } from "./model";
 import { berlinFields, regieFields, type RegieForm } from "./regie-model";
 
-export const readRegie = cache(async () => {
+export const readRegie = cache(async (reportFailure = false) => {
   if (!hasServiceKey()) return null;
-  const { data } = await serviceClient().from("event_pass_ops").select("live").eq("event_slug", EVENT_SLUG).maybeSingle<{ live: boolean }>();
+  const { data, error } = await serviceClient().from("event_pass_ops").select("live").eq("event_slug", EVENT_SLUG).maybeSingle<{ live: boolean }>();
+  if (reportFailure && error) throw new Error("event-pass stage control unavailable");
   return data ?? null;
 });
 

@@ -14,6 +14,8 @@ const MAX_CACHED = 500;
 
 const cache = new Map<string, { at: number; prices: CardPrices | null }>();
 
+export type CardPriceResult = { status: "ok"; prices: CardPrices | null } | { status: "unavailable" };
+
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null);
 
 function priceSet(raw: Record<string, unknown>, suffix: "" | "-holo"): PriceSet | null {
@@ -43,13 +45,13 @@ export function parsePricing(card: unknown): CardPrices | null {
   return prices.normal || prices.reverse || prices.idProduct ? prices : null;
 }
 
-/** Preise zu einer Karten-Kennung ("sv03.5-199" oder "tcgdex:sv03.5-199"). Fehler → null. */
-export async function getCardPrices(ref: string): Promise<CardPrices | null> {
+/** Trennt einen abgeschlossenen Abruf ohne Preise von einem vorübergehenden Anbieterfehler. */
+export async function getCardPricesResult(ref: string): Promise<CardPriceResult> {
   const id = ref.replace(/^tcgdex:/, "");
-  if (/^jp-\d{1,8}$/.test(id)) return null;
-  if (!/^[A-Za-z0-9._-]{1,60}$/.test(id)) return null;
+  if (/^jp-\d{1,8}$/.test(id)) return { status: "ok", prices: null };
+  if (!/^[A-Za-z0-9._-]{1,60}$/.test(id)) return { status: "ok", prices: null };
   const hit = cache.get(id);
-  if (hit && Date.now() - hit.at < TTL) return hit.prices;
+  if (hit && Date.now() - hit.at < TTL) return { status: "ok", prices: hit.prices };
   let prices: CardPrices | null = null;
   try {
     // Internationale Karten stehen unter "en", japanische (z. B. "SV4a-001") nur unter "ja"
@@ -61,15 +63,24 @@ export async function getCardPrices(ref: string): Promise<CardPrices | null> {
         cf: { cacheTtl: 60 * 60, cacheEverything: true },
       } as RequestInit);
       if (res.ok) {
-        prices = parsePricing(await res.json());
+        const card = await res.json();
+        // Keine Negativ-Cache-Einträge aus kaputten oder fremden 200-Antworten.
+        if (typeof card?.id !== "string" || card.id !== id) return { status: "unavailable" };
+        prices = parsePricing(card);
         break;
       }
-      if (res.status !== 404) return null; // nicht merken, später noch mal versuchen
+      if (res.status !== 404) return { status: "unavailable" }; // nicht merken, später noch mal versuchen
     }
   } catch {
-    return null;
+    return { status: "unavailable" };
   }
   if (cache.size >= MAX_CACHED) cache.delete(cache.keys().next().value!);
   cache.set(id, { at: Date.now(), prices });
-  return prices;
+  return { status: "ok", prices };
+}
+
+/** Existing callers only need a possible price; valuation distinguishes missing data from downtime. */
+export async function getCardPrices(ref: string): Promise<CardPrices | null> {
+  const result = await getCardPricesResult(ref);
+  return result.status === "ok" ? result.prices : null;
 }

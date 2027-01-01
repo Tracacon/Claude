@@ -61,6 +61,7 @@ const SERVER_ONLY_FUNCTIONS = [
   "claim_push",
   "entry_hall_guest_redeem",
   "entry_hall_guest_step",
+  "entry_hall_guest_tick_many",
   "drop_push_subscription",
   "import_instagram_post",
   "instagram_state",

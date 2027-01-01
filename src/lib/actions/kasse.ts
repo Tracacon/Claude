@@ -130,6 +130,19 @@ export async function hallTick(input: z.input<typeof hallTickSchema>): Promise<K
   const { data, error } = await (await createClient()).rpc("entry_hall_tick", { p_event: x.data.event, p_rehearsal: x.data.rehearsal, p_station: x.data.station, p_delta: x.data.delta });
   return hallResult(data, error);
 }
+/** Idempotenter Zählstapel: genau dieselben Operations-IDs bei jeder Wiederholung. */
+const hallBatchSchema = z.object({ ...base, actor:z.uuid(), station, ops: z.array(z.object({ op: z.uuid(), delta: z.union([z.literal(-1), z.literal(1), z.literal(5)]) })).min(1).max(100) });
+export async function hallTickMany(input: z.input<typeof hallBatchSchema>): Promise<KasseHall | Fail> {
+  const x = hallBatchSchema.safeParse(input);
+  if (!x.success) return { error: "invalid" };
+  const me=await getMyProfile();
+  if(!me||me.id!==x.data.actor||(me.role!=="admin"&&me.role!=="team"))return {error:"forbidden"};
+  const { event, rehearsal, station, ops } = x.data;
+  const { data, error } = await (await createClient()).rpc("entry_hall_tick_many", { p_event: event, p_rehearsal: rehearsal, p_station: station, p_ops: ops });
+  const result=hallResult(data,error);
+  if("error" in result)return result.error==="missing"?{error:"batch_missing"}:result;
+  return result.me===me.id&&result.mine===station&&Array.isArray(result.people)?result:{error:"unavailable"};
+}
 /** Neuer Gesamtstand der gescannten Tickets */
 export async function hallScan(input: z.input<typeof hallScanSchema>): Promise<KasseHall | Fail> {
   const x = hallScanSchema.safeParse(input);

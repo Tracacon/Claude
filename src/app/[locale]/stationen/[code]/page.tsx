@@ -6,6 +6,7 @@ import { Link, redirect } from "@/i18n/navigation";
 import { PRICE_CHECK_HREF } from "@/components/add-choices";
 import { requireProfile } from "@/lib/auth";
 import { passPublic } from "@/lib/event-pass/data";
+import { linkedVisitEvent } from "@/lib/event-pass/physical-visit";
 import { STATION_CODE_PATTERN, type StationView } from "@/lib/stations-shared";
 import { createClient } from "@/lib/supabase/server";
 import { DealerChallengeCard } from "@/components/dealer-challenge-card";
@@ -74,7 +75,7 @@ export default async function StationPage({ params, searchParams }: PageProps<"/
 
       <div className="flex flex-wrap gap-3">
         <Link href={PRICE_CHECK_HREF} className="btn-primary">{t("toPriceCheck")}</Link>
-        {(await passPublic()) && <Link href="/messepass" className="btn-ghost">{t("toPass")}</Link>}
+        {((await linkedVisitEvent()) || (await passPublic())) && <Link href="/messepass" className="btn-ghost">{t("toPass")}</Link>}
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchWinner, winnerPollStart } from "@/lib/event-pass/winner-signal";
+import { matchWinner, readWinnerStatus, winnerPollStart } from "@/lib/event-pass/winner-signal";
 
 describe("Gewinnsignal im eigenen Messepass", () => {
   const window = { startsAt: "2027-01-03T13:00:00+01:00", endsAt: "2027-01-03T13:20:00+01:00" };
@@ -12,6 +12,15 @@ describe("Gewinnsignal im eigenen Messepass", () => {
     expect(matchWinner("A-0042", { draw: null })).toBeNull();
     expect(matchWinner("A-0042", { draw: { ...draw, id: "" } })).toBeNull();
     expect(matchWinner("A-0042", { draw: { ...draw, prize: {} } })).toBeNull();
+  });
+  it("unterscheidet bestätigte Abholung/Neuziehung von unvollständiger Antwort", () => {
+    const draw = { id: "test-draw", prize: "Test-Booster", number: "A-0042" };
+    expect(readWinnerStatus("A-0042", { draw })).toEqual(draw);
+    expect(readWinnerStatus("A-0042", { draw: null })).toBeNull();
+    expect(readWinnerStatus("A-0042", { draw: { ...draw, number: "A-0043" } })).toBeNull();
+    for (const invalid of [null, {}, { draw: undefined }, { draw: {} }, { draw: { ...draw, id: "" } }, { draw: { ...draw, number: "unbekannt" } }, { draw: { ...draw, prize: 1 } }]) {
+      expect(readWinnerStatus("A-0042", invalid)).toBeUndefined();
+    }
   });
   it("prüft live nur rund um die eigene Ziehung, im Test auch bei spontanem Start", () => {
     expect(winnerPollStart(window, false, time("10:30:00"))).toBe(60 * 60 * 1000);

@@ -1,5 +1,5 @@
 import "server-only";
-import { getCardPrices } from "@/lib/card-prices";
+import { getCardPricesResult } from "@/lib/card-prices";
 import {
   resolveCollectionItemValue,
   type CardPrices,
@@ -384,11 +384,14 @@ export async function getCollectionValuation(nickname: string): Promise<Collecti
       const admin = hasServiceKey() ? serviceClient() : null;
       await Promise.all(
         batch.map(async (ref) => {
-          const prices = await getCardPrices(ref);
-          if (!prices) {
+          const result = await getCardPricesResult(ref);
+          if (result.status !== "ok") {
             failedRefreshes += 1;
             return;
           }
+          const prices = result.prices;
+          // Nach einem erfolgreichen Abruf ohne Preise ebenfalls den Cache aktualisieren.
+          // Keine erfundenen Null-Euro-Werte; ein Netz-/Anbieterfehler bleibt ein Retry.
           refreshedPrices.set(ref, prices);
           if (!admin) {
             failedRefreshes += 1;
@@ -396,18 +399,18 @@ export async function getCollectionValuation(nickname: string): Promise<Collecti
           }
           const { error: cacheErr } = await admin.rpc("upsert_card_price_cache", {
             p_card_ref: ref,
-            p_id_product: prices.idProduct ?? null,
-            p_normal_trend_cents: eurToCents(prices.normal?.trend),
-            p_normal_avg30_cents: eurToCents(prices.normal?.avg30),
-            p_normal_avg7_cents: eurToCents(prices.normal?.avg7),
-            p_normal_avg1_cents: eurToCents(prices.normal?.avg1),
-            p_normal_low_cents: eurToCents(prices.normal?.low),
-            p_reverse_trend_cents: eurToCents(prices.reverse?.trend),
-            p_reverse_avg30_cents: eurToCents(prices.reverse?.avg30),
-            p_reverse_avg7_cents: eurToCents(prices.reverse?.avg7),
-            p_reverse_avg1_cents: eurToCents(prices.reverse?.avg1),
-            p_reverse_low_cents: eurToCents(prices.reverse?.low),
-            p_source_updated_at: prices.updated ?? null,
+            p_id_product: prices?.idProduct ?? null,
+            p_normal_trend_cents: eurToCents(prices?.normal?.trend),
+            p_normal_avg30_cents: eurToCents(prices?.normal?.avg30),
+            p_normal_avg7_cents: eurToCents(prices?.normal?.avg7),
+            p_normal_avg1_cents: eurToCents(prices?.normal?.avg1),
+            p_normal_low_cents: eurToCents(prices?.normal?.low),
+            p_reverse_trend_cents: eurToCents(prices?.reverse?.trend),
+            p_reverse_avg30_cents: eurToCents(prices?.reverse?.avg30),
+            p_reverse_avg7_cents: eurToCents(prices?.reverse?.avg7),
+            p_reverse_avg1_cents: eurToCents(prices?.reverse?.avg1),
+            p_reverse_low_cents: eurToCents(prices?.reverse?.low),
+            p_source_updated_at: prices?.updated ?? null,
           });
           if (cacheErr) {
             console.error("upsert_card_price_cache", cacheErr.message);

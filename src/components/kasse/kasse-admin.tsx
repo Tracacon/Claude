@@ -2,12 +2,14 @@
 import { useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { kassePrices, kasseReport, kasseSavePrices, kasseSetControl, kasseVoid } from "@/lib/actions/kasse";
-import { euro, kasseSuggestedPrices, type KasseReport, type KasseTier } from "@/lib/kasse";
+import { euro, kasseSuggestedPrices, parseEuro, parsePriceDraft, priceDraftKey, type KasseReport, type KasseTier } from "@/lib/kasse";
 
 export function KasseAdmin({ event, rehearsal, controlEnabled, afterChange }: { event:string; rehearsal:boolean; controlEnabled:boolean; afterChange:()=>Promise<unknown> }) {
   const t=useTranslations("Kasse");
   const locale=useLocale();
   const [tiers,setTiers]=useState<KasseTier[]|null>(null);
+  const [rawPrices,setRawPrices]=useState<Record<string,string>>({});
+  const parsedTiers=tiers?parsePriceDraft(tiers,rawPrices):null;
   const [report,setReport]=useState<KasseReport|null>(null);
   const [voidNumber,setVoidNumber]=useState<number|null>(null);
   const [reason,setReason]=useState("");
@@ -27,19 +29,20 @@ export function KasseAdmin({ event, rehearsal, controlEnabled, afterChange }: { 
   return <section className="card space-y-3">
     <h2 className="text-xl font-bold">{t("admin")}</h2>
     <div className="flex flex-wrap gap-2">
-      <button className="btn-ghost min-h-11" disabled={pending} onClick={()=>run(async()=>{ const x=await kassePrices({event}); if("error" in x)return false;setTiers(kasseSuggestedPrices(event,x.tiers));return true;},false)}>{t("editPrices")}</button>
+      <button className="btn-ghost min-h-11" disabled={pending} onClick={()=>run(async()=>{ const x=await kassePrices({event}); if("error" in x)return false;setTiers(kasseSuggestedPrices(event,x.tiers));setRawPrices({});return true;},false)}>{t("editPrices")}</button>
       <button className="btn-ghost min-h-11" disabled={pending} onClick={()=>run(async()=>{ const x=await kasseReport({event,rehearsal});if("error" in x)return false;setReport(x);return true;},false)}>{t("report")}</button>
     </div>
     {tiers && <div className="space-y-3">
       {tiers.map((tier,k)=><fieldset key={tier.key} className="rounded-xl border border-cream/25 p-3">
         <legend className="font-semibold">{tier.label}</legend>
         <label className="label">{t("validFrom")}<input type="time" className="input" value={tier.from} onChange={e=>change(k,{from:e.target.value})}/></label>
-        {tier.items.map((item,j)=><label className="label" key={item.key}>{item.label} · {item.age}
-          <input type="number" min={0} max={1000} step=".01" className="input" value={(item.cents/100).toString()}
-            onChange={e=>change(k,{items:tier.items.map((x,ii)=>ii===j?{...x,cents:Math.round(Number(e.target.value)*100)}:x)})}/>
-        </label>)}
+        {tier.items.map(item=>{const key=priceDraftKey(tier.key,item.key),raw=rawPrices[key]??String(item.cents/100),cents=parseEuro(raw);return <label className="label" key={item.key}>{item.label} · {item.age}
+          <input type="text" inputMode="decimal" maxLength={8} className="input" value={raw} aria-invalid={cents===null||cents>100000}
+            onChange={e=>setRawPrices(prev=>({...prev,[key]:e.target.value}))}/>
+        </label>})}
       </fieldset>)}
-      <button className="btn-primary min-h-11" disabled={pending} onClick={()=>run(async()=>!("error" in await kasseSavePrices({event,tiers,confirm:true})))}>{t("confirmPrices")}</button>
+      {!parsedTiers&&<p role="alert" className="text-sm font-bold text-danger">{t("errors.invalid")}</p>}
+      <button className="btn-primary min-h-11" disabled={pending||!parsedTiers} onClick={()=>{if(parsedTiers)run(async()=>!("error" in await kasseSavePrices({event,tiers:parsedTiers,confirm:true})))}}>{t("confirmPrices")}</button>
     </div>}
     {!rehearsal && <div className="space-y-2">
       {!controlEnabled && <label className="flex gap-2"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>{t("controlConsent")}</label>}
