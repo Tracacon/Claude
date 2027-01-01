@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
+import { guestMessages } from "@/i18n/client-messages";
 import { routing } from "@/i18n/routing";
 import { SiteFooter } from "@/components/site-footer";
 import { InstallBanner } from "@/components/install-banner";
@@ -61,7 +62,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   return (
     <html lang={locale} data-theme={theme} className="h-full antialiased">
       <body className="flex min-h-full flex-col">
-        <NextIntlClientProvider timeZone="Europe/Berlin">
+        <NextIntlClientProvider timeZone="Europe/Berlin" messages={guestMessages(await getMessages())}>
           <div id="app-scroll" className="app-scroll flex min-h-full flex-1 flex-col">
           <SiteHeader />
           <Suspense fallback={null}><EntryAlerts /></Suspense>
