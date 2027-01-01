@@ -2,6 +2,9 @@
 
 import { useState, useTransition, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { EntryWaitControl } from "./entry-wait-control";
+import { publishDeskDisplay } from "@/lib/desk-handoff-display";
+import { useDeskDisplay } from "./use-desk-display";
 import { entryCommand } from "@/lib/actions/entry";
 import { ENTRY_MAX_CALL, pauseReasons, printTime, type EntryAction, type EntryState, type PauseReason } from "@/lib/entry-state";
 import { entryReason } from "@/lib/actions/entry";
@@ -14,14 +17,16 @@ const MINUTES = [5, 10, 15, 30, 60];
 const CHANGES = [-10, -5, 5, 10, 30];
 
 /** Steuerpult am Eingang: links der Monitor als Vorschau, rechts Einlass und Wartenummern. */
-export function EntryConsole({ setup, initial, statusUrl, screenUrl, children, after }: {
+export function EntryConsole({ setup, initial, statusUrl, screenUrl, children, after, entryDigital=false }: {
   setup: ParkSetup; initial: EntryState | null; statusUrl: string; screenUrl: string; children?: ReactNode;
   /** ganz unten, nach den Wartenummern */
-  after?: ReactNode;
+  after?: ReactNode; entryDigital?:boolean;
 }) {
   const t = useTranslations("Entry");
   const park = useTranslations("Park");
   const { eventId, rehearsal } = setup;
+  const [digital,setDigital]=useState(entryDigital);
+  const handoff=useDeskDisplay(eventId,rehearsal,"entry");
   const live = useEntryState(initial, statusUrl);
   const { state, offline, time, accept } = live;
   const { scene, times, shift, jump } = useParkScene(setup, live);
@@ -112,6 +117,7 @@ export function EntryConsole({ setup, initial, statusUrl, screenUrl, children, a
         }
         if (action === "issue") sessionStorage.removeItem(tokenKey);
         accept(res.state);
+        if(["open","close","release","call"].includes(action)) publishDeskDisplay(eventId,rehearsal,null,"entry");
         setReleaseRevision(null);
         setConfirmClose(false);
         if (action === "hold" || action === "close" || action === "call") { setConfirm(null); setBatch(null); }
@@ -143,7 +149,7 @@ export function EntryConsole({ setup, initial, statusUrl, screenUrl, children, a
     <div className="min-w-0 space-y-4 lg:sticky lg:top-20">
       <MonitorPanel kind="einlass" eventId={eventId} rehearsal={rehearsal} url={screenUrl}
         preview={<div className="tc-park-preview">{scene && <ParkStage eventId={setup.eventId} scene={scene} times={times} eventName={setup.eventName} dayLabel={setup.dayLabel} rehearsal={rehearsal}
-          state={state} time={time} guestQr={setup.guestQr} party={0} />}</div>}>
+          state={state} time={time} guestQr={digital?null:setup.guestQr} handoff={digital&&!offline?handoff:null} party={0} />}</div>}>
         {rehearsal && times && <div className="space-y-2 rounded-xl border border-line p-3">
           <p className="text-sm font-bold">{park("tryOut")}</p>
           <div className="flex flex-wrap gap-2">
@@ -241,16 +247,17 @@ export function EntryConsole({ setup, initial, statusUrl, screenUrl, children, a
           <h2 className="text-xl font-bold">{t("queue")}</h2>
           <p className="text-sm text-cream/75">{!queue ? t("queueLater") : t("counts", { issued, called, admitted: state?.admitted ?? 0, missed: state?.missed ?? 0 })}</p>
         </div>
+        <EntryWaitControl event={eventId} rehearsal={rehearsal} enabled={digital} onEnabledChange={setDigital} canIssue={!disable&&!closed&&(time.stopped||issued>(state?.admitted??0)+(state?.missed??0))}/>
         {queue && <>
           <div className="space-y-2">
             <h3 className="font-bold">1. {t("stepIssue")}</h3>
-            {time.stopped && !closed ? <>
+            {!digital && time.stopped && !closed ? <>
               <div className="flex items-center gap-3">
                 <button type="button" className="btn-primary min-h-12 flex-1" disabled={disable} onClick={() => send("issue")}>{t("issue")}</button>
                 {last !== null && last <= issued && <strong className="text-4xl font-black tabular-nums">{t("lastNumber", { number: last })}</strong>}
               </div>
               <p className="text-sm text-cream/75">{t("issueHint")}</p>
-            </> : <p className="text-sm text-cream/75">{t("issueLater")}</p>}
+            </> : !digital ? <p className="text-sm text-cream/75">{t("issueLater")}</p> : null}
           </div>
           <div className="space-y-2">
             <h3 className="font-bold">2. {t("stepCall")}</h3>

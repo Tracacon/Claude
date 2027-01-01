@@ -3,6 +3,8 @@
 /* eslint-disable @next/next/no-img-element -- Logo und QR sind lokale Bilder in fester Größe */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import type { DeskHandoffDisplay } from "@/lib/desk-handoff-display";
+import {entryRange} from "@/lib/entry-wait";
 import type { EntryState } from "@/lib/entry-state";
 import "@fontsource-variable/montserrat/wght-italic.css";
 import { activeShift, monitorChannel, saveMonitorSettings, type MonitorMessage } from "@/lib/monitor-link";
@@ -42,14 +44,15 @@ export function useParkScene({ eventId, times: initialTimes, timeZone, firstDay,
   return { scene, times, shift, jump };
 }
 
-export function ParkStage({ eventId, scene, times, eventName, dayLabel, rehearsal, state, time, guestQr, party, desk = null }: {
+export function ParkStage({ eventId, scene, times, eventName, dayLabel, rehearsal, state, time, guestQr, party, desk = null, handoff=null }: {
   eventId: string;
   scene: ParkScene & { seconds: number }; times: ParkTimes | null; eventName: string; dayLabel: string; rehearsal: boolean;
   state: EntryState | null; time: ReturnType<typeof useEntryState>["time"]; guestQr: string | null; party: number;
   /** Tageskasse hat gerade geöffnet oder geschlossen */
-  desk?: "open" | "closed" | null;
+  desk?: "open" | "closed" | null; handoff?:DeskHandoffDisplay|null;
 }) {
   const t = useTranslations("Park");
+  const ew=useTranslations("EntryWait");
   const entry = useTranslations("Entry");
   const { kind, phase, next } = scene;
   const counting = kind === "countdown";
@@ -93,12 +96,14 @@ export function ParkStage({ eventId, scene, times, eventName, dayLabel, rehearsa
   const card: [string, string, string] | null = soon || kind !== "before" && kind !== "open" ? null : next
     ? [t("cardNext", { phase: t(`phase.${next.key}`) }), parkCountdown(scene.left), t("cardAt", { time: parkClockText(next.at) })]
     : times ? [t("cardEnds"), times.ends, t("clock")] : null;
-  const qr = guestQr && (kind === "pause" || kind === "open" && state?.hasQueue) ? guestQr : null;
+  const personal=handoff&&state&&!state.closed&&kind!=="over"&&kind!=="check"&&state.calledThrough<handoff.number?handoff:null;
+  if(personal){head=ew("head");title=entryRange(personal.number,personal.to??personal.number);sub=ew("scanNow");extra=null;}
+  const qr = personal?.qr??(guestQr && (kind === "pause" || kind === "open" && state?.hasQueue) ? guestQr : null);
 
   return <div className="tc-park-stage" data-kind={kind} data-card={!!card} data-stop={stop} data-qr={!!qr} data-soon={soon}>
     <div className="tc-park-bar"><img src="/tracacon-wortmarke.webp" alt="Tracacon" /><span>{rehearsal ? t("practice") : eventName}</span><b data-testid="park-clock">{clock} {t("clock")}</b></div>
 
-    {(counting || big) && next ? <div className="tc-park-last" role="timer" data-long={big && !counting}>
+    {!personal&&(counting || big) && next ? <div className="tc-park-last" role="timer" data-long={big && !counting}>
       <p>{t("opensIn", { phase: t(`phase.${next.key}`) })}</p><b key={counting ? scene.left : undefined}>{counting ? scene.left : parkCountdown(scene.left)}</b>
     </div> : <>
       <div className="tc-park-board">
@@ -119,7 +124,7 @@ export function ParkStage({ eventId, scene, times, eventName, dayLabel, rehearsa
       </div>
       {card && <div className="tc-park-card"><span>{card[0]}</span><b data-long={card[1].length > 7 ? "2" : card[1].length > 5 ? "1" : undefined}>{card[1]}</b><i>{card[2]}</i></div>}
     </>}
-    {qr && <div className="tc-park-qr"><img src={qr} alt={entry("guestQr")} /><span>{entry("guestScan")}</span></div>}
+    {qr && <div className="tc-park-qr"><img src={qr} alt={entry("guestQr")} /><span>{personal?ew("qr"):entry("guestScan")}</span></div>}
     <ParkFriends eventId={eventId} />
     {desk ? <p className="tc-park-notice" role="status" data-kind={desk}><b>{t(`desk.${desk}`)}</b><span>{t(`desk.${desk}Sub`)}</span></p>
       : times ? <ParkTrack times={times} scene={scene} /> : <p className="tc-park-strip">Trade · Card · Convention</p>}

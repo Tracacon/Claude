@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { ParkMonitor } from "@/components/entry/park-monitor";
 import { DeskScreen } from "@/components/entry/desk-stage";
 import { EntryDisplay } from "@/components/entry/entry-display";
+import { entryWaitEnabled } from "@/lib/actions/entry-wait";
 import { readDeskWaitEnabled } from "@/lib/desk-wait-data";
 import { isPushConfigured } from "@/lib/push";
 import { getMyProfile, requireRole } from "@/lib/auth";
@@ -35,10 +36,11 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/[l
   const query = [rehearsal ? "probe=1" : "", desk ? "tageskasse=1" : ""].filter(Boolean).join("&");
   const guestUrl = `https://tracacon-app.sm-f98.workers.dev${base}${query ? `?${query}` : ""}`;
   const digitalWait = await readDeskWaitEnabled(id,rehearsal);
+  const entryDigital = await entryWaitEnabled(id,rehearsal);
   // Ein Monitor am Eingang: Einlasszeiten, Einlassstopp und Wartenummern. ?park=1 bleibt für offene Fenster gültig.
   if (!desk && (screen || options.park === "1")) {
     const [state, times, guestQr] = await Promise.all([
-      readEntry(id, rehearsal).catch(() => null), readParkTimes(id).catch(() => null), QRCode.toDataURL(guestUrl, { margin: 2, width: 480 }),
+      readEntry(id, rehearsal).catch(() => null), readParkTimes(id).catch(() => null), entryDigital?null:QRCode.toDataURL(guestUrl, { margin: 2, width: 480 }),
     ]);
     return <ParkMonitor setup={{ ...monitorDays(e, locale), eventId: id, eventName: e.name, times, rehearsal, guestQr }} initial={state}
       statusUrl={rehearsal ? `${base}/status?probe=1` : entryApiUrl(id, false)}
@@ -49,6 +51,6 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/[l
   if (screen) {
     return <DeskScreen setup={{ eventId: id, eventName: e.name, rehearsal, digitalWait, issueWindow: { starts: Date.parse(e.starts_at)-4*3600_000, ends: Date.parse(e.ends_at) } }} initial={initial} statusUrl={statusUrl} />;
   }
-  const profile = desk && digitalWait ? await getMyProfile() : null;
-  return <EntryDisplay initial={initial} statusUrl={statusUrl} desk={desk} eventId={id} eventName={e.name} eventHref={`/termine/${id}`} rehearsal={rehearsal} digitalWait={digitalWait} signedIn={!!profile?.nickname} pushAvailable={digitalWait && isPushConfigured()} />;
+  const profile = (desk && digitalWait || entryDigital) ? await getMyProfile() : null;
+  return <EntryDisplay initial={initial} statusUrl={statusUrl} desk={desk} eventId={id} eventName={e.name} eventHref={`/termine/${id}`} rehearsal={rehearsal} digitalWait={digitalWait} entryDigital={entryDigital} signedIn={!!profile?.nickname} pushAvailable={(digitalWait||entryDigital) && isPushConfigured()} />;
 }

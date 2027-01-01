@@ -1,7 +1,12 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- locally generated QR */
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import QRCode from "qrcode";
+import {entryWaitIssue} from "@/lib/actions/entry-wait";
+import {entryRange} from "@/lib/entry-wait";
+import {newDeskCode} from "@/lib/desk-wait";
 import { kasseCashOpen, kasseState } from "@/lib/actions/kasse";
 import { deskNumber, euro, type KasseState, type KasseTier } from "@/lib/kasse";
 
@@ -12,14 +17,17 @@ const GIVEN = [500, 1000, 2000, 5000, 10000];
  * Oben die Kategorie (Early Access, Regulär, Late Access), dann Tickets antippen, Summe und Rückgeld.
  * Die Eintrittskarte kommt von der Rolle. Ist an der Steuerung eine Wartenummer aufgerufen, wird sie hier abgeschlossen.
  */
-export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices = false }: { eventId: string; rehearsal: boolean; tiers: KasseTier[]; initial: KasseState; examplePrices?: boolean }) {
+export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices = false, entryDigital=false }: { eventId: string; rehearsal: boolean; tiers: KasseTier[]; initial: KasseState; examplePrices?: boolean;entryDigital?:boolean }) {
   const t = useTranslations("Rechner");
+  const ew=useTranslations("EntryWait");
   const locale = useLocale();
   const [state, setState] = useState(initial);
   const [tierKey, setTierKey] = useState(() => tiers.some((x) => x.key === initial.tier?.key) ? initial.tier!.key : tiers[0]?.key ?? "");
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [given, setGiven] = useState<number | null>(null);
   const [done, setDone] = useState<number | null>(null);
+  const [entryResult,setEntryResult]=useState<{from:number|null;to:number|null;qr?:string;handoff?:string}|null>(null);
+  const directRetry=useRef<{request:string;handoff:string;persons:number}|null>(null);
   // Kaufkontext: beim ersten Ticket festgelegt (0 = Direktkunde, sonst die Wartenummer) und erst nach Abschluss oder Leeren wieder frei.
   // So springt ein Korb nie auf eine andere Nummer, wenn die Steuerung währenddessen aufruft.
   const [ctx, setCtx] = useState<number | null>(null);
@@ -48,7 +56,7 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
   }, [refresh]);
 
   function add(key: string, delta: number) {
-    setDone(null); setError("");
+    setDone(null); setEntryResult(null); setError("");
     if (pending) return;
     if (ctx === null && delta > 0) setCtx(called ?? 0);
     const next = { ...counts, [key]: Math.max(0, Math.min(50, (counts[key] ?? 0) + delta)) };
@@ -63,16 +71,18 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
     setError("");
     start(async () => {
       try {
-        const res = await kasseCashOpen({ event: eventId, rehearsal, number });
+        const res = await kasseCashOpen({ event: eventId, rehearsal, number,persons });
         // Schon erledigt oder weitergeschaltet: nichts anderes abschließen, Korb bleibt stehen
         if ("error" in res) setError(res.error);
-        else { reset(); setDone(number); }
+        else { reset(); setDone(number); setEntryResult(res.entryFrom!=null&&res.entryTo!=null?{from:Number(res.entryFrom),to:Number(res.entryTo)}:null); }
         await refresh();
       } catch {
         setError("unavailable");
       }
     });
   }
+
+  function paidDirect(){if(!entryDigital){reset();setDone(0);return;}setError("");start(async()=>{try{const key=`tc.entry.direct.${eventId}.${rehearsal}`;if(!directRetry.current)try{directRetry.current=JSON.parse(sessionStorage.getItem(key)??'null');}catch{};directRetry.current??={request:crypto.randomUUID(),handoff:newDeskCode(),persons};const p=directRetry.current;try{sessionStorage.setItem(key,JSON.stringify(p))}catch{};const r=await entryWaitIssue({event:eventId,rehearsal,...p,direct:true});if('error'in r){setError(r.error);if(r.error!=='unavailable'){directRetry.current=null;sessionStorage.removeItem(key)}return;}if(r.hasPlace||r.from!=null&&r.to!=null){const qr=await QRCode.toDataURL(`${window.location.origin}/${locale}/einlass/${eventId}${rehearsal?'?probe=1':''}#einlass=${p.handoff}`,{width:360,margin:4});setEntryResult({from:r.from,to:r.to,qr,handoff:p.handoff});}else setEntryResult(null);directRetry.current=null;try{sessionStorage.removeItem(key)}catch{};reset();setDone(0);}catch{setError('unavailable')}})}
 
   if (!tier) return <p className="card" role="alert">{t("noPrices")}</p>;
 
@@ -132,10 +142,11 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
     </div>}
 
     {persons > 0 && <button type="button" className="btn-primary min-h-12 w-full" disabled={!enough || pending || (customer > 0 && (!connected || staleNumber))}
-      onClick={() => customer > 0 ? paid(customer) : (reset(), setDone(0))}>{customer > 0 ? t("paidNumber", { number: deskNumber(customer) }) : t("nextCustomer")}</button>}
+      onClick={() => customer > 0 ? paid(customer) : paidDirect()}>{customer > 0 ? t("paidNumber", { number: deskNumber(customer) }) : t("nextCustomer")}</button>}
     {persons > 0 && !enough && <p className="text-xs" data-testid="rechner-need-given">{t("needGiven")}</p>}
     {done !== null && <p className="rounded-xl border-2 border-ok bg-ok/15 px-3 py-2 text-sm font-bold" role="status" data-testid="rechner-done">
       {done ? t("paidDone", { number: deskNumber(done) }) : t("nextDone")}</p>}
+    {entryResult&&<div className="rounded-xl border-2 border-brand p-3 text-center" data-testid="paid-entry-range"><strong className="text-3xl">{entryRange(entryResult.from,entryResult.to)||ew("noNumber")}</strong><p>{ew("paymentLinked")}</p>{entryResult.qr&&<><img className="w-44 mx-auto bg-white rounded-lg" src={entryResult.qr} alt={ew("qr")}/><code className="text-xs break-all">{entryResult.handoff}</code></>}</div>}
     <p className="text-xs text-cream/75">{t("hint")}</p>
   </section>;
 }

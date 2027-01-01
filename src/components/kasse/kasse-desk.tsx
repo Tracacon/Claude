@@ -108,7 +108,7 @@ export function KasseDesk({ eventId, rehearsal, initial, mode, user, digitalWait
     setError(""); setDone(null);
     start(async () => {
       try {
-        const res = await kasseCashOpen({ event: eventId, rehearsal, number });
+        const res = await kasseCashOpen({ event: eventId, rehearsal, number,persons:persons||undefined });
         if ("error" in res) setError(res.error);
         else { reset(); setCashDone(number); }
         await refresh();

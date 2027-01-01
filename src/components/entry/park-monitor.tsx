@@ -9,6 +9,7 @@ import { loadOwnMusic, ParkSound } from "@/lib/park-sound";
 import { MonitorBar } from "./monitor-bar";
 import { ParkStage, useParkScene, useWakeLock, type ParkSetup } from "./park-stage";
 import { useEntryState } from "./use-entry-state";
+import { useDeskDisplay } from "./use-desk-display";
 import { useMonitorHost, useMonitorSettings } from "./use-monitor";
 
 /** Besuchermonitor am Eingang. Gesteuert wird er im Team-Menü, hier ist nichts zu bedienen. */
@@ -17,6 +18,7 @@ export function ParkMonitor({ setup, initial, statusUrl, deskUrl }: { setup: Par
   const stage = useRef<HTMLDivElement>(null);
   const live = useEntryState(initial, statusUrl, 2300, true);
   const { scene, times, shift } = useParkScene(setup, live);
+  const handoff=useDeskDisplay(setup.eventId,setup.rehearsal,"entry");
   const { sound: soundOn, volume, music } = useMonitorSettings();
   const { party, sound, retry, player } = useShow(scene, live.state?.calledThrough ?? 0, { soundOn, volume, music, shift }, live.state?.pauseReason ?? null);
   const desk = useDeskNotice(deskUrl, scene?.kind === "countdown", player);
@@ -27,7 +29,7 @@ export function ParkMonitor({ setup, initial, statusUrl, deskUrl }: { setup: Par
   return <div className="tc-park-page" onPointerDown={retry}>
     <div className="tc-park" ref={stage} onClick={() => { if (!full) void fullscreen(); }}>
       {scene && <ParkStage eventId={setup.eventId} scene={scene} times={times} eventName={setup.eventName} dayLabel={setup.dayLabel} rehearsal={setup.rehearsal}
-        state={live.state} time={live.time} guestQr={setup.guestQr} party={party} desk={desk} />}
+        state={live.state} time={live.time} guestQr={live.state?.entryDigitalWait?null:setup.guestQr} handoff={live.offline?null:handoff} party={party} desk={desk} />}
     </div>
     <MonitorBar fullscreen={fullscreen}>
       <button type="button" className="tc-monitor-button" aria-pressed={soundOn} onClick={() => saveMonitorSettings({ sound: !soundOn })}>{t(soundOn ? "soundOff" : "soundOn")}</button>

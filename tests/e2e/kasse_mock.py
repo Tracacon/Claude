@@ -67,7 +67,7 @@ class KasseHandler(EntryHandler):
             return self.send(200,{"state":"none"})
 
     def rpc_inner(self,name,data):
-        if name=="desk_wait_enabled": return self.send(200,False)  # klassische Kasse, kein QR-Modus
+        if name in ("desk_wait_enabled","entry_wait_enabled"): return self.send(200,False)  # klassische Kasse, kein QR-Modus
         if name.startswith("kasse_access_"):
             return self.access_rpc(name,data)
         if name not in ("pos_state","pos_desk_action","pos_sell","entry_command_v3","entry_status_v3","entry_status_v4","pos_entry_blocks","pos_entry_block_action","pos_direct_ticket",

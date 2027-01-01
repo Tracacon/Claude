@@ -3,9 +3,10 @@ import { useCallback,useEffect,useRef,useState,useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { deskWaitStatus,deskWaitLogin,deskWaitRedeem } from '@/lib/actions/desk-wait';
 import { deskCode,validDeskCode,newDeskCode,type DeskWaitStatus } from '@/lib/desk-wait';
+import {EntryWaitPanel} from "./entry-wait-panel";
 import { PushSettings } from '@/components/push-settings';
 import { activateEntrySound, rememberEntryNumber } from './entry-alert';
-export function DeskWaitPanel({event,rehearsal,signedIn,pushAvailable}:{event:string;rehearsal:boolean;signedIn:boolean;pushAvailable:boolean}){
+export function DeskWaitPanel({event,rehearsal,signedIn,pushAvailable,entryDigital=false}:{event:string;rehearsal:boolean;signedIn:boolean;pushAvailable:boolean;entryDigital?:boolean}){
  const t=useTranslations('DeskWait');const key=`tc.desk.wait.${event}.${rehearsal}`;
  const [input,setInput]=useState('');const [active,setActive]=useState<string|null|undefined>(undefined);const [state,setState]=useState<DeskWaitStatus|null>(null);const [offline,setOffline]=useState(false);const [error,setError]=useState('');const [ask,setAsk]=useState(false);const [showPush,setShowPush]=useState(false);const [pending,start]=useTransition();const counter=useRef(0);
  const redeem=useCallback(async(handoff:string)=>{
@@ -32,6 +33,7 @@ export function DeskWaitPanel({event,rehearsal,signedIn,pushAvailable}:{event:st
  {!terminal&&!offline&&<div className="flex flex-wrap gap-2"><button className="btn-ghost" type="button" onClick={()=>{if(!rehearsal&&state)rememberEntryNumber(event,state.number,true);void activateEntrySound()}}>{t('sound')}</button>{canCancel&&<button className="btn-ghost" type="button" disabled={pending} onClick={()=>setAsk(true)}>{t('cancel')}</button>}</div>}
  {ask&&canCancel&&<div className="rounded-xl border border-danger p-3 space-y-2"><p className="font-bold">{t('cancelConfirm')}</p><div className="flex gap-2"><button className="btn-primary" disabled={pending} onClick={()=>action('cancel')}>{t('cancelYes')}</button><button className="btn-ghost" onClick={()=>setAsk(false)}>{t('keep')}</button></div></div>}
  {!terminal&&!rehearsal&&!offline&&<div className="space-y-2"><p className="text-sm">{t('pushHint')}</p>{signedIn? <><button className="btn-primary" disabled={pending} onClick={()=>state.notify?(setShowPush(true)):action('bind')}>{t(state.notify?'pushSettings':'pushOptIn')}</button>{state.notify&&<button className="btn-ghost ml-2" disabled={pending} onClick={()=>action('mute')}>{t('mute')}</button>}{showPush&&<PushSettings available={pushAvailable}/>}</>:<button className="btn-primary" onClick={()=>start(()=>deskWaitLogin(event))}>{t('login')}</button>}</div>}
- {terminal&&<button className="btn-ghost" onClick={()=>{try{localStorage.removeItem(key)}catch{};setState(null);setInput('');setActive(undefined);setError('');setAsk(false)}}>{t('forget')}</button>}</>}
+ {entryDigital&&state.status==='finished'&&<EntryWaitPanel event={event} rehearsal={rehearsal} signedIn={signedIn} pushAvailable={pushAvailable} source="desk" deskPrivate={active??null}/>}
+ {terminal&&!(entryDigital&&state.status==='finished')&&<button className="btn-ghost" onClick={()=>{try{localStorage.removeItem(key)}catch{};setState(null);setInput('');setActive(undefined);setError('');setAsk(false)}}>{t('forget')}</button>}</>}
  {error&&<p role="status" className="text-sm font-bold">{error}</p>}<p className="text-xs opacity-70">{t('fallback')}</p></div>
 }

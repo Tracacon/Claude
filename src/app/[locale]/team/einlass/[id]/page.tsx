@@ -15,6 +15,7 @@ import { EntryConsole } from "@/components/entry/entry-console";
 import { HallCounter } from "@/components/entry/hall-counter";
 import { requireRole } from "@/lib/auth";
 import { getEvent } from "@/lib/events";
+import { entryWaitEnabled } from "@/lib/actions/entry-wait";
 import { readDeskWaitEnabled } from "@/lib/desk-wait-data";
 import { readEntry, readParkTimes } from "@/lib/entry-data";
 import { HOMEPAGE_PRICES } from "@/lib/kasse";
@@ -54,6 +55,8 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
     view === "pos" && !legacySale ? kasseTierList(id).catch(() => []) : [],
   ]);
   const digitalWait = view !== "pos" && await readDeskWaitEnabled(id,rehearsal);
+  const entryDigital=await entryWaitEnabled(id,rehearsal);
+  const tWait=await getTranslations("EntryWait");
   const endSeconds = parkClock(Date.parse(event.ends_at), event.timezone || "Europe/Berlin").seconds;
   const from = (key: string) => HOMEPAGE_PRICES.find((tier) => tier.key === key)!.from;
   const suggestion = { early: from("early"), regular: from("regular"), late: from("late"),
@@ -62,7 +65,7 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   const query = [rehearsal ? "probe=1" : "", desk ? "tageskasse=1" : ""].filter(Boolean).join("&");
   const screenUrl = `${base}?bildschirm=1${query ? `&${query}` : ""}`;
   // Derselbe QR-Code wie auf dem Monitor, damit die Vorschau stimmt
-  const guestQr = desk ? null : await QRCode.toDataURL(`https://tracacon-app.sm-f98.workers.dev${base}${query ? `?${query}` : ""}`, { margin: 2, width: 480 });
+  const guestQr = desk || entryDigital ? null : await QRCode.toDataURL(`https://tracacon-app.sm-f98.workers.dev${base}${query ? `?${query}` : ""}`, { margin: 2, width: 480 });
   const here = `/team/einlass/${id}`;
   const tab = (key: "admissionLane" | "deskControl" | "deskPos", active: boolean, params: string[]) => <Link aria-current={active ? "page" : undefined}
     className={`${active ? "btn-primary" : "btn-ghost"} min-h-11 text-center`} href={`${here}${params.length ? `?${params.join("&")}` : ""}`}>{t(key)}</Link>;
@@ -72,7 +75,7 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   // Echte Tageskasse nur mit den freigegebenen Tageskassenpreisen des Events; Beispielpreise der Startseite nur in der Probe
   const livePrices = tiers.length > 0 && !("error" in kasse) && kasse.pricesConfirmed;
   const rechner = view === "pos" && !legacySale && !("error" in kasse) && (rehearsal || livePrices
-    ? <KasseRechner eventId={id} rehearsal={rehearsal} tiers={tiers.length ? tiers : HOMEPAGE_PRICES} examplePrices={!tiers.length} initial={kasse} />
+    ? <KasseRechner eventId={id} rehearsal={rehearsal} tiers={tiers.length ? tiers : HOMEPAGE_PRICES} examplePrices={!tiers.length} initial={kasse} entryDigital={entryDigital} />
     : <p className="card border-danger font-bold" role="alert" data-testid="rechner-no-prices">{(await getTranslations("Rechner"))("pricesMissing")}</p>);
   const kasseDesk = gate || rechner || !("error" in kasse) && <KasseDesk key={`kasse-${id}-${view}-${rehearsal}`} eventId={id} rehearsal={rehearsal} initial={kasse} mode={view} user={nickname} digitalWait={digitalWait}/>;
 
@@ -105,7 +108,8 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
     </nav>}
     {view === "control" && <p className="text-xs text-cream/75">{t("deskControlHelp")}</p>}
     {!desk && logLink}
-    {!desk && <EntryConsole key={`entry-${rehearsal}`} initial={state} statusUrl={`${base}/status?team=1${rehearsal ? "&probe=1" : ""}`} screenUrl={screenUrl}
+    <Link className="btn-ghost min-h-11 inline-flex" href={`/team/einlass/${id}/warteliste${rehearsal?"?probe=1":""}`}>{tWait("scannerTitle")}</Link>
+    {!desk && <EntryConsole key={`entry-${id}-${rehearsal}`} entryDigital={entryDigital} initial={state} statusUrl={`${base}/status?team=1${rehearsal ? "&probe=1" : ""}`} screenUrl={screenUrl}
       setup={{ ...monitorDays(event, locale), eventId: id, eventName: event.name, times: park?.times ?? null, rehearsal, guestQr }}
       after={<ParkTimesForm eventId={id} saved={park?.times ?? null} ready={park !== null} suggestion={suggestion} />}>
       <HallCounter event={id} rehearsal={rehearsal} admin={admin} />
