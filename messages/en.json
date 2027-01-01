@@ -2560,6 +2560,17 @@
     "posterBack": "Team"
   },
   "Slab": {
+    "salesNoCert": "The number on the label is missing, so there is no price or chart. Scan the QR code on the back.",
+    "salesNoCompany": "The app has no sales for {company}. Look here:",
+    "salesFew": "A price chart needs at least 3 sales.",
+    "problemAdmin": "Only visible to admins:",
+    "problem_key": "The app cannot find the key COMPSNIPER_API_KEY.",
+    "problem_denied": "CompSniper rejects the key.",
+    "problem_quota": "The CompSniper quota is used up or it is too busy right now.",
+    "problem_unknown": "CompSniper does not know this number.",
+    "problem_timeout": "CompSniper did not answer in time.",
+    "problem_down": "CompSniper is down or cannot be reached.",
+    "problem_unreadable": "The answer from CompSniper does not fit the app.",
     "salesMissing": "The app has no sales for this slab, so there is no price chart. Look here:",
     "tips": "Good to know",
     "linkCheck": "Check number",
