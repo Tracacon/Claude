@@ -90,10 +90,10 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
   if(simplified&&!state.deskOpen&&!persons&&done===null&&!entryResult)return null;
   if (!tier) return <p className="card" role="alert">{t("noPrices")}</p>;
 
-  return <section className="panel scroll-mt-16 space-y-1.5 p-2 sm:space-y-2 sm:p-3" aria-label={t("title")} data-testid="kasse-rechner">
+  return <section className="panel scroll-mt-16 space-y-1.5 p-2 max-[359px]:scroll-mt-14 sm:space-y-2 sm:p-3" aria-label={t("title")} data-testid="kasse-rechner">
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <h2 className="text-xl font-black" data-testid="rechner-customer">{customer ? t("customer", { number: deskNumber(customer) }) : t("walkIn")}</h2>
-      <p className="text-xs font-bold">{t("cashOnly")} · {t(state.deskOpen ? "deskOpen" : "deskClosed")}</p>
+      <h2 className="text-xl font-black max-[359px]:text-lg" data-testid="rechner-customer">{customer ? t("customer", { number: deskNumber(customer) }) : t("walkIn")}</h2>
+      <p className="text-xs font-bold max-[359px]:text-[11px]">{t("cashOnly")} · {t(state.deskOpen ? "deskOpen" : "deskClosed")}</p>
     </div>
     {examplePrices && <p role="status" className="rounded-lg border border-sun bg-sun/15 px-2 py-1 text-xs font-bold">{t("examplePrices")}</p>}
     {ctx === 0 && called !== null && <p role="status" className="rounded-lg border border-sun bg-sun/15 px-2 py-1 text-sm font-bold" data-testid="rechner-waiting">{t("calledWhileDirect", { number: deskNumber(called) })}</p>}
@@ -162,7 +162,7 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
             </div>
           </div>
         </div>
-        <button type="button" className="btn-primary min-h-12 w-full px-2 py-1 text-base leading-tight" disabled={!enough || pending || !cashAllowed || (customer > 0 && (!connected || staleNumber))}
+        <button type="button" className="btn-primary min-h-11 w-full px-2 py-1 text-base leading-tight" disabled={!enough || pending || !cashAllowed || (customer > 0 && (!connected || staleNumber))}
           onClick={() => customer > 0 ? paid(customer) : paidDirect()} data-testid="rechner-pay">{customer > 0 ? t("paidNumber", { number: deskNumber(customer) }) : t("nextCustomer")}</button>
 
       </div>

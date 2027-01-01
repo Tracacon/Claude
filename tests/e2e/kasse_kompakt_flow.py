@@ -51,7 +51,7 @@ with sync_playwright() as pw:
             box = locator.bounding_box()
             assert box and box["y"] >= top["y"]+top["height"]-2 and box["y"]+box["height"] <= lower+2,(pos.viewport_size,box,lower)
         assert pos.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    for width,height in [(320,640),(360,800),(390,844),(820,1180),(1366,768)]:
+    for width,height in [(390,844),(1366,768),(820,1180),(360,800),(320,640)]:
         pos.set_viewport_size({"width":width,"height":height})
         calc.evaluate("el => el.scrollIntoView({block:'start'})")
         in_workspace()
