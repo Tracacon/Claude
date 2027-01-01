@@ -96,7 +96,8 @@ export function useStationQr({ video, active, busy, onStation, onSlab }: {
   /** Gerade wird eine Karte verarbeitet: dann nicht wegspringen */
   busy: () => boolean;
   onStation: (code: string) => void;
-  onSlab?: (slab: Slab) => void;
+  /** false = nicht verwendet (z. B. noch dieselbe Rückseite im Bild), dann weitersuchen */
+  onSlab?: (slab: Slab) => boolean;
 }) {
   const handler = useRef(onStation);
   const slabHandler = useRef(onSlab);
@@ -133,8 +134,8 @@ export function useStationQr({ video, active, busy, onStation, onSlab }: {
           const slab = slabHandler.current ? slabFromQr(text) : null;
           // Inzwischen läuft eine Aufnahme: Die sucht selbst nach dem QR-Code
           if (slab && !stop && !isBusy.current()) {
+            if (!slabHandler.current?.(slab)) continue;
             stop = true;
-            slabHandler.current?.(slab);
             break;
           }
         }

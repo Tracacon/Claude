@@ -34,7 +34,7 @@ import {
   type DetectorState,
   type Point,
 } from "@/lib/scan-detect";
-import { openCamera, parkCamera } from "@/lib/scan-camera";
+import { leaveCamera, openCamera, parkCamera } from "@/lib/scan-camera";
 import { listenForTouch, setSoundOn, signal, soundOn, unlockSound } from "@/lib/scan-signal";
 import { PAGE_SURE, findPage } from "@/lib/scan-page";
 import { appendGray, cardFromFile, cardShot, findCardIn, grayForMatch } from "./gray";
@@ -81,6 +81,10 @@ const POCKET_W = 720;
 const now = () => Date.now();
 /** Preis-Check: So lange bleibt die Kamera beim Ansehen des Preises bereit, danach geht sie ganz aus (Akku, Privatsphäre) */
 const HOLD_MS = 120_000;
+/** So lange auf eine Erkennung warten; danach gilt sie als fehlgeschlagen, sonst steht der Scanner bei schlechtem Netz still */
+const SCAN_TIMEOUT_MS = 45_000;
+/** Nach „Abbrechen“ bei der Binder-Seite: so lange auf schon begonnene Fächer warten */
+const STOP_GRACE_MS = 6000;
 /** Nach „Nächste Karte“ kurz warten, damit man die alte Karte wegnehmen kann (jeder Scan zählt) */
 const NEXT_PAUSE_MS = 800;
 const newKey = () => Math.random().toString(36).slice(2, 10);
@@ -103,6 +107,15 @@ function release(...cs: (HTMLCanvasElement | null | undefined)[]) {
   }
 }
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+
+/** Antwort innerhalb von SCAN_TIMEOUT_MS, sonst Fehler */
+function inTime<T>(answer: Promise<T>): Promise<T> {
+  let id = 0;
+  const late = new Promise<never>((_, reject) => {
+    id = window.setTimeout(() => reject(new Error("timeout")), SCAN_TIMEOUT_MS);
+  });
+  return Promise.race([answer, late]).finally(() => window.clearTimeout(id));
+}
 
 /** Als JPEG speichern, bei Bedarf mit etwas mehr Kompression, damit die Größenvorgabe passt */
 async function toBlobUnder(c: HTMLCanvasElement, maxBytes: number) {
@@ -247,6 +260,9 @@ export function ScanMode(props: ScanModeProps) {
   const [cells, setCells] = useState<("wait" | "reading" | "ok" | "empty" | "none")[]>([]);
   /** Binder-Seite: Fächer, die wegen eines Fehlers (z. B. Guthaben leer) nicht gescannt wurden */
   const [pageRest, setPageRest] = useState(0);
+  /** „Abbrechen“ bei der Binder-Seite gedrückt */
+  const [stopping, setStopping] = useState(false);
+  const cancelPage = useRef<() => void>(() => undefined);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const detector = useRef<DetectorState>(initialDetector());
@@ -315,12 +331,13 @@ export function ScanMode(props: ScanModeProps) {
   /** Vorher wird nicht automatisch fotografiert (siehe NEXT_PAUSE_MS) */
   const notBefore = useRef(0);
 
-  const stopCamera = useCallback(() => {
+  /** leave: kein weiterer Scan in Sicht (Scanner verlassen), sonst nur anhalten, damit das Handy nicht wieder fragt */
+  const stopCamera = useCallback((leave = false) => {
     cameraRun.current++;
     held.current = false;
     stream.current = null;
-    // Nur anhalten: Beim nächsten Scan muss das Handy dann nicht wieder um Erlaubnis fragen
-    parkCamera();
+    if (leave) leaveCamera();
+    else parkCamera();
   }, []);
 
   /** Kamera anhalten statt beenden: Sonst fragt das iPhone bei der nächsten Karte womöglich wieder um Erlaubnis */
@@ -387,7 +404,33 @@ export function ScanMode(props: ScanModeProps) {
     }
   }, []);
 
-  useEffect(() => () => stopCamera(), [stopCamera]);
+  // Verlassen: nichts weiter scannen (sonst verbraucht die Binder-Seite im Hintergrund Scans), Kamera aus
+  useEffect(() => () => {
+    stopped.current = true;
+    stopCamera(true);
+  }, [stopCamera]);
+
+  // App im Hintergrund oder Bildschirm gesperrt: Kamera aus. Beim Zurückkommen läuft derselbe Scan weiter.
+  /** Gesetzt, solange das Kamerabild fehlt oder gerade erst wiederkommt: dann nicht automatisch fotografieren */
+  const away = useRef(false);
+  const needsPicture = phase === "live" || phase === "pagePhoto";
+  useEffect(() => {
+    const change = () => {
+      if (document.hidden) {
+        if (!stream.current && !needsPicture) return;
+        away.current = needsPicture;
+        stopCamera(true);
+      } else if (needsPicture && away.current) {
+        void startCamera().then((ok) => {
+          notBefore.current = now() + NEXT_PAUSE_MS;
+          away.current = false;
+          if (!ok) setPhase("intro");
+        });
+      }
+    };
+    document.addEventListener("visibilitychange", change);
+    return () => document.removeEventListener("visibilitychange", change);
+  }, [needsPicture, startCamera, stopCamera]);
 
   async function toggleTorch() {
     const track = stream.current?.getVideoTracks()[0];
@@ -613,14 +656,14 @@ export function ScanMode(props: ScanModeProps) {
     if (priceMode) fd.set("modus", "preis");
     if (props.messe && priceMode) fd.set("messe", "1");
     const sent = now();
-    let r: ScanActionResult = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
+    let r: ScanActionResult = await inTime(scanCard(fd)).catch(() => ({ error: "scan_failed" as const, left: null }));
     // Admission was explicitly rejected BEFORE any recognition, so retrying is safe.
     // A provider error or a throttled AI fallback is never automatically retried.
     for (let retry = 0; props.messe && "error" in r && r.error === "messe_scan_wait" && retry < 2 && !stopped.current; retry++) {
       setStatus({ kind: "reading", text: tGuest("messeWaiting") });
       await sleep(2500 + (crypto.getRandomValues(new Uint16Array(1))[0] / 65535) * 3500);
       if (stopped.current) return;
-      r = await scanCard(fd).catch(() => ({ error: "scan_failed" as const, left: null }));
+      r = await inTime(scanCard(fd)).catch(() => ({ error: "scan_failed" as const, left: null }));
     }
     const timing: ItemTiming = { shot: job.shot, wait: sent - job.queued, request: now() - sent, server: r.timing ?? null };
     if (stopped.current && "error" in r) return;
@@ -728,7 +771,7 @@ export function ScanMode(props: ScanModeProps) {
   useEffect(() => {
     if (phase !== "live") return;
     const id = window.setInterval(() => {
-      if (stopped.current || pausedRef.current || priceBusy() || now() < notBefore.current) return;
+      if (stopped.current || away.current || document.hidden || pausedRef.current || priceBusy() || now() < notBefore.current) return;
       const sig = signature();
       const f = grabFrame();
       if (!sig || !f) return;
@@ -760,12 +803,16 @@ export function ScanMode(props: ScanModeProps) {
     onStation: (code) => {
       stopped.current = true;
       setStation(true);
-      stopCamera();
+      stopCamera(true);
       // /qr/<code> ist eine Weiterleitung auf dem Server (keine Seite), daher volle Navigation statt router.push
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(`/${locale}/qr/${code}`);
     },
-    onSlab: priceMode ? (slab) => { if (!sameBack(slab)) showSlabForm(slab); } : undefined,
+    onSlab: priceMode ? (slab) => {
+      if (sameBack(slab)) return false;
+      showSlabForm(slab);
+      return true;
+    } : undefined,
   });
 
   async function startLive() {
@@ -780,7 +827,10 @@ export function ScanMode(props: ScanModeProps) {
       return;
     }
     held.current = false;
-    detector.current = initialDetector();
+    away.current = false;
+    // Kamera war inzwischen ganz aus: Die zuletzt geprüfte Karte trotzdem nicht noch einmal scannen, wenn sie liegen blieb
+    const last = priceMode && phase === "review" ? detector.current.lastScanned : null;
+    detector.current = last ? { ...initialDetector(), lastScanned: last, changed: false, moved: false } : initialDetector();
     if (!(await startCamera())) setPhase("intro");
   }
 
@@ -825,10 +875,10 @@ export function ScanMode(props: ScanModeProps) {
   useEffect(() => {
     if (!holding) return;
     if (noNextScan) {
-      stopCamera();
+      stopCamera(true);
       return;
     }
-    const id = window.setTimeout(stopCamera, HOLD_MS);
+    const id = window.setTimeout(() => stopCamera(true), HOLD_MS);
     return () => window.clearTimeout(id);
   }, [holding, noNextScan, stopCamera]);
 
@@ -881,13 +931,15 @@ export function ScanMode(props: ScanModeProps) {
     if (track && Capture) {
       try {
         const bmp = await createImageBitmap(await new Capture(track).takePhoto(), { imageOrientation: "from-image" });
-        // Nur verwenden, wenn das Foto genauso ausgerichtet ist wie das Kamerabild (hochkant/quer)
-        if (bmp.width > v.videoWidth && bmp.width > bmp.height === v.videoWidth > v.videoHeight) {
-          await takePhotoFrom(bmp, bmp.width, bmp.height);
+        try {
+          // Nur verwenden, wenn das Foto genauso ausgerichtet ist wie das Kamerabild (hochkant/quer)
+          if (bmp.width > v.videoWidth && bmp.width > bmp.height === v.videoWidth > v.videoHeight) {
+            await takePhotoFrom(bmp, bmp.width, bmp.height);
+            return;
+          }
+        } finally {
           bmp.close();
-          return;
         }
-        bmp.close();
       } catch {
         // dann eben das Videobild
       }
@@ -915,18 +967,24 @@ export function ScanMode(props: ScanModeProps) {
     c.getContext("2d")!.putImageData(photo.data, 0, 0);
     await takePhotoFrom(c, photo.width, photo.height, true);
     release(c);
-    URL.revokeObjectURL(photo.url);
   }
+
+  // Foto der Binder-Seite wieder freigeben: beim nächsten Foto, nach dem Scan und beim Verlassen
+  useEffect(() => () => void (photo && URL.revokeObjectURL(photo.url)), [photo]);
 
   async function scanPage() {
     if (!photo || !quad) return;
     setError(null);
     setPhase("pageScan");
+    setStopping(false);
     stopped.current = false;
     const quads = pocketQuads(quad);
     const wideQuads = pocketQuads(quad, -POCKET_SEARCH);
     const status: ("wait" | "reading" | "ok" | "empty" | "none")[] = Array(9).fill("wait");
+    let closed = false;
+    const cancelled = new Promise<void>((resolve) => (cancelPage.current = resolve));
     const mark = (i: number, s: (typeof status)[number]) => {
+      if (closed) return;
       status[i] = s;
       setCells([...status]);
     };
@@ -965,7 +1023,7 @@ export function ScanMode(props: ScanModeProps) {
           appendGray(fd, grayForMatch(shot.card), "alt");
         }
         appendLearn(fd);
-        const r = await scanPocketPhoto(locale, fd);
+        const r = await inTime(scanPocketPhoto(locale, fd));
         const rest = r.left;
         if (rest !== null) setLeft((old) => (old === null ? rest : Math.min(old, rest)));
         if ("error" in r && (r.error === "scan_limit_reached" || r.error === "scan_busy" || r.error === "scan_credit_empty" || r.error === "scan_unavailable" || r.error === "not_authenticated")) {
@@ -1002,21 +1060,24 @@ export function ScanMode(props: ScanModeProps) {
 
     // Bis zu PARALLEL Fächer gleichzeitig; nach „Abbrechen“ oder leerem Guthaben beginnt kein neues Fach
     let next = 0;
-    await Promise.all(
+    const all = Promise.all(
       Array.from({ length: PARALLEL }, async () => {
         while (next < 9 && !stopped.current) {
           const i = next++;
           await scanPocket(i).catch((e) => {
+            // Keine Antwort (Netz): als nicht gescannt zählen, damit keine Karte unbemerkt fehlt
             console.error("Binder-Seite: Fach", e);
-            mark(i, "none");
+            if (!closed) setError("scan_failed");
+            mark(i, "wait");
           });
         }
       }),
     );
-    setPageRest(status.filter((x) => x === "wait").length);
+    await Promise.race([all, cancelled.then(() => sleep(STOP_GRACE_MS))]);
+    closed = true;
+    setPageRest(status.filter((x) => x === "wait" || x === "reading").length);
     const items = found.filter((x): x is ScanItem => x !== null);
     setStack((s) => ({ ...s, items: [...s.items.filter((it) => it.pocket === null || Math.floor(it.pocket / 9) !== page - 1), ...items] }));
-    URL.revokeObjectURL(photo.url);
     setPhoto(null);
     setPhase("review");
   }
@@ -1212,7 +1273,7 @@ export function ScanMode(props: ScanModeProps) {
           ))}
         </ol>
         {errorText && <p role="alert" className="error">{errorText}</p>}
-        <button type="button" onClick={() => (stopped.current = true)} className="btn btn-ghost w-full">{t("stop")}</button>
+        <button type="button" disabled={stopping} onClick={() => { stopped.current = true; setStopping(true); cancelPage.current(); }} className="btn btn-ghost w-full">{t("stop")}</button>
       </div>
     );
   }

@@ -107,13 +107,27 @@ with sync_playwright() as p:
     page.wait_for_function("__asks === 1")
     page.go_back()
     page.wait_for_function("__tracks.length === 1 && !__tracks[0].enabled", timeout=10000)
-    print("  ✓ Schnell verlassen: Kamera ist angehalten")
+    page.wait_for_function("__tracks[0].readyState === 'ended'", timeout=5000)
+    print("  ✓ Schnell verlassen: Kamera geht gleich ganz aus")
 
-    # Wieder in den Scanner: dieselbe Kamera läuft weiter, keine neue Frage nach der Erlaubnis
+    # Wieder in den Scanner
+    page.evaluate("window.__delay = 0")
     page.get_by_role("navigation").get_by_role("link", name="Scannen", exact=True).locator("visible=true").click()
     page.wait_for_function(playing)
-    assert page.evaluate("__asks === 1 && __tracks.length === 1"), page.evaluate("__asks")
-    print("  ✓ Zurück in den Scanner: Kamera läuft weiter ohne neue Anfrage")
+    print("  ✓ Zurück in den Scanner: Kamera läuft wieder")
+
+    # App im Hintergrund: Kamera aus. Zurück: Bild wieder da, im selben Scan
+    hide = """(h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
+        document.dispatchEvent(new Event('visibilitychange')); }"""
+    page.evaluate(hide, True)
+    page.wait_for_function("__tracks.every((t) => t.readyState === 'ended')", timeout=5000)
+    page.evaluate(hide, False)
+    page.wait_for_function(playing)
+    expect(dialog).to_be_visible()
+    print("  ✓ App im Hintergrund: Kamera aus, danach läuft derselbe Scan weiter")
+    page.go_back()
+    page.wait_for_function("__tracks.every((t) => t.readyState === 'ended')", timeout=5000)
+    print("  ✓ Scanner verlassen: Kamera aus")
     assert not errors, errors
     browser.close()
 print("Preis-Check Kamera: alles in Ordnung")
