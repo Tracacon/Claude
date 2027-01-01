@@ -165,3 +165,6 @@ export function pushDeskWait(event: string) {
     } catch { /* Ein Rückruf ist Zusatz; Kasse und Monitor arbeiten unverändert weiter. */ }
   });
 }
+
+/** Nur freigegebene, individuell zugeordnete E-Plätze; kein Probe-Push. */
+export function pushEntryWait(event:string){if(!isPushConfigured())return;after(async()=>{try{const db=serviceClient();const {data,error}=await db.rpc('entry_wait_push_claim',{p_event:event});if(error||!Array.isArray(data))return;for(const item of data as {owner:string;from:number;to:number;desk:boolean;kind:'called'|'soon'}[]){const {data:targets}=await db.rpc('push_targets',{p_user:item.owner});if(!targets)continue;const r=targets as {locale:string|null;subscriptions:Sub[]};const en=r.locale==='en';await deliver(r.subscriptions,[{title:en?'TRACACON · Entry waiting list':'TRACACON · Einlass-Warteliste',body:item.kind==='called'?(en?`E ${item.from}–${item.to}: check your entry status`:`E ${item.from}–${item.to}: prüfe deinen Einlassstatus`):(en?'Please get ready for your entry call.':'Mach dich bereit für den nächsten Einlassaufruf.'),url:`/einlass/${event}${item.desk?'?tageskasse=1':''}`,tag:`entry-${event.slice(0,8)}-${item.from}`}],120);}}catch{/* Monitor und Ticketprüfung funktionieren weiter. */}});}

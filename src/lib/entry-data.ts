@@ -24,6 +24,7 @@ export async function readEntry(event: string, rehearsal = false, team = false, 
   if (desk && result.error?.code === "PGRST202") result = await supabase.rpc("entry_status_v4", args);
   if (result.error?.code === "PGRST202") result = await supabase.rpc("entry_status_v3", args);
   if (result.error) throw Error("entry status unavailable");
+  if(!desk&&result.data){const flag=await supabase.rpc("entry_wait_enabled",{p_event:event,p_rehearsal:rehearsal});return {...result.data,entryDigitalWait:flag.data===true} as EntryState;}
   return result.data as EntryState | null;
 }
 

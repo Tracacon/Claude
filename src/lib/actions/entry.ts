@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getMyProfile } from "@/lib/auth";
 import { ENTRY_MAX_CALL, entryActions, pauseReasons, type EntryResult } from "@/lib/entry-state";
 import { PARK_TIME, parkTimesValid, type ParkTimes } from "@/lib/park-monitor";
+import {pushEntryWait} from "@/lib/push";
 import { createClient } from "@/lib/supabase/server";
 
 const inputSchema = z.object({
@@ -25,10 +26,12 @@ export async function entryCommand(input: z.input<typeof inputSchema>): Promise<
   if (profile?.role !== "admin") return { error: "forbidden" };
   const { event, rehearsal, desk, action, value, revision, request, firstBatch } = parsed.data;
   const db = await createClient();
+  if(!desk&&action==="issue"&&(await db.rpc("entry_wait_enabled",{p_event:event,p_rehearsal:rehearsal})).data===true)return {error:"digital_wait_required"};
   const { data, error } = await db.rpc("entry_command_v3", {
     p_event: event, p_rehearsal: rehearsal, p_action: action,
     p_value: value, p_revision: revision, p_request: request, p_first_batch: firstBatch ?? null, p_desk: desk,
   });
+  if(!error&&data&&!("error" in data)&&!desk&&["open","release","stop","hold","call"].includes(action)){try{await db.rpc("entry_wait_reconcile",{p_event:event,p_rehearsal:rehearsal});if(!rehearsal)pushEntryWait(event);}catch{/* Bestätigte Einlassaktion bleibt gültig. */}}
   return error ? { error: "unavailable" } : data as EntryResult;
 }
 

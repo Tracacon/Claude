@@ -82,6 +82,7 @@ export async function kasseSell(input: z.input<typeof sellSchema>): Promise<{ sa
   // Pausiert der Einlass, stellen sich Käufer mit Einlass-Nummern hinten an. Gleiche Anfrage, gleiche Nummern.
   const numbers = await db.rpc("entry_issue_many", { p_event: event, p_rehearsal: rehearsal, p_count: Math.min(50, sale.persons), p_request: request });
   sale.entryNumbers = !numbers.error && numbers.data && "from" in numbers.data ? numbers.data as { from: number; to: number } : null;
+  try{if((await db.rpc("entry_wait_enabled",{p_event:event,p_rehearsal:rehearsal})).data===true){const linked=await db.rpc("entry_wait_sale_link",{p_event:event,p_rehearsal:rehearsal,p_sale:sale.receipt});if(linked.data?.ok&&linked.data.entryFrom!=null)sale.entryNumbers={from:Number(linked.data.entryFrom),to:Number(linked.data.entryTo)};}}catch{/* Ein bestätigter Verkauf darf nicht als fehlgeschlagen erscheinen. */}
   if (!rehearsal) pushDeskWait(event);
   return { ...data, sale };
 }
@@ -190,12 +191,16 @@ export async function kasseSavePrices(input: { event: string; tiers: KasseTier[]
   return { ok: true };
 }
 
-const cashOpenSchema = z.object({ ...base, number: z.number().int().positive() });
+const cashOpenSchema = z.object({ ...base, number: z.number().int().positive(),persons:z.number().int().min(1).max(50).optional() });
 /** Aufgerufene Nummer hat bar an der offenen Kasse bezahlt: Nummer abschließen, ohne Betrag (20261226140000_kasse_ohne_bar.sql) */
-export async function kasseCashOpen(input: z.input<typeof cashOpenSchema>): Promise<{ ok: true; next: number | null } | Fail> {
+export async function kasseCashOpen(input: z.input<typeof cashOpenSchema>): Promise<{ ok: true; next: number | null;entryFrom?:number|string|null;entryTo?:number|string|null } | Fail> {
   const p = cashOpenSchema.safeParse(input);
   if (!p.success || !(await role())) return { error: "invalid" };
-  const { data, error } = await (await createClient()).rpc("pos_cash_open", { p_event: p.data.event, p_rehearsal: p.data.rehearsal, p_number: p.data.number });
+  const db=await createClient();const args={p_event:p.data.event,p_rehearsal:p.data.rehearsal};
+  const flag=await db.rpc("entry_wait_enabled",args);
+  if(flag.error&&flag.error.code!=="PGRST202")return {error:"unavailable"};
+  if(flag.data===true&&!p.data.persons)return {error:"persons_required"};
+  const { data,error } = flag.data===true ? await db.rpc("entry_wait_cash_paid",{...args,p_number:p.data.number,p_persons:p.data.persons}) : await db.rpc("pos_cash_open",{...args,p_number:p.data.number});
   if (error || !data) return { error: error?.code === "PGRST202" ? "missing" : error?.message?.includes("kasse_locked") ? "kasse_locked" : "unavailable" };
   if (data.ok && !p.data.rehearsal) pushDeskWait(p.data.event);
   return data;
