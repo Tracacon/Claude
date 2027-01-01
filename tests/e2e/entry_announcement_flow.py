@@ -5,7 +5,6 @@ Start mit entry_desk_mock.py; keine echten Konten, Tickets, Datenbank oder Lauts
 import os
 import re
 import sys
-import time
 from datetime import datetime, timedelta, timezone
 from playwright.sync_api import expect, sync_playwright
 
@@ -52,7 +51,7 @@ with sync_playwright() as pw:
         ctx.route(re.compile(r"/de/einlass/[^/]+/status\?probe=1$"), status)
         ctx.route(re.compile(r"/de/einlass/[^/]+/status\?probe=1&tageskasse=1$"), lambda r: r.fulfill(json={"state": None}))
         ctx.add_init_script("""window.durchsagen=[]; window.ton=[];
-          HTMLMediaElement.prototype.play=function(){ton.push(this.src.split('/').pop());return Promise.resolve()};
+          HTMLMediaElement.prototype.play=function(){ton.push(this.src.split('/').pop());if(!this.src.endsWith("/musik.mp3"))setTimeout(()=>this.dispatchEvent(new Event("ended")),100);return Promise.resolve()};
           Object.defineProperty(window,"speechSynthesis",{value:{
             getVoices:()=>[],cancel:()=>{},speak:u=>{durchsagen.push(u.text);setTimeout(()=>u.onend?.(),100)}
           }});""")
