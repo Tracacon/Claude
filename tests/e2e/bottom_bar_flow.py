@@ -6,7 +6,9 @@ Aufruf: python3 tests/e2e/bottom_bar_flow.py http://127.0.0.1:3005
 import os
 import re
 import sys
+import tempfile
 
+from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:3005"
@@ -48,13 +50,37 @@ with sync_playwright() as p:
         register(ben, "Ben")
         ana = browser.new_context(**options).new_page()
         register(ana, "Ana")
-        ana.goto(f"{BASE}/de/u/Ben")
-        ana.get_by_role("button", name=re.compile("Nachricht")).first.click()
+        ben.goto(f"{BASE}/de/marktplatz/neu?hand=1")
+        photo = os.path.join(tempfile.mkdtemp(), "karte.jpg")
+        Image.new("RGB", (900, 1260), (160, 40, 120)).save(photo, "JPEG")
+        ben.locator("#listing-photo-gallery").set_input_files([photo])
+        ben.get_by_role("button", name="Übernehmen").click()
+        expect(ben.get_by_text("Wird hochgeladen")).to_have_count(0, timeout=15000)
+        ben.locator("#title").fill("Elsa Enchanted Lorcana")
+        ben.get_by_label("TCG", exact=True).select_option("lorcana")
+        ben.get_by_label("Preis (€)").fill("300")
+        ben.get_by_label("Zustand").select_option("near_mint")
+        ben.get_by_role("button", name="Inserat veröffentlichen").click()
+        expect(ben).to_have_url(re.compile(r"/de/marktplatz/[0-9a-f-]{36}$"))
+        ana.goto(ben.url)
+        ana.get_by_role("button", name=re.compile("Nachricht schreiben")).click()
         expect(ana).to_have_url(re.compile(r"/nachrichten/[0-9a-f-]{36}"))
         for i in range(12):
             ana.get_by_label("Nachricht", exact=True).fill(f"Hallo {i}")
             ana.get_by_role("button", name="Senden", exact=True).click()
             expect(ana.get_by_text(f"Hallo {i}", exact=True)).to_be_visible()
+            expect(ana.get_by_label("Nachricht", exact=True)).to_have_value("")
+        # Weitertippen, während die vorige Nachricht noch unterwegs ist: der neue Text bleibt stehen
+        field = ana.get_by_label("Nachricht", exact=True)
+        ana.route("**/rpc/send_message", lambda route: (ana.wait_for_timeout(1200), route.continue_()))
+        field.fill("Erste")
+        ana.get_by_role("button", name="Senden", exact=True).click()
+        field.fill("Zweite")
+        expect(ana.get_by_text("Erste", exact=True)).to_be_visible()
+        ana.wait_for_timeout(500)
+        expect(field).to_have_value("Zweite")
+        ana.unroute("**/rpc/send_message")
+        print("  ✓ Chat: beim Senden Weitergetipptes geht nicht verloren")
         free(ana, ana.get_by_role("button", name="Senden", exact=True), "Chat")
         ana.goto(f"{BASE}/de/marktplatz/neu?hand=1")
         free(ana, ana.locator("main button[type=submit]").last, "Inserat")

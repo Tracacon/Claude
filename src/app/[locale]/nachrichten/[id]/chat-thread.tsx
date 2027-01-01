@@ -193,7 +193,7 @@ export function ChatThread({
         p_photo_id: id,
       });
       if (err) throw new Error(errorCode(err.message ?? ""));
-      if (text.trim() === draft.trim()) setDraft("");
+      setDraft((now) => (now.trim() === text.trim() ? "" : now));
       if (data) add([data as ChatMessage]);
     } catch (e) {
       const code = e instanceof Error && e.message !== "not_an_image" ? e.message : "upload_failed";
@@ -218,7 +218,8 @@ export function ChatThread({
       setError(tErr(errorCode(err.message ?? "")));
       return;
     }
-    setDraft("");
+    // Nur das Gesendete entfernen: Wer schon weitergetippt hat, behält seinen Text
+    setDraft((now) => (now.trimStart().startsWith(body) ? now.trimStart().slice(body.length).trimStart() : now));
     if (data) add([data as ChatMessage]);
   }
 

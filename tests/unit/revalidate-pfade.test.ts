@@ -12,7 +12,7 @@ describe("revalidatePath", () => {
   it.each(calls)("$file: $path", ({ path }) => {
     // "/" gilt für alles; eine fertige Adresse mit der aktuellen Sprache trifft ebenfalls
     if (path === "/" || path.startsWith("/${await getLocale()}/")) return;
-    expect(path).toMatch(/^\/\[locale\]\//);
+    expect(path).toMatch(/^\/\[locale\](\/|\$)/);
     if (path.includes("${")) return;
     expect(existsSync(join("src/app", path, "page.tsx")) || existsSync(join("src/app", path, "layout.tsx"))).toBe(true);
   });

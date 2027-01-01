@@ -139,6 +139,8 @@ export function QuickMarkPanel({
       const r = await quickMark(listingId, opt, price, negotiable).catch(() => ({ error: "generic" }));
       if (r.error) {
         setError(r.error);
+        // Nicht gespeichert (z. B. kein Netz): wieder die bisherige Markierung zeigen
+        if (r.error === "generic" && !withPrice) setChoice(current);
         return;
       }
       setSaved(true);

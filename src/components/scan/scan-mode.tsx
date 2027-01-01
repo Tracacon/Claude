@@ -1023,7 +1023,7 @@ export function ScanMode(props: ScanModeProps) {
           appendGray(fd, grayForMatch(shot.card), "alt");
         }
         appendLearn(fd);
-        const r = await inTime(scanPocketPhoto(locale, fd));
+        const r = await inTime(scanPocketPhoto(locale, fd)).catch((): ScanActionResult => ({ error: "scan_failed", left: null }));
         const rest = r.left;
         if (rest !== null) setLeft((old) => (old === null ? rest : Math.min(old, rest)));
         if ("error" in r && (r.error === "scan_limit_reached" || r.error === "scan_busy" || r.error === "scan_credit_empty" || r.error === "scan_unavailable" || r.error === "not_authenticated")) {
@@ -1065,7 +1065,7 @@ export function ScanMode(props: ScanModeProps) {
         while (next < 9 && !stopped.current) {
           const i = next++;
           await scanPocket(i).catch((e) => {
-            // Keine Antwort (Netz): als nicht gescannt zählen, damit keine Karte unbemerkt fehlt
+            // Zuschneiden oder Foto gescheitert: als nicht gescannt melden, damit keine Karte unbemerkt fehlt
             console.error("Binder-Seite: Fach", e);
             if (!closed) setError("scan_failed");
             mark(i, "wait");
@@ -1131,10 +1131,11 @@ export function ScanMode(props: ScanModeProps) {
       <ScanReview
         stack={stack}
         binders={props.binders}
-        notice={errorText && [errorText, props.mode === "page" && pageRest > 0 && t("pageRest", { count: pageRest })].filter(Boolean).join(" ")}
+        notice={[errorText, props.mode === "page" && pageRest > 0 && t("pageRest", { count: pageRest })].filter(Boolean).join(" ") || null}
         onChange={setStack}
         onMore={() => {
           setError(null);
+          setPageRest(0);
           setCollect(false);
           if (props.mode === "page") {
             // Gleich die nächste Seite fotografieren; ohne Guthaben zur Startseite mit der Erklärung

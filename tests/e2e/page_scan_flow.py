@@ -58,23 +58,36 @@ with sync_playwright() as p:
     def start():
         scans.clear()
         page.goto(f"{BASE}/de/scannen?modus=seite")
-        page.get_by_role("button", name="Seite fotografieren").or_(page.get_by_role("button", name=re.compile("Kamera|Start", re.I))).first.click()
+        page.get_by_role("button", name="Seite fotografieren").click()
         page.get_by_role("dialog", name="Binder-Seite scannen").locator("input[type=file]").set_input_files([photo])
-        page.get_by_role("button", name=re.compile("scannen$", re.I)).last.click()
+        page.get_by_role("button", name="9 Fächer erkennen").click()
 
     mode["now"] = "fail"
     start()
-    expect(page.get_by_text("9 Fächer wurden nicht gescannt.")).to_be_visible(timeout=20000)
-    print("  ✓ Netz weg: alle 9 Fächer werden als nicht gescannt gemeldet")
+    expect(page.get_by_role("heading", name="Karten prüfen")).to_be_visible(timeout=20000)
+    expect(page.get_by_text("Nicht erkannt", exact=True)).to_have_count(9)
+    print("  ✓ Netz weg: alle 9 Karten stehen zum Nachtragen in der Liste")
 
     mode["now"] = "hang"
     start()
-    expect(page.get_by_role("heading", name=re.compile("Seite wird|wird gescannt", re.I)).or_(page.get_by_text("1", exact=False).first).first).to_be_visible()
+    expect(page.get_by_role("heading", name="Fächer werden erkannt …")).to_be_visible()
     page.wait_for_timeout(1500)
-    stop = page.get_by_role("button", name=re.compile("Abbrechen|Stopp|Beenden"))
+    stop = page.get_by_role("button", name="Abbrechen")
     stop.click()
     expect(stop).to_have_count(0, timeout=9000)
+    expect(page.get_by_text("9 Fächer wurden nicht gescannt.")).to_be_visible()
     print("  ✓ Abbrechen führt weiter, auch wenn der Server nicht antwortet")
+
+    # Ohne Antwort geht es nach 45 Sekunden von selbst weiter (Uhr im Browser vorgestellt)
+    page.clock.install()
+    start()
+    for _ in range(3):
+        page.wait_for_timeout(1500)
+        page.clock.fast_forward(46000)
+    expect(page.get_by_role("heading", name="Karten prüfen")).to_be_visible(timeout=20000)
+    # 9 vom ersten Durchgang (ohne Binder gemerkt) und 9 neue
+    expect(page.get_by_text("Nicht erkannt", exact=True)).to_have_count(18)
+    print("  ✓ Server antwortet nie: nach der Wartezeit geht es von selbst weiter")
 
     mode["now"] = "hang"
     start()
