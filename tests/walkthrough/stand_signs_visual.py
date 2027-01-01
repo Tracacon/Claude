@@ -13,7 +13,7 @@ EVENT='c770cd6b-d38a-4269-ab29-d157e2c71f03'
 FIXTURE={'staende': [{'nr':31,'name':'CardToon','tische':8,'logos':['/hallenplan/das-k-2027/stand-31.webp'],'shop':None},
  {'nr':9,'name':'Schwaben TCG','tische':6,'logos':['/hallenplan/das-k-2027/stand-9.webp'],'shop':None},
  {'nr':7,'name':'Tayfun','tische':2,'logos':[],'shop':None},
- {'nr':46,'name':'Stand 46','tische':2,'logos':[],'shop':None}]}
+ {'nr':46,'name':'Burak Ko.','tische':2,'logos':[],'shop':None}]}
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*_): pass
     def do_GET(self):

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FLOOR_DEALERS } from "@/lib/event-floor-plan";
-import { floorDealerDisplayName, floorLogos } from "@/lib/event-floor-dealers";
+import { floorDealerDisplayName, floorDealerProfiles, floorLogos } from "@/lib/event-floor-dealers";
 
 const odoo = (id: number) => `https://www.tracacon.de/web/image/${id}/160x160`;
 const local = (nr: number) => `/hallenplan/das-k-2027/stand-${nr}.webp`;
@@ -54,6 +54,11 @@ describe("Händlerlogos für die New Year Card Show", () => {
     expect(logos[3]).toEqual([[local(3)]]);
     expect(logos[34]).toBeUndefined();
     expect(logos[37]).toBeUndefined();
+  });
+  it("zeigt Stand 46 ausschließlich mit bestätigtem Kurznamen ohne geratenes Profil oder Logo", () => {
+    expect(floorDealerDisplayName("Burak Ko.")).toBe("Burak Ko.");
+    expect(floorLogos([{ name: "Burak Ko.", logo_url: odoo(999) }])[46]).toBeUndefined();
+    expect(floorDealerProfiles([{ name: "Burak Ko." }])[46]).toBeUndefined();
   });
   it("erhält die vorhandenen Kurzformen, ohne Shop-Namen zu kürzen", () => {
     expect(floorDealerDisplayName("Pascal Berg")).toBe("Pascal Be.");

@@ -34,6 +34,7 @@ describe("Ausstellerplan New Year Cardshow", () => {
     expect(FLOOR_TABLES.filter(t => t.nr === 33)).toHaveLength(7);
     expect(standLabel(6)).toBe(13);
     expect(standLabel(46)).toBe(46);
+    expect(FLOOR_DEALERS.find(d => d.nr === 46)).toEqual({ nr: 46, name: "Burak Ko." });
     expect(FLOOR_TABLES.filter(t => t.nr === 46)).toHaveLength(2);
     expect(FLOOR_TABLES.find(t => t.nr === 46 && t.angle)?.angle).toBe(40);
     expect(FLOOR_TABLES.filter(t => t.nr === 7)).toHaveLength(2);

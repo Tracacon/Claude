@@ -5,7 +5,7 @@ Die **interne Nummer** ist der stabile Planschlüssel. Für die bisherigen Händ
 
 Über die Standkarte im Hallenplan lässt sich ein Link teilen. Der Parameter `stand` enthält immer die interne ID. So führt `?stand=42#hallenplan` zu Ahmet Is. an Stand 28 und `?stand=34#hallenplan` zu About Mew an Stand 6. Michael Be. hat jetzt das Schild 44. Die Links mit Odoo-Partnernummern zu befüllen wäre falsch.
 
-TRACACON (12) und Nick 3 Corners (13) haben jeweils zwei Tische an der Trade Area, Robin Gi. einen. Stand 46 hat zwei Tische (senkrecht und schräg darüber); Stand 2 (interne Nr. 7) hat jetzt zwei Tische in L-Form. Der Standname 46 wird erst nach eindeutiger Bestätigung ergänzt. Am 19.12. haben Dejan (jetzt 45) und Tims Pokéladen die Plätze getauscht, beide mit zwei Tischen. Tims Pokéladen heißt neu „Franken Cards“ (jetzt 17, Odoo-Kontakt 390; der alte Kontakt 335 „Franken Cards“ hat keine Buchung). Das alte Logo „Tims Pokémon Laden“ wurde entfernt, ein neues Franken-Cards-Logo steht noch aus. Ahmet Is. (28) hat zwei Tische.
+TRACACON (12) und Nick 3 Corners (13) haben jeweils zwei Tische an der Trade Area, Robin Gi. einen. Stand 46 hat zwei Tische (senkrecht und schräg darüber); Stand 2 (interne Nr. 7) hat jetzt zwei Tische in L-Form. Der Veranstalter hat den Kurznamen Burak Ko. für Stand 46 bestätigt; keine Odoo-ID oder Logo-Zuordnung ohne eindeutige Quelle. Am 19.12. haben Dejan (jetzt 45) und Tims Pokéladen die Plätze getauscht, beide mit zwei Tischen. Tims Pokéladen heißt neu „Franken Cards“ (jetzt 17, Odoo-Kontakt 390; der alte Kontakt 335 „Franken Cards“ hat keine Buchung). Das alte Logo „Tims Pokémon Laden“ wurde entfernt, ein neues Franken-Cards-Logo steht noch aus. Ahmet Is. (28) hat zwei Tische.
 Planbild neu erzeugen: `node --experimental-strip-types scripts/hallenplan/planbild.mjs`.
 
 | Interne Nummer | Standnummer im Plan | Händler |
@@ -55,7 +55,7 @@ Planbild neu erzeugen: `node --experimental-strip-types scripts/hallenplan/planb
 | 41 | 43 | Patriks Trödelladen |
 | 20 | 44 | Michael Be. |
 | 22 | 45 | Dejan |
-| 46 | 46 | Stand 46 |
+| 46 | 46 | Burak Ko. |
 (node:910) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/user/claude/src/lib/event-floor-plan.ts is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to /home/user/claude/package.json.
