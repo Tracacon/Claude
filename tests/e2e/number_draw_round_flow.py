@@ -1,0 +1,81 @@
+"""Optional round colour selection; only the local test server and browser storage are used."""
+import os, re, secrets, sys
+from playwright.sync_api import sync_playwright, expect
+
+BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:3005'
+assert re.fullmatch(r'http://127\.0\.0\.1:\d+', BASE), 'Only run against a local test server'
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=os.environ.get('CHROME_PATH'), args=['--no-sandbox','--disable-dev-shm-usage','--proxy-server=http://127.0.0.1:9','--proxy-bypass-list=127.0.0.1;localhost'])
+    ctx = browser.new_context(viewport={'width': 390,'height': 844}, locale='de-DE', reduced_motion='reduce')
+    page = ctx.new_page()
+    page.goto(f'{BASE}/de/registrieren')
+    page.get_by_label('E-Mail-Adresse').fill('rounds@example.invalid')
+    page.get_by_label('Nickname').fill('Rundenteam')
+    page.get_by_label('Passwort', exact=True).fill(secrets.token_urlsafe(24))
+    page.get_by_label('Ich bin mindestens 16 Jahre alt.').check()
+    page.get_by_role('checkbox', name=re.compile('Community-Regeln')).check()
+    page.get_by_role('button', name='Konto erstellen').click()
+    page.get_by_label('Bestätigungscode').fill('123456')
+    page.get_by_role('button', name='Konto aktivieren').click()
+    expect(page).to_have_url(re.compile(r'/de/profil$'))
+    page.wait_for_load_state('networkidle')
+    page.goto(f'{BASE}/de/team', wait_until='domcontentloaded')
+    page.get_by_role('link', name=re.compile('Zufallsgenerator')).click()
+    expect(page.get_by_role('heading', name='Zufallsgenerator')).to_be_visible(timeout=30000)
+    selector = page.get_by_label('Aktive Runde (Losfarbe)')
+    expect(selector).to_have_value('')
+    for colour in ('Rot','Grün'):
+        page.get_by_label('Farbe der Lose').select_option(label=colour)
+        page.get_by_label('Von Nummer').fill('101')
+        page.get_by_label('Bis Nummer').fill('102')
+        page.get_by_role('button', name='Lose hinzufügen').click()
+    page.get_by_label('Gewinn', exact=True).fill('Testgewinn')
+    page.get_by_label('Wie oft?').fill('4')
+    page.get_by_role('button', name='Gewinn hinzufügen').click()
+    selector.select_option(label='Rot')
+    expect(page.get_by_text('Rot · 2 offene Lose')).to_be_visible()
+    page.reload()
+    expect(selector).to_have_value('red')
+    with ctx.expect_page() as popup:
+        page.get_by_role('button', name='Beamerfenster öffnen').click()
+    stage = popup.value
+    stage.wait_for_load_state('networkidle')
+    expect(stage.get_by_text('Die nächste Ziehung folgt.')).to_be_visible()
+    stage.wait_for_timeout(500) # mount and subscribe to the localStorage updates before going offline
+    ctx.set_offline(True)
+    draw = page.get_by_role('button', name='Los ziehen für Testgewinn')
+    draw.click()
+    expect(page.get_by_test_id('drawn-color')).to_have_text('Rot')
+    expect(selector).to_be_disabled()
+    first = page.get_by_test_id('drawn-number').inner_text()
+    expect(stage.locator('[data-stage-color]')).to_contain_text(re.compile(r'Rot',re.I), timeout=12000)
+    page.get_by_role('button', name='Nicht da · neu ziehen').click()
+    expect(page.get_by_test_id('drawn-color')).to_have_text('Rot')
+    second = page.get_by_test_id('drawn-number').inner_text()
+    assert first != second
+    expect(stage.locator('[data-stage-color]')).to_contain_text(re.compile(r'Rot',re.I), timeout=12000)
+    page.get_by_role('button', name='Nicht da', exact=True).click()
+    expect(page.get_by_text('Für diese Farbe sind keine weiteren Lose offen.')).to_be_visible()
+    expect(draw).to_have_count(0)
+    # Both red results remain in history, even after explicitly switching rounds.
+    selector.select_option(label='Grün')
+    expect(page.get_by_text('Grün · 2 offene Lose')).to_be_visible()
+    history = page.locator('#nd-history').locator('..').locator('ol li')
+    expect(history).to_have_count(2)
+    draw.click()
+    expect(page.get_by_test_id('drawn-color')).to_have_text('Grün')
+    expect(selector).to_be_disabled()
+    page.get_by_role('button', name='Gewinn übergeben').click()
+    expect(history).to_have_count(3)
+    ctx.set_offline(False)
+    page.reload()
+    expect(selector).to_have_value('green')
+    expect(history).to_have_count(3)
+    selector.select_option(label='Alle Farben (wie bisher)')
+    expect(selector).to_have_value('')
+    expect(history).to_have_count(3)
+    for width in (320,390,1280):
+        page.set_viewport_size({'width':width,'height':844})
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+    browser.close()
+    print('OK: optional round, offline stage, same-colour redraw, empty round, preserved history, reload/default and 320px')

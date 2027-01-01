@@ -67,7 +67,7 @@ export function entryAnnouncements(before: AnnouncementSnapshot | null, now: Ann
   let cues: ParkCue[] = parkSounds(previous, scene);
   if (scene.kind === "countdown" && changed) {
     // Kurze Ansage vor den Zähltönen; keine konkrete Einlasszusage.
-    return [speech("Bitte haltet eure Tickets bereit.")];
+    return [signal("notice"), speech("Bitte haltet eure Tickets bereit.")];
   }
   if (previous.kind === "pause" && scene.kind === "before")
     return [signal("confirm"), speech("Die Einlasspause ist beendet. Bitte wartet auf eure Einlasszeit.")];

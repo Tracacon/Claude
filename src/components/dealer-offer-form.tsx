@@ -7,8 +7,14 @@ import { saveDealerEventOffer, type ShopState } from "@/lib/actions/dealer-profi
 import { DEALER_PRODUCTS, DEALER_TCGS } from "@/lib/event-details";
 
 /** Auswahl der Spiele und Warenarten als antippbare Schilder (für Shop-Angaben und „Das bringe ich mit“) */
-export function DealerTagPicker({ tcgs, products }: { tcgs: string[]; products: string[] }) {
+export function DealerTagPicker({ tcgs, products, onTcgsChange, onProductsChange }: {
+  tcgs: string[];
+  products: string[];
+  onTcgsChange?: (values: string[]) => void;
+  onProductsChange?: (values: string[]) => void;
+}) {
   const t = useTranslations("DealerProfile");
+  const toggle = (values: string[], key: string, checked: boolean) => checked ? [...new Set([...values, key])] : values.filter((x) => x !== key);
   const chip = "cursor-pointer rounded-full border-2 border-ink px-3 py-1 text-sm font-semibold has-[:checked]:bg-brand has-[:checked]:text-[#120d17] has-[:focus-visible]:outline has-[:focus-visible]:outline-2";
   return (
     <>
@@ -17,7 +23,7 @@ export function DealerTagPicker({ tcgs, products }: { tcgs: string[]; products: 
         <div className="flex flex-wrap gap-1.5">
           {DEALER_TCGS.map((x) => (
             <label key={x.key} className={chip}>
-              <input type="checkbox" name="tcgs" value={x.key} defaultChecked={tcgs.includes(x.key)} className="sr-only" />
+              <input type="checkbox" name="tcgs" value={x.key} defaultChecked={onTcgsChange ? undefined : tcgs.includes(x.key)} checked={onTcgsChange ? tcgs.includes(x.key) : undefined} onChange={onTcgsChange ? (event) => onTcgsChange(toggle(tcgs, x.key, event.target.checked)) : undefined} className="sr-only" />
               {x.label}
             </label>
           ))}
@@ -28,7 +34,7 @@ export function DealerTagPicker({ tcgs, products }: { tcgs: string[]; products: 
         <div className="flex flex-wrap gap-1.5">
           {DEALER_PRODUCTS.map((p) => (
             <label key={p.key} className={chip.replace("has-[:checked]:bg-brand", "has-[:checked]:bg-sun")}>
-              <input type="checkbox" name="products" value={p.key} defaultChecked={products.includes(p.key)} className="sr-only" />
+              <input type="checkbox" name="products" value={p.key} defaultChecked={onProductsChange ? undefined : products.includes(p.key)} checked={onProductsChange ? products.includes(p.key) : undefined} onChange={onProductsChange ? (event) => onProductsChange(toggle(products, p.key, event.target.checked)) : undefined} className="sr-only" />
               {t(`product_${p.key}`)}
             </label>
           ))}

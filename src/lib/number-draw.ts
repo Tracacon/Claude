@@ -24,7 +24,7 @@ export const isDrawColor = (v: unknown): v is DrawColor => typeof v === "string"
 export type DrawRange = { id: string; color: DrawColor; from: number; to: number };
 export type DrawPrize = { id: string; name: string; count: number };
 export type NumberDraw = { id: string; prizeId: string; color: DrawColor; number: number; status: "called" | "claimed" | "absent" };
-export type DrawSetup = { ranges: DrawRange[]; prizes: DrawPrize[]; draws: NumberDraw[] };
+export type DrawSetup = { ranges: DrawRange[]; prizes: DrawPrize[]; draws: NumberDraw[]; roundColor?: DrawColor };
 
 export const DRAW_STORAGE_KEY = "tracacon-zufallsgenerator-v1";
 export const MAX_NUMBER = 99_999;
@@ -56,7 +56,7 @@ export function parseSetup(raw: string | null): DrawSetup {
     const ids = new Set(prizes.map((p) => p.id));
     const draws = (Array.isArray(d?.draws) ? d.draws : []).filter(
       (x) => x && typeof x.id === "string" && ids.has(x.prizeId) && isDrawColor(x.color) && isInt(x.number, 1, MAX_NUMBER) && ["called", "claimed", "absent"].includes(x.status));
-    return { ranges, prizes, draws };
+    return { ranges, prizes, draws, ...(isDrawColor(d?.roundColor) ? { roundColor: d.roundColor } : {}) };
   } catch {
     return EMPTY_SETUP;
   }
@@ -68,11 +68,22 @@ export const activeDraw = (s: DrawSetup) => s.draws.find((d) => d.status === "ca
 export const prizeLeft = (s: DrawSetup, p: DrawPrize) => p.count - s.draws.filter((d) => d.prizeId === p.id && d.status !== "absent").length;
 
 /** Lose, die noch nie gezogen wurden. Wer nicht da war, kommt nicht noch einmal dran. */
-export function openTickets(s: DrawSetup): { color: DrawColor; number: number }[] {
+export function openTickets(s: DrawSetup, color: DrawColor | null = s.roundColor ?? null): { color: DrawColor; number: number }[] {
   const used = new Set(s.draws.map((d) => `${d.color}:${d.number}`));
   const open: { color: DrawColor; number: number }[] = [];
-  for (const { color, from, to } of s.ranges) for (let number = from; number <= to; number++) if (!used.has(`${color}:${number}`)) open.push({ color, number });
+  for (const range of s.ranges) {
+    if (color && range.color !== color) continue;
+    for (let number = range.from; number <= range.to; number++) if (!used.has(`${range.color}:${number}`)) open.push({ color: range.color, number });
+  }
   return open;
+}
+
+/** Übersicht ohne große Ticket-Arrays aufzubauen; zählt denselben offenen Farbtopf wie openTickets. */
+export function countOpenTickets(s: DrawSetup, color: DrawColor | null = s.roundColor ?? null): number {
+  const ranges = color ? s.ranges.filter((r) => r.color === color) : s.ranges;
+  const size = ranges.reduce((sum, r) => sum + r.to - r.from + 1, 0);
+  const used = new Set(s.draws.filter((d) => ranges.some((r) => r.color === d.color && d.number >= r.from && d.number <= r.to)).map((d) => `${d.color}:${d.number}`));
+  return size - used.size;
 }
 
 /** Gleich wahrscheinlicher Platz 0 … size−1. Werte am Rand werden verworfen, sonst wären kleine Nummern bevorzugt. */
@@ -83,14 +94,36 @@ export function randomIndex(size: number, next: () => number = () => crypto.getR
   return value % size;
 }
 
-/** Zieht ein Los aus allen Farben zusammen; jedes Los hat dieselbe Chance. Unverändert, wenn noch jemand aufgerufen ist oder nichts mehr zu ziehen ist. */
+/** Zieht gleichverteilt aus der ausdrücklich gewählten Runde; ohne Auswahl aus allen Farben wie bisher. */
 export function drawNumber(s: DrawSetup, prizeId: string, id: string, next?: () => number): DrawSetup {
+  return drawFromColor(s, prizeId, id, s.roundColor ?? null, next);
+}
+
+function drawFromColor(s: DrawSetup, prizeId: string, id: string, color: DrawColor | null, next?: () => number): DrawSetup {
   const prize = s.prizes.find((p) => p.id === prizeId);
-  const open = openTickets(s);
-  if (!prize || activeDraw(s) || prizeLeft(s, prize) < 1 || !open.length) return s;
+  if (!prize || activeDraw(s) || prizeLeft(s, prize) < 1) return s;
+  const open = openTickets(s, color);
+  if (!open.length) return s;
   return { ...s, draws: [...s.draws, { id, prizeId, ...open[randomIndex(open.length, next)], status: "called" }] };
 }
 
 export function finishDraw(s: DrawSetup, id: string, status: "claimed" | "absent"): DrawSetup {
   return { ...s, draws: s.draws.map((d) => (d.id === id && d.status === "called" ? { ...d, status } : d)) };
+}
+
+/** Rundenauswahl ändert nur den Filter. Eine offene Ziehung muss erst beendet sein. */
+export function selectDrawRound(s: DrawSetup, color: DrawColor | null): DrawSetup {
+  if (activeDraw(s) || (color && !s.ranges.some((r) => r.color === color))) return s;
+  if (color) return { ...s, roundColor: color };
+  const next = { ...s };
+  delete next.roundColor;
+  return next;
+}
+
+/** Eine explizite Abwesenheit und Neuziehung bleiben immer in der Farbe des ursprünglichen Loses. */
+export function redrawAbsent(s: DrawSetup, oldId: string, id: string, next?: () => number): DrawSetup {
+  const draw = activeDraw(s);
+  if (!draw || draw.id !== oldId) return s;
+  // Auch bei erschöpftem Farbtopf nie still mit einer anderen Farbe weitermachen.
+  return drawFromColor(finishDraw(s, oldId, "absent"), draw.prizeId, id, draw.color, next);
 }

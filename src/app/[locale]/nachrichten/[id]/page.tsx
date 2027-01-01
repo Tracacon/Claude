@@ -78,6 +78,7 @@ export default async function ConversationPage({ params }: PageProps<"/[locale]/
       )}
 
       <ChatThread
+        key={`${me.id}:${c.id}`}
         conversationId={c.id}
         meId={me.id}
         otherNickname={c.other_nickname}

@@ -3,8 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import {
-  activeDraw, COLOR_KEYS, DRAW_COLORS, drawNumber, finishDraw, isDrawColor, MAX_NUMBER, MAX_PRIZE_COUNT, openTickets, overlaps, poolSize, prizeLeft,
-  rangeUsed, totalPrizes, validPrize, validRange, type DrawColor, type DrawSetup,
+  activeDraw, COLOR_KEYS, DRAW_COLORS, countOpenTickets, drawNumber, finishDraw, isDrawColor, MAX_NUMBER, MAX_PRIZE_COUNT, overlaps, poolSize, prizeLeft,
+  rangeUsed, redrawAbsent, selectDrawRound, totalPrizes, validPrize, validRange, type DrawColor, type DrawSetup,
 } from "@/lib/number-draw";
 import { updateDrawSetup, useDrawSetup } from "./store";
 
@@ -69,7 +69,10 @@ export function NumberDrawControl() {
   const size = poolSize(setup), total = totalPrizes(setup), active = activeDraw(setup);
   const activePrize = active && setup.prizes.find((p) => p.id === active.prizeId);
   const remaining = setup.prizes.filter((p) => prizeLeft(setup, p) > 0);
-  const empty = size > 0 && !openTickets(setup).length;
+  const roundColors = COLOR_KEYS.filter((color) => setup.roundColor === color || setup.ranges.some((r) => r.color === color));
+  const openCount = countOpenTickets(setup);
+  const canRedraw = !!active && countOpenTickets(setup, active.color) > 0;
+  const empty = size > 0 && !openCount;
 
   return (
     <div className="tc-number-controls-grid">
@@ -143,6 +146,21 @@ export function NumberDrawControl() {
 
       <section className="tc-number-draw-control card space-y-3" aria-labelledby="nd-draw">
         <h2 id="nd-draw" className="text-2xl font-bold">{t("drawTitle")}</h2>
+        <div className="space-y-2 rounded-xl border border-line p-3">
+          <label className="block"><span className="label">{t("roundColor")}</span>
+            <select className="input" value={setup.roundColor ?? ""} disabled={!!active}
+              onChange={(event) => { const selected = event.target.value; save((s) => selectDrawRound(s, isDrawColor(selected) ? selected : null)); }}>
+              <option value="">{t("roundAll")}</option>
+              {roundColors.map((color) => <option key={color} value={color}>{t(`colors.${color}`)}</option>)}
+            </select>
+          </label>
+          <p role="status" className="flex flex-wrap items-center gap-2 font-semibold">
+            {setup.roundColor && <Swatch color={setup.roundColor} />}
+            {t("roundActive", { color: setup.roundColor ? t(`colors.${setup.roundColor}`) : t("roundAll"), count: openCount })}
+          </p>
+          <p className="text-sm text-cream/75">{t("roundHint")}</p>
+          {active && <p className="text-sm font-semibold">{t(canRedraw ? "redrawColor" : "redrawEmpty", { color: t(`colors.${active.color}`) })}</p>}
+        </div>
         {active && activePrize ? (
           <div className="grid gap-3 rounded-xl border-2 border-ink bg-brand p-4 text-center text-on-brand">
             <p className="text-sm font-bold">{t("called")}</p>
@@ -155,12 +173,12 @@ export function NumberDrawControl() {
               <button type="button" className="min-h-12 rounded-lg border-2 border-[#120d17] bg-[#120d17] px-3 font-extrabold text-white"
                 onClick={() => save((s) => finishDraw(s, active.id, "claimed"))}>{t("claim")}</button>
               <button type="button" className="min-h-12 rounded-lg border-2 border-[#120d17] bg-white px-3 font-extrabold text-[#120d17]"
-                onClick={() => save((s) => drawNumber(finishDraw(s, active.id, "absent"), active.prizeId, crypto.randomUUID()))}>{t("absent")}</button>
+                onClick={() => save((s) => redrawAbsent(s, active.id, crypto.randomUUID()))}>{t(canRedraw ? "absent" : "absentOnly")}</button>
             </div>
           </div>
         ) : !size || !setup.prizes.length ? <p className="text-cream/80">{t("notReady")}</p>
           : !remaining.length ? <p role="status" className="font-bold">{t("allDone")}</p>
-          : empty ? <p role="alert" className="error">{t("poolEmpty")}</p> : (
+          : empty ? <p role="alert" className="error">{t(setup.roundColor ? "roundEmpty" : "poolEmpty")}</p> : (
             <ul className="grid gap-3">
               {remaining.map((p) => (
                 <li key={p.id} className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-[1fr_auto] sm:items-center">

@@ -3,6 +3,7 @@
  * Eine eigene Musikdatei bleibt nur auf diesem Gerät (IndexedDB) und wird nicht hochgeladen.
  */
 import type { ParkCue } from "./entry-announcements";
+import { recordedParkAsset } from "./park-recorded-cues";
 
 const FADE = 1.2;
 const DB = "tracacon-park";
@@ -36,8 +37,7 @@ export class ParkSound {
   private active = 0;
   private duck = 1;
   private voice: HTMLAudioElement | null = null;
-  private speech: SpeechSynthesisUtterance | null = null;
-  private speechTimer: ReturnType<typeof setTimeout> | null = null;
+  private spokenText: string | null = null;
   private cueTimer: ReturnType<typeof setTimeout> | null = null;
   private line: ParkCue[] = [];
   private activeTag: "wait-time" | undefined;
@@ -104,13 +104,13 @@ export class ParkSound {
       this.line = pending;
     }
     const qr = "Euer Warteplatz ist erstellt. Bitte scannt den angezeigten QR-Code.";
-    const duplicate = this.speech?.text === qr || this.line.some(c => typeof c !== "string" && "speech" in c && c.speech === qr);
+    const duplicate = this.spokenText === qr || this.line.some(c => typeof c !== "string" && "speech" in c && c.speech === qr);
     if (duplicate) {
       // Der Hinweis bezieht sich auf den aktuell sichtbaren QR, nicht eine bestimmte Nummer.
       const isQr = (c: ParkCue | undefined) => typeof c === "object" && "speech" in c && c.speech === qr;
       files = files.filter((c,i) => !isQr(c) && !(typeof c === "object" && "signal" in c && isQr(files[i+1])));
     }
-    if (this.voice || this.speech || this.cueTimer !== null) this.line.push(...files);
+    if (this.voice || this.cueTimer !== null) this.line.push(...files);
     else this.say(files);
   }
 
@@ -127,15 +127,7 @@ export class ParkSound {
       this.voice.pause();
       this.voice = null;
     }
-    if (this.speechTimer !== null) {
-      clearTimeout(this.speechTimer);
-      this.speechTimer = null;
-    }
-    if (this.speech) {
-      this.speech.onend = this.speech.onerror = null;
-      this.speech = null;
-      window.speechSynthesis?.cancel();
-    }
+    this.spokenText = null;
     if (!this.on || !files.length) return;
     const [first, ...rest] = files;
     this.line = rest;
@@ -149,51 +141,32 @@ export class ParkSound {
         }, 600);
         return;
       }
-      if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
-        this.say(first.fallback ? [first.fallback, ...this.line] : this.line);
-        return;
-      }
-      const utterance = new SpeechSynthesisUtterance(first.speech);
-      utterance.lang = "de-DE";
-      utterance.rate = 0.96;
-      utterance.volume = Math.min(1, this.volume * 1.6);
-      const voices = window.speechSynthesis.getVoices().filter(v => /^de(?:[-_]|$)/i.test(v.lang));
-      utterance.voice = voices.find(v => v.localService && v.default) ?? voices.find(v => v.localService) ?? voices[0] ?? null;
-      this.speech = utterance;
-      const done = () => {
-        if (this.speech !== utterance) return;
-        this.speech = null;
-        if (this.speechTimer !== null) clearTimeout(this.speechTimer);
-        this.speechTimer = null;
-        this.say(this.line);
-      };
-      const fallback = () => {
-        if (this.speech !== utterance) return;
-        this.speech = null;
-        if (this.speechTimer !== null) clearTimeout(this.speechTimer);
-        this.speechTimer = null;
-        this.say(first.fallback ? [first.fallback, ...this.line] : this.line);
-      };
-      utterance.onend = done;
-      utterance.onerror = fallback;
-      this.speechTimer = setTimeout(() => {
-        if (this.speech !== utterance) return;
-        utterance.onend = utterance.onerror = null;
-        window.speechSynthesis.cancel();
-        done();
-      }, 20_000);
-      try { window.speechSynthesis.speak(utterance); } catch { fallback(); }
+    }
+    const asset = recordedParkAsset(first);
+    // Keep the visual announcement and its signal. Missing original speech
+    // must not be replaced by a browser-generated voice or wrong phase cue.
+    if (!asset) {
+      this.say(this.line);
       return;
     }
-    const voice = new Audio(`/park/${first}.mp3`);
+    if (typeof first !== "string" && "speech" in first) this.spokenText = first.speech;
+    const voice = new Audio(`/park/${asset}.mp3`);
     voice.volume = Math.min(1, this.volume * 1.6);
     this.voice = voice;
     const done = () => {
       if (this.voice !== voice) return;
       this.voice = null;
+      this.spokenText = null;
       this.say(this.line);
     };
     voice.onended = voice.onerror = done;
+    // Existing short announcement files must not block later confirmed cues if playback stalls.
+    this.cueTimer = setTimeout(() => {
+      if (this.voice !== voice) return;
+      voice.onended = voice.onerror = null;
+      voice.pause();
+      done();
+    }, 20_000);
     voice.play().catch(done);
   }
 
@@ -240,7 +213,7 @@ export class ParkSound {
 
   private mix(passed: number) {
     if (this.voice) this.voice.volume = Math.min(1, this.volume * 1.6);
-    const target = this.voice || this.speech || this.cueTimer !== null ? 0.12 : this.quiet ? 0.3 : 1;
+    const target = this.voice || this.cueTimer !== null ? 0.12 : this.quiet ? 0.3 : 1;
     this.duck += (target - this.duck) * Math.min(1, passed * 5);
     const current = this.players[this.active].audio;
     const other = this.players[1 - this.active].audio;

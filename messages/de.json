@@ -189,7 +189,7 @@
   "Park": {
     "soundOn": "Ton an",
     "soundOff": "Ton aus",
-    "voiceTest": "Testdurchsage",
+    "voiceTest": "Ton testen",
     "volume": "Lautstärke",
     "musicChoose": "Eigene Musik wählen",
     "musicChange": "Andere Musik wählen",
@@ -310,7 +310,7 @@
     "tipsTitle": "Bis dahin:",
     "tips": {
       "early": "Early Access zuerst, danach der reguläre Einlass.",
-      "app": "Hol dir die Tracacon App: Messepass, Gewinnspiel und Kartenscanner."
+      "app": "Hol dir die TRACACON App: Karten scannen, Preise vergleichen, Binder entdecken."
     },
     "tryHour": "1 Stunde vor Beginn",
     "watchQr": "LIVE-EINLASS AUFS HANDY",
@@ -1786,7 +1786,7 @@
   },
   "Privacy": {
     "title": "Datenschutzerklärung",
-    "updated": "Stand: 31. Dezember 2026",
+    "updated": "Stand: 1. Januar 2027",
     "draft": "Entwurf: Diese Datenschutzerklärung beschreibt die App so, wie sie heute funktioniert. Vor dem offiziellen Start sollte sie juristisch geprüft werden.",
     "responsible": "Verantwortlich",
     "responsibleMissing": "Die Angaben zum Betreiber werden vor dem Start ergänzt (siehe Impressum).",
@@ -1942,6 +1942,7 @@
           "Wenn du den Kartenscanner benutzt, schickt die App ein Foto der Karte (nur den Ausschnitt mit der Karte) an unseren Server bei Cloudflare. Dort vergleichen wir es mit unserem Kartenkatalog. Ist das Ergebnis nicht eindeutig, liest eine KI von Cloudflare (Workers AI) Name, Set-Kürzel und Nummer der Karte. Ohne deine Zustimmung speichern wir das Foto nicht. Wir zählen, wie viele Scans du machst (Tagesgrenze und Scan-Guthaben).",
           "Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.",
           "Preis-Check ohne Konto: Damit wir die 10 Gratis-Scans zählen können, speichert dein Browser beim ersten Scan eine zufällige Kennung in einem Cookie (180 Tage). Bei uns liegt nur ein Prüfwert davon mit der Anzahl deiner Scans. Zum Schutz vor Missbrauch zählen wir außerdem die Scans je Internetanschluss. Dafür bilden wir aus der IP-Adresse einen täglich wechselnden Prüfwert; die IP-Adresse selbst speichern wir dafür nicht. Beim nächsten Gratis-Scan in der App löschen wir automatisch Kennungen, die 180 Tage nicht benutzt wurden, und Prüfwerte von Anschlüssen, die älter als ein Tag sind. Rechtsgrundlage: Art. 6 Abs. 1 lit. b und f DSGVO.",
+          "Kostenloser Messe-Preischeck (sofern freigeschaltet): Beim Aufruf des Messe-QR-Codes erhält dein Browser eine zufällige Kennung in einem signierten Cookie (höchstens 24 Stunden; gültig nur bis zum Ende der Messe-Freigabe). Um die 50 zugelassenen Scan-Versuche pro Browser zu zählen und Überlastungen zu vermeiden, speichern wir in der Datenbank den Termin, die zufällige Kennung und das verbrauchte Kontingent. Zu einzelnen Versuchen speichern wir außerdem technische Versuchsschlüssel, Zeitpunkte und die Anzahl reservierter KI-Aufrufe. In diesen Kontingentdaten speichern wir keine Kartenfotos, Kontodaten oder IP-Adressen. Kartenfotos werden für die Erkennung wie oben beschrieben verarbeitet. Versuchseinträge, die älter als drei Minuten sind, werden bei einem weiteren zugelassenen Scan entfernt; verbleibende Versuchseinträge bleiben bis zur administrativen Bereinigung oder Löschung der zugehörigen Messe-Konfiguration erhalten. Die Browserkennung und das verbrauchte Kontingent werden mit der Messe-Konfiguration gelöscht.",
           "Scanner verbessern (freiwillig): Wenn du zustimmst, speichern wir Fotos von Karten, die der Scanner nicht sicher erkannt hat, bei Supabase (Frankfurt), zusammen mit der Karte, die du danach in deine Sammlung legst. Ein automatischer Ablauf bei GitHub (GitHub, Inc., Microsoft, USA, nach dem EU-US Data Privacy Framework zertifiziert) berechnet daraus nachts mit Cloudflare Workers AI einen Fingerabdruck (eine Zahlenreihe) und ein winziges Graustufenbild der Karte (40 × 56 Punkte) und nimmt beides in unseren Kartenkatalog bei Cloudflare auf. Danach löschen wir das Foto. Fotos, die dafür nicht gebraucht werden, löschen wir nach 3 Tagen (Karte nicht gespeichert) bzw. spätestens nach 14 Tagen.",
           "Rechtsgrundlage: deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie jederzeit unter Einstellungen → Privatsphäre widerrufen. Dann löschen wir spätestens in der folgenden Nacht deine gespeicherten Fotos und alles, was der Scanner daraus gelernt hat."
         ]
@@ -2580,6 +2581,7 @@
     "messeOffer": "Heute kostenlos. Ohne Konto.",
     "messeLeft": "{count, plural, =0 {Dein Messe-Kontingent ist verbraucht.} one {Noch # kostenloser Messe-Scan-Versuch} other {Noch # kostenlose Messe-Scan-Versuche}}",
     "messeClosed": "Der Messe-Preischeck ist derzeit nicht freigeschaltet. Du kannst weiterhin den normalen Preischeck nutzen.",
+    "messePrivacy": "Datenschutz beim Messe-Preischeck",
     "messeNormal": "Zum normalen Preischeck",
     "messeWaiting": "Viel los, dein Foto wartet kurz auf die Erkennung.",
     "messeRetry": "Erneut versuchen",
@@ -3607,6 +3609,14 @@
     "total": "Insgesamt {count, plural, one {wird # Los} other {werden # Lose}} gezogen.",
     "tooFew": "Es gibt mehr Gewinne als Lose im Lostopf.",
     "drawTitle": "3. Ziehen",
+    "roundColor": "Aktive Runde (Losfarbe)",
+    "roundAll": "Alle Farben (wie bisher)",
+    "roundActive": "{color} · {count, plural, one {# offenes Los} other {# offene Lose}}",
+    "roundHint": "Eine Farbe für diese Runde wählen. Lose, Gewinne und bisherige Ziehungen bleiben gespeichert.",
+    "redrawColor": "Eine Neuziehung bleibt in der Farbe {color}.",
+    "redrawEmpty": "Keine weiteren Lose in {color}; es gibt keine automatische Neuziehung.",
+    "absentOnly": "Nicht da",
+    "roundEmpty": "Für diese Farbe sind keine weiteren Lose offen.",
     "left": "noch {left} von {count}",
     "draw": "Los ziehen",
     "drawFor": "Los ziehen für {name}",

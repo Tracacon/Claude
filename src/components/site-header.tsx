@@ -1,11 +1,9 @@
 import { Suspense } from "react";
 import { MyWaitlistLink } from "./entry/my-waitlist-link";
 import { InlineIcon } from "@/components/area-icons";
-import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { canUseScanner } from "@/lib/auth";
-import { touchPresence } from "@/lib/notifications";
-import { getUserMenu } from "@/lib/user-menu-data";
+import { getHeaderData } from "@/lib/user-menu-data";
 import { BackButton } from "./back-button";
 import { DesktopNav, HeaderHome } from "./desktop-nav";
 import { BottomNav } from "./bottom-nav";
@@ -21,9 +19,7 @@ import { UserMenu } from "./user-menu";
 const LOGO_URL = "/tracacon-wortmarke.webp"; // Wortmarke der offiziellen TRACACON-Homepage, lokal ausgeliefert
 
 export async function SiteHeader() {
-  const t = await getTranslations("Nav");
-  const { profile, onboarded, isTeam, reports, unread, activity, menu } = await getUserMenu();
-  if (onboarded) await touchPresence();
+  const { t, profile, onboarded, isTeam, reports, unread, activity, menu } = await getHeaderData();
   const createLabels = {
     create: t("create"),
     post: t("createPost"),

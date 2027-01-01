@@ -6,7 +6,7 @@ import { AreaIcon } from "@/components/area-icons";
 import { FormError } from "@/components/form-error";
 
 /** Passwortfeld mit Auge: einmal eingeben, bei Bedarf ansehen. Ersetzt das zweite Feld „Passwort wiederholen“. */
-export function PasswordField({ id, label, autoComplete, hint, error, aside }: {
+export function PasswordField({ id, label, autoComplete, hint, error, aside, value, onChange }: {
   id: string;
   label: string;
   autoComplete: "current-password" | "new-password";
@@ -14,6 +14,9 @@ export function PasswordField({ id, label, autoComplete, hint, error, aside }: {
   error?: string;
   /** steht rechts neben der Beschriftung, z. B. „Passwort vergessen?“ */
   aside?: ReactNode;
+  /** Optional kontrolliert: bleibt bei einem Formularfehler nur im aktuellen Browser-Formular. */
+  value?: string;
+  onChange?: (value: string) => void;
 }) {
   const t = useTranslations("PasswordField");
   const [shown, setShown] = useState(false);
@@ -43,6 +46,8 @@ export function PasswordField({ id, label, autoComplete, hint, error, aside }: {
           id={id}
           name="password"
           type={shown ? "text" : "password"}
+          value={value}
+          onChange={onChange ? (event) => onChange(event.target.value) : undefined}
           autoComplete={autoComplete}
           autoCapitalize="none"
           autoCorrect="off"

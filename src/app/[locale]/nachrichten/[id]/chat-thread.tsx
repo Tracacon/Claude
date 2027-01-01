@@ -8,38 +8,51 @@ import { MESSAGE_MAX, type ChatMessage } from "@/lib/chat";
 import { prepareImage } from "@/lib/image";
 import { CHAT_PHOTO_BUCKET } from "@/lib/social";
 import { createClient } from "@/lib/supabase/client";
+import { startVisiblePolling } from "@/lib/chat-refresh";
+import { createChatPhotoCache, type ChatPhotoCache } from "@/lib/chat-photo-cache";
 
-// Signierte Adressen für Chat-Fotos (geschützter Speicher), pro Seite zwischengespeichert
-const signedCache = new Map<string, Promise<string | null>>();
-
-function signedUrl(client: ReturnType<typeof createClient>, path: string) {
-  if (!signedCache.has(path)) {
-    signedCache.set(
-      path,
-      client.storage
-        .from(CHAT_PHOTO_BUCKET)
-        .createSignedUrl(path, 60 * 60)
-        .then(({ data }) => data?.signedUrl ?? null),
-    );
-  }
-  return signedCache.get(path)!;
-}
-
-function ChatPhoto({ conversationId, photoId, label }: { conversationId: string; photoId: string; label: string }) {
+/** Erst in der Nähe des sichtbaren Bereichs signieren – große Historien laden nicht jedes Foto sofort. */
+function ChatPhoto({ conversationId, photoId, label, cache }: { conversationId: string; photoId: string; label: string; cache: ChatPhotoCache }) {
+  const host = useRef<HTMLDivElement>(null);
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
-    void signedUrl(createClient(), `${conversationId}/${photoId}.jpg`).then((u) => alive && setUrl(u));
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let observer: IntersectionObserver | undefined;
+    const path = `${conversationId}/${photoId}.jpg`;
+    const load = (attempt = 0) => {
+      void cache.get(path, async () => {
+        const { data } = await createClient().storage.from(CHAT_PHOTO_BUCKET).createSignedUrl(path, 60 * 60);
+        return data?.signedUrl ?? null;
+      }).then(u => {
+        if (!alive) return;
+        if (u) setUrl(u);
+        else if (attempt === 0) retry = setTimeout(() => load(1), 3000);
+      });
+    };
+    if (typeof IntersectionObserver !== "undefined" && host.current) {
+      observer = new IntersectionObserver(entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        observer?.disconnect();
+        load();
+      }, { rootMargin: "600px" });
+      observer.observe(host.current);
+    } else load();
     return () => {
       alive = false;
+      clearTimeout(retry);
+      observer?.disconnect();
     };
-  }, [conversationId, photoId]);
-  if (!url) return <div className="aspect-[3/4] w-48 animate-pulse rounded-xl bg-tint/10" />;
+  }, [conversationId, photoId, cache]);
   return (
-    <a href={url} target="_blank" rel="noopener" aria-label={label} className="block">
-      {/* eslint-disable-next-line @next/next/no-img-element -- signierte Adresse aus Supabase Storage */}
-      <img src={url} alt="" className="max-h-72 w-auto max-w-full rounded-xl object-contain" />
-    </a>
+    <div ref={host}>
+      {!url ? <div className="aspect-[3/4] w-48 animate-pulse rounded-xl bg-tint/10" /> : (
+        <a href={url} target="_blank" rel="noopener" aria-label={label} className="block">
+          {/* eslint-disable-next-line @next/next/no-img-element -- signierte Adresse aus Supabase Storage */}
+          <img src={url} alt="" loading="lazy" decoding="async" className="max-h-72 w-auto max-w-full rounded-xl object-contain" />
+        </a>
+      )}
+    </div>
   );
 }
 
@@ -78,7 +91,6 @@ export function ChatThread({
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [live, setLive] = useState(false);
   const [photoSending, setPhotoSending] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [preview, setPreview] = useState<{ file: File; url: string } | null>(null);
@@ -86,6 +98,8 @@ export function ChatThread({
   const bottomRef = useRef<HTMLDivElement>(null);
   const lastAt = useRef<string | null>(initialMessages.at(-1)?.created_at ?? null);
   const supabaseRef = useRef<ReturnType<typeof createClient> | null>(null);
+  // Die Seite bindet diesen Mount per key an Konto und Unterhaltung.
+  const [photoCache] = useState(createChatPhotoCache);
 
   const supabase = useCallback(() => {
     if (!supabaseRef.current) supabaseRef.current = createClient();
@@ -107,13 +121,13 @@ export function ChatThread({
     [markRead, meId],
   );
 
-  const fetchNew = useCallback(async () => {
+  const fetchNew = useCallback(async (signal: AbortSignal) => {
     const { data } = await supabase().rpc("get_messages", {
       p_conversation_id: conversationId,
       p_after: lastAt.current,
       p_limit: 200,
-    });
-    if (Array.isArray(data)) add(data as ChatMessage[]);
+    }).abortSignal(signal);
+    if (!signal.aborted && Array.isArray(data)) add(data as ChatMessage[]);
   }, [add, conversationId, supabase]);
 
   // Gelesen markieren beim Öffnen
@@ -121,32 +135,34 @@ export function ChatThread({
     markRead();
   }, [markRead]);
 
-  // Echtzeit-Verbindung
+  // Echtzeit plus ein sichtbarkeitsbewusstes, nicht überlappendes Sicherheitsnetz.
   useEffect(() => {
     const client = supabase();
+    let live = false;
+    let disposed = false;
+    const polling = startVisiblePolling(fetchNew, () => live ? POLL_ONLINE_MS : POLL_OFFLINE_MS);
     const channel = client
       .channel(`messages:${conversationId}`)
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${conversationId}` },
-        (payload) => add([payload.new as ChatMessage]),
+        (payload) => { if (!disposed) add([payload.new as ChatMessage]); },
       )
-      .subscribe((status) => setLive(status === "SUBSCRIBED"));
+      .subscribe((status) => {
+        if (disposed) return;
+        const connected = status === "SUBSCRIBED";
+        if (connected === live) return;
+        live = connected;
+        // Auch die Lücke zwischen Server-Rendern und Socket-Abonnement sicher schließen.
+        if (live) polling.refresh();
+        else polling.reschedule();
+      });
     return () => {
+      disposed = true;
+      polling.dispose();
       void client.removeChannel(channel);
     };
-  }, [add, conversationId, supabase]);
-
-  // Nachladen als Ersatz bzw. Sicherheitsnetz
-  useEffect(() => {
-    const timer = setInterval(() => void fetchNew(), live ? POLL_ONLINE_MS : POLL_OFFLINE_MS);
-    const onVisible = () => document.visibilityState === "visible" && void fetchNew();
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [fetchNew, live]);
+  }, [add, fetchNew, conversationId, supabase]);
 
   // Zum neuesten Eintrag scrollen
   useEffect(() => {
@@ -245,7 +261,7 @@ export function ChatThread({
                   <span className="sr-only">{mine ? t("you") : otherNickname}: </span>
                   {m.photo_id && (
                     <div className="mb-1">
-                      <ChatPhoto conversationId={conversationId} photoId={m.photo_id} label={t("openPhoto")} />
+                      <ChatPhoto conversationId={conversationId} photoId={m.photo_id} label={t("openPhoto")} cache={photoCache} />
                     </div>
                   )}
                   {m.body && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.body}</p>}
