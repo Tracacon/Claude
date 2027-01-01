@@ -375,6 +375,24 @@
     "openNow": "Open entrance",
     "automatic": "At 0:00 the entrance opens on its own and calls the number of tickets entered here. With 0 nothing is called.",
     "queue": "Queue numbers",
+    "workspaceChoice": "Choose workspace",
+    "workspace": {
+      "overview": "Overview",
+      "queue": "Waitlist",
+      "tickets": "Ticket check",
+      "monitor": "Display"
+    },
+    "queueMetric": {
+      "issued": "Issued",
+      "waiting": "Still waiting",
+      "atDoor": "At the door",
+      "admitted": "Admitted"
+    },
+    "queueMissed": "{count, plural, one {# no-show} other {# no-shows}}",
+    "queueEmpty": "No waiting numbers issued yet.",
+    "nobodyAtDoor": "No outstanding called number.",
+    "actualAdmissionHelp": "Check the valid ticket, let the person enter, then mark the E-number. Do not separately count paid K→E numbers at the counter.",
+    "separateTicketCheck": "The waitlist QR only confirms the waiting place. Check the admission ticket separately. For paid box-office groups with E-numbers, mark each person admitted on the waitlist after entry.",
     "counts": "{issued} issued · up to {called} called · {admitted} admitted · {missed} no-shows",
     "lastNumber": "No. E {number}",
     "issue": "Issue next number",
@@ -388,6 +406,8 @@
     "cancel": "Cancel",
     "admitNumber": "Called number",
     "admit": "Mark as admitted",
+    "admitSelected": "E {number} · Confirm admission",
+    "missingSelected": "E {number} · No-show",
     "admitHint": "Check off the number after checking the ticket. Mark no-shows only when ready to reuse the place.",
     "guest": "Live admission",
     "guestQr": "QR code for this event’s admission status",
@@ -4092,6 +4112,7 @@
     "checked": "Waiting place already checked (not admission proof)",
     "markChecked": "Mark as present after ticket check",
     "control": "Digital entry waiting list",
+    "settings": "Settings",
     "enable": "Enable digital entry waiting list",
     "disable": "Disable digital entry waiting list",
     "persons": "People",
@@ -4141,6 +4162,7 @@
     "cameraError": "Camera unavailable. Enter the code.",
     "check": "Check",
     "back": "Back to events",
+    "backToControl": "Back to entrance control",
     "paymentLinked": "Added to the entry waiting list. Not automatically admitted."
   }
 }

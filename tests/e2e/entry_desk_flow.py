@@ -2,7 +2,11 @@
 import os
 import re
 import sys
+from secrets import token_urlsafe
 from playwright.sync_api import expect, sync_playwright
+
+# Generate an ephemeral password for the local test fixture; no real user credentials.
+fixture_password = "Aa1!" + token_urlsafe(24)
 
 
 with sync_playwright() as pw:
@@ -12,7 +16,7 @@ with sync_playwright() as pw:
         team.goto(base + "/de/registrieren")
         team.get_by_label("E-Mail-Adresse").fill("entry-test@example.com")
         team.get_by_label("Nickname").fill("EinlassTeam")
-        team.get_by_label("Passwort", exact=True).fill("Sammeln-2026!")
+        team.get_by_label("Passwort", exact=True).fill(fixture_password)
         team.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
         team.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
         team.get_by_role("button", name="Konto erstellen").click()
@@ -36,7 +40,7 @@ with sync_playwright() as pw:
 
         # Einlass in der Probe: Nummern ausgeben, aufrufen, nicht erschienen, nachrücken, schließen
         event.get_by_role("link", name="Probe starten").click()
-        expect(team.get_by_text("Wartenummern gibt es, sobald eine Einlasspause läuft")).to_be_visible(timeout=15000)
+        expect(team.get_by_text("Wartenummern gibt es, sobald eine Einlasspause läuft", exact=False)).to_be_visible(timeout=15000)
         press("Pause")
         press("Einlasspause starten · 15 Min.")
         for number in range(1, 5):
@@ -47,10 +51,10 @@ with sync_playwright() as pw:
         press("Nummern E 1–2 aufrufen")
         press("Ja, E 1–2 auf dem Monitor zeigen")
         press("2")
-        press("Als eingelassen markieren")
+        press("E 2 · Einlass bestätigen")
         expect(team.get_by_text("Nummer E 2 als eingelassen markiert.")).to_be_visible()
         press("1")
-        press("Nicht erschienen")
+        press("E 1 · Nicht erschienen")
         expect(team.get_by_text("Ein Platz kann nachbesetzt werden.")).to_be_visible()
         press("Anzahl fürs Nachrücken übernehmen")
         press("Nummern E 3–3 aufrufen")

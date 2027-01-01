@@ -2,7 +2,11 @@
 import os
 import re
 import sys
+from secrets import token_urlsafe
 from playwright.sync_api import expect, sync_playwright
+
+# Generate an ephemeral password for the local test fixture; no real user credentials.
+fixture_password = "Aa1!" + token_urlsafe(24)
 
 base, shots = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None
 
@@ -11,7 +15,7 @@ def register(page, email, nickname):
     page.goto(base + "/de/registrieren")
     page.get_by_label("E-Mail-Adresse").fill(email)
     page.get_by_label("Nickname").fill(nickname)
-    page.get_by_label("Passwort", exact=True).fill("Sammeln-2026!")
+    page.get_by_label("Passwort", exact=True).fill(fixture_password)
     page.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
     page.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
     page.get_by_role("button", name="Konto erstellen").click()
@@ -75,6 +79,7 @@ with sync_playwright() as pw:
         admin.locator("li", has_text="Messe Kornwestheim").get_by_role("link", name="Probe starten").click()
         admin.get_by_role("button", name="Offen", exact=True).click()
         expect(admin.get_by_role("button", name="Offen", exact=True)).to_have_attribute("aria-pressed", "true")
+        admin.get_by_test_id("entry-workspace").get_by_role("button",name="Monitor",exact=True).click()
         admin.get_by_role("link", name="Protokoll: Wer hat was gemacht?").click()
         people, entries = admin.get_by_test_id("log-people"), admin.get_by_test_id("log-entries")
         expect(people.locator("li")).to_have_count(2)

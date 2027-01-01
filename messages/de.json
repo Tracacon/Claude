@@ -375,6 +375,24 @@
     "openNow": "Einlass öffnen",
     "automatic": "Bei 0:00 geht der Einlass von allein auf und ruft die eingetragene Anzahl Nummern auf. Mit 0 wird nichts aufgerufen.",
     "queue": "Wartenummern",
+    "workspaceChoice": "Arbeitsbereich auswählen",
+    "workspace": {
+      "overview": "Übersicht",
+      "queue": "Warteliste",
+      "tickets": "Ticketprüfung",
+      "monitor": "Monitor"
+    },
+    "queueMetric": {
+      "issued": "Vergeben",
+      "waiting": "Noch warten",
+      "atDoor": "Am Eingang offen",
+      "admitted": "Drinnen"
+    },
+    "queueMissed": "{count, plural, one {# nicht erschienen} other {# nicht erschienen}}",
+    "queueEmpty": "Noch keine Wartenummer vergeben.",
+    "nobodyAtDoor": "Noch keine aufgerufene Nummer offen.",
+    "actualAdmissionHelp": "Gültiges Ticket prüfen, Person tatsächlich einlassen, E-Nummer abhaken. Bezahlte K→E-Nummern nicht zusätzlich am Ticker zählen.",
+    "separateTicketCheck": "Der Wartelisten-QR bestätigt nur den Warteplatz. Das Eintrittsticket muss separat geprüft werden. Bezahlte Tageskassen-Gruppen mit E-Nummern nach dem Einlass in der Warteliste abhaken.",
     "counts": "{issued} vergeben · bis {called} aufgerufen · {admitted} eingelassen · {missed} nicht erschienen",
     "lastNumber": "Nr. E {number}",
     "issue": "Nächste Nummer ausgeben",
@@ -388,6 +406,8 @@
     "cancel": "Abbrechen",
     "admitNumber": "Aufgerufene Nummer",
     "admit": "Als eingelassen markieren",
+    "admitSelected": "E {number} · Einlass bestätigen",
+    "missingSelected": "E {number} · Nicht erschienen",
     "admitHint": "Nach der Ticketprüfung abhaken. „Nicht erschienen“ erst wählen, wenn ihr den Platz freigeben wollt.",
     "guest": "Einlass live",
     "guestQr": "QR-Code zum Einlassstatus dieses Events",
@@ -4092,6 +4112,7 @@
     "checked": "Warteplatz bereits angetroffen (kein Einlassnachweis)",
     "markChecked": "Nach Ticketprüfung als angetroffen markieren",
     "control": "Digitale Einlass-Warteliste",
+    "settings": "Einstellungen",
     "enable": "Digitale Einlass-Warteliste aktivieren",
     "disable": "Digitale Einlass-Warteliste deaktivieren",
     "persons": "Personen",
@@ -4141,6 +4162,7 @@
     "cameraError": "Kamera nicht verfügbar. Code eingeben.",
     "check": "Prüfen",
     "back": "Zurück zu Events",
+    "backToControl": "Zurück zur Einlasssteuerung",
     "paymentLinked": "In die Einlass-Warteliste übernommen. Nicht automatisch eingelassen."
   }
 }

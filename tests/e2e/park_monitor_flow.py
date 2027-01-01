@@ -2,7 +2,11 @@
 import os
 import re
 import sys
+from secrets import token_urlsafe
 from playwright.sync_api import expect, sync_playwright
+
+# Generate an ephemeral password for the local test fixture; no real user credentials.
+fixture_password = "Aa1!" + token_urlsafe(24)
 
 base = sys.argv[1]
 shots = sys.argv[2] if len(sys.argv) > 2 else None
@@ -15,7 +19,7 @@ with sync_playwright() as pw:
         team.goto(base + "/de/registrieren")
         team.get_by_label("E-Mail-Adresse").fill("entry-test@example.com")
         team.get_by_label("Nickname").fill("ParkTeam")
-        team.get_by_label("Passwort", exact=True).fill("Sammeln-2026!")
+        team.get_by_label("Passwort", exact=True).fill(fixture_password)
         team.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
         team.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
         team.get_by_role("button", name="Konto erstellen").click()
@@ -28,6 +32,10 @@ with sync_playwright() as pw:
         expect(team.get_by_text("Messe Kornwestheim").first).to_be_visible(timeout=15000)
         team.goto(base + "/de/team/einlass", wait_until="domcontentloaded")
         team.get_by_role("heading", name="Messe Kornwestheim").locator("..").get_by_role("link", name="Probe starten").click()
+        workspace = team.get_by_test_id("entry-workspace")
+        def select(name):
+            workspace.get_by_role("button", name=re.compile(f"^{name}")).click()
+        select("Monitor")
         team.get_by_text("Einlasszeiten für den Monitor").click(timeout=15000)
         team.get_by_label("Messe endet um").fill("13:00")
         team.get_by_role("button", name="Zeiten speichern").click()
@@ -83,6 +91,7 @@ with sync_playwright() as pw:
         def both(text, timeout=15000):
             """Monitor und Vorschau zeigen dasselbe."""
             expect(title).to_have_text(text, timeout=timeout)
+            select("Monitor")
             expect(preview).to_have_text(text, timeout=8000)
 
         def press(name, **kw):
@@ -141,6 +150,7 @@ with sync_playwright() as pw:
         expect(monitor.locator(".tc-entry-delta")).to_have_text("+5 Min.")
         expect(timer).to_contain_text(re.compile(r"(19|20):\d\d"), timeout=10000)
         monitor.wait_for_function("durchsagen.some(t => t.includes('Wartezeit wurde aktualisiert'))", timeout=10000)
+        select("Warteliste")
         for number in range(1, 8):
             press("Nächste Nummer ausgeben")
             expect(team.get_by_text(f"Nr. E {number}", exact=True)).to_be_visible(timeout=8000)
@@ -148,13 +158,15 @@ with sync_playwright() as pw:
         press("Offen")
         both("Einlass nach Nummern")
         fits(); shot("warten", 4600)
+        select("Warteliste")
         press("Nummern E 1–5 aufrufen")
         press("Ja, E 1–5 auf dem Monitor zeigen")
         both("Nummern E 1–5")
         monitor.wait_for_function("durchsagen.some(t => t.includes('Wartenummern E 1 bis 5'))", timeout=10000)
         fits(); shot("nummern", 4600); look("nummern")
+        select("Warteliste")
         team.get_by_role("button", name="3", exact=True).click()
-        press("Als eingelassen markieren")
+        press("E 3 · Einlass bestätigen")
         expect(team.get_by_text("Nummer E 3 als eingelassen markiert.")).to_be_visible()
 
         # Hin und her im Menü: Der Monitor läuft weiter und wird jedes Mal wiedergefunden
@@ -174,14 +186,17 @@ with sync_playwright() as pw:
         if shots:
             desk.screenshot(path=f"{shots}/park-kasse.png")
         team.get_by_role("link", name="Einlass", exact=True).click()
+        select("Monitor")
         expect(status).to_have_text("Monitor läuft", timeout=15000)
         both("Nummern E 1–5")
         monitor.wait_for_function("durchsagen.some(t => t.includes('Wartenummern E 1 bis 5'))", timeout=10000)
         team.get_by_role("link", name="Termine", exact=True).first.click()  # ganz aus dem Menü hinaus
         expect(team).to_have_url(re.compile("/de/termine$"))
         team.go_back()
+        select("Monitor")
         expect(status).to_have_text("Monitor läuft", timeout=15000)
         team.reload()
+        select("Monitor")
         expect(status).to_have_text("Monitor läuft", timeout=15000)
         assert len(ctx.pages) == 3, [p.url for p in ctx.pages]  # keine zusätzlichen Fenster
         assert monitor.evaluate("window.derselbe")
@@ -194,11 +209,13 @@ with sync_playwright() as pw:
 
         # Echter Einlass offen, Monitor zeigt noch die Probe: warnen und umschalten
         team.get_by_role("link", name="Zum echten Einlass").click()
+        select("Monitor")
         expect(status).to_have_text("Monitor zeigt etwas anderes", timeout=15000)
         press("Monitor auf den echten Einlass umschalten")
         expect(monitor).to_have_url(re.compile(r"bildschirm=1$"), timeout=15000)
         expect(status).to_have_text("Monitor läuft", timeout=15000)
         team.get_by_role("link", name="Zur Probe").click()
+        select("Monitor")
         press("Monitor auf diese Probe umschalten")
         expect(monitor).to_have_url(re.compile("probe=1"), timeout=15000)
         expect(status).to_have_text("Monitor läuft", timeout=15000)
