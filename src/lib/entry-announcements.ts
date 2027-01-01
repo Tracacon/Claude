@@ -1,7 +1,7 @@
 import type { EntryState, PauseReason } from "./entry-state";
 import { parkSounds, type ParkScene } from "./park-monitor";
 
-export type ParkCue = string | { speech: string; fallback?: string } | { signal: "notice" | "confirm" | "warning" };
+export type ParkCue = string | { speech: string; fallback?: string; tag?: "wait-time" } | { signal: "notice" | "confirm" | "warning"; tag?: "wait-time" };
 export type AnnouncementSnapshot = {
   scene: ParkScene;
   state: EntryState | null;
@@ -58,7 +58,7 @@ export function entryAnnouncements(before: AnnouncementSnapshot | null, now: Ann
       ? "Die Einlasspause bleibt bis zur Freigabe durch unser Team bestehen."
       : "Auf der Anzeige findet ihr jetzt die voraussichtliche Wartezeit.")];
     if (state?.stopUntil && before.state?.stopUntil !== state.stopUntil && !manual)
-      return [signal("notice"), speech("Die geschätzte Wartezeit wurde aktualisiert." + estimate(now) + " Bitte achtet auf die Anzeige.")];
+      return [{signal:"notice",tag:"wait-time"}, {speech:"Die geschätzte Wartezeit wurde aktualisiert." + estimate(now) + " Bitte achtet auf die Anzeige.",tag:"wait-time"}];
     if (handoff !== null && handoff !== before.handoff) return [signal("notice"), speech("Euer Warteplatz ist erstellt. Bitte scannt den angezeigten QR-Code.")];
     return [];
   }
@@ -121,7 +121,10 @@ export function advanceAnnouncements(before: AnnouncementSnapshot | null, now: A
       : before.paidCursor ?? before.state?.paidCalling ?? [],
   };
   const critical = kind === "check" || kind === "closed" || kind === "over" || kind === "pause" &&
-    (old !== kind || before?.state?.pauseReason !== now.state?.pauseReason || (!before?.manual && now.manual));
-  const replace = !!reset || critical && (old !== kind || cues.length > 0);
+    (old !== kind || before?.state?.pauseReason !== now.state?.pauseReason || (before?.manual !== now.manual));
+  // Bei bestätigter Freigabe dürfen weder alte Pause noch alte Schließung/Check
+  // hörbar weiterlaufen. Auch ein leerer Wiederanlauf muss alte Ansagen stoppen.
+  const leavingBlocked = old !== kind && (old === "pause" || old === "closed" || old === "check");
+  const replace = !!reset || leavingBlocked || critical && (old !== kind || cues.length > 0);
   return { next, cues, replace };
 }

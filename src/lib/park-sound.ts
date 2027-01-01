@@ -40,6 +40,7 @@ export class ParkSound {
   private speechTimer: ReturnType<typeof setTimeout> | null = null;
   private cueTimer: ReturnType<typeof setTimeout> | null = null;
   private line: ParkCue[] = [];
+  private activeTag: "wait-time" | undefined;
   private frame = 0;
   private url: string | null = null;
 
@@ -91,6 +92,17 @@ export class ParkSound {
 
   append(files: ParkCue[]) {
     if (!this.on || !files.length) return;
+    const timeCue = (c: ParkCue) => typeof c !== "string" && c.tag === "wait-time";
+    if (files.some(timeCue)) {
+      // Während einer Pause bleibt nur die neueste Korrektur gültig.
+      // Wichtige andere Ansagen (z.B. Kasse) bleiben in ihrer Reihenfolge bestehen.
+      const pending = this.line.filter(c => !timeCue(c));
+      if (this.activeTag === "wait-time") {
+        this.say([...files, ...pending]);
+        return;
+      }
+      this.line = pending;
+    }
     const qr = "Euer Warteplatz ist erstellt. Bitte scannt den angezeigten QR-Code.";
     const duplicate = this.speech?.text === qr || this.line.some(c => typeof c !== "string" && "speech" in c && c.speech === qr);
     if (duplicate) {
@@ -105,6 +117,7 @@ export class ParkSound {
   /** Eine neue bestätigte Ansage ersetzt ältere, auch wenn gerade eine Zahl gesprochen wird. */
   say(files: ParkCue[]) {
     this.line = [];
+    this.activeTag = undefined;
     if (this.cueTimer !== null) {
       clearTimeout(this.cueTimer);
       this.cueTimer = null;
@@ -126,6 +139,7 @@ export class ParkSound {
     if (!this.on || !files.length) return;
     const [first, ...rest] = files;
     this.line = rest;
+    this.activeTag = typeof first === "string" ? undefined : first.tag;
     if (typeof first !== "string") {
       if ("signal" in first) {
         this.signal(first.signal);

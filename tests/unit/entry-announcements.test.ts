@@ -104,7 +104,7 @@ describe("Bestätigte Aufrufreihenfolge",()=>{
     const b=step(a,snapshot("pause",{hasQueue:true,calledThrough:3,paidCalling:[],pauseReason:"full"}));
     expect(b.replace).toBe(true);
     const c=step(b.next,open(3,1,[12,13]));
-    expect(spoken(c.cues)).not.toContain("K 12");expect(spoken(c.cues)).toContain("K 13");
+    expect(spoken(c.cues)).not.toContain("K 12");expect(spoken(c.cues)).toContain("K 13");expect(c.replace).toBe(true);
     const q=step(c.next,{...open(3,1,[12,13]),handoff:7});
     expect(q.replace).toBe(false);expect(spoken(q.cues)).toContain("QR-Code");
   });
@@ -113,4 +113,28 @@ describe("Bestätigte Aufrufreihenfolge",()=>{
     expect(b.replace).toBe(true);expect(b.cues).toEqual([]);
     expect(spoken(step(b.next,open(4,4)).cues)).toContain("E 4");
   });
+});
+
+it("Freigabe verdrängt jede alte Pausenansage und alle alten Zeitkorrekturen",()=>{
+  const open = snapshot("open",{hasQueue:true,calledThrough:0});
+  let p = advanceAnnouncements(null,open).next;
+  const paused = snapshot("pause",{hasQueue:true,calledThrough:0,pauseReason:"full",stopUntil:"2027-01-03T11:10:00Z"});
+  let step = advanceAnnouncements(p,paused);
+  expect(step.replace).toBe(true);p=step.next;
+  for (const minutes of [15,20,25,30]) {
+    step=advanceAnnouncements(p,{...paused,state:{...paused.state!,stopUntil:`2027-01-03T11:${minutes}:00Z`},remainingSeconds:minutes*60});
+    expect(step.replace).toBe(false);
+    expect(step.cues.every(c=>typeof c!=="string"&&c.tag==="wait-time")).toBe(true);
+    p=step.next;
+  }
+  const release=advanceAnnouncements(p,open);
+  expect(release.replace).toBe(true);
+  expect(spoken(release.cues)).toContain("Einlass wird fortgesetzt");
+  expect(spoken(release.cues)).not.toContain("Wartezeit");
+  const call=advanceAnnouncements(release.next,snapshot("open",{hasQueue:true,calledThrough:5,lastCallFrom:1}));
+  expect(call.replace).toBe(false);expect(spoken(call.cues)).toContain("E 1 bis 5");
+  for(const kind of ["closed","check"] as const) {
+    const blocked=advanceAnnouncements(p,snapshot(kind)).next;
+    expect(advanceAnnouncements(blocked,open).replace).toBe(true);
+  }
 });

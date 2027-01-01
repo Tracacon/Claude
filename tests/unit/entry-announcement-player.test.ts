@@ -101,3 +101,26 @@ describe("Durchsage-Warteschlange", () => {
     player.dispose();
   });
 });
+
+it("wartende Korrekturen werden zusammengefasst, laufende alte Zeit und Freigabe sofort ersetzt", async()=>{
+  const player=new ParkSound(); await player.start();
+  const time=(n:number)=>[{signal:"notice",tag:"wait-time"},{speech:`Wartezeit ${n} Minuten`,tag:"wait-time"}] as const;
+  player.say([{speech:"Halle ist momentan voll"}]);
+  player.add("kasse-zu");
+  for(const n of [15,20,25]) player.append([...time(n)]);
+  expect(spoken.map(u=>u.text)).toEqual(["Halle ist momentan voll"]);
+  spoken[0].onend?.();expect(FakeAudio.items.at(-1)?.src).toBe("/park/kasse-zu.mp3");FakeAudio.items.at(-1)?.onended?.();
+  vi.advanceTimersByTime(600);
+  expect(spoken.map(u=>u.text)).toEqual(["Halle ist momentan voll","Wartezeit 25 Minuten"]);
+  player.append([...time(30)]);
+  expect(spoken[1].onend).toBeNull();vi.advanceTimersByTime(600);
+  expect(spoken.at(-1)?.text).toBe("Wartezeit 30 Minuten");
+  player.say(["fanfare",{speech:"Der Einlass wird fortgesetzt"}]);
+  expect(spoken.at(-1)?.onend).toBeNull();expect(FakeAudio.items.at(-1)?.src).toBe("/park/fanfare.mp3");
+  player.append([{speech:"Wartenummern E 1 bis 5"}]);
+  FakeAudio.items.at(-1)?.onended?.();expect(spoken.at(-1)?.text).toContain("fortgesetzt");
+  spoken.at(-1)?.onend?.();expect(spoken.at(-1)?.text).toContain("E 1 bis 5");
+  expect(spoken.map(u=>u.text)).not.toContain("Wartezeit 15 Minuten");
+  expect(spoken.map(u=>u.text)).not.toContain("Wartezeit 20 Minuten");
+  player.dispose();
+});
