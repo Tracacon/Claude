@@ -62,7 +62,7 @@ export async function FlyerPass({ probe, scan }: { probe?: string; scan?: string
   const showPriceLink = profile?.nickname ? showEventPriceCheck(profile) : process.env.SCANNER_FUER_ALLE !== "0";
   const camera = canScan ? <VisitCamera locale={locale} copy={{
     start: v(visit || hasTicket ? "scanAnother" : "scanStart"), instruction: v("scanHint"), cancel: v("scanCancel"),
-    unavailable: v("cameraUnavailable"), pending: v("cameraPending"),
+    unavailable: v("cameraUnavailable"), pending: v("cameraPending"), unknown: v("scanUnknown"),
   }} /> : null;
   return <div className="mx-auto grid max-w-3xl grid-cols-1 gap-5">
     <header id="los" className="relative grid gap-3 rounded-2xl border-2 border-ink bg-[#172335] p-5 text-[#fff5dd] shadow-pop sm:p-8">
@@ -121,7 +121,7 @@ export async function FlyerPass({ probe, scan }: { probe?: string; scan?: string
         </div>}
         {!profile?.nickname && <div className="border-t border-line pt-3">
           <p className="text-sm">{v("accountBenefit")}</p>
-          <Link href="/weiter/messepass" prefetch={false} className="link inline-flex min-h-11 items-center font-bold underline">{v("account")}</Link>
+          <Link href="/weiter/messepass?registrieren=1" prefetch={false} className="link inline-flex min-h-11 items-center font-bold underline">{v("account")}</Link>
         </div>}
       </section>}
       {!showScanFirst && camera}

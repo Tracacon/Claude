@@ -469,6 +469,8 @@ class Handler(BaseHTTPRequestHandler):
             own = [l for l in listings.values() if u and l["owner_id"] == u["id"]]
             if url.path.endswith("listing_photos"):
                 return self.send(200, [{"id": p} for l in own if l["id"] in q["listing_id"][0] for p in listing_photos(l["id"])])
+            if "binder_id" not in q:
+                return self.send(200, [{"id": l["id"], "card_image": l.get("card_image"), "negotiable": l.get("negotiable", False)} for l in own])
             return self.send(200, [{"id": l["id"]} for l in own if l.get("binder_id") == q["binder_id"][0][3:] and l["status"] in q["status"][0]])
         if url.path == "/rest/v1/profile_highlights":
             u=self.me()

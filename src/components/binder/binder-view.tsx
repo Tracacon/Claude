@@ -351,7 +351,8 @@ export function BinderView({
         edgeTimer.current = window.setTimeout(() => flip(dir), 550);
       }
     };
-    const onUp = () => {
+    // Bricht das Handy die Berührung ab (Anruf, Systemgeste), bleibt die Karte, wo sie war.
+    const finish = (drop: boolean) => {
       const p = press.current;
       if (p?.timer) window.clearTimeout(p.timer);
       press.current = null;
@@ -361,20 +362,22 @@ export function BinderView({
       suppressClick.current = true;
       window.setTimeout(() => (suppressClick.current = false), 50);
       setDragState(null);
-      if (d.target !== null) dropRef.current(d.id, d.target);
+      if (drop && d.target !== null) dropRef.current(d.id, d.target);
     };
+    const onUp = () => finish(true);
+    const onCancel = () => finish(false);
     // Während des Ziehens darf die Seite nicht scrollen
     const onTouchMove = (e: TouchEvent) => {
       if (dragRef.current) e.preventDefault();
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
+    window.addEventListener("pointercancel", onCancel);
     document.addEventListener("touchmove", onTouchMove, { passive: false });
     return () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("pointercancel", onCancel);
       document.removeEventListener("touchmove", onTouchMove);
       if (edgeTimer.current) window.clearTimeout(edgeTimer.current);
     };

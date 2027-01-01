@@ -16,9 +16,10 @@ export function ResetForm({ botKey }: { botKey?: string | null }) {
   const [requestState, requestAction, requesting] = useActionState<ResetState, FormData>(requestResetCode, { step: "email" });
   const [verifyState, verifyAction, verifying] = useActionState<ResetState, FormData>(verifyResetCode, { step: "code" });
   const [saveState, saveAction, saving] = useActionState<ResetState, FormData>(saveNewPassword, { step: "password" });
-  const [restart, setRestart] = useState(0);
+  // „Andere E-Mail-Adresse“: gilt nur, bis die nächste Antwort da ist
+  const [leftAt, setLeftAt] = useState<ResetState | null>(null);
 
-  const step = verifyState.step === "password" ? "password" : requestState.step === "code" && restart === 0 ? "code" : "email";
+  const step = verifyState.step === "password" ? "password" : requestState.step === "code" && requestState !== leftAt ? "code" : "email";
   const email = requestState.email ?? "";
 
   return (
@@ -28,7 +29,7 @@ export function ResetForm({ botKey }: { botKey?: string | null }) {
       {step === "email" && (
         <>
           <p className="text-cream/80">{t("intro")}</p>
-          <form action={(fd) => { setRestart(0); requestAction(fd); }} className="card space-y-4" noValidate>
+          <form action={requestAction} className="card space-y-4" noValidate>
             <div>
               <label htmlFor="email" className="label">{t("email")}</label>
               <input id="email" name="email" type="email" inputMode="email" autoComplete="email" required defaultValue={email} className="input" />
@@ -51,11 +52,13 @@ export function ResetForm({ botKey }: { botKey?: string | null }) {
             <button type="submit" className="btn-primary w-full" disabled={verifying}>{t("confirm")}</button>
           </form>
           <div className="flex flex-wrap justify-between gap-2 text-sm">
-            <button type="button" className="link" onClick={() => setRestart((n) => n + 1)}>{t("otherEmail")}</button>
+            <button type="button" className="link" onClick={() => setLeftAt(requestState)}>{t("otherEmail")}</button>
             <form action={requestAction}>
               <input type="hidden" name="email" value={email} />
               <input type="hidden" name="resend" value="1" />
               <button type="submit" className="link" disabled={requesting}>{t("resend")}</button>
+              {requestState.resent && !requesting && <span role="status" className="ml-2 text-ok">{t("resent")}</span>}
+              <FormError code={requestState.errors?._form} />
               <BotCheck siteKey={botKey} attempt={requestState} />
             </form>
           </div>

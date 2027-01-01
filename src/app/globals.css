@@ -220,6 +220,13 @@ body::before {
   body {
     background: #fff !important;
   }
+  /* Am Handy scrollt ein eigener Bereich; beim Drucken sonst nur die erste Bildschirmhöhe */
+  html,
+  body,
+  .app-scroll {
+    height: auto !important;
+    overflow: visible !important;
+  }
 }
 
 /* News-Balken "Neu dabei": läuft einmal halb durch und beginnt nahtlos von vorn */
