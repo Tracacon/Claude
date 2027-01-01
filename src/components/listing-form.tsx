@@ -1,7 +1,8 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useActionState, useEffect, useState, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
+import { readDraft, useFormDraft } from "@/lib/form-draft";
 import { useReturn } from "@/lib/use-return";
 import { SET_CODES } from "@/lib/set-codes";
 import { CardCodeFields } from "@/components/card-code-fields";
@@ -145,7 +146,11 @@ export function ListingForm({
   }, [state.done]);
 
   // Nach einem Fehler die eingegebenen Werte behalten
-  const v = state.values;
+  // Neues Inserat: Angefangenes nach Zurück oder Neuladen wieder einsetzen (nur bei gleichem Einstieg, z. B. demselben Binder)
+  const draftKey = listingId ? null : `inserat:${userId}:${JSON.stringify(initial)}`;
+  const [draft, setDraft] = useState<Record<string, string> | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const v = state.values ?? draft ?? undefined;
   const val = (k: keyof ListingFormValues) => (v ? v[k] ?? "" : String(initial[k] ?? ""));
   const chosenEvents = v ? (v.events ?? "").split(",").filter(Boolean) : initial.events;
   const checked = (k: keyof ListingFormValues) => (v ? v[k] === "on" : Boolean(initial[k]));
@@ -166,6 +171,24 @@ export function ListingForm({
   // React setzt Formulare nach jeder Aktion zurück. Ein neuer Schlüssel baut das Formular
   // mit den zuletzt eingegebenen Werten neu auf, sodass auch Auswahllisten erhalten bleiben.
   const formKey = v ? JSON.stringify(v) : "initial";
+  const discardDraft = useFormDraft(draftKey, formRef, formKey, Boolean(state.done));
+  function fill(values: Record<string, string> | null) {
+    setDraft(values);
+    setOffer((values ? values.offer : initial.offer) || "sell");
+    setKind((values ? values.kind : initial.kind) || "single");
+    setTcg((values ? values.tcg : initial.tcg) ?? "");
+    setQuantity(Number(values ? values.quantity : initial.quantity) || 1);
+    setBulkHolo((values ? values.bulk_holo : initial.bulk_holo) ?? "");
+  }
+  useEffect(() => {
+    if (!draftKey) return;
+    const id = window.setTimeout(() => {
+      const saved = readDraft<Record<string, string>>(draftKey);
+      if (saved && typeof saved === "object") fill(saved);
+    }, 0);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur beim Öffnen
+  }, [draftKey]);
 
   const optional = <span className="ml-1 text-xs font-normal text-cream/50">({t("optional")})</span>;
   const detailsSummary = [
@@ -199,9 +222,16 @@ export function ListingForm({
   );
 
   return (
-    <form key={formKey} action={action} className="min-w-0 space-y-6 pb-32" noValidate>
+    <form key={formKey} ref={formRef} action={action} className="min-w-0 space-y-6 pb-32" noValidate>
       {listingId && <input type="hidden" name="id" value={listingId} />}
       {returnTo && <input type="hidden" name="return_to" value={returnTo} />}
+
+      {draft && !state.values && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-night-2 px-4 py-2 text-sm">
+          <span>{t("draftRestored")}</span>
+          <button type="button" className="link min-h-11 font-semibold" onClick={() => { discardDraft(); fill(null); }}>{t("draftRestart")}</button>
+        </div>
+      )}
 
       {!listingId && (
         <section className="space-y-2" aria-labelledby="listing-photos-heading">
@@ -530,7 +560,7 @@ export function ListingForm({
           <FormError code={e._form} />
           {uploading && <p className="text-sm text-cream/70">{tErr("photos_pending")}</p>}
           <div className="flex items-center gap-2 sm:gap-3">
-            <Link href={returnTo ?? (listingId ? `/marktplatz/${listingId}` : inCollection ? "/profil" : "/marktplatz")} className="btn-ghost min-h-11 shrink-0">
+            <Link href={returnTo ?? (listingId ? `/marktplatz/${listingId}` : inCollection ? "/profil" : "/marktplatz")} onClick={discardDraft} className="btn-ghost min-h-11 shrink-0">
               {t("cancel")}
             </Link>
             <ProgressButton className="flex-1" busy={pending} disabled={uploading} busyLabel={t("saving")}
