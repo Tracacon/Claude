@@ -1,8 +1,9 @@
 "use client";
+import { readKasseState as kasseState } from "@/lib/team-state-client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { kasseCashOpen, kasseDeskAction, kasseSell, kasseState } from "@/lib/actions/kasse";
+import { kasseCashOpen, kasseDeskAction, kasseSell } from "@/lib/actions/kasse";
 import { saveMonitorSettings } from "@/lib/monitor-link";
 import { publishDeskDisplay } from "@/lib/desk-handoff-display";
 import { DeskWaitControl } from "./desk-wait-control";

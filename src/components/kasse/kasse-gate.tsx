@@ -1,9 +1,10 @@
 "use client";
+import { readKasseAccessStatus as kasseAccessStatus } from "@/lib/team-state-client";
 
 import { useEffect, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
-import { kasseAccessLeave, kasseAccessRequest, kasseAccessStatus } from "@/lib/actions/kasse-access";
+import { kasseAccessLeave, kasseAccessRequest } from "@/lib/actions/kasse-access";
 import type { KasseAccess } from "@/lib/kasse-access";
 
 /**

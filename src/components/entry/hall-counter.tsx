@@ -1,8 +1,9 @@
 "use client";
+import { readHallState as hallState } from "@/lib/team-state-client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { hallJoin, hallScan, hallSet, hallState, hallTick } from "@/lib/actions/kasse";
+import { hallJoin, hallScan, hallSet, hallTick } from "@/lib/actions/kasse";
 import type { HallStation, KasseHall } from "@/lib/kasse";
 import { hallStatus, type HallClock } from "@/lib/hall";
 
