@@ -13,10 +13,11 @@ describe("2D→3D Standübergang und Marken-/Link-Prüfung", () => {
     const last = parsePublicStand(String(lastPublic));
     expect(last).toEqual({ publicStand: lastPublic, internalStand: FLOOR_STAND_ORDER[lastPublic - 1] });
     expect(standLabel(last!.internalStand)).toBe(lastPublic);
+    expect(parsePublicStand("46")).toEqual({ publicStand: 46, internalStand: 46 });
   });
 
   it("fällt bei unbekannten oder ungültigen Standnummern sauber auf den normalen Einstieg zurück", () => {
-    for (const invalid of ["", "0", "-1", "46", "999", "1.5", "1a", "abc", null, undefined, ["1"]]) {
+    for (const invalid of ["", "0", "-1", "47", "999", "1.5", "1a", "abc", null, undefined, ["1"]]) {
       expect(parsePublicStand(invalid)).toBeNull();
     }
     expect(tourHref("ev-1", 999)).toBe("/termine/ev-1/rundgang");
@@ -40,6 +41,10 @@ describe("2D→3D Standübergang und Marken-/Link-Prüfung", () => {
     expect(tourHref("ev-1", 6)).toBe("/termine/ev-1/rundgang?stand=6");
     expect(tourIframeSrc("ev-1", "en", 6)).toBe("/rundgang-das-k/index.html?termin=ev-1&sprache=en&stand=6");
     expect(tourBackHref("ev-1", 34)).toBe("/termine/ev-1?stand=34#hallenplan");
+    expect(tourHref("ev-1", 46)).toBe("/termine/ev-1/rundgang?stand=46");
+    expect(tourIframeSrc("ev-1", "de", 46)).toBe("/rundgang-das-k/index.html?termin=ev-1&sprache=de&stand=46");
+    expect(tourBackHref("ev-1", 46)).toBe("/termine/ev-1?stand=46#hallenplan");
+    expect(tourHref("ev-1", 47)).toBe("/termine/ev-1/rundgang");
     // TRACACON WORLD zeigt nach der Figur die Map-Auswahl, ein Stand-Direktlink nie.
     expect(tourIframeSrc("ev-1", "de", null, true)).toBe("/rundgang-das-k/index.html?termin=ev-1&sprache=de&welt=1");
     expect(tourIframeSrc("ev-1", "de", 1, true)).toBe("/rundgang-das-k/index.html?termin=ev-1&sprache=de&stand=1");
