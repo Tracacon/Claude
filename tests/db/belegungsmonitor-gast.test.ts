@@ -68,3 +68,25 @@ it("migration is repeatable and retains previous counts",async()=>{
   await t.db.exec(readFileSync("supabase/migrations/20261229100000_belegungsmonitor_gast.sql","utf8"));
   expect(await call(team,"entry_hall_get($1,true)",[ev])).toMatchObject({inside:510,band:4,out:6});
 });
+
+it("repairs a legacy getter without resetting any count, includes the first and later scanner totals",async()=>{
+  // The old standalone hall RPC can overwrite the newer getter when a historical SQL file is replayed.
+  const legacy=readFileSync("supabase/migrations/20261225220000_einlass_ordnen.sql","utf8");
+  const start=legacy.indexOf("create or replace function public.entry_hall_get(");
+  await t.db.exec(legacy.slice(start,legacy.indexOf("\n$$;",start)+4));
+  expect(await call(team,"entry_hall_get($1,true)",[ev])).not.toHaveProperty("scanned");
+  const repair=readFileSync("supabase/migrations/20270101050000_belegung_scannerstand.sql","utf8");
+  await t.db.exec(repair);
+  await t.db.exec(repair);
+  expect(await call(team,"entry_hall_get($1,true)",[ev])).toMatchObject({inside:510,scanned:510,band:4,out:6,correction:2,capacity:700});
+  // Live and rehearsal remain independent. Enter a total twice, don't sum the two totals.
+  await call(team,"entry_hall_scan($1,false,400)",[ev]);
+  await call(team,"entry_hall_tick($1,false,'band',5)",[ev]);
+  expect(await call(team,"entry_hall_scan($1,false,450)",[ev])).toMatchObject({inside:454,scanned:450,band:5,out:1});
+  expect(await call(team,"entry_hall_scan($1,false,450)",[ev])).toMatchObject({inside:454,scanned:450});
+  // Admin had the capacity form open before the new scanner total arrived.
+  expect(await call(admin,"entry_hall_set($1,false,null,900)",[ev])).toMatchObject({inside:454,scanned:450,correction:0,capacity:900});
+  expect(await call(team,"entry_hall_scan($1,false,500)",[ev])).toMatchObject({inside:504,scanned:500,correction:0});
+  expect(await call(team,"entry_hall_get($1,true)",[ev])).toMatchObject({inside:510,scanned:510});
+  await expect(call(member,"entry_hall_get($1,false)",[ev])).rejects.toThrow();
+});

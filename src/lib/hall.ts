@@ -35,3 +35,21 @@ export function hallStatus(hall: KasseHall, clock: HallClock = { sinceMs: 0 }): 
   const level: HallLevel = !hall.capacity ? "none" : share >= 1 ? "full" : share >= HALL_WARN ? "warn" : "ok";
   return { level, share, age, sure, offline };
 }
+
+/** Check complete server responses, not a local estimate. Legacy or inconsistent RPC replies must not confirm a scan. */
+export function confirmedHallScan(hall: KasseHall, scanned: number): boolean {
+  return hall.scanned === scanned && !!hall.scannedAt &&
+    [hall.band, hall.out, hall.correction].every(Number.isInteger) &&
+    hall.inside === Math.max(0, scanned + hall.band! - hall.out! + hall.correction!);
+}
+
+/** A read started before an action or a more recent read can never replace the new stand. */
+export class HallReadOrder {
+  private epoch = 0;
+  private read = 0;
+  action() { this.epoch++; }
+  begin() { return { epoch: this.epoch, read: ++this.read }; }
+  accepts(token: { epoch: number; read: number }) {
+    return token.epoch === this.epoch && token.read === this.read;
+  }
+}

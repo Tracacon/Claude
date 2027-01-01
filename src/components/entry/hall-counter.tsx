@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { hallJoin, hallScan, hallSet, hallTick } from "@/lib/actions/kasse";
 import type { HallStation, KasseHall } from "@/lib/kasse";
-import { hallStatus, type HallClock } from "@/lib/hall";
+import { HallReadOrder, hallStatus, type HallClock } from "@/lib/hall";
 
 type Place = HallStation | "scan";
 type Fail = { error: string };
@@ -19,6 +19,9 @@ function useHall(event: string, rehearsal: boolean, station: HallStation | null)
   const [hall, setHall] = useState<KasseHall | null>(null);
   const [error, setError] = useState("");
   const open = useRef(0);
+  const order = useRef(new HallReadOrder());
+  const queued = useRef<Promise<unknown>>(Promise.resolve());
+  const reading = useRef(false);
   // Zeitpunkt der letzten erfolgreichen Antwort (Gerätezeit) und ein Takt, damit die Anzeige auch ohne Antwort weiter altert
   const [gotAt, setGotAt] = useState(0);
   const [now, setNow] = useState(0);
@@ -32,19 +35,27 @@ function useHall(event: string, rehearsal: boolean, station: HallStation | null)
     if ("error" in res) { setError(res.error); sticky.current = action; } else { setHall(res); setGotAt(Date.now()); if (action || !sticky.current) setError(""); }
   }, []);
   const load = useCallback(async () => {
-    if (open.current) return;
+    if (open.current || reading.current) return;
+    reading.current = true;
+    const token = order.current.begin();
     const res = await (station ? hallJoin({ event, rehearsal, station }) : hallState({ event, rehearsal })).catch(() => ({ error: "unavailable" }));
-    if (!open.current) take(res);
+    reading.current = false;
+    if (!open.current && order.current.accepts(token)) take(res);
   }, [event, rehearsal, station, take]);
   useEffect(() => {
+    const readOrder = order.current;
     const first = setTimeout(() => void load(), 0);
     const poll = setInterval(() => { if (!document.hidden) void load(); }, 3000);
-    return () => { clearTimeout(first); clearInterval(poll); };
+    return () => { readOrder.action(); clearTimeout(first); clearInterval(poll); };
   }, [load]);
   const run: Run = useCallback(async (job, guess) => {
     if (guess) setHall((h) => h && guess(h));
+    order.current.action();
     open.current++;
-    const res = await job().catch(() => ({ error: "unavailable" }));
+    // Serialize writes from the same device, while keeping rapid taps responsive.
+    const next = queued.current.then(() => job()).catch(() => ({ error: "unavailable" }));
+    queued.current = next;
+    const res = await next;
     open.current--;
     if (!open.current || "error" in res) take(res, true);
     if ("error" in res) await load();
@@ -63,7 +74,7 @@ function Overview({ event, rehearsal, hall, clock, admin, big, run, setError }: 
 }) {
   const t = useTranslations("Hall");
   const g = useTranslations("HallGuest");
-  const [edit, setEdit] = useState<{ inside: string; capacity: string } | null>(null);
+  const [edit, setEdit] = useState<{ inside: string; originalInside: string; capacity: string } | null>(null);
   const [pending, start] = useTransition();
   const locale = useLocale();
   const { level, share, age, sure, offline } = hallStatus(hall, clock);
@@ -73,8 +84,8 @@ function Overview({ event, rehearsal, hall, clock, admin, big, run, setError }: 
 
   function save() {
     if (!edit) return;
-    const inside = Number(edit.inside), capacity = edit.capacity.trim() ? Number(edit.capacity) : null;
-    if (!Number.isInteger(inside) || inside < 0 || (capacity !== null && (!Number.isInteger(capacity) || capacity < 1))) { setError("invalid"); return; }
+    const inside = edit.inside === edit.originalInside ? null : Number(edit.inside), capacity = edit.capacity.trim() ? Number(edit.capacity) : null;
+    if ((inside !== null && (!edit.inside.trim() || !Number.isInteger(inside) || inside < 0)) || (capacity !== null && (!Number.isInteger(capacity) || capacity < 1))) { setError("invalid"); return; }
     start(async () => {
       const res = await run(() => hallSet({ event, rehearsal, inside, capacity }));
       if (!("error" in res)) setEdit(null);
@@ -118,13 +129,13 @@ function Overview({ event, rehearsal, hall, clock, admin, big, run, setError }: 
       </div>
     </> : <p className="text-sm font-bold text-danger">{t("errors.missing")}</p>}
 
-    {admin && edit && !sure && hall.people && <p className="text-sm font-bold" data-testid="hall-fix-wait">{t("fixWait")}</p>}
+    {admin && edit && edit.inside !== edit.originalInside && !sure && hall.people && <p className="text-sm font-bold" data-testid="hall-fix-wait">{t("fixWait")}</p>}
     {admin && (edit ? <div className="flex flex-wrap items-end gap-2">
       <label className="w-28"><span className="label">{t("inside")}</span><input className="input" type="number" min={0} value={edit.inside} onChange={(e) => setEdit({ ...edit, inside: e.target.value })} /></label>
       <label className="w-28"><span className="label">{t("capacity")}</span><input className="input" type="number" min={1} value={edit.capacity} onChange={(e) => setEdit({ ...edit, capacity: e.target.value })} /></label>
       <button type="button" className="btn-primary min-h-11" disabled={pending} onClick={save}>{t("save")}</button>
       <button type="button" className="btn-ghost min-h-11" onClick={() => { setEdit(null); setError(""); }}>{t("cancel")}</button>
-    </div> : <button type="button" className="btn-ghost min-h-11" onClick={() => setEdit({ inside: String(hall.inside), capacity: hall.capacity ? String(hall.capacity) : "" })}>{t("edit")}</button>)}
+    </div> : <button type="button" className="btn-ghost min-h-11" onClick={() => setEdit({ inside: String(hall.inside), originalInside: String(hall.inside), capacity: hall.capacity ? String(hall.capacity) : "" })}>{t("edit")}</button>)}
   </div>;
 }
 
@@ -132,7 +143,7 @@ function Overview({ event, rehearsal, hall, clock, admin, big, run, setError }: 
 function ScanForm({ event, rehearsal, hall, run }: { event: string; rehearsal: boolean; hall: KasseHall; run: Run }) {
   const t = useTranslations("Hall");
   const [value, setValue] = useState("");
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<number | null>(null);
   const [pending, start] = useTransition();
   const n = Number(value);
   const valid = value.trim() !== "" && Number.isInteger(n) && n >= 0 && n <= 100000;
@@ -140,16 +151,16 @@ function ScanForm({ event, rehearsal, hall, run }: { event: string; rehearsal: b
   return <form className="space-y-2" data-testid="hall-scan" onSubmit={(e) => {
     e.preventDefault();
     if (!valid) return;
-    setSaved(false);
-    start(async () => { const res = await run(() => hallScan({ event, rehearsal, scanned: n })); if (!("error" in res)) { setValue(""); setSaved(true); } });
+    setSaved(null);
+    start(async () => { const res = await run(() => hallScan({ event, rehearsal, scanned: n })); if (!("error" in res)) { setValue(""); setSaved(n); } });
   }}>
     <label className="block"><span className="label">{t("scanLabel")}</span>
       <input className="input text-2xl font-black tabular-nums" type="number" inputMode="numeric" min={0} max={100000} value={value}
-        placeholder={hall.scanned != null ? String(hall.scanned) : "0"} onChange={(e) => { setValue(e.target.value); setSaved(false); }} /></label>
+        placeholder={hall.scanned != null ? String(hall.scanned) : "0"} onChange={(e) => { setValue(e.target.value); setSaved(null); }} /></label>
     <p className="text-sm text-cream/75">{t("scanHelp")}</p>
     {lower && <p className="text-sm font-bold text-danger">{t("scanLower", { before: hall.scanned! })}</p>}
     <button type="submit" className="btn-primary min-h-12 w-full" disabled={pending || !valid}>{t("scanSave")}</button>
-    {saved && <p role="status" className="font-bold text-ok">{t("scanSaved")}</p>}
+    {saved !== null && hall.scanned === saved && <p role="status" className="font-bold text-ok">{t("scanSaved", { scanned: saved, inside: hall.inside })}</p>}
     {!!hall.scans?.length && <ul className="text-sm text-cream/75">{hall.scans.map((s, i) => <li key={i} className="tabular-nums">
       {t("scanEntry", { scanned: s.scanned, name: s.by, minutes: minutesAgo(s.at, hall.serverNow) ?? 0 })}</li>)}</ul>}
   </form>;
@@ -184,7 +195,7 @@ export function HallCounter({ event, rehearsal, admin, station = false }: { even
     navigator.vibrate?.(15);
     void run(() => hallTick({ event, rehearsal, station: counting, delta }), (h) => {
       const band = (h.band ?? 0) + (counting === "band" ? delta : 0), out = (h.out ?? 0) + (counting === "out" ? delta : 0);
-      return { ...h, band, out, inside: Math.max(0, h.inside + (counting === "band" ? delta : -delta)),
+      return { ...h, band, out, inside: Math.max(0, (h.scanned ?? 0) + band - out + (h.correction ?? 0)),
         people: h.people?.map((p) => p.id === h.me ? { ...p, band: counting === "band" ? p.band + delta : p.band, out: counting === "out" ? p.out + delta : p.out } : p) };
     });
   }

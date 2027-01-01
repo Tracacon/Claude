@@ -3828,7 +3828,7 @@
     "scanHelp": "Immer die Gesamtzahl eintragen, die der Scanner zeigt, nicht nur die neuen.",
     "scanLower": "Achtung: kleiner als der letzte Stand ({before}). Nur speichern, wenn das stimmt.",
     "scanSave": "Stand speichern",
-    "scanSaved": "Gespeichert. Die Belegung ist aktualisiert.",
+    "scanSaved": "Gespeichert: {scanned} gescannte Tickets · {inside} Personen aktuell drinnen.",
     "scanEntry": "{scanned} · {name} · {minutes, plural, =0 {gerade eben} other {vor # Min.}}",
     "errors": {
       "missing": "Die Zählstellen fehlen noch in der Datenbank (SQL-Datei 20261225230000_hallenzaehler_stationen.sql).",
@@ -3836,6 +3836,7 @@
       "forbidden": "Nur für das Team.",
       "inactive": "Der echte Zähler ist erst ab 4 Stunden vor Beginn offen. Zum Üben oben „Zur Probe“ antippen.",
       "unavailable": "Verbindung unterbrochen. Bitte gleich noch einmal tippen.",
+      "scan_unconfirmed": "Der Scannerstand konnte nicht bestätigt werden. Bitte aktualisieren, den letzten Stand prüfen und erst dann erneut speichern. Keine Einlassfreigabe anhand dieser Zahl.",
       "scan_old": "Erst einen frischen Scannerstand nachtragen, dann die Zahl korrigieren. Die Höchstzahl allein lässt sich ändern, wenn „Jetzt drinnen“ gleich bleibt."
     },
     "estimate": "Schätzung · Scannerstand von {time} Uhr",

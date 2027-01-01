@@ -4,6 +4,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { getMyProfile } from "@/lib/auth";
 import type { KasseBlocks, KasseHall, KasseReport, KasseState, KasseTicket, KasseTicketCheck, KasseTier } from "@/lib/kasse";
+import { confirmedHallScan } from "@/lib/hall";
 import type { StaffLog } from "@/lib/staff-log";
 import { createClient } from "@/lib/supabase/server";
 import { pushDeskWait } from "@/lib/push";
@@ -103,7 +104,7 @@ const station = z.enum(["band", "out"]);
 const hallJoinSchema = z.object({ ...base, station: station.nullable() });
 const hallTickSchema = z.object({ ...base, station, delta: z.number().int().min(-10).max(10).refine((n) => n !== 0) });
 const hallScanSchema = z.object({ ...base, scanned: z.number().int().min(0).max(100000) });
-const hallSetSchema = z.object({ ...base, inside: z.number().int().min(0).max(100000), capacity: z.number().int().min(1).max(100000).nullable() });
+const hallSetSchema = z.object({ ...base, inside: z.number().int().min(0).max(100000).nullable(), capacity: z.number().int().min(1).max(100000).nullable() });
 const hallResult = (data: unknown, error: { code?: string } | null): KasseHall | Fail =>
   error || !data ? { error: error?.code === "PGRST202" ? "missing" : error?.code === "42501" ? "forbidden" : "unavailable" }
     : typeof (data as Fail).error === "string" ? { error: (data as Fail).error } : data as KasseHall;
@@ -134,7 +135,9 @@ export async function hallScan(input: z.input<typeof hallScanSchema>): Promise<K
   const x = hallScanSchema.safeParse(input);
   if (!x.success || !(await role())) return { error: "forbidden" };
   const { data, error } = await (await createClient()).rpc("entry_hall_scan", { p_event: x.data.event, p_rehearsal: x.data.rehearsal, p_scanned: x.data.scanned });
-  return hallResult(data, error);
+  const result = hallResult(data, error);
+  if ("error" in result) return result;
+  return confirmedHallScan(result, x.data.scanned) ? result : { error: "scan_unconfirmed" };
 }
 /** Admins: Belegung korrigieren und Höchstzahl setzen */
 export async function hallSet(input: z.input<typeof hallSetSchema>): Promise<KasseHall | Fail> {
