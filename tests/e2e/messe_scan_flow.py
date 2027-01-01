@@ -27,7 +27,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Jetzt Karte scannen').click()
     dialog=page.get_by_role('dialog',name='Preis-Check'); dialog.get_by_role('button',name='Pause').click()
     dialog.locator('input[type=file][capture]').set_input_files([photo])
-    expect(page.get_by_text('Marco',exact=True)).to_be_visible(timeout=20000)
+    expect(page.get_by_text('Marco',exact=True).first).to_be_visible(timeout=20000)
     expect(page.get_by_test_id('guest-counter')).to_contain_text('Noch 49 kostenlose Messe-Scan-Versuche')
     page.get_by_role('group',name='Welche Ausgabe ist es?').get_by_role('button',name='Alternate Art').click()
     page.get_by_role('group',name='Zustand').get_by_role('button',name='Near Mint (NM)').click()
