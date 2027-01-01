@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { loadPosts } from "@/lib/actions/posts";
+import { mergeStream } from "@/lib/feed-memory";
 import type { PostItem } from "@/lib/feed-shared";
 import { PostCard } from "./post-card";
 
@@ -29,6 +30,15 @@ export function PostStream({
   const [queue, setQueue] = useState(rest);
   const [pending, startTransition] = useTransition();
   const sentinel = useRef<HTMLDivElement>(null);
+
+  // Frische Daten vom Server (Herunterziehen): übernehmen, schon Nachgeladenes behalten.
+  const [shownInitial, setShownInitial] = useState(initial);
+  if (initial !== shownInitial) {
+    const next = mergeStream(initial, rest, items);
+    setShownInitial(initial);
+    setItems(next.items);
+    setQueue(next.queue);
+  }
 
   useEffect(() => {
     const el = sentinel.current;

@@ -44,7 +44,7 @@ export async function SiteHeader() {
 
   return (
     <>
-      <NavTracker />
+      <NavTracker viewer={`${profile?.id ?? ""}:${profile?.role ?? ""}`} />
       <NavGestures refreshLabel={t("refreshing")} backLabel={t("back")} />
       <header className="theme-dark sticky top-0 z-20 border-b-[3px] border-brand bg-bar/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-1.5 px-4 py-2.5 sm:gap-2.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">

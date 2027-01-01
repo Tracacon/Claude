@@ -45,7 +45,7 @@ export default async function PostPage({ params, searchParams }: PageProps<"/[lo
       <div className="mx-auto max-w-[470px] space-y-3">
         <h1 className="sr-only">{liste === "profil" ? t("postsOf", { nickname: post.author.nickname }) : t("explorePosts")}</h1>
         <div className="-mx-4 sm:mx-0">
-          <PostStream initial={[post, ...next]} rest={after.slice(FIRST)} loggedIn={loggedIn} isTeam={isTeam} />
+          <PostStream key={`${profile?.id ?? ""}:${profile?.role ?? ""}`} initial={[post, ...next]} rest={after.slice(FIRST)} loggedIn={loggedIn} isTeam={isTeam} />
         </div>
       </div>
     );

@@ -26,7 +26,7 @@ function CommentRow({ c, postId, loggedIn }: { c: PostComment; postId: string; l
           {c.body}
         </p>
         <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-cream/50">
-          <time dateTime={c.created_at}>{format.relativeTime(new Date(c.created_at), now)}</time>
+          <time dateTime={c.created_at} suppressHydrationWarning>{format.relativeTime(new Date(c.created_at), now)}</time>
           {c.can_delete && (
             <form action={delAction}>
               <input type="hidden" name="commentId" value={c.id} />
