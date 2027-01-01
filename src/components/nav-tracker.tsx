@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { useSearchParams } from "next/navigation";
+import { usePathname } from "@/i18n/navigation";
 import { readTrail, writeTrail } from "@/lib/nav-history";
+import { beginReturn, cancelReturn, isReturning, rememberScroll, restoreScroll, startAtTop, storeScroll } from "@/lib/scroll-memory";
 
 type TaggedState = Record<string, unknown> & { __tc?: number };
 
@@ -17,6 +20,10 @@ function withIndex(data: unknown, pos: number): TaggedState {
 }
 
 let installed = false;
+/** Seite, die gerade wirklich angezeigt wird (Pfad und Suchteil) */
+let shown = "";
+const addressKey = () => pageKey(appPath(null).split(/[?#]/)[0], new URLSearchParams(window.location.search).toString());
+const pageKey = (path: string, query: string) => `${path}?${query}`;
 
 /** Einmal pro Seite: Verlauf mitschreiben (bleibt aktiv, solange die App offen ist). */
 function install() {
@@ -31,6 +38,7 @@ function install() {
   if (typeof idx === "number" && idx >= 0 && idx < trail.length) {
     pos = idx;
     trail[pos] = here;
+    beginReturn(pos); // neu geladen oder von einer fremden Seite zurück
   } else {
     trail = [...trail.slice(0, pos + 1), here];
     pos = trail.length - 1;
@@ -38,7 +46,14 @@ function install() {
   }
   writeTrail(trail, pos);
 
+  // Der eigene Scrollbereich meldet sein Scrollen nicht ans Fenster, deshalb in der Fangphase mithören.
+  document.addEventListener("scroll", (e) => {
+    if (e.target === document || (e.target as Element).id === "app-scroll") rememberScroll(readTrail().pos);
+  }, { capture: true, passive: true });
+  window.addEventListener("pagehide", storeScroll);
+
   window.history.pushState = function (data, unused, url) {
+    cancelReturn();
     const t = readTrail();
     const next = [...t.trail.slice(0, t.pos + 1), appPath(url)];
     writeTrail(next, next.length - 1);
@@ -60,7 +75,10 @@ function install() {
       const next = [...t.trail];
       next[i] = appPath(null);
       writeTrail(next, i);
-    }
+      beginReturn(i);
+      // Nur der Anker hat sich geändert: Es kommt keine neue Seite, auf die gewartet werden müsste.
+      if (addressKey() === shown) restoreScroll(i);
+    } else cancelReturn();
   });
 }
 
@@ -70,6 +88,18 @@ function install() {
  * Zurück-Gesten des Browsers, Sprüngen im Verlauf und Neuladen der Seite.
  */
 export function NavTracker() {
+  const pathname = usePathname();
+  const query = useSearchParams().toString();
+  const before = useRef<string | null>(null);
   useEffect(install, []);
+  // Neue Seite ist da: nach Zurück an die alte Stelle, sonst nach oben. Reiter und Filter derselben Seite bleiben stehen.
+  useEffect(() => {
+    shown = pageKey(pathname, query);
+    const { pos } = readTrail();
+    const changed = before.current !== null && before.current !== pathname;
+    before.current = pathname;
+    if (isReturning()) restoreScroll(pos);
+    else if (changed && !window.location.hash) startAtTop(pos);
+  }, [pathname, query]);
   return null;
 }

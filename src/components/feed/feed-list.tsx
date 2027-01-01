@@ -3,17 +3,27 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { loadMoreFeed } from "@/lib/actions/posts";
+import { restoreFeed, type FeedMemory } from "@/lib/feed-memory";
 import type { FeedItem } from "@/lib/feed-shared";
+import { isReturning } from "@/lib/scroll-memory";
 import { ListingPost } from "./listing-post";
 import { PostCard } from "./post-card";
 
+/** Nachgeladene Beiträge für das Zurückgehen; nur im Browser gefüllt, nie auf dem Server. */
+let memory: FeedMemory | null = null;
+
 /** Feed mit unendlichem Scrollen */
-export function FeedList({ initial, loggedIn, isTeam, pageSize }: { initial: FeedItem[]; loggedIn: boolean; isTeam: boolean; pageSize: number }) {
+export function FeedList({ initial, viewer, loggedIn, isTeam, pageSize }: { initial: FeedItem[]; viewer: string; loggedIn: boolean; isTeam: boolean; pageSize: number }) {
   const t = useTranslations("Feed");
-  const [items, setItems] = useState(initial);
-  const [done, setDone] = useState(initial.length < pageSize);
+  const [start] = useState(() => (isReturning() ? restoreFeed(initial, memory, viewer, Date.now()) : null) ?? { items: initial, done: initial.length < pageSize });
+  const [items, setItems] = useState(start.items);
+  const [done, setDone] = useState(start.done);
   const [pending, startTransition] = useTransition();
   const sentinel = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    memory = { viewer, items, done, at: Date.now() };
+  }, [viewer, items, done]);
 
   useEffect(() => {
     const el = sentinel.current;

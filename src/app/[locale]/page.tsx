@@ -108,7 +108,7 @@ export default async function FeedPage({ params }: PageProps<"/[locale]">) {
         </section>
       ) : (
         <div className="-mx-4 sm:mx-0">
-          <FeedList initial={items} loggedIn={loggedIn} isTeam={isTeam} pageSize={FEED_PAGE} />
+          <FeedList initial={items} viewer={profile?.id ?? ""} loggedIn={loggedIn} isTeam={isTeam} pageSize={FEED_PAGE} />
         </div>
       )}
 
