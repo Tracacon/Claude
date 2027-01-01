@@ -28,7 +28,18 @@ export function StaffStation({event,rehearsal,lane}:{event:string;rehearsal:bool
  const mode=staffHint(status,lane);
  const urgent=status?.occupancy==="full"||status?.entryMode==="paused"||status?.entryMode==="closed";
  const approved=lane==="desk"&&mode==="waitlist"||lane==="entry"&&mode==="entryOpen"&&!urgent&&status?.occupancy==="ok";
- return <section className={`card space-y-3 border-2 ${approved?"border-ok":urgent?"border-sun":"border-line"}`} data-testid="staff-station" data-mode={mode}>
+
+ // Normal cashier work needs a thin status line, not a second introductory card.
+ // Exceptions and the actual waitlist issue controls retain their full explanation.
+ if(lane==="desk"&&mode==="cash"&&!missing)return <section className={`panel px-2.5 py-1.5 ${urgent?"border-sun":"border-line"}`} data-testid="staff-station" data-mode={mode}>
+  <div role="status" aria-live="polite" className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+   <h2 className="text-base font-black">{t("cash")}</h2>
+   {status&&<p className="text-xs font-bold">{t(`occupancy.${status.occupancy}`)}{status.inside!==null&&status.capacity!==null?` · ${status.inside} / ${status.capacity}`:""}</p>}
+   {status?.entryMode==="paused"&&<p className="w-full text-xs font-bold">{t("entryPausedDesk")}</p>}
+  </div>
+ </section>;
+
+ return <section className={`${lane==="desk"?"panel p-2.5 space-y-2":"card space-y-3"} border-2 ${approved?"border-ok":urgent?"border-sun":"border-line"}`} data-testid="staff-station" data-mode={mode}>
   <div role="status" aria-live="polite">
    <p className="text-xs font-bold uppercase tracking-wide">{t("instruction")}</p>
    <h2 className="text-xl font-black">{t(missing?"missing":mode)}</h2>
@@ -62,12 +73,14 @@ function StaffDeskIssue({event,rehearsal,afterChange}:{event:string;rehearsal:bo
   }
   afterChange();
  }
- return <div className="space-y-3" data-testid="staff-desk-issue">
-  <p className="font-bold">{t("persons")}</p>
-  <div className="flex items-center gap-2">
+ return <div className="space-y-2" data-testid="staff-desk-issue">
+  <div className="flex flex-wrap items-center justify-between gap-2">
+  <p className="text-sm font-bold">{t("persons")}</p>
+  <div className="flex items-center gap-1">
    <button type="button" className="btn-ghost min-h-12 min-w-12" aria-label={t("less")} disabled={pending||retryPersons!==null||persons<=1} onClick={()=>setPersons(n=>n-1)}>−</button>
    <output className="min-w-16 text-center text-3xl font-black tabular-nums">{retryPersons??persons}</output>
    <button type="button" className="btn-ghost min-h-12 min-w-12" aria-label={t("more")} disabled={pending||retryPersons!==null||persons>=50} onClick={()=>setPersons(n=>n+1)}>+</button>
+  </div>
   </div>
   <button type="button" onClick={()=>start(issue)} disabled={pending} className="btn-primary min-h-14 w-full text-lg font-black" data-testid="staff-issue-button">{retryPersons!==null?t("retry"):t("issue")}</button>
   {issued!==null&&<p className="text-lg font-black" role="status">K {issued} · {t("issued")}</p>}

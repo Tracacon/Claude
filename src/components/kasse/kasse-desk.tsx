@@ -159,7 +159,7 @@ export function KasseDesk({ eventId, rehearsal, initial, mode, user, digitalWait
       <p className="text-sm">{t("figures", {issued:state.issued,called:state.called,paid:state.paid,admitted:state.admittedPersons})}</p>
     </>}
     {mode === "pos" && <>
-      <section className="card space-y-2" aria-label={t("prices")} data-testid="kasse-controls">
+      <section className="panel space-y-2 p-2.5 sm:p-3" aria-label={t("prices")} data-testid="kasse-controls">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <h2 className="text-lg font-bold">{saleNumber ? `${t("customer")} ${deskNumber(saleNumber)}` : t("directMode")}</h2>
@@ -258,7 +258,7 @@ export function KasseDesk({ eventId, rehearsal, initial, mode, user, digitalWait
       </details>}
     </>}
     {mode === "control" && <>
-      <section className="card space-y-2" aria-label={t("controlTitle")} data-testid="kasse-desk-control">
+      <section className="panel space-y-2 p-2.5 sm:p-3" aria-label={t("controlTitle")} data-testid="kasse-desk-control">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <h2 className="text-lg font-bold">{t(state.deskOpen ? "deskOpen" : "deskClosed")}</h2>
@@ -271,19 +271,18 @@ export function KasseDesk({ eventId, rehearsal, initial, mode, user, digitalWait
         {errorBox}
         {state.next !== null && <p className="text-lg font-black" role="status" data-testid="kasse-called">{t("calledNow", { number: deskNumber(state.next) })}</p>}
         {!state.open && state.deskOpen && <p className="text-xs">{t(rehearsal ? "deskWaiting" : state.pricesConfirmed ? "closedHours" : "pricesUnconfirmed")}</p>}
-        <p className="text-xs">{t("controlHint")}</p>
+        <div className="grid gap-1 border-t border-line pt-2">
+          <p className="text-xs font-bold">{t("queueEmergency")}</p>
+          <div className="flex flex-wrap gap-2">
+            {!digitalEnabled&&<button type="button" className="btn-primary min-h-11 flex-1 px-2 py-1" disabled={pending || !connected} onClick={()=>changeDesk("issue")}>{t("issue")}</button>}
+            <button type="button" className="btn-ghost min-h-11 flex-1 px-2 py-1" disabled={pending || !connected || !state.deskOpen || state.next!==null || (state.directReady && !waiting)} onClick={()=>changeDesk("next")}>{t("callNext")}</button>
+            {state.next!==null && <button type="button" className="btn-ghost min-h-11 px-2 py-1" disabled={pending || !connected} onClick={()=>changeDesk("miss",state.next)}>{t("skip")}</button>}
+          </div>
+          {issued!==null && issued<=state.issued && <p className="text-xl font-black" role="status">{t("issued",{number:issued})}</p>}
+          <p className="text-xs text-cream/75">{t(digitalEnabled?"queueDigitalOnly":"queueOnly")}</p>
+        </div>
       </section>
       <DeskWaitControl event={eventId} rehearsal={rehearsal} enabled={digitalEnabled} onEnabledChange={setDigitalEnabled} admin={state.isAdmin} afterChange={()=>void refresh()} />
-      <details className="card space-y-2" open>
-        <summary className="cursor-pointer font-bold">{t("queueEmergency")}</summary>
-        <p className="text-xs">{t(digitalEnabled?"queueDigitalOnly":"queueOnly")}</p>
-        <div className="flex flex-wrap gap-2">
-          {!digitalEnabled&&<button type="button" className="btn-primary min-h-11" disabled={pending || !connected} onClick={()=>changeDesk("issue")}>{t("issue")}</button>}
-          <button type="button" className="btn-ghost min-h-11" disabled={pending || !connected || !state.deskOpen || state.next!==null || (state.directReady && !waiting)} onClick={()=>changeDesk("next")}>{t("callNext")}</button>
-          {state.next!==null && <button type="button" className="btn-ghost min-h-11" disabled={pending || !connected} onClick={()=>changeDesk("miss",state.next)}>{t("skip")}</button>}
-        </div>
-        {issued!==null && issued<=state.issued && <p className="text-xl font-black" role="status">{t("issued",{number:issued})}</p>}
-      </details>
 
       <details className="card space-y-2">
         <summary className="cursor-pointer font-bold">{t("recent")}</summary>

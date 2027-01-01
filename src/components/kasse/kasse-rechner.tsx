@@ -90,68 +90,83 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
   if(simplified&&!state.deskOpen&&!persons&&done===null&&!entryResult)return null;
   if (!tier) return <p className="card" role="alert">{t("noPrices")}</p>;
 
-  return <section className="card space-y-3" aria-label={t("title")} data-testid="kasse-rechner">
-    <div className="flex flex-wrap items-start justify-between gap-2">
-      <div className="min-w-0">
-        <h2 className="text-lg font-bold" data-testid="rechner-customer">{customer ? t("customer", { number: deskNumber(customer) }) : t("walkIn")}</h2>
-        <p className="text-xs">{t("cashOnly")} · {t(state.deskOpen ? "deskOpen" : "deskClosed")}</p>
-      </div>
+  return <section className="panel scroll-mt-16 space-y-1.5 p-2 max-[359px]:scroll-mt-14 sm:space-y-2 sm:p-3" aria-label={t("title")} data-testid="kasse-rechner">
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <h2 className="text-xl font-black max-[359px]:text-lg" data-testid="rechner-customer">{customer ? t("customer", { number: deskNumber(customer) }) : t("walkIn")}</h2>
+      <p className="text-xs font-bold max-[359px]:text-[11px]">{t("cashOnly")} · {t(state.deskOpen ? "deskOpen" : "deskClosed")}</p>
     </div>
-    {examplePrices && <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 px-2 py-1 text-sm font-bold">{t("examplePrices")}</p>}
-    {ctx === 0 && called !== null && <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 px-2 py-1 text-sm font-bold" data-testid="rechner-waiting">{t("calledWhileDirect", { number: deskNumber(called) })}</p>}
-    {staleNumber && <p role="alert" className="rounded-xl border-2 border-danger bg-danger/10 px-2 py-1 text-sm font-bold" data-testid="rechner-stale">{t("staleNumber", { number: deskNumber(ctx!) })}</p>}
+    {examplePrices && <p role="status" className="rounded-lg border border-sun bg-sun/15 px-2 py-1 text-xs font-bold">{t("examplePrices")}</p>}
+    {ctx === 0 && called !== null && <p role="status" className="rounded-lg border border-sun bg-sun/15 px-2 py-1 text-sm font-bold" data-testid="rechner-waiting">{t("calledWhileDirect", { number: deskNumber(called) })}</p>}
+    {staleNumber && <p role="alert" className="rounded-lg border-2 border-danger bg-danger/10 px-2 py-1 text-sm font-bold" data-testid="rechner-stale">{t("staleNumber", { number: deskNumber(ctx!) })}</p>}
     {simplified&&persons>0&&!cashAllowed&&<p role="alert" className="error">{t("cashPaused")}</p>}
     {!connected && <p className="error">{t("errors.unavailable")}</p>}
     {error && <p className="error" role="alert">{t.has(`errors.${error}`) ? t(`errors.${error}`) : t("errors.unavailable")}</p>}
 
-    <div className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-night-2 p-1" role="group" aria-label={t("category")}>
-      {tiers.map((x) => <button type="button" key={x.key} aria-pressed={x.key === tier.key}
-        className={`${x.key === tier.key ? "btn-primary" : "btn-ghost"} min-h-12 px-1 text-sm leading-tight`}
-        disabled={pending} onClick={() => { setTierKey(x.key); setGiven(null); setDone(null); }}>{x.label}</button>)}
-    </div>
-
-    <ul className="grid gap-1">
-      {tier.items.map((i) => <li key={i.key} className="flex items-stretch gap-1">
-        <button type="button" disabled={pending||!cashAllowed} onClick={() => add(i.key, 1)} className="btn-ghost min-h-12 flex-1 justify-between px-2 text-left">
-          <span className="font-bold">{i.label} <small className="block font-normal">{i.age}</small></span><strong>{euro(i.cents, locale)}</strong>
-        </button>
-        <button type="button" className="btn-ghost min-h-12 min-w-12 px-2" aria-label={t("less", { name: i.label })}
-          disabled={pending || !counts[i.key]} onClick={() => add(i.key, -1)}>−</button>
-        <span className="w-7 self-center text-center text-lg font-bold tabular-nums" data-testid={`rechner-count-${i.key}`}>{counts[i.key] ?? 0}</span>
-      </li>)}
-    </ul>
-
-    <div className="flex items-end justify-between gap-2 border-t border-line pt-2">
-      <div>
-        <p className="text-xs font-bold">{t("total")}</p>
-        <strong className="text-3xl tabular-nums" data-testid="rechner-total">{euro(total, locale)}</strong>
-        <small className="block">{t("persons", { persons })}</small>
-      </div>
-      <button type="button" className="btn-ghost min-h-11" disabled={pending || (!persons && given === null && ctx === null)} onClick={reset}>{t("reset")}</button>
-    </div>
-
-    {persons > 0 && <div className="space-y-2" role="group" aria-label={t("given")}>
-      <p className="text-sm font-bold">{t("given")}</p>
-      <div className="grid grid-cols-3 gap-1 sm:grid-cols-6">
-        <button type="button" aria-pressed={given === total} className={`${given === total ? "btn-primary" : "btn-ghost"} min-h-11 px-1`} disabled={pending} onClick={() => setGiven(total)}>{t("exact")}</button>
-        {GIVEN.map((c) => <button type="button" key={c} aria-pressed={given === c} className={`${given === c ? "btn-primary" : "btn-ghost"} min-h-11 px-1`} disabled={pending}
-          onClick={() => setGiven(c)}>{euro(c, locale)}</button>)}
-      </div>
-      <label className="block text-sm">{t("givenOther")}
-        <input type="number" inputMode="decimal" disabled={pending} min="0" step="0.01" className="input mt-1" value={given === null || GIVEN.includes(given) || given === total ? "" : String(given / 100)}
-          onChange={(e) => { const v = Math.round(parseFloat(e.target.value.replace(",", ".")) * 100); setGiven(Number.isFinite(v) && v >= 0 ? v : null); }} />
-      </label>
-      {change !== null && (change >= 0
-        ? <p className="rounded-xl border-2 border-ok bg-ok/15 px-3 py-2 text-2xl font-black" role="status" data-testid="rechner-change">{t("change", { amount: euro(change, locale) })}</p>
-        : <p className="rounded-xl border-2 border-danger bg-danger/10 px-3 py-2 text-xl font-black" role="status" data-testid="rechner-change">{t("missing", { amount: euro(-change, locale) })}</p>)}
+    {/* The result belongs beside the customer, not below the former basket. */}
+    {done !== null && <p className="rounded-lg border border-ok bg-ok/15 px-2 py-1 text-sm font-bold" role="status" data-testid="rechner-done">
+      {done ? t("paidDone", { number: deskNumber(done) }) : t("nextDone")}</p>}
+    {entryResult&&<div className="flex flex-wrap items-center justify-center gap-2 rounded-xl border-2 border-brand p-2 text-center" data-testid="paid-entry-range">
+      <div className="min-w-0 flex-1"><strong className="text-3xl">{entryRange(entryResult.from,entryResult.to)||ew("noNumber")}</strong><p className="text-sm">{ew("paymentLinked")}</p>{entryResult.handoff&&<code className="text-xs break-all">{entryResult.handoff}</code>}</div>
+      {entryResult.qr&&<img className="w-36 max-w-full rounded-lg bg-white" src={entryResult.qr} alt={ew("qr")}/>}
     </div>}
 
-    {persons > 0 && <button type="button" className="btn-primary min-h-12 w-full" disabled={!enough || pending || !cashAllowed || (customer > 0 && (!connected || staleNumber))}
-      onClick={() => customer > 0 ? paid(customer) : paidDirect()}>{customer > 0 ? t("paidNumber", { number: deskNumber(customer) }) : t("nextCustomer")}</button>}
-    {persons > 0 && !enough && <p className="text-xs" data-testid="rechner-need-given">{t("needGiven")}</p>}
-    {done !== null && <p className="rounded-xl border-2 border-ok bg-ok/15 px-3 py-2 text-sm font-bold" role="status" data-testid="rechner-done">
-      {done ? t("paidDone", { number: deskNumber(done) }) : t("nextDone")}</p>}
-    {entryResult&&<div className="rounded-xl border-2 border-brand p-3 text-center" data-testid="paid-entry-range"><strong className="text-3xl">{entryRange(entryResult.from,entryResult.to)||ew("noNumber")}</strong><p>{ew("paymentLinked")}</p>{entryResult.qr&&<><img className="w-44 mx-auto bg-white rounded-lg" src={entryResult.qr} alt={ew("qr")}/><code className="text-xs break-all">{entryResult.handoff}</code></>}</div>}
+    <div className="grid gap-1.5 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-3" data-testid="rechner-workspace">
+      {/* One ticket tile = one tap to add. The minus/count stay directly on that tile. */}
+      <div className="min-w-0 space-y-1.5">
+        <div className="grid grid-cols-3 gap-1 rounded-lg border border-line bg-night-2 p-0.5" role="group" aria-label={t("category")}>
+          {tiers.map((x) => <button type="button" key={x.key} aria-pressed={x.key === tier.key}
+            className={`${x.key === tier.key ? "btn-primary" : "btn-ghost"} min-h-11 min-w-0 px-1 py-1 text-sm leading-tight break-words`}
+            disabled={pending} onClick={() => { setTierKey(x.key); setGiven(null); setDone(null); }}>{x.label}</button>)}
+        </div>
+        <ul className="grid grid-cols-3 gap-1.5" data-testid="rechner-ticket-grid">
+          {tier.items.map((i) => <li key={i.key} className={`min-w-0 overflow-hidden rounded-xl border-2 bg-night-2 ${counts[i.key] ? "border-brand-ink" : "border-line"}`}>
+            <button type="button" disabled={pending||!cashAllowed} onClick={() => add(i.key, 1)}
+              className="flex min-h-14 sm:min-h-[68px] w-full flex-col items-center justify-center gap-0.5 px-1 py-1 text-center text-cream hover:bg-brand/15 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-brand-ink">
+              <span className="w-full break-words text-xs font-extrabold leading-tight">{i.label}</span>
+              <small className="text-[11px] leading-tight text-cream/75">{i.age}</small>
+              <span className="flex items-center justify-center gap-1"><strong className="text-sm tabular-nums">{euro(i.cents, locale)}</strong><span aria-hidden className="rounded bg-brand px-1 font-black text-on-brand">+</span></span>
+            </button>
+            <div className="flex items-center justify-between gap-1 border-t border-line">
+              <button type="button" className="min-h-11 min-w-11 rounded-bl-lg text-xl font-black hover:bg-tint/10 disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-brand-ink" aria-label={t("less", { name: i.label })}
+                disabled={pending || !counts[i.key]} onClick={() => add(i.key, -1)}>−</button>
+              <span className="min-w-0 flex-1 pr-1 text-center text-xl font-black tabular-nums" data-testid={`rechner-count-${i.key}`}>{counts[i.key] ?? 0}</span>
+            </div>
+          </li>)}
+        </ul>
+      </div>
+
+      {/* Payment is always in the same spot. It never jumps down when tickets are added. */}
+      <div className="min-w-0 space-y-1 rounded-xl border border-line bg-night px-2 py-1.5" data-testid="rechner-payment">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <div className="min-w-0">
+            <p className="text-xs font-bold leading-tight">{t("total")} · {t("persons", { persons })}</p>
+            <strong className="text-3xl font-black leading-tight tabular-nums" data-testid="rechner-total">{euro(total, locale)}</strong>
+          </div>
+          <button type="button" className="btn-ghost min-h-11 px-2 py-1 text-sm" disabled={pending || (!persons && given === null && ctx === null)} onClick={reset}>{t("reset")}</button>
+        </div>
+
+        <div className="space-y-1" role="group" aria-label={t("given")}>
+          <div className="grid grid-cols-3 gap-1 sm:grid-cols-6 md:grid-cols-3">
+            <button type="button" aria-pressed={persons>0 && given === total} className={`${persons>0 && given === total ? "btn-primary" : "btn-ghost"} min-h-11 px-1 py-1 text-sm`} disabled={pending || !persons} onClick={() => setGiven(total)}>{t("exact")}</button>
+            {GIVEN.map((c) => <button type="button" key={c} aria-pressed={given === c} className={`${given === c ? "btn-primary" : "btn-ghost"} min-h-11 px-1 py-1 text-sm`} disabled={pending || !persons}
+              onClick={() => setGiven(c)}>{euro(c, locale)}</button>)}
+          </div>
+          <div className="grid grid-cols-2 items-stretch gap-1.5">
+            <label className="min-w-0 text-[11px] font-bold leading-tight">{t("givenOther")}
+              <input type="number" inputMode="decimal" disabled={pending || !persons} min="0" step="0.01" className="input mt-0.5 min-h-11 min-w-0 px-2 py-1" value={given === null || GIVEN.includes(given) || given === total ? "" : String(given / 100)}
+                onChange={(e) => { const v = Math.round(parseFloat(e.target.value.replace(",", ".")) * 100); setGiven(Number.isFinite(v) && v >= 0 ? v : null); }} />
+            </label>
+            <div className={`flex min-w-0 items-center rounded-lg border px-1.5 py-1 ${change === null ? "border-line text-cream/75" : change>=0?"border-ok bg-ok/15":"border-danger bg-danger/10"}`}>
+              {change===null?<p className="text-[11px] leading-tight" data-testid="rechner-need-given">{t("needGiven")}</p>:
+                <p className="break-words text-sm font-black leading-tight sm:text-base" role="status" data-testid="rechner-change">{t(change>=0?"change":"missing", { amount: euro(Math.abs(change), locale) })}</p>}
+            </div>
+          </div>
+        </div>
+        <button type="button" className="btn-primary min-h-11 w-full px-2 py-1 text-base leading-tight" disabled={!enough || pending || !cashAllowed || (customer > 0 && (!connected || staleNumber))}
+          onClick={() => customer > 0 ? paid(customer) : paidDirect()} data-testid="rechner-pay">{customer > 0 ? t("paidNumber", { number: deskNumber(customer) }) : t("nextCustomer")}</button>
+
+      </div>
+    </div>
     <p className="text-xs text-cream/75">{t("hint")}</p>
   </section>;
 }
