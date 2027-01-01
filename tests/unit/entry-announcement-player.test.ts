@@ -21,106 +21,107 @@ class FakeContext {
   resume() { return Promise.resolve(); }
   close() { return Promise.resolve(); }
   createOscillator() {
-    return { type: "", frequency: { value: 0 }, connect: () => ({ connect: () => {} }), start: () => {}, stop: () => {} };
+    return { type: "", frequency: { value: 0 }, connect: () => ({ connect: () => {} }), start: () => toneStarts(), stop: () => {} };
   }
   createGain() { return { gain: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} } }; }
 }
-const spoken: FakeUtterance[] = [];
+const speak = vi.fn();
 const cancel = vi.fn();
-const synth = { getVoices: () => [{ lang: "de-DE", localService: true, default: true }], speak: (u: FakeUtterance) => spoken.push(u), cancel };
+const getVoices = vi.fn(() => [{ lang: "de-DE", localService: true, default: true }]);
+const toneStarts = vi.fn();
+const synth = { getVoices, speak, cancel };
+const FULL = "Die Halle ist momentan voll. Sobald wieder Platz frei ist, geht der Einlass weiter. Eure Tickets bleiben gültig. Achtet bitte auf die Anzeige.";
+const qr = "Euer Warteplatz ist erstellt. Bitte scannt den angezeigten QR-Code.";
+const current = () => FakeAudio.items.at(-1)!;
+const recorded = () => FakeAudio.items.filter(a=>!a.src.endsWith("/musik.mp3")).map(a=>a.src);
 beforeEach(() => {
   vi.useFakeTimers();
-  spoken.length = 0;
   FakeAudio.items.length = 0;
-  cancel.mockClear();
+  speak.mockClear();cancel.mockClear();getVoices.mockClear();toneStarts.mockClear();
   vi.stubGlobal("Audio", FakeAudio);
   vi.stubGlobal("AudioContext", FakeContext);
   vi.stubGlobal("requestAnimationFrame", () => 1);
   vi.stubGlobal("cancelAnimationFrame", () => undefined);
+  // Even a browser with available German TTS must never be used.
   vi.stubGlobal("window", { speechSynthesis: synth, SpeechSynthesisUtterance: FakeUtterance });
   vi.stubGlobal("SpeechSynthesisUtterance", FakeUtterance);
 });
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  expect(speak).not.toHaveBeenCalled();expect(cancel).not.toHaveBeenCalled();expect(getVoices).not.toHaveBeenCalled();
+  vi.useRealTimers(); vi.unstubAllGlobals();
+});
 describe("Durchsage-Warteschlange", () => {
-  it("spielt Signal, gesprochene Nachricht und vorhandene MP3 ohne Überlagerung", async () => {
-    const player = new ParkSound();
-    await player.start();
-    player.say([{signal:"notice"}, {speech:"Einlasspause"}, "regular"]);
-    expect(spoken).toHaveLength(0);
+  it("spielt Signal, passende Originalaufnahme und nächste MP3 nacheinander", async () => {
+    const player = new ParkSound(); await player.start();
+    player.say([{signal:"notice"}, {speech:FULL,fallback:"pause"}, "regular"]);
+    expect(toneStarts).toHaveBeenCalledTimes(2);
+    expect(recorded()).toEqual([]);
     vi.advanceTimersByTime(600);
-    expect(spoken.map(u=>u.text)).toEqual(["Einlasspause"]);
-    expect(spoken[0].lang).toBe("de-DE");
-    expect(FakeAudio.items.some(a=>a.src.endsWith("/regular.mp3"))).toBe(false);
-    spoken[0].onend?.();
-    expect(FakeAudio.items.at(-1)?.src).toBe("/park/regular.mp3");
+    expect(recorded()).toEqual(["/park/pause.mp3"]);
+    current().onended?.();
+    expect(recorded()).toEqual(["/park/pause.mp3","/park/regular.mp3"]);
     player.dispose();
   });
-  it("ersetzt veraltete Ansage, stoppt bei Stummschalten und erkennt hängen gebliebene Stimme", async () => {
-    const player = new ParkSound();
-    await player.start();
-    player.say([{speech:"Wartenummer 1"},"regular"]);
-    player.say([{speech:"Einlasspause"}]);
-    expect(cancel).toHaveBeenCalledTimes(1);
-    expect(spoken[0].onend).toBeNull();
-    expect(spoken.at(-1)?.text).toBe("Einlasspause");
+  it("ersetzt veraltete Aufnahme, stoppt bei Stummschalten und erkennt hängen gebliebene Aufnahme", async () => {
+    const player = new ParkSound(); await player.start();
+    player.say(["regular", "early"]);
+    const old = current();player.say([{speech:FULL,fallback:"pause"}]);
+    expect(old.onended).toBeNull();expect(old.paused).toBe(true);
+    expect(current().src).toBe("/park/pause.mp3");
     player.add("kasse-zu");
     vi.advanceTimersByTime(20_000);
-    expect(FakeAudio.items.at(-1)?.src).toBe("/park/kasse-zu.mp3");
+    expect(current().src).toBe("/park/kasse-zu.mp3");
     player.stop();
-    expect(FakeAudio.items.at(-1)?.paused).toBe(true);
+    expect(current().paused).toBe(true);
     player.say([{speech:"Nicht spielen"}]);
-    expect(spoken).toHaveLength(2);
+    expect(recorded()).toEqual(["/park/regular.mp3","/park/pause.mp3","/park/kasse-zu.mp3"]);
     player.dispose();
   });
-  it("hängt Kassen- und QR-Meldungen hinter Nummern an, dedupliziert QR", async () => {
+  it("hängt Kassen- und deduplizierte QR-Signale hinter Nummernsignal an", async () => {
     const player = new ParkSound(); await player.start();
-    player.say([{speech:"Wartenummern E 4 bis 6"}]);
+    player.say([{signal:"confirm"},{speech:"Wartenummern E 4 bis 6, bitte zum Haupteingang."}]);
     player.add("kasse-zu");
-    const qr = "Euer Warteplatz ist erstellt. Bitte scannt den angezeigten QR-Code.";
     player.append([{signal:"notice"},{speech:qr}]);
     player.append([{signal:"notice"},{speech:qr}]);
-    expect(cancel).not.toHaveBeenCalled();expect(spoken.map(u=>u.text)).toEqual(["Wartenummern E 4 bis 6"]);
-    spoken[0].onend?.();expect(FakeAudio.items.at(-1)?.src).toBe("/park/kasse-zu.mp3");
-    FakeAudio.items.at(-1)?.onended?.();vi.advanceTimersByTime(600);
-    expect(spoken.map(u=>u.text)).toEqual(["Wartenummern E 4 bis 6",qr]);spoken[1].onend?.();
-    expect(spoken).toHaveLength(2);player.dispose();
+    expect(recorded()).toEqual([]);
+    expect(toneStarts).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(600);expect(current().src).toBe("/park/kasse-zu.mp3");
+    current().onended?.();expect(toneStarts).toHaveBeenCalledTimes(4);
+    vi.advanceTimersByTime(600);
+    expect(toneStarts).toHaveBeenCalledTimes(4);expect(recorded()).toEqual(["/park/kasse-zu.mp3"]);player.dispose();
   });
-  it("nutzt bei fehlender Stimme nur den sachlich passenden vorhandenen Fallback", async () => {
-    vi.stubGlobal("window", {}); const player=new ParkSound();await player.start();
-    player.say([{speech:"Halle voll",fallback:"pause"},"ende"]);
-    expect(FakeAudio.items.at(-1)?.src).toBe("/park/pause.mp3");
-    FakeAudio.items.at(-1)?.onended?.();expect(FakeAudio.items.at(-1)?.src).toBe("/park/ende.mp3");
+  it("nutzt bei fehlender Aufnahme nur den exakt passenden statischen Originalclip", async () => {
+    const player=new ParkSound();await player.start();
+    player.say([{speech:FULL,fallback:"pause"}, {speech:"Wartezeit 10 Minuten",fallback:"pause"},"late16","ende"]);
+    expect(current().src).toBe("/park/pause.mp3");
+    current().onended?.();expect(recorded()).toEqual(["/park/pause.mp3","/park/ende.mp3"]);
     player.dispose();
   });
-  it("überspringt fehlende Sprachausgabe ohne die vorhandene MP3 zu blockieren", async () => {
-    vi.stubGlobal("window", {});
-    const player = new ParkSound();
-    await player.start();
-    player.say([{speech:"Ansage"},"ende"]);
-    expect(FakeAudio.items.at(-1)?.src).toBe("/park/ende.mp3");
+  it("bleibt auch im vollständigen Browser ohne Ersatz-TTS; nächste MP3 bleibt verfügbar", async () => {
+    const player = new ParkSound(); await player.start();
+    player.say([{speech:"Ansage"},{speech:"Wartenummern E 4 bis 6"},{speech:"Testdurchsage"},"ende"]);
+    expect(recorded()).toEqual(["/park/ende.mp3"]);
     player.dispose();
   });
 });
 
-it("wartende Korrekturen werden zusammengefasst, laufende alte Zeit und Freigabe sofort ersetzt", async()=>{
+it("wartende Korrektursignale werden zusammengefasst, laufende alte Zeit und Freigabe sofort ersetzt", async()=>{
   const player=new ParkSound(); await player.start();
   const time=(n:number)=>[{signal:"notice",tag:"wait-time"},{speech:`Wartezeit ${n} Minuten`,tag:"wait-time"}] as const;
-  player.say([{speech:"Halle ist momentan voll"}]);
+  player.say([{speech:FULL,fallback:"pause"}]);
   player.add("kasse-zu");
   for(const n of [15,20,25]) player.append([...time(n)]);
-  expect(spoken.map(u=>u.text)).toEqual(["Halle ist momentan voll"]);
-  spoken[0].onend?.();expect(FakeAudio.items.at(-1)?.src).toBe("/park/kasse-zu.mp3");FakeAudio.items.at(-1)?.onended?.();
-  vi.advanceTimersByTime(600);
-  expect(spoken.map(u=>u.text)).toEqual(["Halle ist momentan voll","Wartezeit 25 Minuten"]);
+  expect(recorded()).toEqual(["/park/pause.mp3"]);expect(toneStarts).not.toHaveBeenCalled();
+  current().onended?.();expect(current().src).toBe("/park/kasse-zu.mp3");current().onended?.();
+  expect(toneStarts).toHaveBeenCalledTimes(2);
   player.append([...time(30)]);
-  expect(spoken[1].onend).toBeNull();vi.advanceTimersByTime(600);
-  expect(spoken.at(-1)?.text).toBe("Wartezeit 30 Minuten");
+  expect(toneStarts).toHaveBeenCalledTimes(4);
   player.say(["fanfare",{speech:"Der Einlass wird fortgesetzt"}]);
-  expect(spoken.at(-1)?.onend).toBeNull();expect(FakeAudio.items.at(-1)?.src).toBe("/park/fanfare.mp3");
-  player.append([{speech:"Wartenummern E 1 bis 5"}]);
-  FakeAudio.items.at(-1)?.onended?.();expect(spoken.at(-1)?.text).toContain("fortgesetzt");
-  spoken.at(-1)?.onend?.();expect(spoken.at(-1)?.text).toContain("E 1 bis 5");
-  expect(spoken.map(u=>u.text)).not.toContain("Wartezeit 15 Minuten");
-  expect(spoken.map(u=>u.text)).not.toContain("Wartezeit 20 Minuten");
+  expect(current().src).toBe("/park/fanfare.mp3");
+  player.append([{signal:"confirm"},{speech:"Wartenummern E 1 bis 5, bitte zum Haupteingang."}]);
+  current().onended?.(); expect(toneStarts).toHaveBeenCalledTimes(6);
+  vi.advanceTimersByTime(1_200);
+  expect(toneStarts).toHaveBeenCalledTimes(6);
+  expect(recorded()).toEqual(["/park/pause.mp3","/park/kasse-zu.mp3","/park/fanfare.mp3"]);
   player.dispose();
 });

@@ -189,7 +189,7 @@
   "Park": {
     "soundOn": "Sound on",
     "soundOff": "Sound off",
-    "voiceTest": "Test announcement",
+    "voiceTest": "Test sound",
     "volume": "Volume",
     "musicChoose": "Choose your own music",
     "musicChange": "Choose other music",
@@ -310,7 +310,7 @@
     "tipsTitle": "Until then:",
     "tips": {
       "early": "Early Access first, then regular entry.",
-      "app": "Get the Tracacon App: event pass, raffle and card scanner."
+      "app": "Get the TRACACON App: scan cards, compare prices and discover binders."
     },
     "tryHour": "1 hour before start",
     "watchQr": "LIVE ENTRY ON YOUR PHONE",
@@ -1786,7 +1786,7 @@
   },
   "Privacy": {
     "title": "Privacy policy",
-    "updated": "Last updated: 31 December 2026",
+    "updated": "Last updated: 1 January 2027",
     "draft": "Draft: This privacy policy describes the app as it works today. It should be reviewed by a lawyer before the official launch. The German version is authoritative.",
     "responsible": "Controller",
     "responsibleMissing": "Operator details will be added before launch (see imprint).",
@@ -1942,6 +1942,7 @@
           "When you use the card scanner, the app sends a photo of the card (only the part showing the card) to our server at Cloudflare. There we compare it with our card catalogue. If the result is not clear, an AI from Cloudflare (Workers AI) reads the card's name, set code and number. Without your consent we do not store the photo. We count how many scans you make (daily limit and scan credit).",
           "Legal basis: Art. 6(1)(b) GDPR.",
           "Price check without an account: so we can count the 10 free scans, your browser stores a random identifier in a cookie with the first scan (180 days). We only keep a hash of it with your number of scans. To prevent abuse we also count scans per internet connection. For this we create a hash of the IP address that changes daily; we do not store the IP address itself for this. With the next free scan in the app we automatically delete identifiers not used for 180 days and connection hashes older than one day. Legal basis: Art. 6(1)(b) and (f) GDPR.",
+          "Free event price check (when enabled): When you open the event QR code, your browser receives a random identifier in a signed cookie (up to 24 hours; valid only until event access ends). To count the 50 admitted scan attempts per browser and prevent overload, we store the event, the random identifier and the quota used in the database. For individual attempts we also store technical attempt identifiers, timestamps and the number of reserved AI requests. We do not store card photos, account data or IP addresses in these quota records. Card photos are processed for recognition as described above. Attempt records older than three minutes are removed when another scan is admitted; remaining attempt records are retained until administrative cleanup or deletion of the relevant event configuration. Browser identifiers and used quotas are deleted with that event configuration.",
           "Improving the scanner (optional): If you agree, we store photos of cards the scanner was not sure about at Supabase (Frankfurt), together with the card you then add to your collection. An automated job at GitHub (GitHub, Inc., Microsoft, USA, certified under the EU-US Data Privacy Framework) uses Cloudflare Workers AI at night to compute a fingerprint (a series of numbers) and a tiny greyscale image of the card (40 × 56 pixels) and adds both to our card catalogue at Cloudflare. We then delete the photo. Photos that are not needed for this are deleted after 3 days (card not saved) or after 14 days at the latest.",
           "Legal basis: your consent (Art. 6(1)(a) GDPR). You can withdraw it at any time under Settings → Privacy. We then delete your stored photos and everything the scanner learned from them by the following night at the latest."
         ]
@@ -2580,6 +2581,7 @@
     "messeOffer": "Free today. No account needed.",
     "messeLeft": "{count, plural, =0 {Your event quota has been used.} one {# free event scan attempt left} other {# free event scan attempts left}}",
     "messeClosed": "The event price check is not active right now. You can still use the regular price check.",
+    "messePrivacy": "Privacy for the event price check",
     "messeNormal": "Regular price check",
     "messeWaiting": "Busy right now. Your photo is waiting to be recognised.",
     "messeRetry": "Try again",
@@ -3607,6 +3609,14 @@
     "total": "{count, plural, one {# ticket} other {# tickets}} will be drawn in total.",
     "tooFew": "There are more prizes than tickets in the draw.",
     "drawTitle": "3. Draw",
+    "roundColor": "Active round (ticket colour)",
+    "roundAll": "All colours (as before)",
+    "roundActive": "{color} · {count, plural, one {# open ticket} other {# open tickets}}",
+    "roundHint": "Choose one colour for this round. Tickets, prizes and past draws stay saved.",
+    "redrawColor": "A redraw stays within the colour {color}.",
+    "redrawEmpty": "No more open tickets in {color}; there will be no automatic redraw.",
+    "absentOnly": "Not here",
+    "roundEmpty": "No more tickets are open for this colour.",
     "left": "{left} of {count} left",
     "draw": "Draw ticket",
     "drawFor": "Draw a ticket for {name}",

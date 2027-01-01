@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import type { UserMenuData } from "@/components/user-menu";
 import { passPublic } from "@/lib/event-pass/data";
 import { getMyProfile } from "@/lib/auth";
-import { unreadNotificationCount } from "@/lib/notifications";
+import { touchPresence, unreadNotificationCount } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
 
 async function rpcCount(name: string) {
@@ -15,8 +15,7 @@ async function rpcCount(name: string) {
 
 /** Daten fürs Profilmenü (Zahlen, Beschriftungen) – einmal pro Seitenaufruf, für Kopfzeile und Profilseite. */
 export const getUserMenu = cache(async () => {
-  const t = await getTranslations("Nav");
-  const profile = await getMyProfile();
+  const [t, profile] = await Promise.all([getTranslations("Nav"), getMyProfile()]);
   const isTeam = profile?.role === "team" || profile?.role === "admin";
   const onboarded = Boolean(profile?.nickname);
   const [reports, feedback, unread, requests, notes, livePass] = await Promise.all([
@@ -67,5 +66,15 @@ export const getUserMenu = cache(async () => {
           },
         }
       : null;
-  return { profile, onboarded, isTeam, reports, feedback, unread, activity, menu };
+  return { t, profile, onboarded, isTeam, reports, feedback, unread, activity, menu };
 });
+
+/** Der Präsenzschreibvorgang bleibt abgewartet, blockiert aber nicht zusätzlich
+ * nach den parallelen Menüzählern. getMyProfile ist pro Render-Anfrage gecacht. */
+export async function getHeaderData() {
+  const [data] = await Promise.all([
+    getUserMenu(),
+    getMyProfile().then(profile => profile?.nickname ? touchPresence() : undefined),
+  ]);
+  return data;
+}
