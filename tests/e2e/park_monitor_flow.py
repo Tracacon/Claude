@@ -10,6 +10,7 @@ shots = sys.argv[2] if len(sys.argv) > 2 else None
 with sync_playwright() as pw:
     with pw.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"]) as browser:
         ctx = browser.new_context(viewport={"width": 1280, "height": 900})
+        ctx.route(re.compile(r"/api/einlass/[^/]+/monitor\?"), lambda route: route.fulfill(json={"error": "missing"}))
         team = ctx.new_page()
         team.goto(base + "/de/registrieren")
         team.get_by_label("E-Mail-Adresse").fill("entry-test@example.com")
@@ -49,7 +50,12 @@ with sync_playwright() as pw:
         look("start"); look("handy", 390, 844)
 
         errors = []
-        ctx.add_init_script("window.ton=[];const p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){ton.push(this.src.split('/').pop());return p.call(this)}")
+        ctx.add_init_script("""window.ton=[];window.durchsagen=[];
+            const p=HTMLMediaElement.prototype.play;
+            HTMLMediaElement.prototype.play=function(){ton.push(this.src.split('/').pop());return p.call(this)};
+            Object.defineProperty(window,"speechSynthesis",{value:{
+                getVoices:()=>[],cancel:()=>{},speak:u=>{durchsagen.push(u.text);setTimeout(()=>u.onend?.(),100)}
+            }});""")
         with team.expect_popup() as popup:
             team.get_by_role("button", name="Monitor öffnen").click()
         monitor = popup.value
@@ -119,7 +125,7 @@ with sync_playwright() as pw:
 
         press("Pause"); press("Bis zur Freigabe"); press("Pause starten · bis zur Freigabe")
         both("Booster-Pause")
-        assert "pause.mp3" in monitor.evaluate("ton")
+        monitor.wait_for_function("durchsagen.some(t => t.includes('Halle ist momentan voll')) || durchsagen.some(t => t.includes('vorübergehend pausiert'))", timeout=10000)
         fits(); shot("pause"); look("voll")
         press("Offen")
         press(re.compile("Plätze bestätigt"))
@@ -134,6 +140,7 @@ with sync_playwright() as pw:
         press("5 Min. länger")
         expect(monitor.locator(".tc-entry-delta")).to_have_text("+5 Min.")
         expect(timer).to_contain_text(re.compile(r"(19|20):\d\d"), timeout=10000)
+        monitor.wait_for_function("durchsagen.some(t => t.includes('Wartezeit wurde aktualisiert'))", timeout=10000)
         for number in range(1, 8):
             press("Nächste Nummer ausgeben")
             expect(team.get_by_text(f"Nr. E {number}", exact=True)).to_be_visible(timeout=8000)
@@ -144,6 +151,7 @@ with sync_playwright() as pw:
         press("Nummern E 1–5 aufrufen")
         press("Ja, E 1–5 auf dem Monitor zeigen")
         both("Nummern E 1–5")
+        monitor.wait_for_function("durchsagen.some(t => t.includes('Wartenummern E 1 bis 5'))", timeout=10000)
         fits(); shot("nummern", 4600); look("nummern")
         team.get_by_role("button", name="3", exact=True).click()
         press("Als eingelassen markieren")
@@ -168,6 +176,7 @@ with sync_playwright() as pw:
         team.get_by_role("link", name="Einlass", exact=True).click()
         expect(status).to_have_text("Monitor läuft", timeout=15000)
         both("Nummern E 1–5")
+        monitor.wait_for_function("durchsagen.some(t => t.includes('Wartenummern E 1 bis 5'))", timeout=10000)
         team.get_by_role("link", name="Termine", exact=True).first.click()  # ganz aus dem Menü hinaus
         expect(team).to_have_url(re.compile("/de/termine$"))
         team.go_back()

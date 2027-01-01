@@ -189,6 +189,7 @@
   "Park": {
     "soundOn": "Ton an",
     "soundOff": "Ton aus",
+    "voiceTest": "Testdurchsage",
     "volume": "Lautstärke",
     "musicChoose": "Eigene Musik wählen",
     "musicChange": "Andere Musik wählen",

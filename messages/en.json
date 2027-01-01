@@ -189,6 +189,7 @@
   "Park": {
     "soundOn": "Sound on",
     "soundOff": "Sound off",
+    "voiceTest": "Test announcement",
     "volume": "Volume",
     "musicChoose": "Choose your own music",
     "musicChange": "Choose other music",
