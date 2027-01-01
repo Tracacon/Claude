@@ -9,7 +9,7 @@ import {entryRange} from "@/lib/entry-wait";
 import {newDeskCode} from "@/lib/desk-wait";
 import { readKasseState as kasseState } from "@/lib/team-state-client";
 import { kasseCashOpen } from "@/lib/actions/kasse";
-import { deskNumber, euro, type KasseState, type KasseTier } from "@/lib/kasse";
+import { activeKasseTier, cashierTier, cashTenderCents, deskNumber, euro, type CashTender, type KasseState, type KasseTier } from "@/lib/kasse";
 
 const GIVEN = [500, 1000, 2000, 5000, 10000];
 
@@ -24,9 +24,11 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
   const locale = useLocale();
   const [state, setState] = useState(initial);
   const hasLate16 = tiers.some(x => x.key === "late16");
-  const [tierKey, setTierKey] = useState<string|null>(() => hasLate16 ? null : tiers.some((x) => x.key === initial.tier?.key) ? initial.tier!.key : tiers[0]?.key ?? "");
+  const [manualTier, setManualTier] = useState<string|null>(null);
+  const [basketTier, setBasketTier] = useState<KasseTier|null>(null);
   const [counts, setCounts] = useState<Record<string, number>>({});
-  const [given, setGiven] = useState<number | null>(null);
+  const [tender, setTender] = useState<CashTender>(null);
+  const given = cashTenderCents(tender);
   const [done, setDone] = useState<number | null>(null);
   const [entryResult,setEntryResult]=useState<{from:number|null;to:number|null;qr?:string;handoff?:string}|null>(null);
   const directRetry=useRef<{request:string;handoff:string;persons:number}|null>(null);
@@ -36,7 +38,8 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
   const [error, setError] = useState("");
   const [connected, setConnected] = useState(true);
   const [pending, start] = useTransition();
-  const tier = tiers.find((x) => x.key === (tierKey ?? state.tier?.key)) ?? tiers[0];
+  const active = activeKasseTier(tiers,state.tier?.key,state.berlinTime);
+  const tier = cashierTier(tiers,state.tier?.key,state.berlinTime,manualTier,basketTier);
   const lines = (tier?.items ?? []).filter((i) => counts[i.key] > 0).map((i) => ({ ...i, qty: counts[i.key] }));
   const total = lines.reduce((sum, l) => sum + l.cents * l.qty, 0);
   const persons = lines.reduce((sum, l) => sum + l.qty, 0);
@@ -47,27 +50,31 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
   const cashAllowed = !simplified || connected && state.deskOpen && (rehearsal || state.controlEnabled && state.pricesConfirmed);
   const staleNumber = ctx !== null && ctx > 0 && called !== ctx;
 
+  const refreshSerial = useRef(0);
+  const invalidateRefresh = useCallback(() => { ++refreshSerial.current; }, []);
   const refresh = useCallback(async () => {
-    const next = await kasseState({ event: eventId, rehearsal, at: null });
+    const serial = ++refreshSerial.current;
+    const next = await kasseState({ event: eventId, rehearsal, at: null }).catch(() => ({error:"unavailable"}));
+    if (serial !== refreshSerial.current) return;
     setConnected(!("error" in next));
     if (!("error" in next)) setState(next);
   }, [eventId, rehearsal]);
 
   useEffect(() => {
     const id = setInterval(() => { if (!document.hidden) void refresh().catch(() => setConnected(false)); }, 2500);
-    return () => clearInterval(id);
-  }, [refresh]);
+    return () => { clearInterval(id); invalidateRefresh(); };
+  }, [refresh,invalidateRefresh]);
 
   function add(key: string, delta: number) {
     setDone(null); setEntryResult(null); setError("");
     if (pending || simplified&&!cashAllowed&&delta>0) return;
-    if (ctx === null && delta > 0) { setCtx(called ?? 0); if(hasLate16&&tier)setTierKey(tier.key); }
+    if (ctx === null && delta > 0 && tier) { setCtx(called ?? 0); setBasketTier(structuredClone(tier)); }
     const next = { ...counts, [key]: Math.max(0, Math.min(50, (counts[key] ?? 0) + delta)) };
     setCounts(next);
     // Letztes Ticket entfernt: Korb ist leer, Kunde wieder frei
-    if (Object.values(next).every((n) => !n)) { setCtx(null); setGiven(null); if(hasLate16)setTierKey(null); }
+    if (Object.values(next).every((n) => !n)) { setCtx(null); setTender(null); setBasketTier(null); setManualTier(null); }
   }
-  function reset() { setCounts({}); setGiven(null); setError(""); setCtx(null); if(hasLate16)setTierKey(null); }
+  function reset() { setCounts({}); setTender(null); setError(""); setCtx(null); setBasketTier(null); setManualTier(null); }
 
   // Kunde mit Wartenummer hat bar bezahlt: Nummer abschließen, ohne Betrag
   function paid(number: number) {
@@ -94,7 +101,7 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
   return <section className="panel scroll-mt-16 space-y-1.5 p-2 max-[359px]:scroll-mt-14 sm:space-y-2 sm:p-3" aria-label={t("title")} data-testid="kasse-rechner">
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
       <h2 className="text-xl font-black max-[359px]:text-lg" data-testid="rechner-customer">{customer ? t("customer", { number: deskNumber(customer) }) : t("walkIn")}</h2>
-      <p className="text-xs font-bold max-[359px]:text-[11px]">{t("cashOnly")} · {t(state.deskOpen ? "deskOpen" : "deskClosed")}</p>
+      <p className="text-xs font-bold max-[359px]:text-[11px]">{t("cashOnly")}<span className="max-[359px]:hidden"> · {t(state.deskOpen ? "deskOpen" : "deskClosed")}<br/></span><span className="hidden max-[359px]:inline"> · </span><span data-testid="rechner-tariff" className="text-cream/85">{t(basketTier ? "tariffLocked" : manualTier ? "tariffManual" : "tariffActive", {time:tier.from})}</span></p>
     </div>
     {examplePrices && <p role="status" className="rounded-lg border border-sun bg-sun/15 px-2 py-1 text-xs font-bold">{t("examplePrices")}</p>}
     {ctx === 0 && called !== null && <p role="status" className="rounded-lg border border-sun bg-sun/15 px-2 py-1 text-sm font-bold" data-testid="rechner-waiting">{t("calledWhileDirect", { number: deskNumber(called) })}</p>}
@@ -116,8 +123,8 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
       <div className="min-w-0 space-y-1.5">
         <div className={`grid ${hasLate16?"grid-cols-4":"grid-cols-3"} gap-1 rounded-lg border border-line bg-night-2 p-0.5`} role="group" aria-label={t("category")}>
           {tiers.map((x) => <button type="button" key={x.key} aria-pressed={x.key === tier.key}
-            className={`${x.key === tier.key ? "btn-primary" : "btn-ghost"} min-h-11 min-w-0 px-1 py-1 text-sm leading-tight break-words`}
-            disabled={pending} onClick={() => { setTierKey(x.key); setGiven(null); setDone(null); }}>{hasLate16&&(x.key==="late"||x.key==="late16")?<span>Late Access<br/><small>{x.from}</small></span>:x.label}</button>)}
+            className={`${x.key === tier.key ? "btn-primary" : "btn-ghost"} min-h-11 min-w-0 px-1 py-1 text-sm leading-tight break-words ${hasLate16?"max-[359px]:px-0.5 max-[359px]:text-[10px] max-[359px]:leading-[1.05]":""} ${x.key===active?.key&&x.key!==tier.key?"ring-1 ring-brand ring-inset":""}`}
+            disabled={pending || !!basketTier} data-current={x.key===active?.key} onClick={() => { setManualTier(x.key===active?.key?null:x.key); setTender(null); setDone(null); }}><span>{hasLate16&&(x.key==="late"||x.key==="late16")?"Late Access":x.label}{hasLate16&&<><br/><small className="max-[359px]:text-[11px]">{x.from}</small></>}</span></button>)}
         </div>
         <ul className="grid grid-cols-3 gap-1.5" data-testid="rechner-ticket-grid">
           {tier.items.map((i) => <li key={i.key} className={`min-w-0 overflow-hidden rounded-xl border-2 bg-night-2 ${counts[i.key] ? "border-brand-ink" : "border-line"}`}>
@@ -143,22 +150,22 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
             <p className="text-xs font-bold leading-tight">{t("total")} · {t("persons", { persons })}</p>
             <strong className="text-3xl font-black leading-tight tabular-nums" data-testid="rechner-total">{euro(total, locale)}</strong>
           </div>
-          <button type="button" className="btn-ghost min-h-11 px-2 py-1 text-sm" disabled={pending || (!persons && given === null && ctx === null)} onClick={reset}>{t("reset")}</button>
+          <button type="button" className="btn-ghost min-h-11 px-2 py-1 text-sm" disabled={pending || (!persons && tender === null && ctx === null && manualTier === null)} onClick={reset}>{t("reset")}</button>
         </div>
 
         <div className="space-y-1" role="group" aria-label={t("given")}>
           <div className="grid grid-cols-3 gap-1 sm:grid-cols-6 md:grid-cols-3">
-            <button type="button" aria-pressed={persons>0 && given === total} className={`${persons>0 && given === total ? "btn-primary" : "btn-ghost"} min-h-11 px-1 py-1 text-sm`} disabled={pending || !persons} onClick={() => setGiven(total)}>{t("exact")}</button>
-            {GIVEN.map((c) => <button type="button" key={c} aria-pressed={given === c} className={`${given === c ? "btn-primary" : "btn-ghost"} min-h-11 px-1 py-1 text-sm`} disabled={pending || !persons}
-              onClick={() => setGiven(c)}>{euro(c, locale)}</button>)}
+            <button type="button" aria-pressed={tender?.kind === "exact" && given === total} className={`${tender?.kind === "exact" && given === total ? "btn-primary" : "btn-ghost"} min-h-11 px-1 py-1 text-sm`} disabled={pending || !persons} onClick={() => setTender({kind:"exact",cents:total})}>{t("exact")}</button>
+            {GIVEN.map((c) => <button type="button" key={c} aria-pressed={tender?.kind === "preset" && given === c} className={`${tender?.kind === "preset" && given === c ? "btn-primary" : "btn-ghost"} min-h-11 px-1 py-1 text-sm`} disabled={pending || !persons}
+              onClick={() => setTender({kind:"preset",cents:c})}>{euro(c, locale)}</button>)}
           </div>
           <div className="grid grid-cols-2 items-stretch gap-1.5">
             <label className="min-w-0 text-[11px] font-bold leading-tight">{t("givenOther")}
-              <input type="number" inputMode="decimal" disabled={pending || !persons} min="0" step="0.01" className="input mt-0.5 min-h-11 min-w-0 px-2 py-1" value={given === null || GIVEN.includes(given) || given === total ? "" : String(given / 100)}
-                onChange={(e) => { const v = Math.round(parseFloat(e.target.value.replace(",", ".")) * 100); setGiven(Number.isFinite(v) && v >= 0 ? v : null); }} />
+              <input type="text" inputMode="decimal" disabled={pending || !persons} maxLength={8} className="input mt-0.5 min-h-11 min-w-0 px-2 py-1" value={tender?.kind==="custom" ? tender.raw : ""}
+                aria-invalid={tender?.kind==="custom" && tender.raw!=="" && given===null} onChange={(e) => setTender({kind:"custom",raw:e.target.value})} />
             </label>
             <div className={`flex min-w-0 items-center rounded-lg border px-1.5 py-1 ${change === null ? "border-line text-cream/75" : change>=0?"border-ok bg-ok/15":"border-danger bg-danger/10"}`}>
-              {change===null?<p className="text-[11px] leading-tight" data-testid="rechner-need-given">{t("needGiven")}</p>:
+              {change===null?<p className="text-[11px] leading-tight" data-testid="rechner-need-given">{t(tender?.kind==="custom"&&tender.raw!==""?"invalidGiven":"needGiven")}</p>:
                 <p className="break-words text-sm font-black leading-tight sm:text-base" role="status" data-testid="rechner-change">{t(change>=0?"change":"missing", { amount: euro(Math.abs(change), locale) })}</p>}
             </div>
           </div>

@@ -72,7 +72,13 @@ with sync_playwright() as pw:
         shot(anna, "kassenrechner")
         if shots:
             rechner.screenshot(path=f"{shots}/kassenrechner-ganz.png")
+        expect(rechner.get_by_role("button", name="Early Access")).to_be_disabled()
+        expect(rechner.get_by_test_id("rechner-total")).to_have_text("16,80 €")
+        rechner.get_by_role("button",name="Leeren").click()
         rechner.get_by_role("button", name="Early Access").click()
+        rechner.get_by_role("button", name=re.compile("Erwachsene")).first.click()
+        rechner.get_by_role("button", name=re.compile("Erwachsene")).first.click()
+        rechner.get_by_role("button", name=re.compile("Kinder")).first.click()
         expect(rechner.get_by_test_id("rechner-total")).to_have_text("59,70 €")
         rechner.get_by_role("button", name="100,00 €").click()
         expect(rechner.get_by_test_id("rechner-change")).to_have_text("Rückgeld: 40,30 €")

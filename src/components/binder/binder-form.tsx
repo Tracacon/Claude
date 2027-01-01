@@ -2,7 +2,7 @@
 
 import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { FormError } from "@/components/form-error";
 import { ImageCropper } from "@/components/image-cropper";
 import { PhotoSourceSheet } from "@/components/photo-source-sheet";
@@ -21,6 +21,7 @@ import { PHOTO_BUCKET, photoUrl } from "@/lib/marketplace";
 import { createClient } from "@/lib/supabase/client";
 import { BinderCover } from "./binder-cover";
 import { useReturn } from "@/lib/use-return";
+import { createBinderSaveQueue } from "@/lib/binder-save-queue";
 
 type Section = "color" | "effect" | "visibility" | null;
 type SaveState = "idle" | "saving" | "saved" | "error";
@@ -72,6 +73,7 @@ export function BinderForm({
   const [open, setOpen] = useState<Section>(null);
   const [save, setSave] = useState<SaveState>("idle");
   const [saveError, setSaveError] = useState<string | undefined>();
+  const [finishing, setFinishing] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(false);
   const [crop, setCrop] = useState<{ img: HTMLImageElement; url: string } | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -115,53 +117,75 @@ export function BinderForm({
   }, []);
 
   // --- Automatisch speichern -------------------------------------------------------
-  const latest = useRef({ id, name, color, effect, visibility, cover: cover?.id ?? null });
-  latest.current = { id, name, color, effect, visibility, cover: cover?.id ?? null };
-  const busy = useRef(false);
-  const again = useRef(false);
+  const latest = useRef({ name, color, effect, visibility, cover: cover?.id ?? null });
+  const initialDraft = useRef({ name, color, effect, visibility, cover: cover?.id ?? null });
+  useLayoutEffect(() => { latest.current = { name, color, effect, visibility, cover: cover?.id ?? null }; }, [name, color, effect, visibility, cover?.id]);
   const first = useRef(true);
+  const finishGuard = useRef(false);
+  const timer = useRef<number | null>(null);
+  const queue = useRef<ReturnType<typeof createBinderSaveQueue> | null>(null);
+  function getQueue() {
+    if (!queue.current) queue.current = createBinderSaveQueue({
+    id: binder?.id ?? null,
+    initial: initialDraft.current,
+    read: () => latest.current,
+    save: autosaveBinder,
+    onId: (newId) => {
+      setId(newId);
+      // Adresse auf "bearbeiten" umstellen, damit Neuladen bzw. Zurück den Binder behält.
+      window.history.replaceState(window.history.state, "", window.location.pathname.replace(/\/binder\/neu$/, `/binder/${newId}/bearbeiten`));
+    },
+    onStatus: (status, error) => {
+      setSave(status);
+      setSaveError(error);
+    },
+    });
+    return queue.current;
+  }
 
-  async function persist() {
-    if (busy.current) {
-      again.current = true;
-      return;
-    }
-    const v = latest.current;
-    if (v.name.trim() === "") return; // ohne Namen wird (noch) nichts angelegt
-    busy.current = true;
-    setSave("saving");
-    const r = await autosaveBinder({ id: v.id, name: v.name, color: v.color, effect: v.effect, visibility: v.visibility, cover: v.cover });
-    busy.current = false;
-    if (!v.id && r.id) {
-      setId(r.id);
-      latest.current.id = r.id;
-      // Adresse auf "bearbeiten" umstellen, damit Neuladen bzw. Zurück den Binder behält
-      window.history.replaceState(window.history.state, "", window.location.pathname.replace(/\/binder\/neu$/, `/binder/${r.id}/bearbeiten`));
-    }
-    if (r.error) {
-      setSave("error");
-      setSaveError(r.error);
-    } else {
-      setSave("saved");
-      setSaveError(undefined);
-    }
-    if (again.current) {
-      again.current = false;
-      void persist();
+  function persist() {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+    return getQueue().flush();
+  }
+
+  async function finish() {
+    if (finishGuard.current || uploading) return;
+    finishGuard.current = true;
+    setFinishing(true);
+    try {
+      if (await persist()) {
+        const savedId = getQueue().getId();
+        if (savedId) goTo(`/u/${nickname}/binder/${savedId}`);
+      }
+    } finally {
+      finishGuard.current = false;
+      setFinishing(false);
     }
   }
 
-  // Name: kurz nach dem Tippen speichern; alles andere sofort
+  // Name erst nach kurzer Schreibpause speichern. Sichtbarkeit sofort speichern,
+  // damit ein privater Binder nicht noch unnötig öffentlich bleibt.
   useEffect(() => {
     if (first.current) {
       first.current = false;
       return;
     }
-    const timer = window.setTimeout(() => void persist(), 700);
-    return () => window.clearTimeout(timer);
-    // persist liest den Stand über latest
+    if (!name.trim()) return;
+    timer.current = window.setTimeout(() => void persist(), 700);
+    return () => { if (timer.current !== null) window.clearTimeout(timer.current); };
+    // persist liest den Stand über latest.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name, color, effect, visibility, cover?.id]);
+
+  // Den Wechsel der Sichtbarkeit getrennt und ohne Debounce speichern.
+  const previousVisibility = useRef(visibility);
+  useEffect(() => {
+    if (previousVisibility.current === visibility) return;
+    previousVisibility.current = visibility;
+    if (name.trim()) void persist();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visibility]);
 
   // --- Titelbild ---------------------------------------------------------------------
   async function pickCover(files: File[]) {
@@ -375,8 +399,8 @@ export function BinderForm({
       </div>
 
       {id && (
-        <button type="button" onClick={() => goTo(`/u/${nickname}/binder/${id}`)} className="btn-primary w-full">
-          {t("done")}
+        <button type="button" onClick={() => void finish()} disabled={finishing || uploading} className="btn-primary w-full">
+          {finishing ? t("autosaving") : t("done")}
         </button>
       )}
 

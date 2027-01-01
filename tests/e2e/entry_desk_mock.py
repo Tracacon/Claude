@@ -65,6 +65,15 @@ class EntryHandler(Handler):
         elif name in ("entry_hall_tick", "entry_hall_change"):
             st, d = (data["p_station"], data["p_delta"]) if name == "entry_hall_tick" else ("band" if data["p_delta"] > 0 else "out", abs(data["p_delta"]))
             hall["ticks"].append((uid, st, d)); hall["counters"][uid] = dict(station=st, seen=now)
+        elif name == "entry_hall_tick_many":
+            st = data["p_station"]
+            ops = hall.setdefault("ops", set())
+            for op in data["p_ops"]:
+                k = (uid, op["op"])
+                if k not in ops:
+                    ops.add(k)
+                    hall["ticks"].append((uid, st, op["delta"]))
+            hall["counters"][uid] = dict(station=st, seen=now)
         elif name == "entry_hall_scan":
             hall["scans"].append(dict(scanned=data["p_scanned"], at=now_iso(), by=profiles[uid]["nickname"], user=uid))
         elif name == "entry_hall_set":
@@ -83,7 +92,7 @@ class EntryHandler(Handler):
         return self.send(200, dict(inside=max(0, raw() + hall["correction"]), capacity=hall["capacity"], at=now_iso(),
                                    scanned=last and last["scanned"], scannedAt=last and last["at"], scannedBy=last and last["by"],
                                    band=sum(d for _, st, d in hall["ticks"] if st == "band"), out=sum(d for _, st, d in hall["ticks"] if st == "out"),
-                                   correction=hall["correction"], sold=getattr(self, "sold_persons", lambda k: 0)(key), people=people,
+                                   correction=hall["correction"], paidWait=0, sold=getattr(self, "sold_persons", lambda k: 0)(key), people=people,
                                    scans=[dict(scanned=x["scanned"], at=x["at"], by=x["by"]) for x in reversed(hall["scans"][-5:])],
                                    me=uid, mine=hall["counters"].get(uid, {}).get("station"), serverNow=now_iso()))
 
@@ -99,7 +108,7 @@ class EntryHandler(Handler):
                 return self.send(403, {"code": "42501", "message": "forbidden"})
             self.times[data["p_event"]] = {k: data["p_" + k] for k in ("early", "regular", "late", "ends")}
             return self.send(200, {"times": self.times[data["p_event"]]})
-        if name in ("entry_reason_set", "entry_hall_get", "entry_hall_change", "entry_hall_set", "entry_hall_join", "entry_hall_tick", "entry_hall_scan"):
+        if name in ("entry_reason_set", "entry_hall_get", "entry_hall_change", "entry_hall_set", "entry_hall_join", "entry_hall_tick", "entry_hall_tick_many", "entry_hall_scan"):
             return self.extra_rpc(name, data)
         # v4 = v3 mit dem Grund der Einlasspause
         reason = name == "entry_status_v4"

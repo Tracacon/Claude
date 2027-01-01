@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { CachedPriceRow } from "@/lib/collection-value";
 
 const mocks = vi.hoisted(() => ({
-  getCardPrices: vi.fn(),
+  getCardPricesResult: vi.fn(),
   userRpc: vi.fn(),
   adminRpc: vi.fn(),
   hasServiceKey: vi.fn(),
@@ -9,7 +10,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env", () => ({ isSupabaseConfigured: () => true }));
-vi.mock("@/lib/card-prices", () => ({ getCardPrices: mocks.getCardPrices }));
+vi.mock("@/lib/card-prices", () => ({ getCardPricesResult: mocks.getCardPricesResult }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: mocks.userRpc }) }));
 vi.mock("@/lib/service", () => ({
   hasServiceKey: mocks.hasServiceKey,
@@ -190,7 +191,7 @@ describe("Sammlungswert-Aggregation & Refresh-Sicherheit (Paket B)", () => {
     };
 
     // Fall 1: TCGdex liefert null (Anbieterfehler)
-    mocks.getCardPrices.mockResolvedValueOnce(null);
+    mocks.getCardPricesResult.mockResolvedValueOnce({ status: "unavailable" });
     mocks.userRpc.mockImplementation(async (fn: string) => {
       if (fn === "get_collection_valuation_data") {
         return { data: { allowed: true, is_owner: true, public_enabled: false, items: [staleItem], public_summary: null }, error: null };
@@ -207,12 +208,12 @@ describe("Sammlungswert-Aggregation & Refresh-Sicherheit (Paket B)", () => {
     // Fall 2: TCGdex liefert Preis, aber Cache-Write schlägt fehl → ebenfalls kein Snapshot
     vi.clearAllMocks();
     mocks.hasServiceKey.mockReturnValue(true);
-    mocks.getCardPrices.mockResolvedValueOnce({
+    mocks.getCardPricesResult.mockResolvedValueOnce({status: "ok", prices: {
       updated: "2026-12-15T08:00:00.000Z",
       idProduct: 733555,
       normal: { trend: 8, low: 0.2, avg1: 7.5, avg7: 7.9, avg30: 8.2 },
       reverse: null,
-    });
+    }});
     mocks.adminRpc.mockResolvedValueOnce({ error: { message: "db error" } });
     mocks.userRpc.mockImplementation(async (fn: string) => {
       if (fn === "get_collection_valuation_data") {
@@ -230,12 +231,12 @@ describe("Sammlungswert-Aggregation & Refresh-Sicherheit (Paket B)", () => {
     // Fall 3: Preisabruf UND Server-Cache-Write klappen → serverseitiger Snapshot wird ausgelöst
     vi.clearAllMocks();
     mocks.hasServiceKey.mockReturnValue(true);
-    mocks.getCardPrices.mockResolvedValueOnce({
+    mocks.getCardPricesResult.mockResolvedValueOnce({status: "ok", prices: {
       updated: "2026-12-15T08:00:00.000Z",
       idProduct: 733555,
       normal: { trend: 8, low: 0.2, avg1: 7.5, avg7: 7.9, avg30: 8.2 },
       reverse: null,
-    });
+    }});
     mocks.adminRpc.mockResolvedValueOnce({ error: null });
     mocks.userRpc.mockImplementation(async (fn: string) => {
       if (fn === "get_collection_valuation_data") {
@@ -254,4 +255,37 @@ describe("Sammlungswert-Aggregation & Refresh-Sicherheit (Paket B)", () => {
     expect(mocks.userRpc).toHaveBeenCalledWith("capture_my_collection_value_snapshot");
     expect(ok?.history).toEqual([{ day: "2026-12-16", totalCents: 800, valuedCount: 1, cardCount: 1, basisHash: "h1" }]);
   });
+
+  it("speichert definitiv unbepreiste Karten negativ und lässt nachfolgende Karten sowie Verlauf weiterlaufen", async () => {
+    const items = Array.from({ length: 10 }, (_, i) => ({
+      id: `${i}`, title: `Karte ${i}`, tcg: "pokemon", kind: "single", offer: "trade", status: "collection", quantity: 1,
+      price_cents: null, estimated_value_cents: null, card_ref: `tcgdex:promo-${i}`, variant: "normal", binder_id: null,
+      owner_id: "u1", card_image: null, cover_photo_id: null, cache: null as CachedPriceRow | null,
+    }));
+    const priced = { updated: null, idProduct: 123, normal: { trend: 3, low: null, avg1: null, avg7: null, avg30: null }, reverse: null };
+    mocks.getCardPricesResult.mockImplementation(async (ref: string) => ({ status: "ok", prices: ref === "tcgdex:promo-9" ? priced : null }));
+    mocks.userRpc.mockImplementation(async (fn: string) => fn === "get_collection_valuation_data"
+      ? { data: { allowed: true, is_owner: true, public_enabled: false, items }, error: null }
+      : { data: [], error: null });
+    mocks.adminRpc.mockImplementation(async (_fn: string, args: Record<string, unknown>) => {
+      const item = items.find((entry) => entry.card_ref === args.p_card_ref)!;
+      item.cache = { ...baseCache, id_product: args.p_id_product as number | null, normal_trend_cents: args.p_normal_trend_cents as number | null,
+        normal_avg30_cents: null, normal_avg7_cents: null, normal_avg1_cents: null, normal_low_cents: null,
+        reverse_trend_cents: null, reverse_avg30_cents: null, reverse_avg7_cents: null, reverse_low_cents: null,
+        source_updated_at: null, fetched_at: new Date().toISOString() };
+      return { error: null };
+    });
+    expect((await getCollectionValuation("Ana"))?.stalePendingCount).toBe(2);
+    expect(mocks.adminRpc).toHaveBeenCalledTimes(8);
+    expect(mocks.adminRpc).toHaveBeenCalledWith("upsert_card_price_cache", expect.objectContaining({ p_card_ref: "tcgdex:promo-0", p_id_product: null, p_normal_trend_cents: null }));
+    expect(mocks.userRpc).not.toHaveBeenCalledWith("capture_my_collection_value_snapshot");
+    const after = await getCollectionValuation("Ana");
+    expect(after?.stalePendingCount).toBe(0);
+    expect(after?.valuedCards).toBe(1);
+    expect(after?.unvaluedCards).toBe(9);
+    expect(after?.totalCents).toBe(300);
+    expect(mocks.userRpc).toHaveBeenCalledWith("capture_my_collection_value_snapshot");
+    expect(mocks.adminRpc).toHaveBeenCalledTimes(10);
+  });
+
 });

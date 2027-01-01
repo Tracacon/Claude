@@ -4,7 +4,7 @@ import { RedirectType } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
-import { attachPhysicalVisit } from "@/lib/event-pass/physical-visit";
+import { attachPhysicalVisit, visitRewardDestination } from "@/lib/event-pass/physical-visit";
 import { takeDeskWait } from "@/lib/desk-wait-return";
 import { takeBring } from "@/lib/bring-login";
 import { takePendingCheckin } from "@/lib/checkin";
@@ -60,10 +60,11 @@ export async function completeOnboarding(_prev: FormState, formData: FormData): 
 
   revalidatePath("/", "layout");
   const locale = await getLocale();
-  await attachPhysicalVisit(user.id).catch(() => undefined);
+  const reward = await attachPhysicalVisit(user.id).catch(() => null);
   const dealer = await enterPortal();
   // Keine Rollen-Frage mehr am Anfang: Neue sind Besucher, die Rolle lässt sich im Profil angeben
-  return redirect({ href: (await takePendingCheckin()) ?? (await takePendingStationOrReturn()) ?? (await takeFlyerPriceCheck()) ?? (await takeDeskWait()) ?? (dealer ? "/haendler" : (await takeBring()) ?? "/profil"), locale }, RedirectType.replace);
+  const destination = (await takePendingCheckin()) ?? (await takePendingStationOrReturn()) ?? (await takeFlyerPriceCheck()) ?? (await takeDeskWait()) ?? (dealer ? "/haendler" : (await takeBring()) ?? "/profil");
+  return redirect({ href: visitRewardDestination(reward, destination) ?? "/profil", locale }, RedirectType.replace);
 }
 
 function passwordErrorCode(code?: string) {

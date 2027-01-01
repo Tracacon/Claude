@@ -65,25 +65,41 @@ export async function physicalScan(request: NextRequest, locale: string, kind: "
   }
   if (kind === "station" && user) {
     try {
-      const reward = await runStation(code);
-      if (result.first === false) return to(reward);
+      // Der Vor-Ort-Beleg und die Stationsbelohnung sind getrennt. Auch beim ersten
+      // Besuch muss das Ergebnis der (bereits eingelösten) Station sichtbar sein.
+      return to(await runStation(code));
     } catch { /* Besuch und Los bleiben gespeichert, auch wenn eine Belohnung nicht eingelöst werden konnte. */ }
   }
   return to("/messepass");
 }
 
-/** Der Gast kann sich später anmelden; die normalen Stationsregeln bleiben auch dann gültig. */
-export async function attachPhysicalVisit(user: string) {
-  if (!(await linkedVisitEvent())) return;
+/** Nur der zuletzt neu eingelöste Stationsbeleg darf den normalen Messepass-Rückweg ersetzen. */
+export function visitRewardDestination(reward: string | null, destination: string | null | undefined) {
+  return reward && (!destination || destination === "/messepass" || destination === "/profil")
+    ? reward : destination ?? null;
+}
+
+/** Der Gast kann sich später anmelden; die normalen Stationsregeln bleiben auch dann gültig.
+ * Das Ergebnis einer neu eingelösten Station wird dem Login für den passenden Rückweg mitgegeben.
+ */
+export async function attachPhysicalVisit(user: string): Promise<string | null> {
+  if (!(await linkedVisitEvent())) return null;
   const token = await serverToken();
-  if (!token) return;
+  if (!token) return null;
   const { data, error } = await serviceClient().rpc("event_pass_attach_visit", { p_hash: browserHash(token), p_user: user });
-  if (error || data?.status !== "ok") return;
+  if (error || data?.status !== "ok") return null;
   const codes: unknown[] = Array.isArray(data.station_codes) ? data.station_codes : [];
+  let reward: string | null = null;
   for (const code of new Set(codes.slice(0, 10))) {
     if (typeof code !== "string" || !STATION_CODE_PATTERN.test(code)) continue;
-    try { await runStation(code); } catch { /* Nicht zulässige Belohnungen werden nicht erzwungen. */ }
+    try {
+      const result = await runStation(code);
+      // Ein bereits eingesammelter oder geschlossener Beleg soll den nächsten Login
+      // nicht wieder auf eine Stationsseite umleiten.
+      if (result === `/stationen/${code}?neu=1`) reward = result;
+    } catch { /* Nicht zulässige Belohnungen werden nicht erzwungen. */ }
   }
+  return reward;
 }
 
 export async function physicalTicketStatus(ticketId?: string | null) {

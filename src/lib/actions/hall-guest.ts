@@ -68,3 +68,17 @@ export async function stepHallGuest(input:z.input<typeof stepSchema>):Promise<Ha
   if("closed" in r) jar.delete(HALL_GUEST_COOKIE);
   return r;
 }
+
+
+const guestBatchSchema=z.object({event:z.uuid(),guest:z.uuid(),place:z.enum(hallPlaces),ops:z.array(z.object({op:z.uuid(),delta:z.union([z.literal(-1),z.literal(1),z.literal(5)])})).min(1).max(100)});
+export async function tickHallGuestMany(input:z.input<typeof guestBatchSchema>):Promise<HallGuestState|HallGuestFailure> {
+  const x=guestBatchSchema.safeParse(input);
+  if(!x.success || !hasServiceKey() || !isSelectableHallPlace(x.data.event,x.data.place)) return {error:"invalid"};
+  const jar=await cookies(),s=verifyHallGuestToken(jar.get(HALL_GUEST_COOKIE)?.value,serviceKey());
+  if(!s || s.event!==x.data.event) return {error:"expired"};
+  const {event,guest,place,ops}=x.data;
+  const {data,error}=await serviceClient().rpc("entry_hall_guest_tick_many",{p_event:event,p_session:hash(s.secret),p_guest:guest,p_place:place,p_ops:ops});
+  const r=result<HallGuestState>(data,error);
+  if("error" in r)return r.error==="missing"?{error:"batch_missing"}:r;
+  return r.id===guest&&r.place===place&&Number.isInteger(r.count)?r:{error:"unavailable"};
+}

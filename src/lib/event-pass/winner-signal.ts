@@ -3,13 +3,19 @@ import type { PublicDraw } from "./model";
 export type WinnerWindow = { startsAt: string; endsAt: string };
 export type WinnerCopy = { headline: string; next: string; number: string; dismiss: string };
 
-export function matchWinner(number: string, value: unknown): PublicDraw | null {
-  if (!value || typeof value !== "object" || !("draw" in value)) return null;
+/** undefined: keine bestätigte Antwort; null: Server meldet ausdrücklich keinen eigenen Gewinn. */
+export function readWinnerStatus(number: string, value: unknown): PublicDraw | null | undefined {
+  if (!value || typeof value !== "object" || !("draw" in value)) return undefined;
   const draw = value.draw;
-  if (!draw || typeof draw !== "object" || !("number" in draw) || draw.number !== number ||
+  if (draw === null) return null;
+  if (!draw || typeof draw !== "object" || !("number" in draw) || typeof draw.number !== "string" || !/^[AL]-\d{4,}$/.test(draw.number) ||
     !("id" in draw) || typeof draw.id !== "string" || !draw.id ||
-    !("prize" in draw) || typeof draw.prize !== "string") return null;
-  return { id: draw.id, number, prize: draw.prize };
+    !("prize" in draw) || typeof draw.prize !== "string") return undefined;
+  return draw.number !== number ? null : { id: draw.id, number, prize: draw.prize };
+}
+
+export function matchWinner(number: string, value: unknown): PublicDraw | null {
+  return readWinnerStatus(number, value) ?? null;
 }
 
 export function winnerPollStart(window: WinnerWindow, rehearsal: boolean, now = Date.now()): number | null {
