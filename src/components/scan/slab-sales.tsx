@@ -37,71 +37,76 @@ function loadSales(slab: Key) {
   return p;
 }
 
-/** So viele Verkäufe stehen sofort in der Liste, der Rest auf Wunsch */
-const FIRST = 4;
+/** Pfeil an aufklappbaren Zeilen, dreht sich beim Öffnen (das details-Element braucht die Klasse group) */
+export const Arrow = () => (
+  <svg viewBox="0 0 24 24" className="size-5 shrink-0 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
+);
 
-/** Letzte Verkäufe derselben Karte in derselben Note, direkt in der App. Ohne Antwort erscheint nichts, die Links bleiben */
-export function SlabSales({ slab, number }: { slab: Slab; number: string | null }) {
-  const t = useTranslations("Slab");
-  const format = useFormatter();
+export type SalesState = "none" | "loading" | "missing" | "other" | "ready";
+
+/** Verkäufe und POP-Zahl zur Nummer des Slabs. „missing“: keine Antwort, „other“: Nummer gehört zu einer anderen Karte oder Note */
+export function useSlabSales(slab: Slab, number: string | null, enabled: boolean): { state: SalesState; answer: SlabMarketAnswer | null } {
   const { company, cert } = slab;
   const key = keyOf(slab);
-  const [all, setAll] = useState(false);
-  const [state, setState] = useState<{ key: string; answer: SlabMarketAnswer | null } | null>(null);
+  const on = enabled && hasMarket({ company, cert });
+  const [got, setGot] = useState<{ key: string; answer: SlabMarketAnswer | null } | null>(null);
   useEffect(() => {
-    if (!hasMarket({ company, cert })) return;
+    if (!on) return;
     let gone = false;
-    void loadSales({ company, cert }).then((answer) => { if (!gone) setState({ key, answer }); });
+    void loadSales({ company, cert }).then((answer) => { if (!gone) setGot({ key, answer }); });
     return () => { gone = true; };
-  }, [company, cert, key]);
+  }, [company, cert, key, on]);
+  if (!on) return { state: "none", answer: null };
+  if (got?.key !== key) return { state: "loading", answer: null };
+  if (!got.answer) return { state: "missing", answer: null };
+  return { state: marketFits(slab, number, got.answer.market) ? "ready" : "other", answer: got.answer };
+}
 
-  if (!hasMarket(slab)) return null;
-  if (state?.key !== key) return <p role="status" className="card font-semibold" data-testid="slab-sales-loading">{t("salesLoading")}</p>;
-  if (!state.answer) return null;
-
-  const { market, usdPerEur } = state.answer;
-  if (!marketFits(slab, number, market)) return <p role="status" className="card font-semibold" data-testid="slab-sales-other">{t("salesOther", { card: market.title })}</p>;
+/** Letzte Verkäufe derselben Karte in derselben Note: letzter und mittlerer Preis, Kurve, Liste zum Aufklappen */
+export function SlabSales({ state, answer }: { state: SalesState; answer: SlabMarketAnswer | null }) {
+  const t = useTranslations("Slab");
+  const format = useFormatter();
+  if (state === "none") return null;
+  if (state === "loading") return <p role="status" className="font-semibold" data-testid="slab-sales-loading">{t("salesLoading")}</p>;
+  if (!answer) return <p role="status" data-testid="slab-sales-missing">{t("salesMissing")}</p>;
+  const { market, usdPerEur } = answer;
+  if (state === "other") return <p role="status" className="font-semibold" data-testid="slab-sales-other">{t("salesOther", { card: market.title })}</p>;
 
   const dollar = (usd: number) => format.number(usd, { style: "currency", currency: "USD", maximumFractionDigits: usd >= 100 ? 0 : 2 });
   const euro = (usd: number) => format.number(usd / usdPerEur!, { style: "currency", currency: "EUR", maximumFractionDigits: usd >= 100 ? 0 : 2 });
-  const price = (usd: number, big = false) => usdPerEur
-    ? <>{t("about", { price: euro(usd) })}<span className={`font-sans font-normal text-cream/70 ${big ? "block text-sm" : "ml-1 text-sm"}`}>{dollar(usd)}</span></>
-    : dollar(usd);
+  const price = (usd: number) => (usdPerEur ? t("about", { price: euro(usd) }) : dollar(usd));
   const day = (iso: string) => format.dateTime(new Date(iso), { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Berlin" });
   const middle = middlePrice(market.sales);
   const last = market.sales[0];
-  const tile = "rounded-xl border-2 border-ink p-3";
+  if (!last) return <p data-testid="slab-sales">{t(market.salesKnown ? "salesNone" : "salesDown")}</p>;
+  const tile = "rounded-xl border-2 border-ink px-3 py-2";
   return (
-    <section className="card space-y-3" aria-labelledby="slab-sales" data-testid="slab-sales">
-      <h2 id="slab-sales" className="text-xl font-bold">{t("salesTitle", { label: [company, market.grade].filter(Boolean).join(" ") })}</h2>
-      {last ? (
-        <>
-          <dl className={`grid gap-2 ${middle ? "grid-cols-2" : ""}`}>
-            <div className={`${tile} bg-brand/20`}>
-              <dt className="text-sm">{t("lastSale", { date: day(last.date) })}</dt>
-              <dd className="font-display text-2xl font-extrabold">{price(last.usd, true)}</dd>
-            </div>
-            {middle && (
-              <div className={tile}>
-                <dt className="text-sm">{t("middle", { count: market.sales.length })}</dt>
-                <dd className="font-display text-2xl font-extrabold">{price(middle, true)}</dd>
-              </div>
-            )}
-          </dl>
-          {market.sales.length >= 3 && <SlabSalesChart key={market.sales[0].date + market.title} currency={usdPerEur ? "EUR" : "USD"} sales={market.sales} value={(usd) => (usdPerEur ? usd / usdPerEur : usd)} money={(usd) => (usdPerEur ? t("about", { price: euro(usd) }) : dollar(usd))} day={day} />}
-          <ul className="divide-y divide-line">
-            {(all ? market.sales : market.sales.slice(0, FIRST)).map((s, i) => (
-              <li key={i} className="flex min-h-11 items-center justify-between gap-3 py-1.5">
-                <span className="text-sm">{day(s.date)}{s.place && <> · {s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer" className="link inline-block py-2">{s.place}</a> : s.place}</>}</span>
-                <span className="text-right font-bold">{price(s.usd)}</span>
-              </li>
-            ))}
-          </ul>
-          {!all && market.sales.length > FIRST && <button type="button" onClick={() => setAll(true)} className="btn btn-ghost min-h-11 w-full text-sm">{t("salesAll", { count: market.sales.length })}</button>}
-        </>
-      ) : <p>{t(market.salesKnown ? "salesNone" : "salesDown")}</p>}
-      {!slab.pop && market.pop && <p data-testid="slab-sales-pop">{market.pop.higher === null ? t("pop", { same: market.pop.same }) : t("popHigher", { same: market.pop.same, higher: market.pop.higher })}</p>}
-      <p className="text-sm text-cream/70">{t("salesFor", { card: market.title })} {last && t(usdPerEur ? "salesHint" : "salesHintDollar")}</p>
-    </section>
+    <div className="space-y-3" data-testid="slab-sales">
+      <dl className={`grid gap-2 ${middle ? "grid-cols-2" : ""}`}>
+        <div className={`${tile} bg-brand/20`}>
+          <dt className="text-sm">{t("lastSale", { date: day(last.date) })}</dt>
+          <dd className="font-display text-2xl font-extrabold">{price(last.usd)}</dd>
+        </div>
+        {middle && (
+          <div className={tile}>
+            <dt className="text-sm">{t("middle", { count: market.sales.length })}</dt>
+            <dd className="font-display text-2xl font-extrabold">{price(middle)}</dd>
+          </div>
+        )}
+      </dl>
+      {market.sales.length >= 3 && <SlabSalesChart key={last.date + market.title} currency={usdPerEur ? "EUR" : "USD"} sales={market.sales} value={(usd) => (usdPerEur ? usd / usdPerEur : usd)} money={price} day={day} />}
+      <details className="group border-y border-line">
+        <summary className="flex min-h-11 cursor-pointer items-center font-semibold"><span className="flex-1">{t("salesAll", { count: market.sales.length })}</span><Arrow /></summary>
+        <ul className="divide-y divide-line">
+          {market.sales.map((s, i) => (
+            <li key={i} className="flex min-h-11 items-center justify-between gap-3 py-1.5">
+              <span className="text-sm">{day(s.date)}{s.place && <> · {s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer" className="link inline-block py-2">{s.place}</a> : s.place}</>}</span>
+              <span className="text-right font-bold">{price(s.usd)}{usdPerEur && <span className="ml-1 text-sm font-normal text-cream/70">{dollar(s.usd)}</span>}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="pb-3 pt-1 text-sm text-cream/70">{t("salesFor", { card: market.title })} {t(usdPerEur ? "salesHint" : "salesHintDollar")}</p>
+      </details>
+    </div>
   );
 }
