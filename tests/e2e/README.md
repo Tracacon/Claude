@@ -58,6 +58,8 @@ Warteplatz ohne klare Antwort: `python3 tests/e2e/ausgabe_unklar_flow.py http://
 
 Kasse nach Netzabbruch (Testserver `kasse_audit_mock.py` mit `KASSE_AUDIT_PHASE_FILE`): `python3 tests/e2e/kasse_retry_flow.py http://localhost:3005`
 
+Fehlende Texte im Browser (alle Seiten samt Team): `python3 tests/e2e/browser_texte_flow.py http://localhost:3005`
+
 Binder-Seite bei schlechtem Netz (gleicher Server, frischer Testserver): `python3 tests/e2e/page_scan_flow.py http://localhost:3005`
 
 Preis im Schnellmenü des Binders (frischer Testserver): `python3 tests/e2e/quick_price_flow.py http://localhost:3005`
