@@ -11,3 +11,13 @@ export function issueAttempt(previous: unknown, persons: number): IssueAttempt {
   if (p && typeof p.request === "string" && typeof p.handoff === "string" && p.persons === persons) return p as IssueAttempt;
   return { request: crypto.randomUUID(), handoff: newDeskCode(), persons };
 }
+
+/** Gespeicherte offene Ausgabe lesen; Unbrauchbares zählt als keine */
+export function storedAttempt(raw: string | null): IssueAttempt | null {
+  try {
+    const p = JSON.parse(raw ?? "null") as Partial<IssueAttempt> | null;
+    return p && typeof p.request === "string" && typeof p.handoff === "string" && Number.isInteger(p.persons) ? (p as IssueAttempt) : null;
+  } catch {
+    return null;
+  }
+}

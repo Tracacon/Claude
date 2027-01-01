@@ -38,6 +38,9 @@ export async function SiteHeader() {
     ? { scan: t("createScan"), scanHint: t("createScanHint"), page: t("createScanPage"), pageHint: t("createScanPageHint") }
     : null;
 
+  // Gäste teilen sich in der Halle eine Internetadresse: nur die Hauptbereiche vorladen (siehe wrangler.jsonc)
+  const guestPrefetch = profile ? undefined : false;
+
   return (
     <>
       <NavTracker viewer={`${profile?.id ?? ""}:${profile?.role ?? ""}`} />
@@ -53,7 +56,7 @@ export async function SiteHeader() {
           </HeaderHome>
           <nav className="ml-auto flex shrink-0 items-center gap-0.5 text-sm sm:gap-1">
             <DesktopNav labels={{ events: t("events"), scan: t("scanTab"), market: t("market") }} scanHref={scanHref} />
-            <Link href="/suche" aria-label={t("search")} className="hidden min-h-11 items-center rounded-lg px-1.5 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink md:inline-flex">
+            <Link href="/suche" prefetch={guestPrefetch} aria-label={t("search")} className="hidden min-h-11 items-center rounded-lg px-1.5 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink md:inline-flex">
               <SearchIcon className="size-5 xl:hidden" /><span className="hidden xl:inline">{t("search")}</span>
             </Link>
             {onboarded && (
@@ -65,7 +68,7 @@ export async function SiteHeader() {
               </Link>
             )}
             {onboarded && <CreateMenu labels={createLabels} scan={scanLabels} />}
-            <Link href="/suche" aria-label={t("search")} className="rounded-lg p-1.5 text-cream hover:text-brand-ink md:hidden">
+            <Link href="/suche" prefetch={guestPrefetch} aria-label={t("search")} className="rounded-lg p-1.5 text-cream hover:text-brand-ink md:hidden">
               <SearchIcon className="size-[26px]" />
             </Link>
             {onboarded && (
@@ -114,13 +117,13 @@ export async function SiteHeader() {
             ) : (
               <>
                 {/* Ohne Konto gibt es kein Profilmenü; am Handy steht der Einstieg auf der Startseite */}
-                <Link href="/haendler?weitere=1" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink md:inline">
+                <Link href="/haendler?weitere=1" prefetch={false} className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink md:inline">
                   {t("dealers")}
                 </Link>
-                <Link href="/registrieren" className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink md:inline">
+                <Link href="/registrieren" prefetch={false} className="hidden rounded-lg px-2 py-1.5 font-display text-base font-bold uppercase tracking-wider text-cream/85 hover:text-brand-ink md:inline">
                   {t("register")}
                 </Link>
-                <Link href="/anmelden" className="btn-primary px-3 py-1.5">
+                <Link href="/anmelden" prefetch={false} className="btn-primary px-3 py-1.5">
                   {t("login")}
                 </Link>
               </>

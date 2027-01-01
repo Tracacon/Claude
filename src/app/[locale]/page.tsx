@@ -74,8 +74,8 @@ export default async function FeedPage({ params }: PageProps<"/[locale]">) {
             <p className="font-bold">{tHome("guestAccountTitle")}</p>
             <p className="mt-1 text-xs text-cream/80">{tHome("guestAccountHint")}</p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <Link href="/registrieren" className="btn btn-ghost min-h-11 flex-1 text-center">{tHome("guestRegister")}</Link>
-              <Link href="/anmelden" className="link inline-flex min-h-11 items-center px-2 text-sm">{tHome("guestLogin")}</Link>
+              <Link href="/registrieren" prefetch={false} className="btn btn-ghost min-h-11 flex-1 text-center">{tHome("guestRegister")}</Link>
+              <Link href="/anmelden" prefetch={false} className="link inline-flex min-h-11 items-center px-2 text-sm">{tHome("guestLogin")}</Link>
             </div>
           </div>
         </section>

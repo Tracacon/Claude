@@ -37,8 +37,10 @@ export default async function ScanPage({ params, searchParams }: PageProps<"/[lo
     getScanLearning(),
     allRows<{ binder_id: string; pocket: number }>((from, to) => supabase.from("listings").select("binder_id, pocket").eq("owner_id", profile.id).not("binder_id", "is", null).not("pocket", "is", null).order("id").range(from, to)),
   ]);
-  const occupied: Record<string, number[]> = {};
-  for (const r of pockets.data ?? []) (occupied[r.binder_id] ??= []).push(r.pocket);
+  // Fehlt die Belegung, sagt der Scanner das, statt alle Seiten als leer anzubieten
+  if (pockets.error) console.error("binder pockets", pockets.error.message);
+  const occupied: Record<string, number[]> | null = pockets.error ? null : {};
+  if (occupied) for (const r of pockets.data ?? []) (occupied[r.binder_id] ??= []).push(r.pocket);
 
   const binder = binders.find((b) => b.id === sp.binder)?.id ?? null;
   const fach = binder && typeof sp.fach === "string" && /^\d{1,4}$/.test(sp.fach) ? Number(sp.fach) : null;
