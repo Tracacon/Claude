@@ -1,0 +1,62 @@
+import {beforeAll,expect,it} from "vitest";
+import {createDb,uid} from "./helpers";
+import {readFileSync} from "node:fs";
+let t:Awaited<ReturnType<typeof createDb>>;
+const admin=uid(2421),team=uid(2422),member=uid(2423),other=uid(2424),event=uid(2425);
+const A="A123456789ABCDEF12345678",B="B123456789ABCDEF12345678",C="C123456789ABCDEF12345678";
+const rpc=async(who:string|null,sql:string,args:unknown[]=[]) =>
+ (await t.as<{r:Record<string,unknown>}>(who,`select public.${sql} as r`,args)).rows[0].r;
+const status=(who:string|null,probe=false,ev=event)=>rpc(who,"entry_staff_status($1,$2)",[ev,probe]);
+const issue=(who:string|null,code:string,req=crypto.randomUUID(),probe=false,ev=event)=>rpc(who,"desk_staff_issue($1,$2,$3,$4,2)",[ev,probe,req,code]);
+const notice=(yes:boolean)=>rpc(admin,"monitor_remote_set($1,false,'desk','notice',$2,null)",[event,yes?1:0]);
+beforeAll(async()=>{
+ t=await createDb();for(const [id,n] of [[admin,"Chef"],[team,"Team"],[member,"Gast"]])await t.member(id,n);
+ await t.db.query("update public.profiles set role='admin' where id=$1",[admin]);
+ await t.db.query("update public.profiles set role='team' where id=$1",[team]);
+ for(const [id,n] of [[event,2425],[other,2424]])await t.db.query("insert into public.events(id,odoo_id,name,starts_at,ends_at,published) values ($1,$2,'Messe',now()-interval '1 hour',now()+interval '5 hours',true)",[id,n]);
+ await rpc(admin,"desk_wait_set_enabled($1,true)",[event]);
+ await rpc(admin,"pos_set_prices($1,$2::jsonb)",[event,JSON.stringify([{key:"regular",label:"Regulär",from:"00:00",items:[{key:"adult",label:"Erwachsene",age:"18+",cents:1490}]}])]);
+ await rpc(admin,"pos_confirm_prices($1)",[event]);await rpc(admin,"pos_set_control($1,true)",[event]);
+ await t.db.exec(readFileSync(new URL("../../supabase/migrations/20270101040000_warteliste_teamfreigabe.sql",import.meta.url),"utf8"));
+});
+it("nur Team mit individueller Kassenfreigabe und ausdrücklichem Admin-Wartelistenmodus",async()=>{
+ expect(await status(team)).toMatchObject({deskMode:"locked",canIssueDesk:false,occupancy:"unknown"});
+ await expect(status(null)).rejects.toThrow(/permission denied/);
+ await expect(status(member)).rejects.toThrow(/forbidden/);
+ await expect(issue(member,A)).rejects.toThrow(/forbidden/);
+ await notice(true);
+ await expect(rpc(team,"pos_desk_action($1,false,'open',null,null)",[event])).rejects.toThrow(/forbidden/);
+ await expect(rpc(team,"pos_desk_action_before_team_waitlist($1,false,'open',null,null)",[event])).rejects.toThrow(/permission denied/);
+ expect(await issue(team,A)).toEqual({error:"locked"});
+ await t.db.query("insert into public.kasse_access(event_id,user_id,status) values($1,$2,'unlocked')",[event,team]);
+ await notice(false);
+ expect(await issue(team,A)).toEqual({error:"not_released"});
+ expect(await status(team)).toMatchObject({deskMode:"closed"});
+ await notice(true);
+ expect(await status(team)).toMatchObject({deskMode:"waitlist",canIssueDesk:true});
+ expect(await status(team,false,other)).toMatchObject({deskMode:"locked"});
+ expect(await status(team,true)).toMatchObject({deskMode:"closed"});
+});
+it("Nummer und QR atomar, wiederholbare Anfrage, nächste Nummer ersetzt nur ungenutzten QR",async()=>{
+ const req=crypto.randomUUID();
+ expect(await issue(team,A,req)).toMatchObject({ok:true,number:1});
+ expect(await issue(team,A,req)).toMatchObject({ok:true,number:1});
+ expect(await rpc(team,"monitor_remote_get($1,false,'desk')",[event])).toMatchObject({handoff:{number:1,code:A},notice:true});
+ expect(await rpc(null,"desk_wait_redeem($1,false,$2,$3)",[event,A,B])).toMatchObject({ok:true,number:1});
+ expect(await issue(team,C)).toMatchObject({ok:true,number:2});
+ expect(await rpc(null,"desk_wait_status($1,false,$2,'read')",[event,B])).toMatchObject({number:1,persons:2});
+ expect((await t.db.query("select issued,admitted from public.entry_queues where event_id=$1 and desk",[event])).rows[0]).toEqual({issued:2,admitted:0});
+ expect((await t.db.query("select count(*)::int as n from public.pos_sales where event_id=$1",[event])).rows[0]).toEqual({n:0});
+ expect((await t.db.query("select count(*)::int as n from public.entry_hall where event_id=$1",[event])).rows[0]).toEqual({n:0});
+});
+it("stoppt bei Kassenöffnung, Entzug, fehlender Kapazitätsbestätigung und deaktivierter Digitalfunktion",async()=>{
+ expect(await rpc(admin,"pos_desk_action($1,false,'open',null,null)",[event])).toMatchObject({ok:true});
+ expect(await status(team)).toMatchObject({deskMode:"cash",canIssueDesk:false,occupancy:"unknown"});
+ expect(await issue(team,A)).toEqual({error:"not_released"});
+ await rpc(admin,"pos_desk_action($1,false,'close',null,null)",[event]);await notice(true);
+ await rpc(team,"kasse_access_leave($1)",[event]);
+ expect(await status(team)).toMatchObject({deskMode:"locked",canIssueDesk:false});
+ expect(await issue(team,A)).toEqual({error:"locked"});
+ await rpc(admin,"desk_wait_set_enabled($1,false)",[event]);
+ expect(await status(admin)).toMatchObject({deskMode:"closed",canIssueDesk:false});
+});

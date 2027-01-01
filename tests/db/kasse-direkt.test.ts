@@ -77,7 +77,8 @@ it("startet nur die Probe neu; echte Verkäufe, Preise und andere Events bleiben
   // Echter Verkauf im selben Event
   expect(await rpc(admin,"pos_confirm_prices($1)",[event])).toMatchObject({ok:true});
   expect(await rpc(admin,"pos_set_control($1,true)",[event])).toMatchObject({ok:true});
-  await rpc(team,"pos_desk_action($1,false,'open',null,null)",[event]);
+  await expect(rpc(team,"pos_desk_action($1,false,'open',null,null)",[event])).rejects.toThrow(/forbidden/);
+  await rpc(admin,"pos_desk_action($1,false,'open',null,null)",[event]);
   await t.db.query("update public.pos_tiers set from_time='00:00' where event_id=$1",[event]);
   // Echte Tageskasse nur mit Freigabe (20261226090000_kasse_zugang.sql)
   await t.db.query("insert into public.kasse_access(event_id,user_id,status) values ($1,$2,'unlocked')",[event,team]);

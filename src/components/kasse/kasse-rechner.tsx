@@ -18,7 +18,7 @@ const GIVEN = [500, 1000, 2000, 5000, 10000];
  * Oben die Kategorie (Early Access, Regulär, Late Access), dann Tickets antippen, Summe und Rückgeld.
  * Die Eintrittskarte kommt von der Rolle. Ist an der Steuerung eine Wartenummer aufgerufen, wird sie hier abgeschlossen.
  */
-export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices = false, entryDigital=false }: { eventId: string; rehearsal: boolean; tiers: KasseTier[]; initial: KasseState; examplePrices?: boolean;entryDigital?:boolean }) {
+export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices = false, entryDigital=false,simplified=false }: { eventId: string; rehearsal: boolean; tiers: KasseTier[]; initial: KasseState; examplePrices?: boolean;entryDigital?:boolean;simplified?:boolean }) {
   const t = useTranslations("Rechner");
   const ew=useTranslations("EntryWait");
   const locale = useLocale();
@@ -43,6 +43,7 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
   const called = state.next;
   const customer = ctx ?? called ?? 0;
   const enough = persons > 0 && given !== null && given >= total;
+  const cashAllowed = !simplified || connected && state.deskOpen && (rehearsal || state.controlEnabled && state.pricesConfirmed);
   const staleNumber = ctx !== null && ctx > 0 && called !== ctx;
 
   const refresh = useCallback(async () => {
@@ -58,7 +59,7 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
 
   function add(key: string, delta: number) {
     setDone(null); setEntryResult(null); setError("");
-    if (pending) return;
+    if (pending || simplified&&!cashAllowed&&delta>0) return;
     if (ctx === null && delta > 0) setCtx(called ?? 0);
     const next = { ...counts, [key]: Math.max(0, Math.min(50, (counts[key] ?? 0) + delta)) };
     setCounts(next);
@@ -69,6 +70,7 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
 
   // Kunde mit Wartenummer hat bar bezahlt: Nummer abschließen, ohne Betrag
   function paid(number: number) {
+    if(!cashAllowed)return;
     setError("");
     start(async () => {
       try {
@@ -83,8 +85,9 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
     });
   }
 
-  function paidDirect(){if(!entryDigital){reset();setDone(0);return;}setError("");start(async()=>{try{const key=`tc.entry.direct.${eventId}.${rehearsal}`;if(!directRetry.current)try{directRetry.current=JSON.parse(sessionStorage.getItem(key)??'null');}catch{};directRetry.current??={request:crypto.randomUUID(),handoff:newDeskCode(),persons};const p=directRetry.current;try{sessionStorage.setItem(key,JSON.stringify(p))}catch{};const r=await entryWaitIssue({event:eventId,rehearsal,...p,direct:true});if('error'in r){setError(r.error);if(r.error!=='unavailable'){directRetry.current=null;sessionStorage.removeItem(key)}return;}if(r.hasPlace||r.from!=null&&r.to!=null){const qr=await QRCode.toDataURL(`${window.location.origin}/${locale}/einlass/${eventId}${rehearsal?'?probe=1':''}#einlass=${p.handoff}`,{width:360,margin:4});setEntryResult({from:r.from,to:r.to,qr,handoff:p.handoff});}else setEntryResult(null);directRetry.current=null;try{sessionStorage.removeItem(key)}catch{};reset();setDone(0);}catch{setError('unavailable')}})}
+  function paidDirect(){if(!cashAllowed)return;if(!entryDigital){reset();setDone(0);return;}setError("");start(async()=>{try{const key=`tc.entry.direct.${eventId}.${rehearsal}`;if(!directRetry.current)try{directRetry.current=JSON.parse(sessionStorage.getItem(key)??'null');}catch{};directRetry.current??={request:crypto.randomUUID(),handoff:newDeskCode(),persons};const p=directRetry.current;try{sessionStorage.setItem(key,JSON.stringify(p))}catch{};const r=await entryWaitIssue({event:eventId,rehearsal,...p,direct:true});if('error'in r){setError(r.error);if(r.error!=='unavailable'){directRetry.current=null;sessionStorage.removeItem(key)}return;}if(r.hasPlace||r.from!=null&&r.to!=null){const qr=await QRCode.toDataURL(`${window.location.origin}/${locale}/einlass/${eventId}${rehearsal?'?probe=1':''}#einlass=${p.handoff}`,{width:360,margin:4});setEntryResult({from:r.from,to:r.to,qr,handoff:p.handoff});}else setEntryResult(null);directRetry.current=null;try{sessionStorage.removeItem(key)}catch{};reset();setDone(0);}catch{setError('unavailable')}})}
 
+  if(simplified&&!state.deskOpen&&!persons&&done===null&&!entryResult)return null;
   if (!tier) return <p className="card" role="alert">{t("noPrices")}</p>;
 
   return <section className="card space-y-3" aria-label={t("title")} data-testid="kasse-rechner">
@@ -97,6 +100,7 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
     {examplePrices && <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 px-2 py-1 text-sm font-bold">{t("examplePrices")}</p>}
     {ctx === 0 && called !== null && <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 px-2 py-1 text-sm font-bold" data-testid="rechner-waiting">{t("calledWhileDirect", { number: deskNumber(called) })}</p>}
     {staleNumber && <p role="alert" className="rounded-xl border-2 border-danger bg-danger/10 px-2 py-1 text-sm font-bold" data-testid="rechner-stale">{t("staleNumber", { number: deskNumber(ctx!) })}</p>}
+    {simplified&&persons>0&&!cashAllowed&&<p role="alert" className="error">{t("cashPaused")}</p>}
     {!connected && <p className="error">{t("errors.unavailable")}</p>}
     {error && <p className="error" role="alert">{t.has(`errors.${error}`) ? t(`errors.${error}`) : t("errors.unavailable")}</p>}
 
@@ -108,7 +112,7 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
 
     <ul className="grid gap-1">
       {tier.items.map((i) => <li key={i.key} className="flex items-stretch gap-1">
-        <button type="button" disabled={pending} onClick={() => add(i.key, 1)} className="btn-ghost min-h-12 flex-1 justify-between px-2 text-left">
+        <button type="button" disabled={pending||!cashAllowed} onClick={() => add(i.key, 1)} className="btn-ghost min-h-12 flex-1 justify-between px-2 text-left">
           <span className="font-bold">{i.label} <small className="block font-normal">{i.age}</small></span><strong>{euro(i.cents, locale)}</strong>
         </button>
         <button type="button" className="btn-ghost min-h-12 min-w-12 px-2" aria-label={t("less", { name: i.label })}
@@ -142,7 +146,7 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
         : <p className="rounded-xl border-2 border-danger bg-danger/10 px-3 py-2 text-xl font-black" role="status" data-testid="rechner-change">{t("missing", { amount: euro(-change, locale) })}</p>)}
     </div>}
 
-    {persons > 0 && <button type="button" className="btn-primary min-h-12 w-full" disabled={!enough || pending || (customer > 0 && (!connected || staleNumber))}
+    {persons > 0 && <button type="button" className="btn-primary min-h-12 w-full" disabled={!enough || pending || !cashAllowed || (customer > 0 && (!connected || staleNumber))}
       onClick={() => customer > 0 ? paid(customer) : paidDirect()}>{customer > 0 ? t("paidNumber", { number: deskNumber(customer) }) : t("nextCustomer")}</button>}
     {persons > 0 && !enough && <p className="text-xs" data-testid="rechner-need-given">{t("needGiven")}</p>}
     {done !== null && <p className="rounded-xl border-2 border-ok bg-ok/15 px-3 py-2 text-sm font-bold" role="status" data-testid="rechner-done">
