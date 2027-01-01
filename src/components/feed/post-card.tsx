@@ -12,6 +12,7 @@ import { RevealImage } from "@/components/motion/reveal-image";
 import { Link, useRouter } from "@/i18n/navigation";
 import { toggleLike } from "@/lib/actions/posts";
 import { fixBrand } from "@/lib/brand";
+import { currentLike, rememberLike } from "@/lib/like-memory";
 import { postPhotoUrl, type PostItem } from "@/lib/feed-shared";
 import { PostMenu } from "./post-menu";
 
@@ -34,8 +35,8 @@ export function PostCard({
   const format = useFormatter();
   const now = useNow({ updateInterval: 60_000 });
   const router = useRouter();
-  const [liked, setLiked] = useState(post.liked);
-  const [likes, setLikes] = useState(post.like_count);
+  const [liked, setLiked] = useState(() => currentLike(post.id, { liked: post.liked, count: post.like_count }).liked);
+  const [likes, setLikes] = useState(() => currentLike(post.id, { liked: post.liked, count: post.like_count }).count);
   const [burst, setBurst] = useState(false);
   const [slide, setSlide] = useState(0);
   const [expanded, setExpanded] = useState(false);
@@ -60,6 +61,7 @@ export function PostCard({
       } else {
         setLiked(r.liked);
         setLikes(r.like_count);
+        rememberLike(post.id, { liked: r.liked, count: r.like_count });
       }
     });
   }
@@ -185,7 +187,8 @@ export function PostCard({
           </Link>
         )}
         <p className="text-xs uppercase tracking-wide text-cream/45">
-          <time dateTime={post.created_at}>{format.relativeTime(new Date(post.created_at), now)}</time>
+          {/* Server und Gerät rechnen „vor … Sekunden“ nie ganz gleich; ohne den Hinweis baut React die ganze Seite neu auf. */}
+          <time dateTime={post.created_at} suppressHydrationWarning>{format.relativeTime(new Date(post.created_at), now)}</time>
         </p>
       </div>
     </article>

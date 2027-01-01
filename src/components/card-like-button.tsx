@@ -7,6 +7,7 @@ import { LiquidHeart } from "@/components/motion/liquid-heart";
 import { useRouter } from "@/i18n/navigation";
 import { toggleBinderLike, toggleCardLike } from "@/lib/actions/card-likes";
 import { tick } from "@/lib/haptic";
+import { currentLike, rememberLike } from "@/lib/like-memory";
 
 /**
  * Herz für eine Karte (im Binder und beim Inserat). Eigene Karten zeigen nur die Anzahl.
@@ -38,8 +39,8 @@ export function CardLikeButton({
   const t = useTranslations("CardLike");
   const locale = useLocale();
   const router = useRouter();
-  const [liked, setLiked] = useState(initialLiked);
-  const [count, setCount] = useState(initialCount);
+  const [liked, setLiked] = useState(() => currentLike(listingId, { liked: initialLiked, count: initialCount }).liked);
+  const [count, setCount] = useState(() => currentLike(listingId, { liked: initialLiked, count: initialCount }).count);
   const [pop, setPop] = useState(false);
   const [pending, startTransition] = useTransition();
 
@@ -86,6 +87,7 @@ export function CardLikeButton({
         if (!("error" in r)) {
           setLiked(r.liked);
           setCount(r.count);
+          rememberLike(listingId, r);
           return;
         }
       } catch {

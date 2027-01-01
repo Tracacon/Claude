@@ -15,10 +15,10 @@ DESKTOP = {"viewport": {"width": 1280, "height": 800}, "locale": "de-DE"}
 TOP = "Math.round(Math.max(scrollY, document.getElementById('app-scroll').scrollTop))"
 
 
-def register(page):
+def register(page, name):
     page.goto(f"{BASE}/de/registrieren")
-    page.get_by_label("E-Mail-Adresse").fill("scroll@example.invalid")
-    page.get_by_label("Nickname").fill("Scrollerin")
+    page.get_by_label("E-Mail-Adresse").fill(f"{name.lower()}@example.invalid")
+    page.get_by_label("Nickname").fill(name)
     page.get_by_label("Passwort", exact=True).fill("Sammeln-2026!")
     page.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
     page.get_by_role("checkbox", name=re.compile("Community-Regeln")).check()
@@ -65,8 +65,8 @@ with sync_playwright() as p:
         launch["executable_path"] = os.environ["CHROME_PATH"]
     with p.chromium.launch(**launch) as browser:
         member = browser.new_context(**PHONE).new_page()
-        register(member)
-        add_listings(member, 30)
+        register(member, "Scrollerin")
+        add_listings(member, 29)
         card = "main a[href*='/marktplatz/'][href*='-']"
         for name, options in (("Handy", PHONE), ("Computer", DESKTOP)):
             page = browser.new_context(**options).new_page()
@@ -117,4 +117,33 @@ with sync_playwright() as p:
             at(page, y)
             assert posts.count() >= loaded
             print(f"  ✓ {name}: Startfeed behält nachgeladene Inhalte und Stelle")
+        # Ein Herz bleibt nach dem Zurückgehen sichtbar (sonst nimmt das nächste Antippen es wieder weg).
+        fan = browser.new_context(**PHONE).new_page()
+        register(fan, "Fan")
+        fan.goto(f"{BASE}/de/marktplatz")
+        heart = fan.locator("main button[aria-pressed][aria-label*='·']").first
+        heart.click()
+        expect(heart).to_have_attribute("aria-pressed", "true")
+        expect(heart).to_be_enabled()
+        open_visible(fan, card)
+        expect(fan).to_have_url(re.compile(r"/marktplatz/[0-9a-f-]{36}$"))
+        fan.locator("header.sticky").get_by_role("button", name="Zurück", exact=True).click()
+        expect(fan).to_have_url(re.compile(r"/marktplatz$"))
+        expect(heart).to_have_attribute("aria-pressed", "true")
+        print("  ✓ Herz bleibt nach dem Zurückgehen")
+
+        # Herunterziehen holt neue Inhalte in den Startfeed.
+        fan.goto(f"{BASE}/de")
+        newest = fan.locator(card).first
+        old = newest.get_attribute("href")
+        fan.wait_for_timeout(1100)
+        member.goto(f"{BASE}/de/marktplatz")
+        add_listings(member, 1)  # Zahl der aktiven Inserate: genau bis zur Höchstgrenze
+        touch = fan.context.new_cdp_session(fan)
+        touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 200, "y": 200}]})
+        for y in range(220, 500, 20):
+            touch.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": 200, "y": y}]})
+        touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        expect(newest).not_to_have_attribute("href", old)
+        print("  ✓ Herunterziehen zeigt neue Inhalte")
         print("Zurück an dieselbe Stelle: alles in Ordnung")

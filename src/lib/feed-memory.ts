@@ -5,6 +5,18 @@ const keyOf = (x: FeedItem) => `${x.type}:${x.id}`;
 
 export type FeedMemory = { viewer: string; items: FeedItem[]; done: boolean; at: number };
 
+/** Zuletzt gezeigter Feed mit allem Nachgeladenen; nur im Browser gefüllt, nie auf dem Server. */
+let memory: FeedMemory | null = null;
+
+export const readFeed = () => memory;
+export function rememberFeed(next: FeedMemory) {
+  memory = next;
+}
+/** Gelöschter Beitrag: darf auch nach dem Zurückgehen nicht wieder auftauchen. */
+export function forgetPost(id: string) {
+  if (memory) memory = { ...memory, items: memory.items.filter((x) => x.type !== "post" || x.id !== id) };
+}
+
 /**
  * Nach dem Zurückgehen: frische erste Seite plus die schon nachgeladenen älteren Beiträge.
  * Nur für dasselbe Konto. Was auf der ersten Seite inzwischen fehlt (z. B. gelöscht), bleibt weg.

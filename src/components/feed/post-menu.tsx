@@ -6,6 +6,7 @@ import { ContentHighlightButton } from "@/components/content-highlight-button";
 import { FormError } from "@/components/form-error";
 import { MoreIcon } from "@/components/icons";
 import { deletePost, highlightPost, reportPostOrComment, type PostState } from "@/lib/actions/posts";
+import { forgetPost } from "@/lib/feed-memory";
 import { REPORT_REASONS } from "@/lib/marketplace";
 
 /** Drei Punkte am Beitrag: Melden, Löschen (eigener), Hervorheben (Team) */
@@ -106,7 +107,7 @@ export function PostMenu({
                 </form>
               ))}
             {mode === "delete" && (
-              <form action={delAction} className="space-y-3 p-5 text-center">
+              <form action={delAction} onSubmit={() => forgetPost(postId)} className="space-y-3 p-5 text-center">
                 <input type="hidden" name="postId" value={postId} />
                 <p className="font-display text-lg font-semibold">{t("deleteTitle")}</p>
                 <p className="text-sm text-cream/70">{t("deleteText")}</p>

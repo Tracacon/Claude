@@ -3,26 +3,32 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { loadMoreFeed } from "@/lib/actions/posts";
-import { restoreFeed, type FeedMemory } from "@/lib/feed-memory";
+import { readFeed, rememberFeed, restoreFeed } from "@/lib/feed-memory";
 import type { FeedItem } from "@/lib/feed-shared";
 import { isReturning } from "@/lib/scroll-memory";
 import { ListingPost } from "./listing-post";
 import { PostCard } from "./post-card";
 
-/** Nachgeladene Beiträge für das Zurückgehen; nur im Browser gefüllt, nie auf dem Server. */
-let memory: FeedMemory | null = null;
-
 /** Feed mit unendlichem Scrollen */
 export function FeedList({ initial, viewer, loggedIn, isTeam, pageSize }: { initial: FeedItem[]; viewer: string; loggedIn: boolean; isTeam: boolean; pageSize: number }) {
   const t = useTranslations("Feed");
-  const [start] = useState(() => (isReturning() ? restoreFeed(initial, memory, viewer, Date.now()) : null) ?? { items: initial, done: initial.length < pageSize });
+  const [start] = useState(() => (isReturning() ? restoreFeed(initial, readFeed(), viewer, Date.now()) : null) ?? { items: initial, done: initial.length < pageSize });
   const [items, setItems] = useState(start.items);
   const [done, setDone] = useState(start.done);
   const [pending, startTransition] = useTransition();
   const sentinel = useRef<HTMLDivElement>(null);
 
+  // Frische Daten vom Server (Herunterziehen, Löschen, Gefällt mir): oben übernehmen, Nachgeladenes behalten.
+  const [shownInitial, setShownInitial] = useState(initial);
+  if (initial !== shownInitial) {
+    const next = restoreFeed(initial, { viewer, items, done, at: 0 }, viewer, 0);
+    setShownInitial(initial);
+    setItems(next?.items ?? initial);
+    setDone(next?.done ?? initial.length < pageSize);
+  }
+
   useEffect(() => {
-    memory = { viewer, items, done, at: Date.now() };
+    rememberFeed({ viewer, items, done, at: Date.now() });
   }, [viewer, items, done]);
 
   useEffect(() => {
