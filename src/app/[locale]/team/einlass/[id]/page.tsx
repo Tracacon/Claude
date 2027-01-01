@@ -90,6 +90,29 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   const switchLink = <Link className="link inline-flex min-h-11 items-center text-sm" href={`${here}${rehearsal ? liveView ? `?${liveView}` : "" : `?probe=1${deskParam ? `&${deskParam}` : ""}`}`}>{t(rehearsal ? admin ? "toLive" : "toLiveDesk" : "toPractice")}</Link>;
   const logLink = admin && <Link className="link inline-flex min-h-11 items-center text-sm" href={`${here}/protokoll${rehearsal ? "?probe=1" : ""}`}>{t("staffLog")}</Link>;
 
+  // The actual cash register is a focused workspace. Keep navigation, event/probe identity
+  // and authorization visible, but put secondary shift/probe controls AFTER the sale.
+  if (view === "pos" && !legacySale) return <div className="mx-auto w-full max-w-4xl space-y-2" data-testid="cashier-workspace">
+    <div className="flex flex-wrap items-center justify-between gap-x-2">
+      <Link href="/team/einlass" className="link inline-flex min-h-11 items-center gap-1 text-xs"><span aria-hidden>←</span>{t(admin ? "backEvents" : "backTeamEvents")}</Link>
+      {switchLink}
+    </div>
+    <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl border border-line bg-night-2 px-2.5 py-1.5">
+      <h1 className="text-xl font-extrabold">{t("deskPos")} <span className="text-sm font-bold normal-case text-cream/75">· {event.name}</span></h1>
+      <p className={`rounded-full border border-line px-2 py-0.5 text-xs font-extrabold ${rehearsal ? "bg-sun/25" : "bg-brand/15"}`}>{t(rehearsal ? "practiceBadge" : admin ? "live" : "liveDesk")}</p>
+    </header>
+    {!rehearsal && !entryControllable(event, await requestTime()) && <p role="status" className="rounded-lg border-2 border-sun bg-sun/15 px-2 py-1 text-sm font-semibold">{t("tooEarly")}</p>}
+    {(admin || rehearsal) && <nav className={`grid ${admin ? "grid-cols-3" : "grid-cols-2"} gap-1 rounded-lg border border-line bg-night-2 p-1 [&_a]:min-w-0 [&_a]:px-1 [&_a]:py-1 [&_a]:text-sm [&_a]:leading-tight`} aria-label={t("deviceChoice")}>
+      {admin && tab("admissionLane", false, probe)}
+      {tab("deskControl", false, [...probe, "tageskasse=steuerung"])}
+      {tab("deskPos", true, [...probe, "tageskasse=1"])}
+    </nav>}
+    {!locked&&<StaffStation event={id} rehearsal={rehearsal} lane="desk"/>}
+    {kasseDesk || <p className="card border-danger" role="alert">{(await getTranslations("Kasse"))("errors.unavailable")}</p>}
+    {leave}
+    {rehearsal && admin && <RehearsalReset event={id} />}
+  </div>;
+
   return <div className={desk ? "space-y-2" : "space-y-4"}>
     <div className="flex flex-wrap items-center justify-between gap-x-3">
       <Link href="/team/einlass" className="link inline-flex min-h-11 items-center gap-2 text-sm"><span aria-hidden>←</span>{t(admin ? "backEvents" : "backTeamEvents")}</Link>
