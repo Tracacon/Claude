@@ -970,6 +970,8 @@
     "newTitle": "Inserat erstellen",
     "editTitle": "Inserat bearbeiten",
     "editorCollectionTitle": "Karte bearbeiten",
+    "draftRestored": "Deine angefangenen Eingaben sind noch da.",
+    "draftRestart": "Neu anfangen",
     "editorTitleDescription": "Titel und Beschreibung",
     "editorCardData": "Kartendaten",
     "editorStorage": "Stückzahl und Binder",

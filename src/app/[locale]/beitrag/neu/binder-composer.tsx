@@ -2,7 +2,8 @@
 
 import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { useTextDraft } from "@/lib/form-draft";
 import { BinderCover } from "@/components/binder/binder-cover";
 import { ProgressButton } from "@/components/motion/progress-button";
 import { FormError } from "@/components/form-error";
@@ -17,11 +18,16 @@ export function BinderPostComposer({ binder, userId, privateProfile }: {
 }) {
   const t = useTranslations("Feed");
   const [state, action, pending] = useActionState<PostState, FormData>(createBinderPost, {});
-  const [caption, setCaption] = useState("");
+  const draft = useTextDraft(`binderbeitrag:${userId}:${binder.id}`, "");
+  const { text: caption, change: setCaption } = draft;
+  useEffect(() => {
+    if (state.error) draft.keep();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur bei einem neuen Ergebnis
+  }, [state]);
   const limited = binder.visibility === "followers" || privateProfile;
   const [audience, setAudience] = useState<PostAudience>(limited ? "followers" : "public");
   return (
-    <form action={action} className="space-y-5">
+    <form action={action} onSubmit={draft.clear} className="space-y-5">
       <input type="hidden" name="binder" value={binder.id} />
       <input type="hidden" name="audience" value={limited ? "followers" : audience} />
       <div className="card flex flex-col items-center gap-3">

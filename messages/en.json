@@ -970,6 +970,8 @@
     "newTitle": "Create listing",
     "editTitle": "Edit listing",
     "editorCollectionTitle": "Edit card",
+    "draftRestored": "Your unfinished entries are still here.",
+    "draftRestart": "Start over",
     "editorTitleDescription": "Title and description",
     "editorCardData": "Card details",
     "editorStorage": "Quantity and binder",

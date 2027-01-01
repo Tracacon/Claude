@@ -3,7 +3,8 @@
 
 import { InlineIcon } from "@/components/area-icons";
 import { useTranslations } from "next-intl";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { useTextDraft } from "@/lib/form-draft";
 import { FormError } from "@/components/form-error";
 import { ImageCropper } from "@/components/image-cropper";
 import { ProgressButton } from "@/components/motion/progress-button";
@@ -26,7 +27,13 @@ export function PostComposer({ userId, privateProfile, sourceFile, sourceUrl, in
   const [sheet, setSheet] = useState(false);
   const [queue, setQueue] = useState<File[]>([]);
   const [crop, setCrop] = useState<{ img: HTMLImageElement; url: string } | null>(null);
-  const [caption, setCaption] = useState(initialCaption.slice(0,CAPTION_MAX));
+  // Angefangenen Text merken; beim Zeigen einer Karte steht schon ihr Name da
+  const draft = useTextDraft(sourceFile || sourceUrl ? null : `beitrag:${userId}`, initialCaption.slice(0, CAPTION_MAX));
+  const { text: caption, change: setCaption } = draft;
+  useEffect(() => {
+    if (state.error) draft.keep();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur bei einem neuen Ergebnis
+  }, [state]);
   const [importing,setImporting] = useState(false);
   const [audience, setAudience] = useState<PostAudience>("public");
   const [error, setError] = useState<string | null>(null);
@@ -91,7 +98,7 @@ export function PostComposer({ userId, privateProfile, sourceFile, sourceUrl, in
   const uploading = photos.some((p) => p.state === "uploading");
 
   return (
-    <form action={action} className="space-y-5">
+    <form action={action} onSubmit={draft.clear} className="space-y-5">
       <input type="hidden" name="photos" value={ready.map((p) => p.id).join(",")} />
 
       {photos.length===0 && (sourceFile||sourceUrl) && <div className="card space-y-2">
