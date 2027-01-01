@@ -36,6 +36,16 @@ export type BinderSummary = {
   owner_id: string;
 };
 
+const VISIBILITY_RANK: Record<BinderVisibility, number> = { private: 0, followers: 1, public: 2 };
+
+/**
+ * Darf eine Sammlungskarte von hier nach dort? Sie darf dabei nie sichtbarer werden
+ * (so prüft es auch die Datenbank). Ohne Binder = öffentlich wie das Profil.
+ */
+export function canMoveBetween(from: BinderVisibility | null, to: BinderVisibility | null) {
+  return VISIBILITY_RANK[to ?? "public"] <= VISIBILITY_RANK[from ?? "public"];
+}
+
 /** Adresse für Karten ohne Binder */
 export const NO_BINDER = "ohne";
 
