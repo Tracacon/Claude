@@ -3,7 +3,7 @@ import {expect,it} from "vitest";
 import {createDb,uid} from "./helpers";
 
 const bundle=readFileSync("supabase/nachholen/belegungsmonitor-komplett.sql","utf8");
-const repair=["20270101050000_belegung_scannerstand.sql","20270101060000_belegung_warteliste.sql"];
+const repair=["20270101050000_belegung_scannerstand.sql","20270101060000_belegung_warteliste.sql", "20270101080000_hallenzaehler_batch.sql"];
 const stations="20261225230000_hallenzaehler_stationen.sql",guests="20261229100000_belegungsmonitor_gast.sql",wait="20270101020000_einlass_warteliste_verknuepft.sql";
 const base=[...repair,"20270101040000_warteliste_teamfreigabe.sql"];
 const ev=uid(2190),admin=uid(2191);

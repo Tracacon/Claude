@@ -3804,6 +3804,11 @@
     }
   },
   "Hall": {
+    "batchPending": "{count} Tipps ausstehend · Änderung {delta} Personen (noch nicht bestätigt).",
+    "batchWaitHint": "Wird automatisch übertragen. Bitte auf dieser Seite bleiben; der angezeigte Zählerstand ist der zuletzt bestätigte Stand.",
+    "batchRetryHint": "Diese Tipps bleiben gespeichert. Nicht erneut zählen. Verbindung prüfen und Einlassleitung bei anhaltender Störung informieren.",
+    "batchRetry": "Übertragung erneut versuchen",
+    "batchStorage": "Lokale Zählsicherung nicht verfügbar oder eine alte Zählung ist offen. Nicht weiter tippen; Einlassleitung informieren und von Hand mitzählen.",
     "title": "Auslastung der Halle",
     "now": "Jetzt in der Halle",
     "warn": "Fast voll: noch {left, plural, one {# Platz} other {# Plätze}}. Einlasspause vorbereiten.",
@@ -3863,6 +3868,7 @@
     "scanSaved": "Gespeichert: {scanned} gescannte Tickets · {inside} Personen aktuell drinnen.",
     "scanEntry": "{scanned} · {name} · {minutes, plural, =0 {gerade eben} other {vor # Min.}}",
     "errors": {
+      "batch_missing": "Die neue Zähler-SQL fehlt noch (20270101080000_hallenzaehler_batch.sql). Bitte einspielen und dieselben Tipps erneut übertragen.",
       "missing": "Die Zählstellen fehlen noch in der Datenbank (SQL-Datei 20261225230000_hallenzaehler_stationen.sql).",
       "invalid": "Bitte ganze Zahlen eingeben.",
       "forbidden": "Nur für das Team.",
@@ -3884,6 +3890,11 @@
     "tooEarly": "Der echte Zähler öffnet erst 4 Stunden vor Beginn. Zum Üben: <link>Probe öffnen</link>."
   },
   "HallGuest": {
+    "batchPending": "{count} Tipps ausstehend · Änderung {delta} Personen (noch nicht bestätigt).",
+    "batchWaitHint": "Wird automatisch übertragen. Bitte auf dieser Seite bleiben; der angezeigte Zählerstand ist der zuletzt bestätigte Stand.",
+    "batchRetryHint": "Diese Tipps bleiben gespeichert. Nicht erneut zählen. Verbindung prüfen und Einlassleitung bei anhaltender Störung informieren.",
+    "batchRetry": "Übertragung erneut versuchen",
+    "batchStorage": "Lokale Zählsicherung nicht verfügbar oder eine alte Zählung ist offen. Nicht weiter tippen; Einlassleitung informieren und von Hand mitzählen.",
     "security": "Security · Gastzugang",
     "title": "Belegungsmonitor",
     "choose": "Wo zählst du?",
@@ -3930,6 +3941,7 @@
     "notConnected": "Nicht verbunden",
     "revoke": "Beenden",
     "errors": {
+      "batch_missing": "Die neue Zähler-SQL fehlt noch (20270101080000_hallenzaehler_batch.sql). Bitte einspielen und dieselben Tipps erneut übertragen.",
       "expired": "Der Gastzugang fehlt, ist abgelaufen oder beendet. Bitte neuen QR-Code anfordern.",
       "invalid": "Ungültige Zählung oder Position.",
       "unavailable": "Verbindung unterbrochen. Nur bestätigte Tipps gelten. Bei Ausfall Einlassleitung informieren und manuell weiterzählen.",
@@ -3974,6 +3986,10 @@
     "cashOnly": "Nur Bargeld",
     "deskOpen": "Tageskasse offen",
     "deskClosed": "Tageskasse geschlossen",
+    "tariffActive": "Automatisch · ab {time} Uhr",
+    "tariffManual": "Manuell · ab {time} Uhr",
+    "tariffLocked": "Korb fixiert · ab {time} Uhr",
+    "invalidGiven": "Gültigen Betrag eingeben.",
     "category": "Kategorie",
     "less": "{name} weniger",
     "total": "Zu zahlen",

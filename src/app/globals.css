@@ -439,6 +439,10 @@ main {
     overscroll-behavior-y: none;
     -webkit-overflow-scrolling: touch;
   }
+  /* Next.js rückt eine neue Seite selbst ins Bild. Ohne Abstand läge ihr Anfang unter der Kopfzeile. */
+  main > * {
+    scroll-margin-top: 12rem;
+  }
 }
 
 /* ---------------------------------------------------------------------------

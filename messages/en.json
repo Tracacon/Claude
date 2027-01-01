@@ -3804,6 +3804,11 @@
     }
   },
   "Hall": {
+    "batchPending": "{count} taps pending · Change of {delta} people (not confirmed yet).",
+    "batchWaitHint": "Sending automatically. Stay on this page; the displayed count is the last confirmed count.",
+    "batchRetryHint": "These taps are saved. Do not count them again. Check the connection and notify admissions management if the problem persists.",
+    "batchRetry": "Retry transmission",
+    "batchStorage": "Local count backup unavailable or an older count is pending. Stop tapping; inform admissions management and count manually.",
     "title": "Hall occupancy",
     "now": "In the hall now",
     "warn": "Almost full: {left, plural, one {# place} other {# places}} left. Prepare an entry pause.",
@@ -3863,6 +3868,7 @@
     "scanSaved": "Saved: {scanned} scanned tickets · {inside} people currently inside.",
     "scanEntry": "{scanned} · {name} · {minutes, plural, =0 {just now} other {# min ago}}",
     "errors": {
+      "batch_missing": "The new counter SQL migration is missing (20270101080000_hallenzaehler_batch.sql). Apply it, then retry the same taps.",
       "missing": "The counting points are still missing in the database (SQL file 20261225230000_hallenzaehler_stationen.sql).",
       "invalid": "Please enter whole numbers.",
       "forbidden": "Team only.",
@@ -3884,6 +3890,11 @@
     "tooEarly": "The real counter opens 4 hours before the start. To practise: <link>open the rehearsal</link>."
   },
   "HallGuest": {
+    "batchPending": "{count} taps pending · Change of {delta} people (not confirmed yet).",
+    "batchWaitHint": "Sending automatically. Stay on this page; the displayed count is the last confirmed count.",
+    "batchRetryHint": "These taps are saved. Do not count them again. Check the connection and notify admissions management if the problem persists.",
+    "batchRetry": "Retry transmission",
+    "batchStorage": "Local count backup unavailable or an older count is pending. Stop tapping; inform admissions management and count manually.",
     "security": "Security · guest access",
     "title": "Occupancy monitor",
     "choose": "Where are you counting?",
@@ -3930,6 +3941,7 @@
     "notConnected": "Not connected",
     "revoke": "Revoke",
     "errors": {
+      "batch_missing": "The new counter SQL migration is missing (20270101080000_hallenzaehler_batch.sql). Apply it, then retry the same taps.",
       "expired": "Your guest access is missing, expired or revoked. Ask for a new QR code.",
       "invalid": "Invalid count or position.",
       "unavailable": "Connection interrupted. Only confirmed counts are recorded. Inform the entry lead and count manually if offline.",
@@ -3974,6 +3986,10 @@
     "cashOnly": "Cash only",
     "deskOpen": "Box office open",
     "deskClosed": "Box office closed",
+    "tariffActive": "Automatic · from {time}",
+    "tariffManual": "Manual · from {time}",
+    "tariffLocked": "Basket locked · from {time}",
+    "invalidGiven": "Enter a valid amount.",
     "category": "Category",
     "less": "{name} fewer",
     "total": "To pay",

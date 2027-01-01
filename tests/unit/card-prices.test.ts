@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { parsePricing, getCardPrices } = await import("@/lib/card-prices");
+const { parsePricing, getCardPrices, getCardPricesResult } = await import("@/lib/card-prices");
 const { isLowOutlier, pricesFor, priceScope, referencePrice, resolveCollectionItemValue, trendVs30 } = await import("@/lib/card-prices-shared");
 const { cardmarketGameForTcg, cardmarketListingLink, cardmarketProductUrl } = await import("@/lib/cardmarket");
 
@@ -83,6 +83,18 @@ describe("Cardmarket-Preise", () => {
     expect(await getCardPrices("me06-060")).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+  it("unterscheidet bestätigte fehlende Preise von Netzfehlern", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ id: "promo-no-price" }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await getCardPricesResult("tcgdex:promo-no-price")).toEqual({ status: "ok", prices: null });
+    expect(await getCardPricesResult("tcgdex:promo-no-price")).toEqual({ status: "ok", prices: null });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    fetchMock.mockImplementation(async () => new Response("error", { status: 503 }));
+    expect(await getCardPricesResult("tcgdex:promo-temporary-error")).toEqual({ status: "unavailable" });
+    expect(await getCardPricesResult("tcgdex:promo-temporary-error")).toEqual({ status: "unavailable" });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
 });
 
 describe("Cardmarket-Link vorgefiltert", async () => {

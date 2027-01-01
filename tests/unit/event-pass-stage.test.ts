@@ -67,7 +67,7 @@ describe("Messepass-Bühnenanzeige", () => {
     await expect(response.json()).resolves.toEqual({ draw: null });
   });
 
-  it.each([ROUND, DRAW, TICKET, PRIZE])("meldet Ausfall statt Warten und erholt sich beim nächsten Abruf: %s", async table => {
+  it.each([OPS, ROUND, DRAW, TICKET, PRIZE])("meldet Ausfall statt Warten und erholt sich beim nächsten Abruf: %s", async table => {
     const previous = replies.get(table)!;
     replies.set(table, { data: null, error: { message: "Interner Verbindungsfehler" } });
     const response = await GET();
