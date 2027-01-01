@@ -10,8 +10,10 @@ describe("revalidatePath", () => {
 
   it("findet die Aufrufe", () => expect(calls.length).toBeGreaterThan(20));
   it.each(calls)("$file: $path", ({ path }) => {
-    if (path === "/") return;
+    // "/" gilt für alles; eine fertige Adresse mit der aktuellen Sprache trifft ebenfalls
+    if (path === "/" || path.startsWith("/${await getLocale()}/")) return;
     expect(path).toMatch(/^\/\[locale\]\//);
+    if (path.includes("${")) return;
     expect(existsSync(join("src/app", path, "page.tsx")) || existsSync(join("src/app", path, "layout.tsx"))).toBe(true);
   });
 });

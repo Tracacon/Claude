@@ -54,6 +54,10 @@ python3 tests/e2e/scan_flow.py http://127.0.0.1:3005
 
 Kamera im Preis-Check (gleicher Server wie `scan_flow.py`, frischer Testserver): `python3 tests/e2e/price_camera_flow.py http://localhost:3005` prüft Sofortstart, nur eine Kamera-Anfrage für mehrere Karten und das Ausschalten beim Verlassen.
 
+Binder-Seite bei schlechtem Netz (gleicher Server, frischer Testserver): `python3 tests/e2e/page_scan_flow.py http://localhost:3005`
+
+Eingabezeilen über der unteren Leiste (frischer Testserver): `python3 tests/e2e/bottom_bar_flow.py http://localhost:3005`
+
 Slabs im Preis-Check (Server wie `scan_flow.py`, frischer Testserver, zusätzlich `CARD_SCAN_TEST_SLAB='{"company":"PSA","grade":"10","cert":"81234567","name":"SABLEYE","number":"060"}'`): `python3 tests/e2e/slab_flow.py http://localhost:3005 [screenshot-ordner]`
 
 Preis-Check ohne Konto (Server wie beim nächsten Block, zusätzlich `SUPABASE_SECRET_KEY=sb_secret_test`): `python3 tests/e2e/guest_scan_flow.py http://localhost:3005`
@@ -71,5 +75,3 @@ python3 tests/e2e/scan_price_onepiece.py http://127.0.0.1:3005
 Weniger Umwege (App mit `SUPABASE_SECRET_KEY=sb_secret_test VAPID_PRIVATE_KEY=test`): `python3 tests/e2e/shortcuts_flow.py http://localhost:3005 [screenshot-ordner]` prüft das „+“-Menü, „Später“ und die Umschalter im Profilmenü.
 
 Karten ohne Binder einsortieren (Testserver vor jedem Gerät neu starten): `python3 tests/e2e/binder_move_flow.py http://localhost:3005 pc|android|iphone [screenshot-ordner]`
-
-Binder-Seite bei schlechtem Netz (Server wie `scan_flow.py`, frischer Testserver): `python3 tests/e2e/page_scan_flow.py http://localhost:3005`
