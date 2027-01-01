@@ -12,7 +12,7 @@ import { RevealImage } from "@/components/motion/reveal-image";
 import { Link, useRouter } from "@/i18n/navigation";
 import { toggleLike } from "@/lib/actions/posts";
 import { fixBrand } from "@/lib/brand";
-import { currentLike, rememberLike } from "@/lib/like-memory";
+import { useLike } from "@/lib/like-memory";
 import { postPhotoUrl, type PostItem } from "@/lib/feed-shared";
 import { PostMenu } from "./post-menu";
 
@@ -35,8 +35,7 @@ export function PostCard({
   const format = useFormatter();
   const now = useNow({ updateInterval: 60_000 });
   const router = useRouter();
-  const [liked, setLiked] = useState(() => currentLike(post.id, { liked: post.liked, count: post.like_count }).liked);
-  const [likes, setLikes] = useState(() => currentLike(post.id, { liked: post.liked, count: post.like_count }).count);
+  const { liked, count: likes, flip, confirm } = useLike(post.id, post.liked, post.like_count);
   const [burst, setBurst] = useState(false);
   const [slide, setSlide] = useState(0);
   const [expanded, setExpanded] = useState(false);
@@ -51,17 +50,13 @@ export function PostCard({
     }
     if (force && liked) return;
     const next = !liked;
-    setLiked(next);
-    setLikes((n) => n + (next ? 1 : -1));
+    flip(next);
     startTransition(async () => {
       const r = await toggleLike(post.id);
       if ("error" in r) {
-        setLiked(!next);
-        setLikes((n) => n + (next ? -1 : 1));
+        flip(!next);
       } else {
-        setLiked(r.liked);
-        setLikes(r.like_count);
-        rememberLike(post.id, { liked: r.liked, count: r.like_count });
+        confirm({ liked: r.liked, count: r.like_count });
       }
     });
   }

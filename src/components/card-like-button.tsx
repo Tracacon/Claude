@@ -7,7 +7,7 @@ import { LiquidHeart } from "@/components/motion/liquid-heart";
 import { useRouter } from "@/i18n/navigation";
 import { toggleBinderLike, toggleCardLike } from "@/lib/actions/card-likes";
 import { tick } from "@/lib/haptic";
-import { currentLike, rememberLike } from "@/lib/like-memory";
+import { useLike } from "@/lib/like-memory";
 
 /**
  * Herz für eine Karte (im Binder und beim Inserat). Eigene Karten zeigen nur die Anzahl.
@@ -39,8 +39,7 @@ export function CardLikeButton({
   const t = useTranslations("CardLike");
   const locale = useLocale();
   const router = useRouter();
-  const [liked, setLiked] = useState(() => currentLike(listingId, { liked: initialLiked, count: initialCount }).liked);
-  const [count, setCount] = useState(() => currentLike(listingId, { liked: initialLiked, count: initialCount }).count);
+  const { liked, count, flip, confirm } = useLike(listingId, initialLiked, initialCount);
   const [pop, setPop] = useState(false);
   const [pending, startTransition] = useTransition();
 
@@ -79,22 +78,18 @@ export function CardLikeButton({
       setPop(true);
       setTimeout(() => setPop(false), 350);
     }
-    setLiked(next);
-    setCount((n) => Math.max(0, n + (next ? 1 : -1)));
+    flip(next);
     startTransition(async () => {
       try {
         const r = await (binder ? toggleBinderLike : toggleCardLike)(listingId, ownerId);
         if (!("error" in r)) {
-          setLiked(r.liked);
-          setCount(r.count);
-          rememberLike(listingId, r);
+          confirm(r);
           return;
         }
       } catch {
         // Auch bei einem Netzfehler zum letzten bestätigten Zustand zurückkehren.
       }
-      setLiked(!next);
-      setCount((n) => Math.max(0, n + (next ? -1 : 1)));
+      flip(!next);
     });
   }
 

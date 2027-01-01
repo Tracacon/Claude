@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePathname } from "@/i18n/navigation";
+import { clearFeed } from "@/lib/feed-memory";
+import { clearLikes } from "@/lib/like-memory";
 import { readTrail, writeTrail } from "@/lib/nav-history";
 import { beginReturn, cancelReturn, isReturning, rememberScroll, restoreScroll, startAtTop, storeScroll } from "@/lib/scroll-memory";
 
@@ -87,11 +89,16 @@ function install() {
  * Jeder Verlaufseintrag bekommt seine Position in der Spur; so stimmt die Spur auch nach
  * Zurück-Gesten des Browsers, Sprüngen im Verlauf und Neuladen der Seite.
  */
-export function NavTracker() {
+export function NavTracker({ viewer }: { viewer: string }) {
   const pathname = usePathname();
   const query = useSearchParams().toString();
   const before = useRef<string | null>(null);
   useEffect(install, []);
+  // Anderes Konto oder andere Rolle: Herzen und Feed des vorigen vergessen.
+  useEffect(() => () => {
+    clearLikes();
+    clearFeed();
+  }, [viewer]);
   // Neue Seite ist da: nach Zurück an die alte Stelle, sonst nach oben. Reiter und Filter derselben Seite bleiben stehen.
   useEffect(() => {
     shown = pageKey(pathname, query);

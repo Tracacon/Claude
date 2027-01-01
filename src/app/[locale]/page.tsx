@@ -38,6 +38,7 @@ export default async function FeedPage({ params }: PageProps<"/[locale]">) {
   const guestLeft = profile ? null : await guestScansLeft().catch(() => null);
   const publicWorld = worldMaps.find(map => map.status === "available");
   const online = loggedIn ? await getOnlineContacts() : [];
+  const viewer = `${profile?.id ?? ""}:${profile?.role ?? ""}`;
   const isTeam = profile?.role === "team" || profile?.role === "admin";
 
   return (
@@ -108,7 +109,7 @@ export default async function FeedPage({ params }: PageProps<"/[locale]">) {
         </section>
       ) : (
         <div className="-mx-4 sm:mx-0">
-          <FeedList initial={items} viewer={profile?.id ?? ""} loggedIn={loggedIn} isTeam={isTeam} pageSize={FEED_PAGE} />
+          <FeedList key={viewer} initial={items} viewer={viewer} loggedIn={loggedIn} isTeam={isTeam} pageSize={FEED_PAGE} />
         </div>
       )}
 

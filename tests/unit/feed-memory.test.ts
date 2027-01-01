@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { forgetPost, readFeed, rememberFeed, restoreFeed } from "@/lib/feed-memory";
-import type { FeedItem } from "@/lib/feed-shared";
+import { clearFeed, dropGone, forgetPost, mergeStream, readFeed, rememberFeed, restoreFeed } from "@/lib/feed-memory";
+import type { FeedItem, PostItem } from "@/lib/feed-shared";
 
 const post = (n: number) => ({ type: "post", id: `p${n}`, sort_at: `2027-01-01T10:${String(59 - n).padStart(2, "0")}:00Z` }) as FeedItem;
 const posts = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => post(from + i));
@@ -21,6 +21,23 @@ describe("Feed nach dem Zurückgehen", () => {
     rememberFeed(memory);
     forgetPost("p12");
     expect(ids(restoreFeed(posts(0, 8), readFeed(), "a", 2000))).toEqual(posts(0, 16).map((x) => x.id).filter((id) => id !== "p12"));
+  });
+  it("vergisst alles beim Kontowechsel", () => {
+    rememberFeed(memory);
+    clearFeed();
+    expect(readFeed()).toBeNull();
+  });
+  it("nimmt beim Abgleich verschwundene ältere Beiträge heraus und lässt Ungeprüftes stehen", () => {
+    const fresh = posts(8, 12).filter((x) => x.id !== "p9");
+    const left = dropGone(posts(0, 16), fresh, post(7).sort_at, post(11).sort_at).map((x) => x.id);
+    expect(left).toEqual(posts(0, 16).map((x) => x.id).filter((id) => id !== "p9"));
+    expect(dropGone(posts(0, 16), fresh, post(7).sort_at, null).map((x) => x.id)).toEqual([...posts(0, 8), ...fresh].map((x) => x.id));
+  });
+  it("frischt den Beitragsstrom auf, ohne Nachgeladenes oder die Warteschlange zu verlieren", () => {
+    const p = (from: number, to: number) => posts(from, to) as PostItem[];
+    const next = mergeStream(p(0, 2), ["p2", "p4", "p5", "p6"], p(0, 5)); // p3 wurde gelöscht
+    expect(next.items.map((x) => x.id)).toEqual(["p0", "p1", "p2", "p4"]);
+    expect(next.queue).toEqual(["p5", "p6"]);
   });
   it("zeigt nichts von einem anderen Konto, nichts Altes und keine Lücke", () => {
     expect(restoreFeed(posts(0, 8), memory, "b", 2000)).toBeNull();
