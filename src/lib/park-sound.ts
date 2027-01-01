@@ -2,6 +2,8 @@
  * Ton für den Freizeitpark-Monitor: Musik in Endlosschleife mit weichem Übergang, Ansagen, Zähltöne.
  * Eine eigene Musikdatei bleibt nur auf diesem Gerät (IndexedDB) und wird nicht hochgeladen.
  */
+import type { ParkCue } from "./entry-announcements";
+
 const FADE = 1.2;
 const DB = "tracacon-park";
 
@@ -34,7 +36,10 @@ export class ParkSound {
   private active = 0;
   private duck = 1;
   private voice: HTMLAudioElement | null = null;
-  private line: string[] = [];
+  private speech: SpeechSynthesisUtterance | null = null;
+  private speechTimer: ReturnType<typeof setTimeout> | null = null;
+  private cueTimer: ReturnType<typeof setTimeout> | null = null;
+  private line: ParkCue[] = [];
   private frame = 0;
   private url: string | null = null;
 
@@ -81,27 +86,91 @@ export class ParkSound {
     if (this.on) this.play(this.players[0].audio);
   }
 
-  /** Durchsage der Kasse: wartet, bis die laufende Ansage zu Ende ist. */
-  add(file: string) {
-    if (this.voice) this.line.push(file);
+  /** Durchsage der Kasse: wartet, bis der laufende Ton zu Ende ist. */
+  add(file: ParkCue) {
+    if (!this.on) return;
+    if (this.voice || this.speech || this.cueTimer !== null) this.line.push(file);
     else this.say([file]);
   }
 
-  /** Ansagen nacheinander; eine neue Ansage ersetzt die laufende. */
-  say(files: string[]) {
+  /** Eine neue bestätigte Ansage ersetzt ältere, auch wenn gerade eine Zahl gesprochen wird. */
+  say(files: ParkCue[]) {
     this.line = [];
+    if (this.cueTimer !== null) {
+      clearTimeout(this.cueTimer);
+      this.cueTimer = null;
+    }
     if (this.voice) {
       this.voice.onended = this.voice.onerror = null;
       this.voice.pause();
       this.voice = null;
     }
+    if (this.speechTimer !== null) {
+      clearTimeout(this.speechTimer);
+      this.speechTimer = null;
+    }
+    if (this.speech) {
+      this.speech.onend = this.speech.onerror = null;
+      this.speech = null;
+      window.speechSynthesis?.cancel();
+    }
     if (!this.on || !files.length) return;
     const [first, ...rest] = files;
     this.line = rest;
+    if (typeof first !== "string") {
+      if ("signal" in first) {
+        this.signal(first.signal);
+        this.cueTimer = setTimeout(() => {
+          this.cueTimer = null;
+          this.say(this.line);
+        }, 600);
+        return;
+      }
+      if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+        this.say(this.line);
+        return;
+      }
+      const utterance = new SpeechSynthesisUtterance(first.speech);
+      utterance.lang = "de-DE";
+      utterance.rate = 0.96;
+      utterance.volume = Math.min(1, this.volume * 1.6);
+      const voices = window.speechSynthesis.getVoices().filter(v => /^de(?:[-_]|$)/i.test(v.lang));
+      utterance.voice = voices.find(v => v.localService && v.default) ?? voices.find(v => v.localService) ?? voices[0] ?? null;
+      this.speech = utterance;
+      const done = () => {
+        if (this.speech !== utterance) return;
+        this.speech = null;
+        if (this.speechTimer !== null) clearTimeout(this.speechTimer);
+        this.speechTimer = null;
+        this.say(this.line);
+      };
+      utterance.onend = utterance.onerror = done;
+      this.speechTimer = setTimeout(() => {
+        if (this.speech !== utterance) return;
+        utterance.onend = utterance.onerror = null;
+        window.speechSynthesis.cancel();
+        done();
+      }, 20_000);
+      try { window.speechSynthesis.speak(utterance); } catch { done(); }
+      return;
+    }
     const voice = new Audio(`/park/${first}.mp3`);
+    voice.volume = Math.min(1, this.volume * 1.6);
     this.voice = voice;
-    voice.onended = voice.onerror = () => { this.voice = null; this.say(this.line); };
-    voice.play().catch(() => { if (this.voice === voice) this.voice = null; });
+    const done = () => {
+      if (this.voice !== voice) return;
+      this.voice = null;
+      this.say(this.line);
+    };
+    voice.onended = voice.onerror = done;
+    voice.play().catch(done);
+  }
+
+  /** Sanfte, klar unterscheidbare Signale, kein Alarmton. */
+  private signal(kind: "notice" | "confirm" | "warning") {
+    const notes = kind === "confirm" ? [587, 784] : kind === "warning" ? [523, 392] : [659, 659];
+    this.tone(notes[0], 0.18);
+    this.tone(notes[1], 0.26, 0.22);
   }
 
   beep(left: number) { this.tone(left < 4 ? 880 : 587, left < 4 ? 0.3 : 0.16); }
@@ -113,13 +182,13 @@ export class ParkSound {
   }
 
   private tone(frequency: number, length: number, delay = 0) {
-    if (!this.on || !this.context) return;
+    if (!this.on || !this.context || this.volume <= 0) return;
     const at = this.context.currentTime + delay;
     const tone = this.context.createOscillator();
     const gain = this.context.createGain();
     tone.type = "triangle";
     tone.frequency.value = frequency;
-    gain.gain.setValueAtTime(0.35, at);
+    gain.gain.setValueAtTime(Math.max(0.001, 0.35 * this.volume), at);
     gain.gain.exponentialRampToValueAtTime(0.001, at + length);
     tone.connect(gain).connect(this.context.destination);
     tone.start(at);
@@ -139,7 +208,8 @@ export class ParkSound {
   private play(audio: HTMLAudioElement) { audio.play().catch(() => {}); }
 
   private mix(passed: number) {
-    const target = this.voice ? 0.12 : this.quiet ? 0.3 : 1;
+    if (this.voice) this.voice.volume = Math.min(1, this.volume * 1.6);
+    const target = this.voice || this.speech || this.cueTimer !== null ? 0.12 : this.quiet ? 0.3 : 1;
     this.duck += (target - this.duck) * Math.min(1, passed * 5);
     const current = this.players[this.active].audio;
     const other = this.players[1 - this.active].audio;

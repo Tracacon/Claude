@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import type { EntryState } from "@/lib/entry-state";
 import { useRemoteMonitor } from "./use-remote-monitor";
 import { saveMonitorSettings } from "@/lib/monitor-link";
-import { parkSounds, type ParkKind, type ParkScene } from "@/lib/park-monitor";
+import { type ParkScene } from "@/lib/park-monitor";
+import { entryAnnouncements, type AnnouncementSnapshot } from "@/lib/entry-announcements";
 import { loadOwnMusic, ParkSound } from "@/lib/park-sound";
 import { MonitorBar } from "./monitor-bar";
 import { ParkStage, useParkScene, useWakeLock, type ParkSetup } from "./park-stage";
@@ -24,7 +25,8 @@ export function ParkMonitor({ setup, initial, statusUrl, deskUrl }: { setup: Par
   const shared=remote.state&&!("error"in remote.state)?remote.state:null;
   const handoff=useDeskDisplay(setup.eventId,setup.rehearsal,"entry",remote.state);
   const soundOn=shared?.sound??local.sound,volume=shared?.volume??local.volume,music=local.music;
-  const { party, sound, retry, player } = useShow(scene, live.state?.calledThrough ?? 0, { soundOn, volume, music, shift }, live.state?.pauseReason ?? null);
+  const visibleHandoff = handoff && live.state && !live.state.closed && scene?.kind !== "over" && scene?.kind !== "check" && live.state.calledThrough < handoff.number ? handoff.number : null;
+  const { party, sound, retry, player } = useShow(scene, live.state, live.offline, live.time.manual, live.time.seconds, visibleHandoff, { soundOn, volume, music, shift });
   const desk = useDeskNotice(deskUrl, scene?.kind === "countdown", player);
   const { full, fullscreen } = useMonitorHost("einlass", () => stage.current, { event: setup.eventId, probe: setup.rehearsal, sound, offline: live.offline });
   useWakeLock();
@@ -37,6 +39,10 @@ export function ParkMonitor({ setup, initial, statusUrl, deskUrl }: { setup: Par
     </div>
     <MonitorBar fullscreen={fullscreen}>{remote.state&&"error"in remote.state&&remote.state.error==="forbidden"&&<RemoteLogin/>}
       <button type="button" className="tc-monitor-button" aria-pressed={soundOn} onClick={() => {void remote.change("sound",soundOn?0:1).then(r=>{if("error"in r)saveMonitorSettings({sound:!soundOn});});}}>{t(soundOn ? "soundOff" : "soundOn")}</button>
+      {setup.rehearsal && <button type="button" className="tc-monitor-button" disabled={!soundOn} onClick={() => {
+        retry();
+        player.current?.say([{speech: "Dies ist eine Testdurchsage. Der Ton am Besuchermonitor funktioniert."}, {signal: "confirm"}]);
+      }}>{t("voiceTest")}</button>}
     </MonitorBar>
   </div>;
 }
@@ -44,10 +50,10 @@ export function ParkMonitor({ setup, initial, statusUrl, deskUrl }: { setup: Par
 function RemoteLogin(){const t=useTranslations("Monitor");return <span>{t("remoteLogin")}</span>;}
 
 /** Ton und Konfetti beim Wechsel der Bilder */
-function useShow(scene: ParkScene | null, called: number, { soundOn, volume, music, shift }: { soundOn: boolean; volume: number; music: number; shift: number | null }, reason: string | null = null) {
+function useShow(scene: ParkScene | null, state: EntryState | null, offline: boolean, manual: boolean, remainingSeconds: number, handoff: number | null, { soundOn, volume, music, shift }: { soundOn: boolean; volume: number; music: number; shift: number | null }) {
   const player = useRef<ParkSound | null>(null);
   const ready = useRef<Promise<void>>(Promise.resolve());
-  const before = useRef<ParkScene | null>(null);
+  const before = useRef<AnnouncementSnapshot | null>(null);
   const [party, setParty] = useState(0);
   const [sound, setSound] = useState<"off" | "on" | "click">("off");
 
@@ -79,33 +85,29 @@ function useShow(scene: ParkScene | null, called: number, { soundOn, volume, mus
   // Probe: beim Verstellen der Uhr die laufende Ansage abbrechen
   useEffect(() => { player.current?.say([]); }, [shift]);
 
-  const kind: ParkKind | undefined = scene?.kind;
-  const phase = scene?.phase;
-  const left = kind === "countdown" ? scene!.left : 0;
-  const latest = useRef(scene);
-  const latestReason = useRef(reason);
-  useEffect(() => { latest.current = scene; latestReason.current = reason; });
+  const left = scene?.kind === "countdown" && !offline ? scene.left : 0;
   useEffect(() => {
-    const now = latest.current;
-    if (!now) return;
-    // Die Pausen-Ansage spricht von der vollen Halle. Bei einem anderen Grund bleibt es beim Bild.
-    const files = parkSounds(before.current, now).filter((f) => f !== "pause" || !latestReason.current || latestReason.current === "full");
+    if (!scene) return;
+    const now = { scene, state, offline, manual, remainingSeconds, handoff };
+    const previous = before.current;
+    // Der Status-Hook beginnt offline, bis der erste echte Serverstand angekommen ist.
+    // Beim Neuladen deshalb keine alte Pause oder Wartelistennummer wiederholen.
+    if (!previous && offline) return;
+    const cues = entryAnnouncements(previous, now);
     before.current = now;
-    if (player.current) {
-      player.current.quiet = now.kind === "countdown";
-      if (files.length) player.current.say(files);
-    }
-    if (!files.includes("fanfare") || now.kind !== "open") return;
-    const timer = setTimeout(() => setParty((n) => n + 1), 0);
+    if (!player.current) return;
+    player.current.quiet = scene.kind === "countdown" && !offline;
+    // Bei einem neuen Stopp, einer Offline-Meldung oder einer Abwärtskorrektur kann eine
+    // laufende alte Ansage nicht mehr gültig sein.
+    if (cues.length) player.current.say(cues);
+    else if (offline && !previous?.offline
+        || previous?.state && state && state.calledThrough < previous.state.calledThrough
+        || scene.kind === "countdown" && previous?.scene.kind !== scene.kind) player.current.say([]);
+    if (!cues.includes("fanfare") || scene.kind !== "open") return;
+    const timer = setTimeout(() => setParty(n => n + 1), 0);
     return () => clearTimeout(timer);
-  }, [kind, phase]);
+  }, [scene, state, offline, manual, remainingSeconds, handoff]);
   useEffect(() => { if (left) player.current?.beep(left); }, [left]);
-  // Neue Nummern aufgerufen: kurzer Zweiklang, aber nicht beim ersten Laden
-  const lastCall = useRef(called);
-  useEffect(() => {
-    if (called > lastCall.current) player.current?.gong();
-    lastCall.current = called;
-  }, [called]);
   return { party, sound, retry, player };
 }
 
@@ -123,6 +125,7 @@ function useDeskNotice(url: string, counting: boolean, player: RefObject<ParkSou
     const last = before.current;
     before.current = now;
     if (!last || last === now) return;
+    player.current?.add({signal: "notice"});
     player.current?.add(now === "open" ? "kasse-auf" : "kasse-zu");
     const timer = setTimeout(() => setNotice((n) => ({ kind: now, id: (n?.id ?? 0) + 1 })), 0);
     return () => clearTimeout(timer);
