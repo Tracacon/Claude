@@ -81,8 +81,8 @@ export const FLOOR_DEALERS: { nr: number; name: string; odoo?: number }[] = [
   { nr: 41, name: "Patriks Trödelladen", odoo: 320 },
   { nr: 20, name: "Michael Be.", odoo: 349 },
   { nr: 22, name: "Dejan", odoo: 25 },
-  // Finaler Aufbauplan 01.01.2027, Blatt 4–6: reservierter Stand 46; Händlername noch nicht eindeutig bestätigt.
-  { nr: 46, name: "Stand 46" },
+  // Finaler Aufbauplan 01.01.2027, Blatt 4–6: Stand 46; Kurzname Burak Ko. vom Veranstalter am 01.01. bestätigt.
+  { nr: 46, name: "Burak Ko." },
 ];
 
 /**

@@ -14,6 +14,7 @@ describe("Händlerstände im 3D-Rundgang", () => {
   it("zeigt jeden Stand des Ausstellerplans mit Namen und Tischzahl, ohne Daten neutral", () => {
     const list = tourStands([], null, []);
     expect(list.map((s) => s.nr)).toEqual(FLOOR_DEALERS.map((d) => d.nr));
+    expect(stand(list, 46)).toEqual({ nr: 46, name: "Burak Ko.", tische: 2, logos: [], figur: null, shop: null });
     expect(stand(list, 12)).toEqual({ nr: 12, name: "RoCollector", tische: 2, logos: [], figur: null, shop: null });
     expect(stand(list, 3).logos).toEqual(["/hallenplan/das-k-2027/stand-3.webp"]);
     expect(list.reduce((n, s) => n + s.tische, 0)).toBe(FLOOR_TABLES.filter((t) => t.nr !== null).length);
