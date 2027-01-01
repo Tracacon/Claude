@@ -2967,12 +2967,12 @@
   "FloorPlan": {
     "title": "Floor plan & dealers",
     "hint": "All dealer tables of the New Year Cardshow at DAS K. Start at the entrance, bottom left.",
-    "alt": "Floor plan of DAS K with all dealer tables and booth numbers. The dealer list is below the plan.",
+    "alt": "Floor plan of DAS K with stands and logos. The dealer list and stand details are above the map.",
     "showConnection": "Show connection on the map",
     "foodChill": "You can walk directly from Drinks & Food to the Chill Area.",
     "tour": "Explore the show in 3D",
     "viewStandIn3d": "View in 3D",
-    "tapHint": "Tap a stand or swipe through the dealers. Their tables light up and you see what they bring.",
+    "tapHint": "Select a dealer or tap a stand.",
     "area_wc": "WC",
     "area_coat": "Cloakroom",
     "area_trade": "Trade Area",
@@ -2992,7 +2992,17 @@
     "infoEmpty": "This dealer has not added any details yet.",
     "toShop": "{count, plural, =0 {Open shop in the app} one {Open shop in the app (# listing)} other {Open shop in the app (# listings)}}",
     "nextStand": "Next stand",
-    "toDealerProfile": "View dealer profile"
+    "toDealerProfile": "View dealer profile",
+    "searchLabel": "Find a dealer or stand",
+    "searchPlaceholder": "Name or stand number",
+    "clearSearch": "Clear",
+    "searchResults": "{count, plural, =0 {No stands found} one {# stand found} other {# stands found}}",
+    "overview": "Overview",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "mapMove": "Swipe the map in any direction.",
+    "standDetails": "Stand details",
+    "locateStand": "Show on map"
   },
   "DealerChallenge": {
     "bonusAvailable": "Complete the on-site challenge to earn {scans} extra scans.",

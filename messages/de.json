@@ -2967,12 +2967,12 @@
   "FloorPlan": {
     "title": "Hallenplan & Händler",
     "hint": "Alle Händlertische der New Year Cardshow im DAS K. Start am Eingang unten links.",
-    "alt": "Ausstellerplan des DAS K mit allen Händlertischen, Logos und Standnummern. Die Händlerleiste steht unter dem Plan.",
+    "alt": "Ausstellerplan des DAS K mit Ständen und Logos. Händlerliste und Standdetails stehen über dem Plan.",
     "showConnection": "Durchgang im Plan zeigen",
     "foodChill": "Vom Restaurant (Drinks & Food) kommst du direkt in die Chill Area.",
     "tour": "Messe in 3D erkunden",
     "viewStandIn3d": "In 3D ansehen",
-    "tapHint": "Tipp auf einen Stand oder wisch durch die Händler. Dann leuchten seine Tische auf und du siehst, was er mitbringt.",
+    "tapHint": "Wähle einen Händler oder tippe auf einen Stand.",
     "area_wc": "WC",
     "area_coat": "Garderobe",
     "area_trade": "Trade Area",
@@ -2992,7 +2992,17 @@
     "infoEmpty": "Dieser Händler hat noch nichts über sich eingetragen.",
     "toShop": "{count, plural, =0 {Zum Shop in der App} one {Zum Shop in der App (# Inserat)} other {Zum Shop in der App (# Inserate)}}",
     "nextStand": "Nächster Stand",
-    "toDealerProfile": "Händlerprofil ansehen"
+    "toDealerProfile": "Händlerprofil ansehen",
+    "searchLabel": "Händler oder Stand suchen",
+    "searchPlaceholder": "Name oder Standnummer",
+    "clearSearch": "Löschen",
+    "searchResults": "{count, plural, =0 {Kein Stand gefunden} one {# Stand gefunden} other {# Stände gefunden}}",
+    "overview": "Gesamt",
+    "zoomOut": "Karte verkleinern",
+    "zoomIn": "Karte vergrößern",
+    "mapMove": "Karte in alle Richtungen wischen.",
+    "standDetails": "Standdetails",
+    "locateStand": "Im Plan zeigen"
   },
   "DealerChallenge": {
     "bonusAvailable": "Für den Abschluss vor Ort bekommst du {scans} Extra-Scans für dein Scan-Guthaben.",
