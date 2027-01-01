@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { MyWaitlistLink } from "./entry/my-waitlist-link";
 import { InlineIcon } from "@/components/area-icons";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -134,6 +136,7 @@ export async function SiteHeader() {
             </span>
           </nav>
         </div>
+        <Suspense fallback={null}><MyWaitlistLink /></Suspense>
       </header>
       {onboarded && <PresencePing />}
       <BottomNav

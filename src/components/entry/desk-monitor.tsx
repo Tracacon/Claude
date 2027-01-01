@@ -30,7 +30,7 @@ export function DeskMonitor({ url, setup, initial, statusUrl }: { url: string; s
         <button type="button" className={selected ? "btn-ghost min-h-11" : "btn-primary min-h-11"} aria-pressed={!selected}
           onClick={()=>void notice(false)}>{t("noticeClosed")}</button>
         <button type="button" className={selected ? "btn-primary min-h-11" : "btn-ghost min-h-11"} aria-pressed={selected}
-          onClick={()=>void notice(true)}>{t("noticeQueue")}</button>
+          disabled={!setup.digitalWait||live.offline||!!live.state&&!live.state.closed} onClick={()=>void notice(true)}>{t("noticeQueue")}</button>
       </div><p className="text-xs">{t("noticeHint")}</p>{failed&&<p role="alert" className="text-danger">{t("remoteError")} ({failed})</p>}
     </div>
   </MonitorPanel>;

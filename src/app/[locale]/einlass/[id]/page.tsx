@@ -59,5 +59,5 @@ export default async function EntryPage({ params, searchParams }: PageProps<"/[l
     return <DeskScreen setup={{ eventId: id, eventName: e.name, rehearsal, digitalWait, issueWindow: { starts: Date.parse(e.starts_at)-4*3600_000, ends: Date.parse(e.ends_at) } }} initial={initial} statusUrl={statusUrl} />;
   }
   const profile = (desk && digitalWait || entryDigital) ? await getMyProfile() : null;
-  return <EntryDisplay initial={initial} statusUrl={statusUrl} desk={desk} eventId={id} eventName={e.name} eventHref={`/termine/${id}`} rehearsal={rehearsal} digitalWait={digitalWait} entryDigital={entryDigital} signedIn={!!profile?.nickname} pushAvailable={(digitalWait||entryDigital) && isPushConfigured()} />;
+  return <EntryDisplay initial={initial} statusUrl={statusUrl} desk={desk} eventId={id} eventName={e.name} eventHref={`/termine/${id}`} rehearsal={rehearsal} digitalWait={digitalWait} entryDigital={entryDigital} fromDesk={options.vonKasse==="1"} signedIn={!!profile?.nickname} pushAvailable={(digitalWait||entryDigital) && isPushConfigured()} />;
 }

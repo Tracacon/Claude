@@ -10,9 +10,9 @@ import { EntryClock, EntryTrack, useStopTimer } from "./entry-timer";
 import { useEntryState } from "./use-entry-state";
 import { activateEntrySound, rememberEntryNumber, useEntryWatch } from "./entry-alert";
 
-export function EntryDisplay({ initial, statusUrl, rehearsal, eventId, eventName, eventHref, desk, digitalWait=false, entryDigital=false, signedIn=false, pushAvailable=false }: {
+export function EntryDisplay({ initial, statusUrl, rehearsal, eventId, eventName, eventHref, desk, digitalWait=false, entryDigital=false, fromDesk=false, signedIn=false, pushAvailable=false }: {
   initial: EntryState | null; statusUrl: string; rehearsal: boolean;
-  desk: boolean; eventId: string; eventName: string; eventHref: string; digitalWait?: boolean; entryDigital?:boolean; signedIn?: boolean; pushAvailable?: boolean;
+  desk: boolean; eventId: string; eventName: string; eventHref: string; digitalWait?: boolean; entryDigital?:boolean; fromDesk?:boolean; signedIn?: boolean; pushAvailable?: boolean;
 }) {
   const t = useTranslations("Entry");
   const park = useTranslations("Park");
@@ -62,7 +62,7 @@ export function EntryDisplay({ initial, statusUrl, rehearsal, eventId, eventName
     </p>}
     {offline && <p className="tc-entry-caption">{t("askTeam")}</p>}
     {desk && digitalWait && <DeskWaitPanel event={eventId} rehearsal={rehearsal} signedIn={signedIn} pushAvailable={pushAvailable} entryDigital={entryDigital} />}
-    {!desk&&entryDigital&&<EntryWaitPanel event={eventId} rehearsal={rehearsal} signedIn={signedIn} pushAvailable={pushAvailable}/> }
+    {!desk&&entryDigital&&<EntryWaitPanel event={eventId} rehearsal={rehearsal} signedIn={signedIn} pushAvailable={pushAvailable} source={fromDesk?'desk':'entry'}/> }
     {!offline && state && (!state.closed || desk && state.cashManaged) && (urgent || state.cashManaged || state.hasQueue || called) && <LegacyNumber className="space-y-2 text-center">
       {desk && digitalWait && <summary className="cursor-pointer font-bold text-sm">{wait("paperWatch")}</summary>}
       <label className="block"><span className="label">{t("myNumber")}</span>

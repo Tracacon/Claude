@@ -1,6 +1,7 @@
 import type {KasseHall,KasseState} from "@/lib/kasse";
 import type {KasseAccess} from "@/lib/kasse-access";
 import type {DeskWaitSummary} from "@/lib/desk-wait";
+import type {StaffStationStatus} from "@/lib/staff-station";
 import type {EntryWaitView} from "@/lib/entry-wait";
 type Scope={event:string;rehearsal:boolean;at?:string|null};
 type Fail={error:string};
@@ -16,3 +17,5 @@ export const readHallState=(s:Scope)=>read<KasseHall>(s,"hall");
 export const readDeskWaitSummary=(s:Scope)=>read<DeskWaitSummary>(s,"desk_wait");
 export const readEntryWaitSummary=(s:Scope)=>read<EntryWaitView[]>(s,"entry_wait");
 export const readKasseAccessStatus=(event:string)=>read<KasseAccess>({event,rehearsal:false},"access");
+
+export const readStaffStation=(s:Scope)=>read<StaffStationStatus>(s,"staff");

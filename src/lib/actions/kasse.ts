@@ -211,7 +211,7 @@ export async function kasseDeskAction(input: z.input<typeof deskInput>): Promise
   const x = deskInput.safeParse(input);
   const who = await role();
   // Bezahlte Gruppen am Eingang aufrufen und abhaken gehört zur Einlasssteuerung: nur Admins
-  if (!x.success || !who || who !== "admin" && x.data.action.startsWith("paid_")) return { error: "forbidden" };
+  if (!x.success || !who || who !== "admin" && (!x.data.rehearsal || x.data.action.startsWith("paid_"))) return { error: "forbidden" };
   const p = x.data;
   const db = await createClient();
   // Ein veralteter Steuerungs-Tab darf keine neue Nummer ohne privaten QR vergeben.

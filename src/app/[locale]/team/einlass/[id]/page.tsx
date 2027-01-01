@@ -10,6 +10,8 @@ import { KasseGate, KasseLeave } from "@/components/kasse/kasse-gate";
 import { kasseAccessStatus } from "@/lib/actions/kasse-access";
 import { kasseState, kasseTierList } from "@/lib/actions/kasse";
 import { ParkTimesForm } from "@/components/entry/park-times-form";
+import { staffStationStatus } from "@/lib/actions/staff-station";
+import { StaffStation } from "@/components/entry/staff-station";
 import { DeskMonitor } from "@/components/entry/desk-monitor";
 import { EntryConsole } from "@/components/entry/entry-console";
 import { HallCounter } from "@/components/entry/hall-counter";
@@ -55,8 +57,10 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
     desk ? null : readParkTimes(id).then((times) => ({ times }), () => null),
     view === "pos" && !legacySale ? kasseTierList(id).catch(() => []) : [],
   ]);
-  const digitalWait = view !== "pos" && await readDeskWaitEnabled(id,rehearsal);
+  const digitalWait = await readDeskWaitEnabled(id,rehearsal);
   const entryDigital=await entryWaitEnabled(id,rehearsal);
+  const staff = view==="pos" && !locked ? await staffStationStatus({event:id,rehearsal}) : null;
+  const staffModeAvailable=staff!==null && !("error" in staff && staff.error==="missing");
   const tWait=await getTranslations("EntryWait");
   const endSeconds = parkClock(Date.parse(event.ends_at), event.timezone || "Europe/Berlin").seconds;
   const from = (key: string) => HOMEPAGE_PRICES.find((tier) => tier.key === key)!.from;
@@ -77,7 +81,7 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   // Echte Tageskasse nur mit den freigegebenen Tageskassenpreisen des Events; Beispielpreise der Startseite nur in der Probe
   const livePrices = tiers.length > 0 && !("error" in kasse) && kasse.pricesConfirmed;
   const rechner = view === "pos" && !legacySale && !("error" in kasse) && (rehearsal || livePrices
-    ? <KasseRechner eventId={id} rehearsal={rehearsal} tiers={tiers.length ? tiers : HOMEPAGE_PRICES} examplePrices={!tiers.length} initial={kasse} entryDigital={entryDigital} />
+    ? <KasseRechner eventId={id} rehearsal={rehearsal} tiers={tiers.length ? tiers : HOMEPAGE_PRICES} examplePrices={!tiers.length} initial={kasse} entryDigital={entryDigital} simplified={staffModeAvailable} />
     : <p className="card border-danger font-bold" role="alert" data-testid="rechner-no-prices">{(await getTranslations("Rechner"))("pricesMissing")}</p>);
   const kasseDesk = gate || rechner || !("error" in kasse) && <KasseDesk key={`kasse-${id}-${view}-${rehearsal}`} eventId={id} rehearsal={rehearsal} initial={kasse} mode={view} user={nickname} digitalWait={digitalWait}/>;
 
@@ -100,7 +104,7 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
         : <><h1 className="text-2xl font-extrabold">{t("title")}</h1>
         <p className="text-sm font-bold">{event.name}</p>
         <p className="mt-0.5 text-sm text-cream/75">{t(rehearsal ? "practiceHelp" : "liveHelp")}</p></>}
-      {rehearsal && <RehearsalReset event={id} />}
+      {rehearsal && admin && <RehearsalReset event={id} />}
     </header>
     {!rehearsal && !entryControllable(event, await requestTime()) && <p role="status" className="rounded-xl border-2 border-sun bg-sun/15 px-4 py-3 text-sm font-semibold">{t("tooEarly")}</p>}
     {(admin || rehearsal) && <nav className={`grid ${admin ? "grid-cols-3" : "grid-cols-2"} gap-1 rounded-xl border border-line bg-night-2 p-1`} aria-label={t("deviceChoice")}>
@@ -110,14 +114,14 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
     </nav>}
     {view === "control" && <p className="text-xs text-cream/75">{t("deskControlHelp")}</p>}
     {!desk && logLink}
-    <Link className="btn-ghost min-h-11 inline-flex" href={`/team/einlass/${id}/warteliste${rehearsal?"?probe=1":""}`}>{tWait("scannerTitle")}</Link>
+    {view !== "pos" && <Link className="btn-ghost min-h-11 inline-flex" href={`/team/einlass/${id}/warteliste${rehearsal?"?probe=1":""}`}>{tWait("scannerTitle")}</Link>}
     {!desk && <EntryConsole key={`entry-${id}-${rehearsal}`} entryDigital={entryDigital} initial={state} statusUrl={`${base}/status?team=1${rehearsal ? "&probe=1" : ""}`} screenUrl={screenUrl}
       setup={{ ...monitorDays(event, locale), eventId: id, eventName: event.name, times: park?.times ?? null, rehearsal, guestQr, watchQr }}
       after={<ParkTimesForm eventId={id} saved={park?.times ?? null} ready={park !== null} suggestion={suggestion} />}>
       <HallCounter event={id} rehearsal={rehearsal} admin={admin} />
       {kasseDesk}
     </EntryConsole>}
-    {view === "pos" && <div className="mx-auto w-full max-w-2xl space-y-2">{leave}{kasseDesk || <p className="card border-danger" role="alert">{(await getTranslations("Kasse"))("errors.unavailable")}</p>}</div>}
+    {view === "pos" && <div className="mx-auto w-full max-w-2xl space-y-2">{leave}{!locked&&<StaffStation event={id} rehearsal={rehearsal} lane="desk"/>}{kasseDesk || <p className="card border-danger" role="alert">{(await getTranslations("Kasse"))("errors.unavailable")}</p>}</div>}
     {view === "control" && <div className="grid items-start gap-2 lg:grid-cols-2 lg:gap-4">
       <div className="min-w-0 space-y-2">{kasseDesk || <p className="card border-danger" role="alert">{(await getTranslations("Kasse"))("errors.unavailable")}</p>}</div>
       <DeskMonitor key={`desk-${rehearsal}`} url={screenUrl} setup={{ eventId: id, eventName: event.name, rehearsal, digitalWait, issueWindow: { starts: Date.parse(event.starts_at)-4*3600_000, ends: Date.parse(event.ends_at) } }} initial={state}
