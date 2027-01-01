@@ -69,15 +69,16 @@ const minutesAgo = (at: string | null | undefined, now: string | undefined) =>
   at ? Math.max(0, Math.round(((now ? Date.parse(now) : Date.now()) - Date.parse(at)) / 60000)) : null;
 
 /** Zentrale Übersicht: Belegung, woraus sie sich zusammensetzt, wer gerade zählt. Admins korrigieren hier. */
-function Overview({ event, rehearsal, hall, clock, admin, big, run, setError }: {
-  event: string; rehearsal: boolean; hall: KasseHall; clock: HallClock; admin: boolean; big: boolean; run: Run; setError: (e: string) => void;
+function Overview({ event, rehearsal, hall, clock, admin, big, compact = false, run, setError }: {
+  event: string; rehearsal: boolean; hall: KasseHall; clock: HallClock; admin: boolean; big: boolean; compact?: boolean; run: Run; setError: (e: string) => void;
 }) {
   const t = useTranslations("Hall");
   const g = useTranslations("HallGuest");
   const [edit, setEdit] = useState<{ inside: string; originalInside: string; capacity: string } | null>(null);
   const [pending, start] = useTransition();
   const locale = useLocale();
-  const { level, share, age, sure, offline } = hallStatus(hall, clock);
+  const { level, share, age, sure: scanSure, offline } = hallStatus(hall, clock);
+  const sure = scanSure && hall.paidWait != null;
   const scanTime = hall.scannedAt && new Date(hall.scannedAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
   const people = hall.people ?? [];
   const live = people.filter((p) => p.active).length;
@@ -106,27 +107,32 @@ function Overview({ event, rehearsal, hall, clock, admin, big, run, setError }: 
     {level === "full" && <p role="alert" className="rounded-xl border-2 border-danger bg-danger/15 px-3 py-2 font-bold">{t("full")}</p>}
 
     {hall.people ? <>
-      <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-xl border border-line px-3 py-2 tabular-nums" data-testid="hall-sum">
+      <details className="rounded-xl border border-line px-3 py-2" open={!compact}>
+        <summary className="cursor-pointer font-bold">{t("sumTotal")} · {hall.inside}</summary>
+      <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-xl border border-line px-3 py-2 tabular-nums" data-testid="hall-sum">
         <dt>{t("sumScanned")}{hall.scannedAt && <small className="block text-cream/70">{t("scannedWhen", { minutes: age ?? 0, name: hall.scannedBy ?? "?" })}</small>}</dt>
         <dd className="text-right font-extrabold">{hall.scanned ?? "–"}</dd>
+        <dt>{t("sumPaidWait")}</dt><dd className="text-right font-extrabold">+{hall.paidWait ?? "–"}</dd>
         <dt>{t("sumBand")}</dt><dd className="text-right font-extrabold">+{hall.band ?? 0}</dd>
         <dt>{t("sumOut")}</dt><dd className="text-right font-extrabold">−{hall.out ?? 0}</dd>
         {!!hall.correction && <><dt>{t("sumCorrection")}</dt><dd className="text-right font-extrabold">{hall.correction > 0 ? `+${hall.correction}` : `−${-hall.correction}`}</dd></>}
         <dt className="border-t border-line pt-1 font-bold">{t("sumTotal")}</dt><dd className="border-t border-line pt-1 text-right font-black">{hall.inside}</dd>
       </dl>
-      {!sure && <p role="status" className="rounded-xl border-2 border-danger bg-danger/10 px-3 py-2 text-sm font-bold" data-testid="hall-scan-old">
+      </details>
+      {hall.paidWait == null && <p role="alert" className="rounded-xl border-2 border-danger bg-danger/10 px-3 py-2 text-sm font-bold">{t("paidWaitMissing")}</p>}
+      {!scanSure && <p role="status" className="rounded-xl border-2 border-danger bg-danger/10 px-3 py-2 text-sm font-bold" data-testid="hall-scan-old">
         {offline ? t("offline", { seconds: Math.floor(clock.sinceMs / 1000) }) : hall.scanned == null ? t("scanMissing") : t("scanOld", { minutes: age ?? 0 })}</p>}
       <p className="text-sm text-cream/75" data-testid="hall-release">{t("releaseHint")}</p>
       {!!hall.sold && <p className="text-sm text-cream/75">{t("sold", { count: hall.sold })}</p>}
-      <div>
-        <p className="label">{t("liveTitle", { count: live })}</p>
+      <details className="rounded-xl border border-line px-3 py-2" open={!compact}>
+        <summary className="cursor-pointer text-sm font-bold">{t("liveTitle", { count: live })}</summary>
         {people.length ? <ul className="space-y-1 text-sm" data-testid="hall-people">{people.map((p) => <li key={p.id} className="flex items-center gap-2">
           <i className={`inline-block size-2.5 shrink-0 rounded-full ${p.active ? "bg-ok" : "bg-line"}`} aria-hidden />
           <span className="font-bold">{p.name}</span>
           <span className="text-cream/75">{p.active && p.station ? (p.guest && p.place ? g(`places.${p.place}`) : t(`station.${p.station}`)) : t("notCounting")}</span>
           <span className="ml-auto tabular-nums">{[p.band ? `+${p.band}` : "", p.out ? `−${p.out}` : ""].filter(Boolean).join(" · ")}</span>
         </li>)}</ul> : <p className="text-sm text-cream/75">{t("nobody")}</p>}
-      </div>
+      </details>
     </> : <p className="text-sm font-bold text-danger">{t("errors.missing")}</p>}
 
     {admin && edit && edit.inside !== edit.originalInside && !sure && hall.people && <p className="text-sm font-bold" data-testid="hall-fix-wait">{t("fixWait")}</p>}
@@ -172,7 +178,7 @@ const storeKey = (event: string, rehearsal: boolean) => `tc-hall-place:${event}:
  * Hallenzähler. Ohne station: nur die zentrale Übersicht (Einlasssteuerung) mit Scanner-Feld.
  * Mit station (Handyseite): erst die Zählstelle wählen, dann live zählen. Mehrere Geräte pro Zählstelle gehen.
  */
-export function HallCounter({ event, rehearsal, admin, station = false }: { event: string; rehearsal: boolean; admin: boolean; station?: boolean }) {
+export function HallCounter({ event, rehearsal, admin, station = false, compact = !station }: { event: string; rehearsal: boolean; admin: boolean; station?: boolean; compact?: boolean }) {
   const t = useTranslations("Hall");
   const [place, setPlace] = useState<Place | null>(null);
   const counting = place === "band" || place === "out" ? place : null;
@@ -195,7 +201,7 @@ export function HallCounter({ event, rehearsal, admin, station = false }: { even
     navigator.vibrate?.(15);
     void run(() => hallTick({ event, rehearsal, station: counting, delta }), (h) => {
       const band = (h.band ?? 0) + (counting === "band" ? delta : 0), out = (h.out ?? 0) + (counting === "out" ? delta : 0);
-      return { ...h, band, out, inside: Math.max(0, (h.scanned ?? 0) + band - out + (h.correction ?? 0)),
+      return { ...h, band, out, inside: Math.max(0, (h.scanned ?? 0) + band + (h.paidWait ?? 0) - out + (h.correction ?? 0)),
         people: h.people?.map((p) => p.id === h.me ? { ...p, band: counting === "band" ? p.band + delta : p.band, out: counting === "out" ? p.out + delta : p.out } : p) };
     });
   }
@@ -206,7 +212,7 @@ export function HallCounter({ event, rehearsal, admin, station = false }: { even
 
   if (!station) return <section className="card space-y-3" aria-label={t("title")} data-testid="hall-counter">
     <h2 className="text-xl font-bold">{t("title")}</h2>
-    {hall ? <Overview event={event} rehearsal={rehearsal} hall={hall} clock={clock} admin={admin} big={false} run={run} setError={setError} /> : !error && <p className="text-sm">…</p>}
+    {hall ? <Overview event={event} rehearsal={rehearsal} hall={hall} clock={clock} admin={admin} big={false} compact={compact} run={run} setError={setError} /> : !error && <p className="text-sm">…</p>}
     {hall?.people && <details className="rounded-xl border border-line px-3 py-2">
       <summary className="cursor-pointer font-bold">{t("scanTitle")}</summary>
       <div className="mt-2"><ScanForm event={event} rehearsal={rehearsal} hall={hall} run={run} /></div>
@@ -220,6 +226,7 @@ export function HallCounter({ event, rehearsal, admin, station = false }: { even
       <span className="font-bold">{t("now")}</span>
       <b className="text-3xl font-black tabular-nums" data-testid="hall-inside">{hall.inside}{hall.capacity ? <span className="text-cream/60"> / {hall.capacity}</span> : null}</b>
     </div>}
+    {hall?.people && hall.paidWait == null && <p role="alert" className="rounded-xl border-2 border-danger bg-danger/10 p-2 text-sm font-bold">{t("paidWaitMissing")}</p>}
 
     {!place && <section className="card space-y-2" aria-label={t("chooseTitle")}>
       <h2 className="text-xl font-bold">{t("chooseTitle")}</h2>

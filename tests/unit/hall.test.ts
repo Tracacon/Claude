@@ -32,6 +32,7 @@ describe("Scannerstand bestätigen und veraltete Antworten verwerfen", () => {
   it("bestätigt genau die gespeicherte Gesamtzahl inklusive aller Ein- und Ausgänge", () => {
     const saved = hall({ scanned: 500, scannedAt: now, band: 12, out: 9, correction: 0, inside: 503 });
     expect(confirmedHallScan(saved, 500)).toBe(true);
+    expect(confirmedHallScan({ ...saved, paidWait: 3, inside: 506 }, 500)).toBe(true);
     expect(confirmedHallScan({ ...saved, inside: 3 }, 500)).toBe(false);
     expect(confirmedHallScan({ ...saved, scanned: 450 }, 500)).toBe(false);
     expect(confirmedHallScan(hall({ inside: 3 }), 500)).toBe(false);

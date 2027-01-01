@@ -3787,13 +3787,15 @@
     "pageHelp": "Pick your counting point and keep the phone open. All devices see the same number.",
     "sumScanned": "Scanned tickets",
     "scannedWhen": "{minutes, plural, =0 {just now} other {# min ago}} by {name}",
-    "sumBand": "In with wristband",
+    "sumPaidWait": "Box office admitted via E-number",
+    "paidWaitMissing": "Occupancy incomplete: the new waitlist counter is not installed in the database. Do not release admission based on this number.",
+    "sumBand": "Manual admission / re-entry",
     "sumOut": "Out at the exit",
     "sumCorrection": "Correction",
     "sumTotal": "Occupancy",
     "scanMissing": "Occupancy uncertain: the ticket scanner number is missing. Advance tickets already scanned are not in this number.",
     "scanOld": "Occupancy uncertain: the scanner number is {minutes} min old. During busy entry hundreds of tickets may have been scanned since. Please enter a new total.",
-    "sold": "Sold at the box office: {count, plural, one {# person} other {# people}}. They enter with a wristband and are counted at the wristband counter.",
+    "sold": "Sold at the box office: {count, plural, one {# person} other {# people}}. Sold is not admitted. E-numbers count when admitted; count manually without an E-number.",
     "liveTitle": "Counting now: {count}",
     "nobody": "Nobody at a counting point yet.",
     "notCounting": "not counting right now",
@@ -3810,7 +3812,7 @@
       "scan": "Ticket scanner"
     },
     "placeHelp": {
-      "band": "Every person entering with a wristband (box office, re-entry): +1. Don't tap scanned tickets, they come from the scanner.",
+      "band": "Only wristband re-entry and box office without an E-number: +1. Eventim scans and admitted paid E-numbers count automatically; do not tap them.",
       "out": "Every person leaving the hall: +1.",
       "scan": "One responsible person (plus a stand-in) adds up the total of all scanners and enters it regularly, every 5 to 10 minutes during busy entry."
     },
@@ -3870,7 +3872,7 @@
       "chillout": "Chillout exit"
     },
     "emergencyRule": "Count only at the main entrance and main exit. Monitor other doors, keep emergency routes clear and report actual exceptional departures to the entry lead. Never delay evacuation.",
-    "entryRule": "Count each person entering with a wristband who is not also counted by the ticket scanner. Do not count scanned first arrivals.",
+    "entryRule": "Count only wristband re-entry and box office without an E-number. Do not tap Eventim-scanned tickets or paid E-numbers during their first admission.",
     "exitRule": "Count each person leaving. Issue wristbands only at the main exit under the approved re-entry rules if they do not have one yet. Re-entry only via the main entrance.",
     "exceptionRule": "Not a regular exit. Count only actual departures outside. Never block an emergency exit.",
     "practice": "REHEARSAL",
