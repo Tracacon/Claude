@@ -4200,5 +4200,29 @@
     "back": "Zurück zu Events",
     "backToControl": "Zurück zur Einlasssteuerung",
     "paymentLinked": "In die Einlass-Warteliste übernommen. Nicht automatisch eingelassen."
+  },
+  "EventWifi": {
+    "title": "WLAN",
+    "guest": "Gäste-WLAN",
+    "dealer": "Händler-WLAN",
+    "team": "Team-WLAN",
+    "ssid": "Netzwerkname (SSID)",
+    "password": "Passwort",
+    "open": "Kein Passwort erforderlich",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "error": "WLAN-Daten konnten nicht geladen oder gespeichert werden. Bitte erneut versuchen.",
+    "none": "Momentan ist kein WLAN für dich freigegeben.",
+    "back": "Veranstaltungen",
+    "manage": "WLAN verwalten",
+    "explain": "Zugang pro Gruppe und Veranstaltung verwalten. Händler und Team sehen nur ihren freigegebenen Zugang. Gäste-WLAN ist nach Freigabe öffentlich; es ist kein Konto erforderlich.",
+    "reveal": "Passwort anzeigen",
+    "from": "Verfügbar ab (Ortszeit)",
+    "until": "Verfügbar bis (Ortszeit)",
+    "approve": "Dieses Gäste-WLAN ist ausdrücklich zur öffentlichen Weitergabe freigegeben.",
+    "enabled": "WLAN im angegebenen Zeitraum anzeigen",
+    "deleteHint": "Zum Entfernen: Netzwerkname leeren, Anzeige deaktivieren und speichern.",
+    "save": "Speichern",
+    "saved": "Gespeichert."
   }
 }

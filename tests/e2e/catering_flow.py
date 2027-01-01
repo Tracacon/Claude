@@ -1,0 +1,41 @@
+"""Local mobile browser test; synthetic accounts only, no production requests."""
+import os,re,sys,secrets
+from playwright.sync_api import expect,sync_playwright
+base=sys.argv[1]
+def signup(page,nick,email):
+    page.goto(base+"/de/registrieren")
+    page.get_by_label("E-Mail-Adresse").fill(email)
+    page.get_by_label("Nickname").fill(nick)
+    page.get_by_label("Passwort",exact=True).fill("Aa1!"+secrets.token_urlsafe(24))
+    page.get_by_label("Ich bin mindestens 16 Jahre alt.").check()
+    page.get_by_role("checkbox",name=re.compile("Community-Regeln")).check()
+    page.get_by_role("button",name="Konto erstellen").click()
+    page.get_by_label("Bestätigungscode").fill("123456")
+    page.get_by_role("button",name="Konto aktivieren").click()
+    expect(page).to_have_url(re.compile("/de/profil$"),timeout=20000)
+with sync_playwright() as pw:
+    with pw.chromium.launch(executable_path=os.environ.get("CHROME_PATH"),args=["--no-sandbox","--disable-dev-shm-usage"]) as browser:
+        dealer=browser.new_context(viewport={"width":390,"height":844}).new_page()
+        signup(dealer,"DealerTest","dealer-test@example.com")
+        dealer.goto(base+"/de/haendler/catering")
+        expect(dealer.get_by_text("Voraussichtliche Wartezeit: 12 Min.")).to_be_visible(timeout=20000)
+        expect(dealer.get_by_role("combobox",name="Stand",exact=True)).to_have_value("3")
+        add=dealer.get_by_role("button",name="Testgetränk: Hinzufügen")
+        add.click();add.click()
+        expect(dealer.get_by_text(re.compile("Gesamtpreis: 7,00"))).to_be_visible()
+        dealer.get_by_role("button",name="Bestellung anfragen").click()
+        expect(dealer.get_by_text("Anfrage gesendet.")).to_be_visible()
+        expect(dealer.get_by_role("heading",name=re.compile("Stand 18 · Angefragt"))).to_be_visible()
+        assert dealer.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        cat=browser.new_context(viewport={"width":360,"height":800}).new_page()
+        signup(cat,"CatTest","cat-test@example.com")
+        cat.goto(base+"/de/team/catering")
+        expect(cat.get_by_role("heading",name=re.compile("Stand 18 · Angefragt"))).to_be_visible(timeout=20000)
+        expect(cat.get_by_role("link",name="Im Hallenplan zeigen")).to_have_attribute("href",re.compile(r"[?]stand=3#hallenplan"))
+        cat.get_by_role("button",name="Vorbereiten").click()
+        expect(cat.get_by_role("heading",name=re.compile("In Vorbereitung"))).to_be_visible()
+        cat.get_by_role("button",name="Übergeben",exact=True).click()
+        expect(cat.get_by_role("heading",name=re.compile("Stand 18 · Übergeben"))).to_be_visible()
+        expect(dealer.get_by_role("heading",name=re.compile("Stand 18 · Übergeben"))).to_be_visible(timeout=15000)
+        assert cat.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        print("OK: 390px dealer and 360px Cat: menu, total, request, highlighted stand link, preparation, delivery and live status")

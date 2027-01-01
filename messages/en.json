@@ -4200,5 +4200,29 @@
     "back": "Back to events",
     "backToControl": "Back to entrance control",
     "paymentLinked": "Added to the entry waiting list. Not automatically admitted."
+  },
+  "EventWifi": {
+    "title": "Wi-Fi",
+    "guest": "Guest Wi-Fi",
+    "dealer": "Dealer Wi-Fi",
+    "team": "Team Wi-Fi",
+    "ssid": "Network name (SSID)",
+    "password": "Password",
+    "open": "No password required",
+    "copy": "Copy",
+    "copied": "Copied",
+    "error": "Could not load or save Wi-Fi details. Please try again.",
+    "none": "No Wi-Fi is currently available to you.",
+    "back": "Events",
+    "manage": "Manage Wi-Fi",
+    "explain": "Manage access per group and event. Dealers and team members only see their authorized network. Guest Wi-Fi is public after explicit approval and needs no account.",
+    "reveal": "Show password",
+    "from": "Available from (local time)",
+    "until": "Available until (local time)",
+    "approve": "This guest Wi-Fi network is explicitly approved for public sharing.",
+    "enabled": "Show Wi-Fi within the selected time window",
+    "deleteHint": "To remove, clear the network name, disable access and save.",
+    "save": "Save",
+    "saved": "Saved."
   }
 }

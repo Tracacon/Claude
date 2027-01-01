@@ -29,7 +29,8 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/team/ter
 export default async function TeamEventsPage({ params }: PageProps<"/[locale]/team/termine">) {
   const { locale } = await params;
   setRequestLocale(locale);
-  await requireRole("team", "admin");
+  const profile = await requireRole("team", "admin");
+  const wifi = await getTranslations("EventWifi");
   const t = await getTranslations("Events");
   const [review, errors] = await Promise.all([getTranslations("ShowCheck"), getTranslations("Errors")]);
   const format = await getFormatter();
@@ -82,6 +83,7 @@ export default async function TeamEventsPage({ params }: PageProps<"/[locale]/te
                   <Link href={`/team/termine/${r.id}/aushang`} className="btn-primary min-h-11 text-center">
                     {r.has_code ? t("poster") : t("posterCreate")}
                   </Link>
+                  {profile.role === "admin" && <Link href={`/team/termine/${r.id}/wlan`} className="btn-ghost min-h-11 text-center">{wifi("manage")}</Link>}
                   {r.published && <Link href={`/team/termine/${r.id}/probe`} className="btn-ghost min-h-11 text-center">{review("title")}</Link>}
                 </div>
               </li>
