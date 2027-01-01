@@ -13,7 +13,7 @@ const PUBLIC_DEFINER_FUNCTIONS = [
   "binder_visible",
   "can_view_post",
   "can_view_profile",
-  "dealer_challenge_board", "desk_wait_enabled", "desk_wait_entry_status", "desk_wait_status", // Händler-Challenge: freigegebene Händler im Hallenplan (öffentlich)
+  "dealer_challenge_board", "desk_wait_enabled", "desk_wait_entry_status", "desk_wait_status", "desk_wait_redeem", "desk_wait_estimate_get", // Händler-Challenge: freigegebene Händler im Hallenplan (öffentlich)
   "entry_status", // Öffentliche Einlassanzeige; nur Gäste-Status ohne individuelle Daten
   "entry_status_v3", // Tageskasse und Einlass; private Zähler nur nach Teamprüfung
   "entry_status_v4", // wie v3, dazu der Grund der Einlasspause

@@ -77,7 +77,7 @@ export function EntryDisplay({ initial, statusUrl, rehearsal, eventId, eventName
       {guestHint && <p role="status" className="font-bold">{guestHint}</p>}
       <p className="text-sm">{t(desk ? "deskGuestHelp" : "guestHelp")}</p>
     </LegacyNumber>}
-    {!desk && digitalWait && <Link className="btn-primary inline-flex" href={`/einlass/${eventId}?tageskasse=1${rehearsal ? "&probe=1" : ""}`}>{wait("monitorQr")}</Link>}
+    {desk && !offline && state?.estimatedWaitMinutes != null && <p className="tc-entry-caption">{wait("estimatedMinutes",{minutes:state.estimatedWaitMinutes})}</p>}
     <Link className="btn-ghost inline-flex" href={eventHref}>{t("eventLink")}</Link>
   </section>;
 }

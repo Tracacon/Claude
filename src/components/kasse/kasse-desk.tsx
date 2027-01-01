@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { kasseCashOpen, kasseDeskAction, kasseSell, kasseState } from "@/lib/actions/kasse";
+import { saveMonitorSettings } from "@/lib/monitor-link";
+import { publishDeskDisplay } from "@/lib/desk-handoff-display";
 import { DeskWaitControl } from "./desk-wait-control";
 import { TicketCheck } from "./ticket-check";
 import { KasseAdmin } from "./kasse-admin";
@@ -127,6 +129,7 @@ export function KasseDesk({ eventId, rehearsal, initial, mode, user, digitalWait
         const result = await kasseDeskAction({event:eventId,rehearsal,action,number,request:token});
         if ("error" in result) setError(result.error);
         else if (action === "issue") setIssued(result.number);
+        else if(["open","close","next","miss"].includes(action)){publishDeskDisplay(eventId,rehearsal,null);saveMonitorSettings({deskNotice:null});}
         if (token && (!("error" in result) || result.error !== "unavailable")) sessionStorage.removeItem(key);
         await refresh();
       } catch {

@@ -8,4 +8,4 @@ export function deskGuestPath(event: string, rehearsal = false) {
 }
 export type DeskWaitStatus = { number: number; persons: number; status: "cancelled"|"finished"|"missed"|"called"|"paused"|"soon"|"waiting"; notify: boolean; canCancel: boolean; at: string; ahead: number|null };
 
-export type DeskWaitSummary={groups:number;persons:number;next:{number:number;persons:number;called:boolean;warned:boolean}[]};
+export type DeskWaitSummary={groups:number;persons:number;estimatedMinutes?:number|null;next:{number:number;persons:number;called:boolean;warned:boolean}[]};

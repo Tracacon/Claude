@@ -15,8 +15,16 @@ const controlRole=async (rehearsal:boolean)=>{const p=await getMyProfile();retur
 export async function deskWaitIssue(input: {event:string;rehearsal:boolean;request:string;code:string;persons:number}):Promise<{ok:true;number:number}|Fail>{
  const v=z.object({...base,request:z.uuid(),code,persons:z.number().int().min(1).max(50)}).safeParse(input);
  if(!v.success||!await controlRole(v.data.rehearsal))return {error:'forbidden'};
- const p=v.data;const {data,error}=await (await createClient()).rpc('desk_wait_issue',{p_event:p.event,p_rehearsal:p.rehearsal,p_request:p.request,p_code:p.code,p_persons:p.persons});
- return error||!data?{error:'unavailable'}:data;
+ const p=v.data;const {data,error}=await (await createClient()).rpc('desk_wait_issue_handoff',{p_event:p.event,p_rehearsal:p.rehearsal,p_request:p.request,p_handoff:p.code,p_persons:p.persons});
+ return error||!data?{error:error?.code==='PGRST202'?'missing':'unavailable'}:data;
+}
+export async function deskWaitRedeem(input:{event:string;rehearsal:boolean;handoff:string;privateCode:string}):Promise<{ok:true;number:number}|Fail>{
+ const v=z.object({...base,handoff:code,privateCode:code}).safeParse(input);if(!v.success)return {error:"invalid"};
+ const p=v.data;const {data,error}=await(await createClient()).rpc("desk_wait_redeem",{p_event:p.event,p_rehearsal:p.rehearsal,p_handoff:p.handoff,p_private:p.privateCode});return error||!data?{error:"unavailable"}:data;
+}
+export async function deskWaitSetEstimate(input:{event:string;rehearsal:boolean;minutes:number|null}):Promise<{ok:true}|Fail>{
+ const v=z.object({...base,minutes:z.number().int().min(1).max(240).nullable()}).safeParse(input);if(!v.success||!await controlRole(v.data.rehearsal))return {error:"forbidden"};
+ const p=v.data;const {data,error}=await(await createClient()).rpc("desk_wait_estimate_set",{p_event:p.event,p_rehearsal:p.rehearsal,p_minutes:p.minutes});return !error&&data===true?{ok:true}:{error:"unavailable"};
 }
 export async function deskWaitConfigure(event:string,enabled:boolean):Promise<{ok:true}|Fail>{
  if(!z.uuid().safeParse(event).success||typeof enabled!=='boolean'||!await controlRole(false))return {error:'forbidden'};

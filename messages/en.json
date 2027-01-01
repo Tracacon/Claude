@@ -3616,7 +3616,10 @@
     "noticeQueue": "Show waiting list",
     "noticeHint": "Only the monitor display changes. Ticket sales stay closed; the display updates immediately on this computer.",
     "stripIssuing": "We’ll call you when tickets become available.",
+    "handoffLabel": "Scan QR code",
+    "stripHandoff": "This code can only be claimed once.",
     "head": {
+      "handoff": "Waiting list",
       "issuing": "Ticket sales paused",
       "check": "One moment please",
       "before": "Welcome!",
@@ -3628,6 +3631,7 @@
       "wait": "Almost your turn"
     },
     "title": {
+      "handoff": "Your place",
       "issuing": "Waiting list",
       "check": "Please listen to our team",
       "before": "Starting soon",
@@ -3638,6 +3642,7 @@
       "wait": "Wait for your number"
     },
     "sub": {
+      "handoff": "Scan your personal QR code now.",
       "issuing": "Get your place on the list from our team.",
       "check": "Our team will help you.",
       "before": "The ticket desk opens shortly.",
@@ -3921,6 +3926,14 @@
     "pricesMissing": "No box office prices are approved for this event yet. An admin saves and confirms them at the box office control (settings)."
   },
   "DeskWait": {
+    "clearDisplay": "Hide QR · call mode",
+    "estimateLabel": "Estimated wait (minutes)",
+    "saveEstimate": "Show estimated wait",
+    "clearEstimate": "Hide estimate",
+    "estimateSaved": "Estimated wait updated.",
+    "estimatedMinutes": "Estimated wait: about {minutes} min · no admission guarantee",
+    "handoffMigrationMissing": "Apply the new waiting-list SQL first.",
+    "handoffClaimed": "This QR has already been claimed. Please contact our team.",
     "paperWatch": "Track paper number (without private code)",
     "summary": "Digital waiting: {groups} groups · {persons} people",
     "shortCalled": "Called",
@@ -3932,12 +3945,12 @@
     "reloadMonitor": "Setting saved. Reload the visitor monitor once.",
     "controlHint": "Issue one number per group on site. Show the private code only to that group.",
     "persons": "People",
-    "issue": "Issue waiting place with QR",
+    "issue": "Create waiting-list number",
     "warn": "Alert next group",
     "warnOk": "K {number} alerted (not an admission call).",
     "warnError": "Cannot alert: desk/entrance closed or next number is not digital.",
     "issueError": "Not confirmed. Check and retry if needed.",
-    "privateHint": "Show only to this group. Tap Done after the guest scans it.",
+    "privateHint": "Show only to this group. The next number replaces the QR automatically.",
     "privateQr": "Private waiting place QR",
     "closeCode": "Done · hide code",
     "monitorQr": "Track your place on the list",

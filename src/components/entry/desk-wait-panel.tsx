@@ -1,15 +1,23 @@
 "use client";
 import { useCallback,useEffect,useRef,useState,useTransition } from 'react';
 import { useTranslations } from 'next-intl';
-import { deskWaitStatus,deskWaitLogin } from '@/lib/actions/desk-wait';
-import { deskCode,validDeskCode,type DeskWaitStatus } from '@/lib/desk-wait';
+import { deskWaitStatus,deskWaitLogin,deskWaitRedeem } from '@/lib/actions/desk-wait';
+import { deskCode,validDeskCode,newDeskCode,type DeskWaitStatus } from '@/lib/desk-wait';
 import { PushSettings } from '@/components/push-settings';
 import { activateEntrySound, rememberEntryNumber } from './entry-alert';
 export function DeskWaitPanel({event,rehearsal,signedIn,pushAvailable}:{event:string;rehearsal:boolean;signedIn:boolean;pushAvailable:boolean}){
  const t=useTranslations('DeskWait');const key=`tc.desk.wait.${event}.${rehearsal}`;
  const [input,setInput]=useState('');const [active,setActive]=useState<string|null|undefined>(undefined);const [state,setState]=useState<DeskWaitStatus|null>(null);const [offline,setOffline]=useState(false);const [error,setError]=useState('');const [ask,setAsk]=useState(false);const [showPush,setShowPush]=useState(false);const [pending,start]=useTransition();const counter=useRef(0);
- useEffect(()=>{const timer=setTimeout(()=>{let saved:string|null=null;try{const f=new URLSearchParams(location.hash.slice(1)).get('warte');if(f&&validDeskCode(deskCode(f))){saved=deskCode(f);history.replaceState(null,'',location.pathname+location.search);}else saved=localStorage.getItem(key);}catch{}
-  if(saved&&validDeskCode(saved)){setInput(saved);setActive(saved);}else if(signedIn)setActive(null);},0);return()=>clearTimeout(timer)},[key,signedIn]);
+ const redeem=useCallback(async(handoff:string)=>{
+  const pendingKey=`${key}.handoff`;let privateCode=newDeskCode();
+  try{const saved=JSON.parse(localStorage.getItem(pendingKey)??'null');if(saved?.handoff===handoff&&validDeskCode(saved.privateCode))privateCode=saved.privateCode;localStorage.setItem(pendingKey,JSON.stringify({handoff,privateCode}));}catch{}
+  const r=await deskWaitRedeem({event,rehearsal,handoff,privateCode});
+  if('error'in r)return r;
+  try{localStorage.setItem(key,privateCode);localStorage.removeItem(pendingKey);if(location.hash)history.replaceState(null,'',location.pathname+location.search);}catch{}
+  setInput(privateCode);setActive(privateCode);setError('');return r;
+ },[event,rehearsal,key]);
+ useEffect(()=>{let stopped=false;const timer=setTimeout(()=>{void(async()=>{let saved:string|null=null;try{const params=new URLSearchParams(location.hash.slice(1));const handoff=params.get('uebergabe');if(handoff&&validDeskCode(deskCode(handoff))){try{const r=await redeem(deskCode(handoff));if(!stopped&&'error'in r){setInput(deskCode(handoff));setError(t(r.error==='claimed'?'handoffClaimed':r.error==='unavailable'?'offline':'invalidCode'));} }catch{if(!stopped)setError(t('offline'));}return;}const f=params.get('warte');if(f&&validDeskCode(deskCode(f))){saved=deskCode(f);history.replaceState(null,'',location.pathname+location.search);}else saved=localStorage.getItem(key);}catch{}
+  if(!stopped){if(saved&&validDeskCode(saved)){setInput(saved);setActive(saved);}else if(signedIn)setActive(null);}})()},0);return()=>{stopped=true;clearTimeout(timer)}},[key,signedIn,redeem,t]);
  const refresh=useCallback(async (c:string|null,action:'read'|'cancel'|'bind'|'mute'='read')=>{const seq=++counter.current;try{const r:DeskWaitStatus|{error:string}=action==='read' ? await fetch(`/api/desk-wait/${event}`,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({rehearsal,code:c}),signal:AbortSignal.timeout(6000)}).then(v=>v.json()) : await deskWaitStatus({event,rehearsal,code:c,action});if(seq!==counter.current)return;
   if('error'in r){if(r.error==='unavailable'){setOffline(true);setError(t('offline'));}else if(action!=='read'){setError(t(r.error==='already_called'?'tooLate':'error'));}else{setState(null);setError(c?t('invalidCode'):'');}return;}
   setOffline(false);setError('');setState(r);if(c&&action==='read'){try{localStorage.setItem(key,c)}catch{}};if(action==='cancel')setAsk(false);if(action==='bind')setShowPush(true);
@@ -17,9 +25,9 @@ export function DeskWaitPanel({event,rehearsal,signedIn,pushAvailable}:{event:st
  useEffect(()=>{if(active===undefined)return;const invalidate=()=>{counter.current++};const id=setTimeout(()=>void refresh(active),0);const timer=setInterval(()=>{if(!document.hidden)void refresh(active)},12000 + Math.floor(Math.random()*3000));const onVisible=()=>{if(!document.hidden)void refresh(active)};document.addEventListener('visibilitychange',onVisible);return()=>{invalidate();clearTimeout(id);clearInterval(timer);document.removeEventListener('visibilitychange',onVisible)}},[active,refresh]);
  const terminal=state&&['cancelled','finished','missed'].includes(state.status);const canCancel=state&&state.canCancel&&!offline;
  const action=(a:'cancel'|'bind'|'mute')=>{if(active===undefined)return;start(()=>refresh(active,a))};
- const save=()=>{const c=deskCode(input);if(validDeskCode(c)){setState(null);setActive(c);if(active===c)void refresh(c);}};
+ const save=()=>{const c=deskCode(input);if(validDeskCode(c)){start(async()=>{try{const result=await redeem(c);if('error'in result){if(result.error==='invalid'){setState(null);setActive(c);if(active===c)void refresh(c);}else setError(t(result.error==='claimed'?'handoffClaimed':'offline'));}}catch{setError(t('offline'));}});}};
  return <div className="card space-y-3 text-left" data-testid="desk-wait-guest"><h2 className="text-lg font-extrabold">{t('guestTitle')}</h2>{!state&&<p className="text-sm">{t('guestHint')}</p>}
- {!state&&<div className="space-y-2"><label className="block"><span className="label">{t('code')}</span><input className="input font-mono" autoComplete="off" autoCapitalize="characters" maxLength={29} value={input} onChange={e=>setInput(e.target.value.toUpperCase())} placeholder="ABCD 1234 …"/></label><button className="btn-primary w-full" onClick={save} disabled={!validDeskCode(deskCode(input))}>{t('track')}</button></div>}
+ {!state&&<div className="space-y-2"><label className="block"><span className="label">{t('code')}</span><input className="input font-mono" autoComplete="off" autoCapitalize="characters" maxLength={29} value={input} onChange={e=>setInput(e.target.value.toUpperCase())} placeholder="ABCD 1234 …"/></label><button className="btn-primary w-full" onClick={save} disabled={pending||!validDeskCode(deskCode(input))}>{t('track')}</button></div>}
  {state&&<><div className={`rounded-xl border-2 p-4 text-center ${offline?'border-line':state.status==='called'?'border-ok bg-ok/15':'border-brand'}`} aria-live="polite"><p className="text-sm font-bold">{t('yourNumber')}</p><p className="text-4xl font-black">K {state.number}</p><p className="text-sm">{t('groupSize',{count:state.persons})}</p><p className="font-extrabold mt-2">{offline?t('offline'):t(`status.${state.status}`)}</p>{!offline&&state.ahead!==null&&<p className="text-sm">{t('ahead',{count:state.ahead})}</p>}<p className="text-xs opacity-70">{t('asOf',{time:new Date(state.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})})}</p></div>
  {!terminal&&!offline&&<div className="flex flex-wrap gap-2"><button className="btn-ghost" type="button" onClick={()=>{if(!rehearsal&&state)rememberEntryNumber(event,state.number,true);void activateEntrySound()}}>{t('sound')}</button>{canCancel&&<button className="btn-ghost" type="button" disabled={pending} onClick={()=>setAsk(true)}>{t('cancel')}</button>}</div>}
  {ask&&canCancel&&<div className="rounded-xl border border-danger p-3 space-y-2"><p className="font-bold">{t('cancelConfirm')}</p><div className="flex gap-2"><button className="btn-primary" disabled={pending} onClick={()=>action('cancel')}>{t('cancelYes')}</button><button className="btn-ghost" onClick={()=>setAsk(false)}>{t('keep')}</button></div></div>}

@@ -14,6 +14,8 @@ if os.environ.get("MOCK_DESK_WAIT") == "1":
 class DeskWaitHandler(KasseHandler):
     wait_enabled = os.environ.get('MOCK_DESK_WAIT') == '1'
     wait_tickets = {}
+    handoffs = {}
+    estimates = {}
     def rpc_inner(self,name,data):
         x=type(self)
         who=self.me()
@@ -26,7 +28,27 @@ class DeskWaitHandler(KasseHandler):
             if not admin:return self.send(403,{'code':'42501','message':'forbidden'})
             x.wait_enabled=data['p_enabled'];return self.send(200,True)
         if name=='desk_wait_entry_status':
-            return self.send(200,dict(serverNow=now_iso(),closed=not x.counter_open,stopUntil=None,initialSeconds=0,adjustmentMinutes=0,revision=x.revision,hasQueue=any(v['status'] in ('waiting','soon','called') for v in x.wait_tickets.values()),calledThrough=x.called,lastCallFrom=x.called,cashManaged=True,cashCurrent=x.current if x.counter_open else None))
+            return self.send(200,dict(serverNow=now_iso(),closed=not x.counter_open,stopUntil=None,initialSeconds=0,adjustmentMinutes=0,revision=x.revision,hasQueue=any(v['status'] in ('waiting','soon','called') for v in x.wait_tickets.values()),calledThrough=x.called,lastCallFrom=x.called,cashManaged=True,cashCurrent=x.current if x.counter_open else None,estimatedWaitMinutes=x.estimates.get(probe)))
+        if name=='desk_wait_issue_handoff':
+            if not (admin or probe and user and is_team(user)):return self.send(403,{'code':'42501','message':'forbidden'})
+            with x.mutex:
+                code=data['p_handoff'];key=(probe,code)
+                if key not in x.handoffs:
+                    for old in [k for k,v in x.handoffs.items() if k[0]==probe and v.get('private') is None]:del x.handoffs[old]
+                    x.issued+=1;x.handoffs[key]=dict(number=x.issued,persons=data['p_persons'],status='waiting',notify=False,owner=None,private=None)
+                return self.send(200,dict(ok=True,number=x.handoffs[key]['number']))
+        if name=='desk_wait_redeem':
+            with x.mutex:
+                entry=x.handoffs.get((probe,data['p_handoff']))
+                if not entry:return self.send(200,{'error':'invalid'})
+                private=data['p_private']
+                if entry['private'] is not None and entry['private']!=private:return self.send(200,{'error':'claimed'})
+                entry['private']=private;x.wait_tickets[(probe,private)]=entry
+                return self.send(200,dict(ok=True,number=entry['number']))
+        if name=='desk_wait_estimate_set':
+            if not (admin or probe and user and is_team(user)):return self.send(403,{'code':'42501','message':'forbidden'})
+            x.estimates[probe]=data['p_minutes'];return self.send(200,True)
+        if name=='desk_wait_estimate_get':return self.send(200,x.estimates.get(probe))
         if name=='desk_wait_issue':
             if not (admin or probe and user and is_team(user)):return self.send(403,{'code':'42501','message':'forbidden'})
             with x.mutex:
