@@ -4,7 +4,7 @@ import { readEntryWaitSummary as entryWaitSummary } from "@/lib/team-state-clien
 import {useEffect,useRef,useState,useTransition,useCallback} from 'react';
 import {useLocale,useTranslations} from 'next-intl';
 import QRCode from 'qrcode';
-import {newDeskCode} from '@/lib/desk-wait';
+import {issueAttempt} from '@/lib/issue-retry';
 import {entryRange,type EntryWaitView} from '@/lib/entry-wait';
 import {entryWaitConfigure,entryWaitIssue,entryWaitWarn} from '@/lib/actions/entry-wait';
 import {useDeskDisplay} from "./use-desk-display";
@@ -16,7 +16,7 @@ export function EntryWaitControl({event,rehearsal,enabled,onEnabledChange,canIss
  const key=`tc.entry.issue.${event}.${rehearsal}`;const retry=useRef<{request:string;handoff:string;persons:number}|null>(null);
  const refresh=useCallback(async()=>{try{const r=await entryWaitSummary({event,rehearsal});if(Array.isArray(r))setGroups(r);}catch{}},[event,rehearsal]);
  useEffect(()=>{if(!enabled)return;const a=setTimeout(()=>void refresh(),0),b=setInterval(()=>{if(!document.hidden)void refresh()},5000);return()=>{clearTimeout(a);clearInterval(b)}},[enabled,refresh]);
- function issue(){start(async()=>{try{setError('');if(!retry.current)try{retry.current=JSON.parse(sessionStorage.getItem(key)??'null');}catch{};retry.current??={request:crypto.randomUUID(),handoff:newDeskCode(),persons};const p=retry.current;try{sessionStorage.setItem(key,JSON.stringify(p))}catch{};const r=await entryWaitIssue({event,rehearsal,...p});if('error'in r||r.from===null||r.to===null){setError(t('issueError'));if('error'in r&&r.error!=='unavailable'){retry.current=null;sessionStorage.removeItem(key)}return;}const qr=await QRCode.toDataURL(`${window.location.origin}/${locale}/einlass/${event}${rehearsal?'?probe=1':''}#einlass=${p.handoff}`,{width:400,margin:4});setLast({from:r.from,to:r.to,qr,handoff:p.handoff});publishDeskDisplay(event,rehearsal,{number:r.from,to:r.to,qr},'entry');retry.current=null;try{sessionStorage.removeItem(key)}catch{};void refresh();}catch{setError(t('issueError'))}})}
+ function issue(){start(async()=>{try{setError('');if(!retry.current)try{retry.current=JSON.parse(sessionStorage.getItem(key)??'null');}catch{};retry.current=issueAttempt(retry.current,persons);const p=retry.current;try{sessionStorage.setItem(key,JSON.stringify(p))}catch{};const r=await entryWaitIssue({event,rehearsal,...p});if('error'in r||r.from===null||r.to===null){setError(t('issueError'));if('error'in r&&r.error!=='unavailable'){retry.current=null;sessionStorage.removeItem(key)}return;}const qr=await QRCode.toDataURL(`${window.location.origin}/${locale}/einlass/${event}${rehearsal?'?probe=1':''}#einlass=${p.handoff}`,{width:400,margin:4});setLast({from:r.from,to:r.to,qr,handoff:p.handoff});publishDeskDisplay(event,rehearsal,{number:r.from,to:r.to,qr},'entry');retry.current=null;try{sessionStorage.removeItem(key)}catch{};void refresh();}catch{setError(t('issueError'))}})}
  function toggle(){start(async()=>{try{setError('');const r=await entryWaitConfigure(event,!enabled);if('error'in r){setError(t('issueError'));return;}onEnabledChange(!enabled);if(enabled){setLast(null);publishDeskDisplay(event,rehearsal,null,'entry');}}catch{setError(t('issueError'))}})}
  function warn(){start(async()=>{const r=await entryWaitWarn({event,rehearsal}).catch(()=>({error:'unavailable'}));setError('error'in r?t('warnError'):t('warnSent'));})}
  const active=groups.filter(g=>!['finished','resolved','void'].includes(g.status));

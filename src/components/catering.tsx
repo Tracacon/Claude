@@ -127,7 +127,7 @@ export function Catering({locale,staff,admin}:Props) {
             <span aria-label={t.qty}>{cart[i.id]??0}</span>
             <button type="button" aria-label={`${i.name}: ${t.addQty}`} className="btn-ghost min-h-11 min-w-11" disabled={busy||pending||!i.available||!data.enabled||qty>=50} onClick={()=>changeCart(i.id,1)}>+</button>
           </div></div>)}</section>})}
-        <div className="card space-y-2 sticky bottom-16">
+        <div className="card space-y-2 sticky bottom-[var(--bottom-nav)] md:bottom-4">
           <p className="font-bold text-lg">{t.sum}: {money(total,locale)}</p>
           <p className="text-sm">{t.notice}</p>
           <button className="btn-primary w-full min-h-12" disabled={!data.enabled||!online||busy||selectedStand===null||!lines.length||selectedUnavailable||qty>50} onClick={()=>void order()}>{t.request}</button>

@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import QRCode from "qrcode";
 import {entryWaitIssue} from "@/lib/actions/entry-wait";
 import {entryRange} from "@/lib/entry-wait";
-import {newDeskCode} from "@/lib/desk-wait";
+import {issueAttempt,type IssueAttempt} from "@/lib/issue-retry";
 import { readKasseState as kasseState } from "@/lib/team-state-client";
 import { kasseCashOpen } from "@/lib/actions/kasse";
 import { activeKasseTier, cashierTier, cashTenderCents, deskNumber, euro, type CashTender, type KasseState, type KasseTier } from "@/lib/kasse";
@@ -31,7 +31,7 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
   const given = cashTenderCents(tender);
   const [done, setDone] = useState<number | null>(null);
   const [entryResult,setEntryResult]=useState<{from:number|null;to:number|null;qr?:string;handoff?:string}|null>(null);
-  const directRetry=useRef<{request:string;handoff:string;persons:number}|null>(null);
+  const directRetry=useRef<IssueAttempt|null>(null);
   // Kaufkontext: beim ersten Ticket festgelegt (0 = Direktkunde, sonst die Wartenummer) und erst nach Abschluss oder Leeren wieder frei.
   // So springt ein Korb nie auf eine andere Nummer, wenn die Steuerung währenddessen aufruft.
   const [ctx, setCtx] = useState<number | null>(null);
@@ -72,9 +72,12 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
     const next = { ...counts, [key]: Math.max(0, Math.min(50, (counts[key] ?? 0) + delta)) };
     setCounts(next);
     // Letztes Ticket entfernt: Korb ist leer, Kunde wieder frei
-    if (Object.values(next).every((n) => !n)) { setCtx(null); setTender(null); setBasketTier(null); setManualTier(null); }
+    if (Object.values(next).every((n) => !n)) { forgetDirect(); setCtx(null); setTender(null); setBasketTier(null); setManualTier(null); }
   }
-  function reset() { setCounts({}); setTender(null); setError(""); setCtx(null); setBasketTier(null); setManualTier(null); }
+  const directKey = `tc.entry.direct.${eventId}.${rehearsal}`;
+  function forgetDirect() { directRetry.current = null; try { sessionStorage.removeItem(directKey); } catch { /* Speicher gesperrt */ } }
+  // Leeren heißt: nächster Kunde. Ein abgebrochener Versuch darf nie dessen Platz oder QR-Code werden.
+  function reset() { forgetDirect(); setCounts({}); setTender(null); setError(""); setCtx(null); setBasketTier(null); setManualTier(null); }
 
   // Kunde mit Wartenummer hat bar bezahlt: Nummer abschließen, ohne Betrag
   function paid(number: number) {
@@ -93,7 +96,7 @@ export function KasseRechner({ eventId, rehearsal, tiers, initial, examplePrices
     });
   }
 
-  function paidDirect(){if(!cashAllowed)return;if(!entryDigital){reset();setDone(0);return;}setError("");start(async()=>{try{const key=`tc.entry.direct.${eventId}.${rehearsal}`;if(!directRetry.current)try{directRetry.current=JSON.parse(sessionStorage.getItem(key)??'null');}catch{};directRetry.current??={request:crypto.randomUUID(),handoff:newDeskCode(),persons};const p=directRetry.current;try{sessionStorage.setItem(key,JSON.stringify(p))}catch{};const r=await entryWaitIssue({event:eventId,rehearsal,...p,direct:true});if('error'in r){setError(r.error);if(r.error!=='unavailable'){directRetry.current=null;sessionStorage.removeItem(key)}return;}if(r.hasPlace||r.from!=null&&r.to!=null){const qr=await QRCode.toDataURL(`${window.location.origin}/${locale}/einlass/${eventId}${rehearsal?'?probe=1':''}#einlass=${p.handoff}`,{width:360,margin:4});setEntryResult({from:r.from,to:r.to,qr,handoff:p.handoff});}else setEntryResult(null);directRetry.current=null;try{sessionStorage.removeItem(key)}catch{};reset();setDone(0);}catch{setError('unavailable')}})}
+  function paidDirect(){if(!cashAllowed)return;if(!entryDigital){reset();setDone(0);return;}setError("");start(async()=>{try{if(!directRetry.current)try{directRetry.current=JSON.parse(sessionStorage.getItem(directKey)??'null');}catch{};directRetry.current=issueAttempt(directRetry.current,persons);const p=directRetry.current;try{sessionStorage.setItem(directKey,JSON.stringify(p))}catch{};const r=await entryWaitIssue({event:eventId,rehearsal,...p,direct:true});if('error'in r){setError(r.error);if(r.error!=='unavailable'){forgetDirect();}return;}if(r.hasPlace||r.from!=null&&r.to!=null){const qr=await QRCode.toDataURL(`${window.location.origin}/${locale}/einlass/${eventId}${rehearsal?'?probe=1':''}#einlass=${p.handoff}`,{width:360,margin:4});setEntryResult({from:r.from,to:r.to,qr,handoff:p.handoff});}else setEntryResult(null);reset();setDone(0);}catch{setError('unavailable')}})}
 
   if(simplified&&!state.deskOpen&&!persons&&done===null&&!entryResult)return null;
   if (!tier) return <p className="card" role="alert">{t("noPrices")}</p>;

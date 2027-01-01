@@ -9,7 +9,8 @@ import { useDeskDisplay } from "@/components/entry/use-desk-display";
 import { setRemoteMonitorClient as setRemoteMonitor } from "@/lib/monitor-remote-client";
 import { saveMonitorSettings } from "@/lib/monitor-link";
 import { publishDeskDisplay } from "@/lib/desk-handoff-display";
-import { deskGuestPath, newDeskCode, type DeskWaitSummary } from "@/lib/desk-wait";
+import { issueAttempt, type IssueAttempt } from "@/lib/issue-retry";
+import { deskGuestPath, type DeskWaitSummary } from "@/lib/desk-wait";
 export function DeskWaitControl({event,rehearsal,enabled,admin,afterChange,onEnabledChange}:{event:string;rehearsal:boolean;enabled:boolean;admin:boolean;afterChange?:()=>void;onEnabledChange:(enabled:boolean)=>void}){
  const t=useTranslations('DeskWait');const locale=useLocale();const [persons,setPersons]=useState(1);const [pending,start]=useTransition();const [message,setMessage]=useState('');const [issued,setIssued]=useState<{number:number;code:string;qr:string}|null>(null);
  const displayed=useDeskDisplay(event,rehearsal);
@@ -18,14 +19,14 @@ export function DeskWaitControl({event,rehearsal,enabled,admin,afterChange,onEna
  const refresh=useCallback(async()=>{try{const r=await deskWaitSummary({event,rehearsal});setSummary('error'in r?null:r);}catch{setSummary(null)}},[event,rehearsal]);
  useEffect(()=>{if(!enabled)return;const s=setTimeout(()=>void refresh(),0);const p=setInterval(()=>{if(!document.hidden)void refresh()},5000);return()=>{clearTimeout(s);clearInterval(p)}},[enabled,refresh]);
  const key=`tc.desk.issue.${event}.${rehearsal}`;
- const retry=useRef<{request:string;code:string;persons:number}|null>(null);
+ const retry=useRef<IssueAttempt|null>(null);
  function issue(){start(async()=>{try{
   if(!retry.current){try{retry.current=JSON.parse(sessionStorage.getItem(key)??'null');}catch{} }
-  retry.current??={request:crypto.randomUUID(),code:newDeskCode(),persons};const p=retry.current;
+  retry.current=issueAttempt(retry.current,persons);const p=retry.current;
   try{sessionStorage.setItem(key,JSON.stringify(p));}catch{}
-  const r=await deskWaitIssue({event,rehearsal,...p});if('error'in r){setMessage(t(r.error==='missing'?'handoffMigrationMissing':'issueError'));if(r.error!=='unavailable'){retry.current=null;try{sessionStorage.removeItem(key)}catch{}}return;}
-  const url=`${window.location.origin}/${locale}${deskGuestPath(event,rehearsal)}#uebergabe=${p.code}`;
-  const qr=await QRCode.toDataURL(url,{width:400,margin:4});setIssued({number:r.number,code:p.code,qr});publishDeskDisplay(event,rehearsal,{number:r.number,qr});setMessage('');retry.current=null;try{sessionStorage.removeItem(key)}catch{};afterChange?.();void refresh();
+  const r=await deskWaitIssue({event,rehearsal,request:p.request,code:p.handoff,persons:p.persons});if('error'in r){setMessage(t(r.error==='missing'?'handoffMigrationMissing':'issueError'));if(r.error!=='unavailable'){retry.current=null;try{sessionStorage.removeItem(key)}catch{}}return;}
+  const url=`${window.location.origin}/${locale}${deskGuestPath(event,rehearsal)}#uebergabe=${p.handoff}`;
+  const qr=await QRCode.toDataURL(url,{width:400,margin:4});setIssued({number:r.number,code:p.handoff,qr});publishDeskDisplay(event,rehearsal,{number:r.number,qr});setMessage('');retry.current=null;try{sessionStorage.removeItem(key)}catch{};afterChange?.();void refresh();
  }catch{setMessage(t('issueError'))}})}
  function clearDisplay(){const number=displayed?.number;setIssued(null);publishDeskDisplay(event,rehearsal,null);saveMonitorSettings({deskNotice:null});if(number)void setRemoteMonitor({event,rehearsal,lane:"desk",action:"clear",number}).then(r=>{if("error"in r&&r.error!=="missing")setMessage(t("issueError"));});}
  function saveEstimate(minutes:number|null){start(async()=>{try{const r=await deskWaitSetEstimate({event,rehearsal,minutes});if('error'in r){setMessage(t('issueError'));return;}setEstimateDraft(null);setMessage(t('estimateSaved'));void refresh();}catch{setMessage(t('issueError'))}})}

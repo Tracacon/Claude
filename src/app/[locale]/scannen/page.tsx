@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ScanModeLoader } from "@/components/scan/scan-mode-loader";
+import { allRows } from "@/lib/all-rows";
 import { canUseScanner, requireProfile, usesScanCredit } from "@/lib/auth";
 import { redirect } from "@/i18n/navigation";
 import { getScansLeft } from "@/lib/actions/cards";
@@ -34,10 +35,10 @@ export default async function ScanPage({ params, searchParams }: PageProps<"/[lo
     getMyBinders(),
     getScansLeft(),
     getScanLearning(),
-    supabase.from("listings").select("binder_id, pocket").eq("owner_id", profile.id).not("binder_id", "is", null).not("pocket", "is", null).limit(20000),
+    allRows<{ binder_id: string; pocket: number }>((from, to) => supabase.from("listings").select("binder_id, pocket").eq("owner_id", profile.id).not("binder_id", "is", null).not("pocket", "is", null).order("id").range(from, to)),
   ]);
   const occupied: Record<string, number[]> = {};
-  for (const r of (pockets.data ?? []) as { binder_id: string; pocket: number }[]) (occupied[r.binder_id] ??= []).push(r.pocket);
+  for (const r of pockets.data ?? []) (occupied[r.binder_id] ??= []).push(r.pocket);
 
   const binder = binders.find((b) => b.id === sp.binder)?.id ?? null;
   const fach = binder && typeof sp.fach === "string" && /^\d{1,4}$/.test(sp.fach) ? Number(sp.fach) : null;
