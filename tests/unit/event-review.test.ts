@@ -4,7 +4,7 @@ import { FLOOR_DEALERS } from "@/lib/event-floor-plan";
 
 it("zeigt Standnummern, fehlende Konten und Challenge unabhängig voneinander",()=>{
   const plan=reviewStands([], [42]);
-  expect(plan).toHaveLength(45);
+  expect(plan).toHaveLength(46);
   expect(plan[27]).toMatchObject({label:28,nr:42,participating:true,nickname:null});
   expect(plan[43]).toMatchObject({label:44,nr:20,participating:false});
 });

@@ -247,7 +247,7 @@ globalThis.DasK = (() => {
     [78,"violet",29.708,8.315,0.872,0.323,14,true],
     [79,"violet",24.535,8.373,0.888,0.303,30,true],
     [80,"rose",25.491,8.373,0.872,0.303,30,false],
-    [81,"mint",31.928,8.904,0.287,0.829,null,false],
+    [81,"rose",31.928,8.904,0.287,0.829,46,true],
     [82,"violet",30.001,8.965,0.287,0.828,14,false],
     [83,"violet",24.243,8.98,0.303,0.828,30,false],
     [84,"violet",26.146,9.01,0.287,0.828,42,true],
@@ -283,9 +283,11 @@ globalThis.DasK = (() => {
     [114,"violet",29.345,13.994,0.872,0.327,41,true],
     [115,"rose",26.154,14.812,0.303,0.941,28,true],
     [116,"violet",31.936,15.205,0.303,0.941,22,true],
+    [117,"violet",9.34,2.742,0.318,0.759,7,false],
+    [118,"rose",32.27,8.047,0.303,0.88,46,false,40],
   ];
-  for(const [id,tint,x,z,w,d,number,labelNumber] of tablePlan){
-    obstacle("booth",x,z,w,d,{id:"event-table-"+id,tint,number,labelNumber,tables:1});
+  for(const [id,tint,x,z,w,d,number,labelNumber,angle=0] of tablePlan){
+    obstacle("booth",x,z,w,d,{id:"event-table-"+id,tint,number,labelNumber,tables:1,angle});
   }
 
   obstacle("ticket", 2.08, 12.7, .54, 1.36);

@@ -25,12 +25,12 @@ describe("Händlerlogos und Tischrepräsentation",()=>{
   it("hat CardToons acht Tischschilder und genau ein Standkonto; alle Schilder gehören zum echten Plan",async()=>{
     const {DasK,Staende}=await load();
     const vendors=DasK.stations.filter(s=>s.stand);
-    expect(vendors).toHaveLength(45);
+    expect(vendors).toHaveLength(46);
     const cardtoon=vendors.find(s=>s.stand.number===31)!;
     expect(cardtoon.stand.signs).toHaveLength(8);
     expect(Staende.caption(cardtoon)).toContain("CardToon · 8 Tische");
     const points=vendors.flatMap(s=>s.stand.signs);
-    expect(new Set(points.map(p=>p.id)).size).toBe(115);
+    expect(new Set(points.map(p=>p.id)).size).toBe(118);
     for(const s of vendors){
       expect(s.stand.signs.length).toBe(s.stand.tables);
       for(const p of s.stand.signs){

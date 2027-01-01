@@ -123,10 +123,10 @@ for(const i of [1,2]){
  const subject=incoming[i].filter(p=>p.type==="peer"&&p.name===nickname);
  assert.ok(new Set(subject.map(p=>p.z.toFixed(3))).size>=4,"both peers observe motion");
 }
-// Händlerstände: alle 45 Stände stehen in der Karte; mit Daten aus der App tragen sie den Händlernamen.
+// Händlerstände: alle 46 Stände stehen in der Karte; mit Daten aus der App tragen sie den Händlernamen.
 await c.locator("#map-button").click();
 await c.locator("#route-map").waitFor();
-assert.equal(await c.locator(".stand-map-stop").count(),45);
+assert.equal(await c.locator(".stand-map-stop").count(),46);
 assert.equal(await c.getByRole("button",{name:"Stand 12",exact:true}).count(),1,"Stand ohne Daten bleibt neutral");
 // Ein Klick auf den Stand führt hin und öffnet das Infofenster mit Logo, Charakter und dem Weg in den Shop.
 await c.getByRole("button",{name:"Stand 1 · Game-Shop"}).click();

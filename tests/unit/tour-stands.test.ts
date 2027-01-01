@@ -87,7 +87,7 @@ describe("Händlerstände im 3D-Rundgang", () => {
 
   it("Rundgang und Ausstellerplan haben je Stand dieselbe Tischzahl und gleich viele freie Tische", () => {
     const game = readFileSync("public/rundgang-das-k/grundriss.v18.js", "utf8");
-    const rows = [...game.matchAll(/^\s*\[\d+,"\w+",[\d.]+,[\d.]+,[\d.]+,[\d.]+,(null|\d+),(?:true|false)\],?$/gm)];
+    const rows = [...game.matchAll(/^\s*\[\d+,"\w+",[\d.]+,[\d.]+,[\d.]+,[\d.]+,(null|\d+),(?:true|false)(?:,\d+)?\],?$/gm)];
     const count = new Map<number, number>();
     for (const [, nr] of rows) if (nr !== "null") count.set(Number(nr), (count.get(Number(nr)) ?? 0) + 1);
     expect(Object.fromEntries(count)).toEqual(Object.fromEntries(tourStands([], null, []).map((s) => [s.nr, s.tische])));
@@ -104,8 +104,9 @@ describe("Händlerstände im 3D-Rundgang", () => {
     const table = (id: number) => game.props.find(p => p.id === `event-table-${id}`);
     expect([91, 92, 93, 94, 95].map(id => table(id)?.number)).toEqual([47, 47, 6, 6, 4]);
     expect([91, 92].map(id => table(id)?.tint)).toEqual(["cyan", "cyan"]);
+    expect([81, 117, 118].map(id => table(id)?.number)).toEqual([46, 7, 46]);
     expect([16, 17, 84, 98, 11, 12].map(id => table(id)?.number)).toEqual([11, 11, 42, 42, 33, 33]);
-    for (const nr of [6, 30, 33, 42, 43, 44]) {
+    for (const nr of [6, 7, 30, 33, 42, 43, 44, 46]) {
       const station = game.stations.find(s => s.stand?.number === nr);
       expect(station, `Stand ${nr} hat ein Schild`).toBeDefined();
       expect(game.canStand(station!.x, station!.z)).toBe(true);

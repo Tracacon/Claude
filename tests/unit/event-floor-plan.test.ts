@@ -15,7 +15,7 @@ describe("Ausstellerplan New Year Cardshow", () => {
   it("ordnet jeden Tisch einem bekannten Händler zu (außer den hellgrünen ohne Nummer)", () => {
     const known = new Set(FLOOR_DEALERS.map((d) => d.nr));
     for (const t of FLOOR_TABLES) if (t.nr !== null) expect(known.has(t.nr)).toBe(true);
-    expect(FLOOR_TABLES.filter((t) => t.nr !== null)).toHaveLength(115);
+    expect(FLOOR_TABLES.filter((t) => t.nr !== null)).toHaveLength(118);
   });
 
   it("bildet die aktualisierte Reihe an der Trade Area und die Standwechsel ab", () => {
@@ -28,11 +28,15 @@ describe("Ausstellerplan New Year Cardshow", () => {
     expect(FLOOR_DEALERS.find(s => s.nr === 22)?.name).toBe("Dejan");
     expect(FLOOR_DEALERS.find(s => s.nr === 43)?.name).toBe("Emre Il.");
     expect(FLOOR_TABLES.filter(t => t.nr === 11).map(t => [t.x, t.y])).toEqual([[546.1, 89.1], [574.3, 89.1]]);
-    expect(FLOOR_TABLES.filter(t => t.nr === null)).toHaveLength(1);
+    expect(FLOOR_TABLES.filter(t => t.nr === null)).toHaveLength(0);
     expect(FLOOR_TABLES.filter(t => t.nr === 42)).toHaveLength(2);
     expect(FLOOR_TABLES.filter(t => t.nr === 30)).toHaveLength(3);
     expect(FLOOR_TABLES.filter(t => t.nr === 33)).toHaveLength(7);
     expect(standLabel(6)).toBe(13);
+    expect(standLabel(46)).toBe(46);
+    expect(FLOOR_TABLES.filter(t => t.nr === 46)).toHaveLength(2);
+    expect(FLOOR_TABLES.find(t => t.nr === 46 && t.angle)?.angle).toBe(40);
+    expect(FLOOR_TABLES.filter(t => t.nr === 7)).toHaveLength(2);
   });
 
   it("verbindet den rechten Rand vom Restaurant mit der Chill Area, ohne einen Tisch zu verdecken", () => {
@@ -72,7 +76,7 @@ describe("fortlaufende Standnummern", () => {
 
 it("gleicht alle Teamlisteneinträge und Standlinks mit der beschlossenen Reihenfolge ab", () => {
   const table = readFileSync("docs/STANDNUMMERN.md", "utf8");
-  expect(FLOOR_DEALERS).toHaveLength(45);
+  expect(FLOOR_DEALERS).toHaveLength(46);
   for (const { nr, name } of FLOOR_DEALERS) {
     expect(table).toContain(`| ${nr} | ${standLabel(nr)} | ${name} |`);
     expect(standPath("show", nr)).toBe(`/termine/show?stand=${nr}#hallenplan`);
