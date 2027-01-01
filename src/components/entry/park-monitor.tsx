@@ -6,7 +6,7 @@ import type { EntryState } from "@/lib/entry-state";
 import { useRemoteMonitor } from "./use-remote-monitor";
 import { saveMonitorSettings } from "@/lib/monitor-link";
 import { type ParkScene } from "@/lib/park-monitor";
-import { entryAnnouncements, type AnnouncementSnapshot } from "@/lib/entry-announcements";
+import { advanceAnnouncements, type AnnouncementSnapshot } from "@/lib/entry-announcements";
 import { loadOwnMusic, ParkSound } from "@/lib/park-sound";
 import { MonitorBar } from "./monitor-bar";
 import { ParkStage, useParkScene, useWakeLock, type ParkSetup } from "./park-stage";
@@ -89,20 +89,14 @@ function useShow(scene: ParkScene | null, state: EntryState | null, offline: boo
   useEffect(() => {
     if (!scene) return;
     const now = { scene, state, offline, manual, remainingSeconds, handoff };
-    const previous = before.current;
-    // Der Status-Hook beginnt offline, bis der erste echte Serverstand angekommen ist.
-    // Beim Neuladen deshalb keine alte Pause oder Wartelistennummer wiederholen.
-    if (!previous && offline) return;
-    const cues = entryAnnouncements(previous, now);
-    before.current = now;
+    const { next, cues, replace } = advanceAnnouncements(before.current, now);
+    before.current = next;
     if (!player.current) return;
     player.current.quiet = scene.kind === "countdown" && !offline;
-    // Bei einem neuen Stopp, einer Offline-Meldung oder einer Abwärtskorrektur kann eine
-    // laufende alte Ansage nicht mehr gültig sein.
-    if (cues.length) player.current.say(cues);
-    else if (offline && !previous?.offline
-        || previous?.state && state && state.calledThrough < previous.state.calledThrough
-        || scene.kind === "countdown" && previous?.scene.kind !== scene.kind) player.current.say([]);
+    // Kritische neue Zustände verdrängen alte Einlassfreigaben. Normale
+    // QR-/Aufruf-/Kassenansagen dagegen niemals abbrechen.
+    if (replace) player.current.say(cues);
+    else if (cues.length) player.current.append(cues);
     if (!cues.includes("fanfare") || scene.kind !== "open") return;
     const timer = setTimeout(() => setParty(n => n + 1), 0);
     return () => clearTimeout(timer);

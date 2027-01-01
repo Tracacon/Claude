@@ -88,13 +88,19 @@ with sync_playwright() as pw:
         monitor.wait_for_timeout(5200)
         assert count == 1 == monitor.evaluate("durchsagen.filter(t=>t.includes('Wartenummern E 1 bis 5')).length")
         change(paidCalling=[12])
-        wait_speech("Tageskassen-Wartenummer E 12")
+        wait_speech("Tageskassen-Wartenummer K 12")
         offline=True
-        wait_speech("Live-Anzeige ist gerade nicht verfügbar")
-        change(calledThrough=7, lastCallFrom=6)
+        monitor.wait_for_timeout(5000)
+        assert not monitor.evaluate("durchsagen.some(t=>t.includes('Live-Anzeige ist gerade nicht verfügbar'))")
+        change(calledThrough=7, lastCallFrom=7)
+        offline=False
+        wait_speech("Wartenummern E 6 bis 7")
+        offline=True
+        monitor.wait_for_function("durchsagen.some(t=>t.includes('Live-Anzeige ist gerade nicht verfügbar'))", timeout=60000)
+        change(calledThrough=9, lastCallFrom=8)
         offline=False
         monitor.wait_for_timeout(6500)
-        assert not monitor.evaluate("durchsagen.some(t=>t.includes('E 6 bis 7'))")
+        assert not monitor.evaluate("durchsagen.some(t=>t.includes('E 8 bis 9'))")
         change(closed=True)
         wait_speech("Einlass ist geschlossen")
         monitor.reload()

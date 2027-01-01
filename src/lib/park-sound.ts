@@ -40,6 +40,7 @@ export class ParkSound {
   private speechTimer: ReturnType<typeof setTimeout> | null = null;
   private cueTimer: ReturnType<typeof setTimeout> | null = null;
   private line: ParkCue[] = [];
+  private activeTag: "wait-time" | undefined;
   private frame = 0;
   private url: string | null = null;
 
@@ -86,16 +87,37 @@ export class ParkSound {
     if (this.on) this.play(this.players[0].audio);
   }
 
-  /** Durchsage der Kasse: wartet, bis der laufende Ton zu Ende ist. */
-  add(file: ParkCue) {
-    if (!this.on) return;
-    if (this.voice || this.speech || this.cueTimer !== null) this.line.push(file);
-    else this.say([file]);
+  /** Durchsagen hintereinander, ohne eine laufende Nummer abzuschneiden. */
+  add(file: ParkCue) { this.append([file]); }
+
+  append(files: ParkCue[]) {
+    if (!this.on || !files.length) return;
+    const timeCue = (c: ParkCue) => typeof c !== "string" && c.tag === "wait-time";
+    if (files.some(timeCue)) {
+      // Während einer Pause bleibt nur die neueste Korrektur gültig.
+      // Wichtige andere Ansagen (z.B. Kasse) bleiben in ihrer Reihenfolge bestehen.
+      const pending = this.line.filter(c => !timeCue(c));
+      if (this.activeTag === "wait-time") {
+        this.say([...files, ...pending]);
+        return;
+      }
+      this.line = pending;
+    }
+    const qr = "Euer Warteplatz ist erstellt. Bitte scannt den angezeigten QR-Code.";
+    const duplicate = this.speech?.text === qr || this.line.some(c => typeof c !== "string" && "speech" in c && c.speech === qr);
+    if (duplicate) {
+      // Der Hinweis bezieht sich auf den aktuell sichtbaren QR, nicht eine bestimmte Nummer.
+      const isQr = (c: ParkCue | undefined) => typeof c === "object" && "speech" in c && c.speech === qr;
+      files = files.filter((c,i) => !isQr(c) && !(typeof c === "object" && "signal" in c && isQr(files[i+1])));
+    }
+    if (this.voice || this.speech || this.cueTimer !== null) this.line.push(...files);
+    else this.say(files);
   }
 
   /** Eine neue bestätigte Ansage ersetzt ältere, auch wenn gerade eine Zahl gesprochen wird. */
   say(files: ParkCue[]) {
     this.line = [];
+    this.activeTag = undefined;
     if (this.cueTimer !== null) {
       clearTimeout(this.cueTimer);
       this.cueTimer = null;
@@ -117,6 +139,7 @@ export class ParkSound {
     if (!this.on || !files.length) return;
     const [first, ...rest] = files;
     this.line = rest;
+    this.activeTag = typeof first === "string" ? undefined : first.tag;
     if (typeof first !== "string") {
       if ("signal" in first) {
         this.signal(first.signal);
@@ -127,7 +150,7 @@ export class ParkSound {
         return;
       }
       if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
-        this.say(this.line);
+        this.say(first.fallback ? [first.fallback, ...this.line] : this.line);
         return;
       }
       const utterance = new SpeechSynthesisUtterance(first.speech);
@@ -144,14 +167,22 @@ export class ParkSound {
         this.speechTimer = null;
         this.say(this.line);
       };
-      utterance.onend = utterance.onerror = done;
+      const fallback = () => {
+        if (this.speech !== utterance) return;
+        this.speech = null;
+        if (this.speechTimer !== null) clearTimeout(this.speechTimer);
+        this.speechTimer = null;
+        this.say(first.fallback ? [first.fallback, ...this.line] : this.line);
+      };
+      utterance.onend = done;
+      utterance.onerror = fallback;
       this.speechTimer = setTimeout(() => {
         if (this.speech !== utterance) return;
         utterance.onend = utterance.onerror = null;
         window.speechSynthesis.cancel();
         done();
       }, 20_000);
-      try { window.speechSynthesis.speak(utterance); } catch { done(); }
+      try { window.speechSynthesis.speak(utterance); } catch { fallback(); }
       return;
     }
     const voice = new Audio(`/park/${first}.mp3`);
