@@ -69,3 +69,5 @@ python3 tests/e2e/scan_price_onepiece.py http://127.0.0.1:3005
 ```
 
 Weniger Umwege (App mit `SUPABASE_SECRET_KEY=sb_secret_test VAPID_PRIVATE_KEY=test`): `python3 tests/e2e/shortcuts_flow.py http://localhost:3005 [screenshot-ordner]` prüft das „+“-Menü, „Später“ und die Umschalter im Profilmenü.
+
+Karten ohne Binder einsortieren (Testserver vor jedem Gerät neu starten): `python3 tests/e2e/binder_move_flow.py http://localhost:3005 pc|android|iphone [screenshot-ordner]`

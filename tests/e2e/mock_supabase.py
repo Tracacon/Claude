@@ -973,6 +973,25 @@ class Handler(BaseHTTPRequestHandler):
             key=str(uuid.uuid4())
             profile_pins[key]={"id":key,"owner_id":uid,"title":title or (post["caption"] if post else listing["title"])[:20] or "Beitrag","binder_id":None,"post_id":target if post else None,"listing_id":target if listing else None}
             return self.send(200,key)
+        if name == "set_listing_binder":  # wie die Datenbank: nie sichtbarer als vorher, sonst erstes freies Fach
+            me = self.me()
+            card = listings.get(data["p_listing"])
+            target = data.get("p_binder")
+            own_binders = {**custom_binders, SCAN_BINDER["id"]: {**SCAN_BINDER, "owner_id": me["id"] if me else None}}
+            if not me or not card or card["owner_id"] != me["id"] or target and own_binders.get(target, {}).get("owner_id") != me["id"]:
+                raise RpcError(404, "P0002", "not_found")
+            rank = {"private": 0, "followers": 1, "public": 2}
+            old = own_binders.get(card.get("binder_id"))
+            new_rank = rank[own_binders[target]["visibility"]] if target else 2
+            if card["status"] == "collection" and old and new_rank > rank[old["visibility"]]:
+                raise RpcError(403, "42501", "private_card_exposed")
+            used = {l["pocket"] for l in listings.values() if l["id"] != card["id"] and target and l.get("binder_id") == target}
+            pocket = data.get("p_pocket")
+            if pocket in used:
+                raise RpcError(409, "23505", "pocket_taken")
+            card["binder_id"] = target
+            card["pocket"] = None if not target else pocket if pocket is not None else next(n for n in range(9000) if n not in used)
+            return self.send(200, card["pocket"])
         if name == "move_listing_pocket":
             me = self.me()
             card = listings.get(data["p_listing"])
@@ -1021,10 +1040,10 @@ class Handler(BaseHTTPRequestHandler):
             if me and viewer == target["id"] and me["email"] == "scan@example.com" and not scan_binder_deleted:
                 own.append({**SCAN_BINDER, "card_count": len(scan_rows)})
             allowed = {b["id"] for b in own}
-            rows = [l for l in listings.values() if l["owner_id"] == target["id"] and l.get("binder_id") in allowed]
+            rows = [l for l in listings.values() if l["owner_id"] == target["id"] and (not l.get("binder_id") and l["status"] in ("collection", "active", "reserved") or l.get("binder_id") in allowed)]
             if name == "profile_collection":
                 return self.send(200, [{**l,"cover_photo_id":(listing_photos(l["id"]) or [None])[0]} for l in rows])
-            return self.send(200, [{**b,"card_count":sum(1 for l in rows if l["binder_id"]==b["id"])} for b in own])
+            return self.send(200, [{**b,"card_count":sum(1 for l in rows if l.get("binder_id")==b["id"])} for b in own])
         if name == "listing_like_state":
             me = self.me()
             uid = me["id"] if me else None

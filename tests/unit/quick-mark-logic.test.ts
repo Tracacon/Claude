@@ -33,6 +33,8 @@ vi.mock("@/lib/actions/listings", () => ({
   quickMark: vi.fn(),
 }));
 
+vi.mock("@/lib/actions/binders", () => ({ addToBinder: vi.fn(), autosaveBinder: vi.fn() }));
+
 const { MarkButtons } = await import("@/components/quick-mark-panel");
 const { QuickMarkSheetBody } = await import("@/components/binder/quick-mark-sheet");
 

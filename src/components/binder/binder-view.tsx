@@ -4,13 +4,15 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
+import { InlineIcon } from "@/components/area-icons";
 import { CardLikeButton } from "@/components/card-like-button";
 import { FormError } from "@/components/form-error";
 import { OfferIcon } from "@/components/offer-icon";
 import { Link, useRouter } from "@/i18n/navigation";
-import { moveToPocket } from "@/lib/actions/binders";
+import { addToBinder, moveToPocket, takeOutOfBinder } from "@/lib/actions/binders";
 import {
   BINDER_COLOR_STYLES,
+  canMoveBetween,
   COLLECTION_MARKS,
   matchesMark,
   POCKETS_PER_PAGE,
@@ -25,6 +27,7 @@ import {
   writeSavedBinderPage,
 } from "@/lib/binder-page-state";
 import { AddToBinderSheet, type PickCard } from "./add-to-binder-sheet";
+import { BinderPicker, type BinderChoice } from "./binder-picker";
 import { QuickMarkSheet } from "./quick-mark-sheet";
 
 export type PocketCard = {
@@ -65,6 +68,7 @@ export function BinderView({
   loggedIn = false,
   own = false,
   canScan = false,
+  binders,
 }: {
   cards: PocketCard[];
   color: BinderColor;
@@ -86,6 +90,8 @@ export function BinderView({
   own?: boolean;
   /** Kartenscanner im „Karte hinzufügen“-Fenster (alle Mitglieder, außer der Notschalter ist an) */
   canScan?: boolean;
+  /** Alle eigenen Binder (nur beim Eigentümer): Karten dorthin verschieben */
+  binders?: BinderChoice[];
 }) {
   const t = useTranslations("Binder");
   const tOffer = useTranslations("Offer");
@@ -104,6 +110,12 @@ export function BinderView({
   const [quickId, setQuickId] = useState<string | null>(null);
   const quick = quickId ? (cards.find((x) => x.id === quickId) ?? null) : null;
   const canAdd = sortable && Boolean(binderId);
+  /** „Ohne Binder“: mehrere Karten antippen und gemeinsam einsortieren (null = aus) */
+  const [selected, setSelected] = useState<string[] | null>(null);
+  const loose = own && !binderId && Boolean(binders);
+  /** Gerade verschoben: Meldung mit Link und Rückgängig */
+  const [moved, setMoved] = useState<{ binder: BinderChoice; cards: PocketCard[] } | null>(null);
+  const here = binders?.find((b) => b.id === binderId)?.visibility ?? null;
   const tC = useTranslations("Collection");
   /** Hervorheben: passende Karten bleiben hell, die anderen werden abgedunkelt */
   const [highlight, setHighlight] = useState<CollectionMark>("alle");
@@ -214,6 +226,37 @@ export function BinderView({
         setCards(before);
         setError(r.error);
       } else router.refresh();
+    });
+  }
+
+  /** Ohne Binder rücken die übrigen Karten sofort nach, damit beim schnellen Weitertippen keine Karte unter dem Finger wegrutscht */
+  function removeCards(ids: string[]) {
+    setCards((list) => {
+      const rest = list.filter((x) => !ids.includes(x.id));
+      return binderId ? rest : rest.sort((a, b) => a.pocket - b.pocket).map((x, pocket) => ({ ...x, pocket }));
+    });
+  }
+
+  function onMoved(binder: BinderChoice, ids: string[]) {
+    setMoved({ binder, cards: cards.filter((x) => ids.includes(x.id)) });
+    removeCards(ids);
+    setQuickId(null);
+    setSelected(null);
+    setError(undefined);
+  }
+
+  /** Zurücklegen: ohne Binder bzw. in dasselbe Fach wie vorher */
+  function undoMove() {
+    if (!moved) return;
+    setError(undefined);
+    startTransition(async () => {
+      const ids = moved.cards.map((x) => x.id);
+      let failed: string | undefined;
+      if (binderId) failed = (await addToBinder(binderId, ids, moved.cards[0].pocket)).error;
+      else for (let i = 0; i < ids.length && !failed; i += 25) failed = (await takeOutOfBinder(ids.slice(i, i + 25))).error;
+      if (failed) setError(failed);
+      else setMoved(null);
+      router.refresh();
     });
   }
 
@@ -367,11 +410,29 @@ export function BinderView({
 
         </div>
       )}
+      {loose && cards.length > 1 && !selected && (
+        <button type="button" className="btn-ghost min-h-11" onClick={() => { setSelected([]); setMoved(null); }}>
+          <InlineIcon name="folder" /> {t("moveMany")}
+        </button>
+      )}
+      {selected && <p className="text-sm text-cream/80">{t("moveManyHint")}</p>}
+      {moved && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-line bg-night-2 px-4 py-2 text-sm" data-testid="binder-moved">
+          <p role="status" className="min-w-0 break-words font-semibold text-ok">{t("moved", { count: moved.cards.length, name: moved.binder.name })}</p>
+          {returnTo && (
+            <Link href={`${returnTo.slice(0, returnTo.lastIndexOf("/"))}/${moved.binder.id}`} className="inline-flex min-h-11 items-center font-bold text-brand-ink hover:underline">{t("moveOpen")}</Link>
+          )}
+          {/* Aus einem geschützten Binder zurück geht nur, wenn die Karten dadurch nicht sichtbarer werden */}
+          {canMoveBetween(moved.binder.visibility, here) && (
+            <button type="button" disabled={pending} onClick={undoMove} className="min-h-11 font-bold text-brand-ink hover:underline disabled:opacity-50">{t("moveUndo")}</button>
+          )}
+        </div>
+      )}
       {drag && <p className="text-sm text-cream/80" role="status">{t("dragging")}</p>}
       <FormError code={error} />
       {cards.length === 0 && (
         <p className="rounded-xl border border-dashed border-line bg-night-2 px-4 py-3 text-sm text-cream/75">
-          {t(canAdd ? "emptyOwnerGuide" : "emptyViewer")}
+          {t(canAdd ? "emptyOwnerGuide" : loose ? "looseDone" : "emptyViewer")}
         </p>
       )}
 
@@ -464,6 +525,11 @@ export function BinderView({
                       {/* Schutzhülle: Glanz und Einstecklasche */}
                       <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[6px] bg-[linear-gradient(125deg,rgba(255,255,255,0.22)_0%,rgba(255,255,255,0.04)_30%,transparent_55%,rgba(255,255,255,0.08)_100%)]" />
                       <span aria-hidden className="pointer-events-none absolute inset-x-1 top-[6%] h-px bg-white/25" />
+                      {card && selected?.includes(card.id) && (
+                        <span aria-hidden className="absolute inset-0 flex items-center justify-center rounded-[6px] bg-brand/35 ring-4 ring-inset ring-brand">
+                          <span className="grid size-8 place-items-center rounded-full bg-brand text-lg font-black text-on-brand">✓</span>
+                        </span>
+                      )}
                       {card?.mark && (
                         <span className="absolute right-1 top-1 rounded bg-brand px-1 py-0.5 text-[10px] font-bold leading-none text-on-brand shadow" title={tOffer(card.mark)}>
                           <OfferIcon offer={card.mark} className="size-3" />
@@ -502,13 +568,18 @@ export function BinderView({
                     : {};
                   return (
                     <li key={pocket} className="relative">
-                      {card && sortable ? (
-                        // Eigener Binder: Antippen öffnet das Schnell-Markieren, Gedrückthalten verschiebt
+                      {card && own ? (
+                        // Eigene Karten: Antippen öffnet das Kartenmenü (oder wählt aus), Gedrückthalten verschiebt im Binder
                         <button
                           type="button"
                           ref={refFn}
                           {...pressProps}
+                          aria-pressed={selected ? selected.includes(card.id) : undefined}
                           onClick={() => {
+                            if (selected) {
+                              setSelected(selected.includes(card.id) ? selected.filter((x) => x !== card.id) : [...selected, card.id]);
+                              return;
+                            }
                             // Öffnet sich das Kartenmenü, darf eine alte Druckgeste nicht
                             // beim Antippen eines Menüeintrags noch eine Karte verschieben.
                             if (press.current?.timer) window.clearTimeout(press.current.timer);
@@ -547,7 +618,7 @@ export function BinderView({
                         <span ref={refFn} className={pocketClass} aria-label={t("pocketEmpty", { pocket: pocket + 1 })} />
                       )}
                       {/* Herz: andere können der Karte ein Herz geben, eigene zeigen die Anzahl */}
-                      {card && ownerId && !drag && (
+                      {card && ownerId && !drag && !selected && (
                         <CardLikeButton
                           key={card.id}
                           listingId={card.id}
@@ -585,6 +656,9 @@ export function BinderView({
         <QuickMarkSheet
           card={quick}
           returnTo={returnTo ?? ""}
+          binders={own ? binders : undefined}
+          binderId={binderId ?? null}
+          onMoved={onMoved}
           onClose={() => setQuickId(null)}
           onMarked={(mark, offer, cents) => {
             const nextMark = mark as PocketCard["mark"];
@@ -593,10 +667,38 @@ export function BinderView({
             );
           }}
           onDeleted={() => {
-            setCards((list) => list.filter((x) => x.id !== quick.id));
+            removeCards([quick.id]);
             setQuickId(null);
           }}
         />
+      )}
+
+      {selected && binders && (
+        <>
+          <div aria-hidden className="h-64" />
+          {/* Über dem Installationshinweis (z-40), unter den Fenstern (z-50) */}
+          {createPortal(
+            <div
+              data-no-nav-gesture
+              data-testid="binder-select-bar"
+              role="group"
+              aria-label={t("moveMany")}
+              className="fixed inset-x-0 bottom-[calc(max(env(safe-area-inset-bottom),0.25rem)+3.5rem)] z-[45] border-t-[3px] border-ink bg-night-2 px-4 py-3 md:bottom-0"
+            >
+              <div className="mx-auto max-w-2xl space-y-2">
+                <div className="flex items-center gap-4">
+                  <p className="min-w-0 flex-1 font-bold" aria-live="polite">{t("moveSelected", { count: selected.length })}</p>
+                  <button type="button" className="min-h-11 text-sm font-bold text-brand-ink" onClick={() => setSelected(selected.length === cards.length ? [] : cards.map((x) => x.id))}>
+                    {t(selected.length === cards.length ? "moveNone" : "moveAll")}
+                  </button>
+                  <button type="button" className="min-h-11 text-sm font-bold text-cream/75" onClick={() => setSelected(null)}>{t("cancel")}</button>
+                </div>
+                {selected.length > 0 && <BinderPicker ids={selected} binders={binders} onMoved={onMoved} />}
+              </div>
+            </div>,
+            document.body,
+          )}
+        </>
       )}
 
       {sheet && binderId && (

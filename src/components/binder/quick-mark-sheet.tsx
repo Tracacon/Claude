@@ -4,6 +4,7 @@
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
+import { InlineIcon } from "@/components/area-icons";
 import { ShareIcon } from "@/components/icons";
 import { FormError } from "@/components/form-error";
 import { QuickMarkPanel } from "@/components/quick-mark-panel";
@@ -11,6 +12,7 @@ import { PendingLink } from "@/components/pending-link";
 import { quickDelete } from "@/lib/actions/listings";
 import { REMOVAL_REASONS } from "@/lib/marketplace";
 import { resolveSheetCardPrice } from "@/lib/quick-mark-logic";
+import { BinderPicker, type BinderChoice } from "./binder-picker";
 import type { PocketCard } from "./binder-view";
 
 const EyeIcon = () => (
@@ -40,6 +42,9 @@ export function QuickMarkSheetBody({
   onClose,
   onMarked,
   onDeleted,
+  binders,
+  binderId = null,
+  onMoved,
 }: {
   card: PocketCard;
   returnTo: string;
@@ -47,8 +52,16 @@ export function QuickMarkSheetBody({
   onMarked: (mark: PocketCard["mark"], offer: string, priceCents: number | null) => void;
   /** Karte wurde gelöscht */
   onDeleted: () => void;
+  /** Eigene Binder: damit lässt sich die Karte direkt verschieben */
+  binders?: BinderChoice[];
+  /** Binder, in dem die Karte liegt (null = ohne Binder) */
+  binderId?: string | null;
+  onMoved?: (binder: BinderChoice, ids: string[]) => void;
 }) {
   const t = useTranslations("QuickMark");
+  const tBinder = useTranslations("Binder");
+  // Ohne Binder ist das Einsortieren das Wichtigste: Auswahl gleich offen
+  const [moving, setMoving] = useState(binderId === null);
   const tFeed = useTranslations("Feed");
   const tOffer = useTranslations("Offer");
   const tListing = useTranslations("Listing");
@@ -99,6 +112,25 @@ export function QuickMarkSheetBody({
           </p>
         </div>
       </div>
+
+      {binders && onMoved && (
+        <div className="mt-3.5">
+          {moving ? (
+            <>
+              <p className="mb-2 font-bold">{tBinder(binderId ? "moveOther" : "moveTitle")}</p>
+              <BinderPicker ids={[card.id]} binders={binders} currentId={binderId} onMoved={onMoved} />
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setMoving(true)}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-night/70 px-3 py-2 text-sm font-bold text-cream transition-colors hover:border-brand/70 hover:bg-night"
+            >
+              <InlineIcon name="folder" /> {tBinder("moveOther")}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Aktionen: Ansehen & Bearbeiten als vollwertige Buttons */}
       <div className="mt-3.5 grid grid-cols-2 gap-2.5">
@@ -193,7 +225,13 @@ export function QuickMarkSheet({
   onClose,
   onMarked,
   onDeleted,
+  binders,
+  binderId,
+  onMoved,
 }: {
+  binders?: BinderChoice[];
+  binderId?: string | null;
+  onMoved?: (binder: BinderChoice, ids: string[]) => void;
   card: PocketCard;
   /** Binder-Adresse: nach dem Ergänzen geht es hierhin zurück */
   returnTo: string;
@@ -213,7 +251,7 @@ export function QuickMarkSheet({
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={card.title}>
       <button type="button" aria-label={t("back")} className="absolute inset-0 bg-night/75 backdrop-blur-[2px]" onClick={onClose} />
-      <QuickMarkSheetBody card={card} returnTo={returnTo} onClose={onClose} onMarked={onMarked} onDeleted={onDeleted} />
+      <QuickMarkSheetBody card={card} returnTo={returnTo} onClose={onClose} onMarked={onMarked} onDeleted={onDeleted} binders={binders} binderId={binderId} onMoved={onMoved} />
     </div>,
     document.body,
   );

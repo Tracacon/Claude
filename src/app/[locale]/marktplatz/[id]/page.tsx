@@ -8,6 +8,8 @@ import { getFormatter, getTranslations, setRequestLocale } from "next-intl/serve
 import { Avatar } from "@/components/avatar";
 import { PriceTag } from "@/components/listing-card";
 import { Link } from "@/i18n/navigation";
+import { CardBinderMove } from "@/components/binder/card-binder-move";
+import { getMyBinders } from "@/lib/binders";
 import { getSessionUser } from "@/lib/auth";
 import { getListing } from "@/lib/listings";
 import { getListingEvents } from "@/lib/events";
@@ -72,10 +74,11 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
   }
 
   const bringTo = publicVisible || isOwner ? await getListingEvents(l.id) : [];
-  const [interest, interested, likes] = await Promise.all([
+  const [interest, interested, likes, myBinders] = await Promise.all([
     publicVisible || isOwner ? getInterestState(l.id) : Promise.resolve({ mine: false, count: 0 }),
     isOwner ? getInterestedPeople(l.id) : Promise.resolve([]),
     publicVisible || inCollection ? getCardLikes([l.id]) : Promise.resolve({} as Awaited<ReturnType<typeof getCardLikes>>),
+    isOwner && (publicVisible || inCollection) ? getMyBinders() : Promise.resolve([]),
   ]);
   const tInt = await getTranslations("Interest");
   // Tauschinteresse gibt es nur bei Inseraten, die man tauschen kann
@@ -165,6 +168,13 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/markt
           <Link href={`/u/${owner.nickname}/binder/${data.binder.id}`} className="inline-flex items-center gap-1.5 text-sm text-brand-ink hover:underline">
             <InlineIcon name="folder" /> {t("inBinder", { name: data.binder.name })}
           </Link>
+        )}
+        {isOwner && (publicVisible || inCollection) && (
+          <CardBinderMove
+            listingId={l.id}
+            binders={myBinders.map((b) => ({ id: b.id, name: b.name, color: b.color, visibility: b.visibility }))}
+            currentId={l.binder_id ?? null}
+          />
         )}
         {(publicVisible || inCollection) && (
           <div>

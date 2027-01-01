@@ -158,6 +158,7 @@ export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nic
         ownerId={profile.id}
         loggedIn={Boolean(user)}
         own={profile.is_me}
+        binders={profile.is_me ? binders.map((b) => ({ id: b.id, name: b.name, color: b.color, visibility: b.visibility })) : undefined}
         canScan={profile.is_me && canUseScanner(await getMyProfile())}
       />
     </div>

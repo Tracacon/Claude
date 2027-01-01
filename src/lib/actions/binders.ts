@@ -143,6 +143,20 @@ export async function addToBinder(binderId: string, listingIds: string[], pocket
   return {};
 }
 
+/** Karten wieder herausnehmen (zurück zu „Ohne Binder“) */
+export async function takeOutOfBinder(listingIds: string[]): Promise<{ error?: string }> {
+  await requireProfile();
+  const ids = [...new Set(listingIds)].filter((x) => UUID_PATTERN.test(x)).slice(0, 100);
+  if (ids.length === 0) return { error: "generic" };
+  const supabase = await createClient();
+  for (const id of ids) {
+    const { error } = await supabase.rpc("set_listing_binder", { p_listing: id, p_binder: null, p_pocket: null });
+    if (error) return { error: mapDbError(error) };
+  }
+  revalidatePath("/", "layout");
+  return {};
+}
+
 export type LibraryImage = { image_id: string; kind: "cover" | "card"; created_at: string };
 
 /** Eigene Bilder zur Auswahl: frühere Titelbilder und Vorderseiten der eigenen Karten */
