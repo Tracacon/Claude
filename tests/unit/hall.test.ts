@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hallScanAge, hallStatus } from "@/lib/hall";
+import { confirmedHallScan, HallReadOrder, hallScanAge, hallStatus } from "@/lib/hall";
 import type { KasseHall } from "@/lib/kasse";
 
 const now = "2027-01-03T10:30:00Z";
@@ -25,5 +25,27 @@ describe("hallStatus", () => {
     expect(hallStatus(fresh, { sinceMs: 5000 })).toMatchObject({ sure: true, offline: false, age: 1 });
     expect(hallStatus(fresh, { sinceMs: 15000 })).toMatchObject({ sure: false, offline: true });
     expect(hallStatus(fresh, { sinceMs: 9 * 60000 })).toMatchObject({ sure: false, age: 10 });
+  });
+});
+
+describe("Scannerstand bestätigen und veraltete Antworten verwerfen", () => {
+  it("bestätigt genau die gespeicherte Gesamtzahl inklusive aller Ein- und Ausgänge", () => {
+    const saved = hall({ scanned: 500, scannedAt: now, band: 12, out: 9, correction: 0, inside: 503 });
+    expect(confirmedHallScan(saved, 500)).toBe(true);
+    expect(confirmedHallScan({ ...saved, inside: 3 }, 500)).toBe(false);
+    expect(confirmedHallScan({ ...saved, scanned: 450 }, 500)).toBe(false);
+    expect(confirmedHallScan(hall({ inside: 3 }), 500)).toBe(false);
+    expect(confirmedHallScan({ ...saved, scanned: 0, inside: 3 }, 0)).toBe(true);
+  });
+  it("verwirft eine vor dem Speichern gestartete Abfrage auch nachdem die Aktion beendet ist", () => {
+    const order = new HallReadOrder();
+    const before = order.begin();
+    order.action();
+    expect(order.accepts(before)).toBe(false);
+    const after = order.begin();
+    expect(order.accepts(after)).toBe(true);
+    const newest = order.begin();
+    expect(order.accepts(after)).toBe(false);
+    expect(order.accepts(newest)).toBe(true);
   });
 });

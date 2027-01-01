@@ -3828,7 +3828,7 @@
     "scanHelp": "Always enter the total shown by the scanner, not just the new ones.",
     "scanLower": "Careful: lower than the last number ({before}). Only save if that is right.",
     "scanSave": "Save number",
-    "scanSaved": "Saved. Occupancy is updated.",
+    "scanSaved": "Saved: {scanned} scanned tickets · {inside} people currently inside.",
     "scanEntry": "{scanned} · {name} · {minutes, plural, =0 {just now} other {# min ago}}",
     "errors": {
       "missing": "The counting points are still missing in the database (SQL file 20261225230000_hallenzaehler_stationen.sql).",
@@ -3836,6 +3836,7 @@
       "forbidden": "Team only.",
       "inactive": "The real counter is open from 4 hours before the start. To practise tap “rehearsal” above.",
       "unavailable": "Connection lost. Please tap again.",
+      "scan_unconfirmed": "The scanner total could not be confirmed. Refresh and check the last saved total before trying again. Do not release admission based on this number.",
       "scan_old": "Enter a fresh scanner number first, then correct. The maximum alone can be changed if “Inside now” stays the same."
     },
     "estimate": "Estimate · scanner number from {time}",
