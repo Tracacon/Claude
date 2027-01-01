@@ -20,7 +20,7 @@ import { getEvent } from "@/lib/events";
 import { entryWaitEnabled } from "@/lib/actions/entry-wait";
 import { readDeskWaitEnabled } from "@/lib/desk-wait-data";
 import { readEntry, readParkTimes } from "@/lib/entry-data";
-import { HOMEPAGE_PRICES } from "@/lib/kasse";
+import { HOMEPAGE_PRICES, kasseSuggestedPrices } from "@/lib/kasse";
 import {publicMonitorPath} from "@/lib/monitor-remote";
 import { entryApiUrl } from "@/lib/entry-state";
 import { entryControllable, monitorDays } from "@/lib/monitor-days";
@@ -81,7 +81,7 @@ export default async function EntryControl({ params, searchParams }: PageProps<"
   // Echte Tageskasse nur mit den freigegebenen Tageskassenpreisen des Events; Beispielpreise der Startseite nur in der Probe
   const livePrices = tiers.length > 0 && !("error" in kasse) && kasse.pricesConfirmed;
   const rechner = view === "pos" && !legacySale && !("error" in kasse) && (rehearsal || livePrices
-    ? <KasseRechner eventId={id} rehearsal={rehearsal} tiers={tiers.length ? tiers : HOMEPAGE_PRICES} examplePrices={!tiers.length} initial={kasse} entryDigital={entryDigital} simplified={staffModeAvailable} />
+    ? <KasseRechner eventId={id} rehearsal={rehearsal} tiers={tiers.length ? tiers : kasseSuggestedPrices(id)} examplePrices={!tiers.length} initial={kasse} entryDigital={entryDigital} simplified={staffModeAvailable} />
     : <p className="card border-danger font-bold" role="alert" data-testid="rechner-no-prices">{(await getTranslations("Rechner"))("pricesMissing")}</p>);
   const kasseDesk = gate || rechner || !("error" in kasse) && <KasseDesk key={`kasse-${id}-${view}-${rehearsal}`} eventId={id} rehearsal={rehearsal} initial={kasse} mode={view} user={nickname} digitalWait={digitalWait}/>;
 

@@ -8,7 +8,7 @@ import {entryRange} from "@/lib/entry-wait";
 import type { EntryState } from "@/lib/entry-state";
 import "@fontsource-variable/montserrat/wght-italic.css";
 import { activeShift, monitorChannel, saveMonitorSettings, type MonitorMessage } from "@/lib/monitor-link";
-import { PARK_BIG, parkClock, parkConfirmed, parkCountdown, PARK_GRACE, parkNumbers, parkScene, parkSeconds, PARK_SOON, parkSteps, type ParkScene, type ParkTimes } from "@/lib/park-monitor";
+import { PARK_BIG, parkClock, parkConfirmed, parkCountdown, PARK_GRACE, parkNumbers, parkScene, parkSeconds, PARK_SOON, parkSteps, type ParkPhase, type ParkScene, type ParkTimes } from "@/lib/park-monitor";
 import { EntryClock, EntryTrack, useStopTimer } from "./entry-timer";
 import { ParkFriends } from "./park-friends";
 import type { useEntryState } from "./use-entry-state";
@@ -55,6 +55,9 @@ export function ParkStage({ eventId, scene, times, eventName, dayLabel, rehearsa
   const ew=useTranslations("EntryWait");
   const entry = useTranslations("Entry");
   const { kind, phase, next } = scene;
+  const phaseLabel = (key: ParkPhase) => times?.late16 && (key === "late" || key === "late16")
+    ? t("phaseTimed", { time: key === "late16" ? times.late16 : times.late ?? "" })
+    : t(`phase.${key}`);
   const counting = kind === "countdown";
   // Vor der ersten Öffnung: ab einer Stunde vorher große Uhr, ab zehn Minuten bildschirmfüllend
   const soon = kind === "before" && !!next && scene.left <= PARK_SOON;
@@ -69,11 +72,13 @@ export function ParkStage({ eventId, scene, times, eventName, dayLabel, rehearsa
 
   let head: string, title: string, sub: string, extra: string | null = null;
   if (kind === "open") {
-    head = phase ? t(`head.${phase}`) : t("head.open");
-    title = phase ? t(`phase.${phase}`) : t("title.open");
-    sub = phase ? t(`sub.${phase}`) : t("sub.open");
+    head = phase === "late" && times?.late16 ? t("head.lateFirst") : phase ? t(`head.${phase}`) : t("head.open");
+    title = phase ? phaseLabel(phase) : t("title.open");
+    sub = phase === "late" && times?.late16 ? t("lateFirstHint", { time: times.late ?? "", next: times.late16 })
+      : phase === "late16" && times?.late16 ? t("late16Hint", { time: times.late16 })
+      : phase ? t(`sub.${phase}`) : t("sub.open");
     if (numbers && state) {
-      head = phase ? t(`phase.${phase}`) : t("title.open");
+      head = phase ? phaseLabel(phase) : t("title.open");
       title = numbers === "wait" ? t("numbersTitle") : state.lastCallFrom === state.calledThrough
         ? t("numberOne", { number: state.calledThrough }) : t("numberRange", { from: state.lastCallFrom, to: state.calledThrough });
       sub = numbers === "wait" ? t("numbersWait") : t("numbersGo");
@@ -89,12 +94,12 @@ export function ParkStage({ eventId, scene, times, eventName, dayLabel, rehearsa
       sub = t(`reason.${reason}.sub`);
       // Mit Uhr kein Zusatz mehr: Der QR-Code daneben führt zur Wartenummer, sonst passt die Uhr nicht.
     }
-    if (soon && next) { head = t("soonHead"); title = t("opensIn", { phase: t(`phase.${next.key}`) }); }
+    if (soon && next) { head = t("soonHead"); title = t("opensIn", { phase: phaseLabel(next.key) }); }
   }
 
   // Karte rechts: nächste Öffnung oder Schluss des Tages, darunter der QR-Code für die eigene Wartenummer
   const card: [string, string, string] | null = soon || kind !== "before" && kind !== "open" ? null : next
-    ? [t("cardNext", { phase: t(`phase.${next.key}`) }), parkCountdown(scene.left), t("cardAt", { time: parkClockText(next.at) })]
+    ? [t("cardNext", { phase: phaseLabel(next.key) }), parkCountdown(scene.left), t("cardAt", { time: parkClockText(next.at) })]
     : times ? [t("cardEnds"), times.ends, t("clock")] : null;
   const personal=handoff&&state&&!state.closed&&kind!=="over"&&kind!=="check"&&state.calledThrough<handoff.number?handoff:null;
   if(personal){head=ew("head");title=entryRange(personal.number,personal.to??personal.number);sub=ew("scanNow");extra=null;}
@@ -105,7 +110,7 @@ export function ParkStage({ eventId, scene, times, eventName, dayLabel, rehearsa
     <div className="tc-park-bar"><img src="/tracacon-wortmarke.webp" alt="Tracacon" /><span>{rehearsal ? t("practice") : eventName}</span><b data-testid="park-clock">{clock} {t("clock")}</b></div>
 
     {!personal&&(counting || big) && next ? <div className="tc-park-last" role="timer" data-long={big && !counting}>
-      <p>{t("opensIn", { phase: t(`phase.${next.key}`) })}</p><b key={counting ? scene.left : undefined}>{counting ? scene.left : parkCountdown(scene.left)}</b>
+      <p>{t("opensIn", { phase: phaseLabel(next.key) })}</p><b key={counting ? scene.left : undefined}>{counting ? scene.left : parkCountdown(scene.left)}</b>
     </div> : <>
       <div className="tc-park-board">
         <div key={`${kind}${phase}${numbers ?? ""}${numbers ? state?.calledThrough : ""}`} aria-live={stop ? "off" : "polite"}>
@@ -151,7 +156,7 @@ function ParkTrack({ times, scene }: { times: ParkTimes; scene: ParkScene }) {
   return <div className="tc-park-track">
     <div className="tc-park-rail"><i style={{ width: `${100 * scene.day}%` }} />{steps.slice(1).map((s) => <b key={s.key} style={{ left: `${place(s.at)}%` }} />)}</div>
     <div className="tc-park-labels">
-      {steps.map((s, i) => <div key={s.key} data-on={scene.kind !== "over" && i === reached} style={{ left: `${labels[i]}%` }}><b>{parkClockText(s.at)}</b>{t(`phase.${s.key}`)}</div>)}
+      {steps.map((s, i) => <div key={s.key} data-on={scene.kind !== "over" && i === reached} style={{ left: `${labels[i]}%` }}><b>{parkClockText(s.at)}</b>{t(`phase.${s.key === "late16" ? "late" : s.key}`)}</div>)}
       <div className="tc-park-end"><b>{times.ends}</b>{t("end")}</div>
     </div>
   </div>;
