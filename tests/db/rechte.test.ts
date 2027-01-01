@@ -23,6 +23,7 @@ const PUBLIC_DEFINER_FUNCTIONS = [
   "event_stand_infos", // Händlerleiste unter dem Hallenplan: eigene Angaben freigegebener Händler (öffentlich)
   "event_stand_shops",
   "event_sync_state",
+  "event_wifi_read", // Nur ausdrücklich freigegebenes Gast-WLAN; Händler/Team rollen- und eventgeprüft.
   "explore_posts",
   "feed",
   "get_collection_valuation_data", // Sammlungswert: nur mit Freigabe und nur für sichtbare Profile/Binder; sonst leer

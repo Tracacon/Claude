@@ -1,0 +1,191 @@
+"use client";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Link } from "@/i18n/navigation";
+import { AreaHeader } from "@/components/area-navigation";
+import { FLOOR_DEALERS, standLabel, standPath } from "@/lib/event-floor-plan";
+import { createClient } from "@/lib/supabase/client";
+
+const NYCS = "c770cd6b-d38a-4269-ab29-d157e2c71f03";
+const categories = ["drink", "food", "snack"] as const;
+type Category = typeof categories[number];
+type Item = { id: string; name: string; category: Category; price_cents: number; available: boolean };
+type Line = { id: string; name: string; qty: number; price_cents: number };
+type Status = "requested"|"preparing"|"delivered"|"cancelled";
+type Order = { id: string; stand_nr: number; items: Line[]; total_cents: number; status: Status; created_at: string };
+type Data = { enabled: boolean; wait_minutes: number|null; menu: Item[]; stands: number[]; orders: Order[] };
+type Options = { staff: {id:string;name:string;allowed:boolean}[]; dealers:{id:string;name:string;stands:number[]}[] };
+type EventChoice = {id:string;name:string};
+type Props = {locale:string;staff:boolean;admin:boolean};
+const words = {
+ de:{title:"Stand-Catering",none:"Keine freigegebene Messe vorhanden.",event:"Messe",refresh:"Aktualisieren",loading:"Wird geladen …",error:"Nicht gespeichert oder nicht erreichbar. Bitte erneut versuchen.",closed:"Catering ist zurzeit geschlossen.",wait:"Voraussichtliche Wartezeit",minutes:"Min.",stand:"Stand",noStand:"Deinem Konto ist noch kein Stand zugeordnet. Bitte wende dich ans Team.",menu:"Speisekarte",unavailable:"Nicht verfügbar",drink:"Getränke",food:"Speisen",snack:"Snacks",sum:"Gesamtpreis",request:"Bestellung anfragen",notice:"Anfrage zur Lieferung an deinen Stand. Keine Online-Zahlung. Das Team bestätigt die Bestellung durch den Status.",orders:"Bestellungen",mine:"Deine Bestellungen",requested:"Angefragt",preparing:"In Vorbereitung",delivered:"Übergeben",cancelled:"Abgesagt",prepare:"Vorbereiten",deliver:"Übergeben",cancel:"Absagen",map:"Im Hallenplan zeigen",empty:"Noch keine Bestellungen.",setup:"Catering einrichten",open:"Bestellungen annehmen",save:"Speichern",staff:"Catering-Team freigeben",add:"Neues Angebot",name:"Bezeichnung",price:"Preis (€)",category:"Kategorie",available:"Verfügbar",stands:"Standzuordnung korrigieren",standHint:"Standnummern auswählen (mehrere möglich).",priceChanged:"Das Angebot hat sich geändert. Kontrolliere bitte deine Auswahl und Preise.",tooMany:"Du hast bereits drei offene Anfragen.",saved:"Gespeichert",requestSent:"Anfrage gesendet.",qty:"Menge",addQty:"Hinzufügen",removeQty:"Entfernen",lastSync:"Letzte Aktualisierung",offline:"Verbindung unterbrochen. Angaben könnten veraltet sein.",noItems:"Noch keine Angebote verfügbar.",setupMissing:"Zum Öffnen zuerst verfügbare Angebote, Wartezeit und Catering-Team einrichten."},
+ en:{title:"Stand catering",none:"No approved event available.",event:"Event",refresh:"Refresh",loading:"Loading …",error:"Could not save or connect. Please try again.",closed:"Catering is currently closed.",wait:"Estimated wait",minutes:"min",stand:"Stand",noStand:"No stand is assigned to your account yet. Please contact the team.",menu:"Menu",unavailable:"Unavailable",drink:"Drinks",food:"Food",snack:"Snacks",sum:"Total",request:"Request order",notice:"Request delivery to your stand. No online payment. The team confirms the order through its status.",orders:"Orders",mine:"Your orders",requested:"Requested",preparing:"Preparing",delivered:"Delivered",cancelled:"Cancelled",prepare:"Prepare",deliver:"Delivered",cancel:"Cancel",map:"Show on floor plan",empty:"No orders yet.",setup:"Catering setup",open:"Accept orders",save:"Save",staff:"Authorize catering team",add:"New item",name:"Name",price:"Price (€)",category:"Category",available:"Available",stands:"Correct stand assignment",standHint:"Select stand numbers (multiple possible).",priceChanged:"The menu has changed. Please check your selection and prices.",tooMany:"You already have three open requests.",saved:"Saved",requestSent:"Request sent.",qty:"Quantity",addQty:"Add",removeQty:"Remove",lastSync:"Last update",offline:"Connection lost. Information may be outdated.",noItems:"No items available yet.",setupMissing:"Configure available items, a waiting time and catering staff before opening."}
+};
+type Copy = typeof words.de;
+const standText = (event:string,nr:number) => event===NYCS?standLabel(nr):nr;
+const money = (n:number,locale:string) => new Intl.NumberFormat(locale,{style:"currency",currency:"EUR"}).format(n/100);
+export function Catering({locale,staff,admin}:Props) {
+  const t = locale==="de"?words.de:words.en;
+  const [events,setEvents]=useState<EventChoice[]|null>(null);
+  const [event,setEvent]=useState("");
+  const [data,setData]=useState<Data|null>(null);
+  const [options,setOptions]=useState<Options|null>(null);
+  const [cart,setCart]=useState<Record<string,number>>({});
+  const [stand,setStand]=useState<number|null>(null);
+  const [notice,setNotice]=useState("");
+  const [online,setOnline]=useState(true);
+  const [last,setLast]=useState<number|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [pending,setPending]=useState(false);
+  const requestId=useRef<string|null>(null);
+  const pendingRequest=useRef<{stand:number;items:{id:string;qty:number;price_cents:number}[];event:string}|null>(null);
+  const generation=useRef(0);
+  const inFlight=useRef(false);
+  const db=useRef<ReturnType<typeof createClient>|null>(null);
+  const api=useCallback(async<T,>(fn:string,args:Record<string,unknown>)=> {
+    db.current ??= createClient();
+    const res=await db.current.rpc(fn,args);
+    if(res.error) throw Error(res.error.message);
+    return res.data as T;
+  },[]);
+  useEffect(()=>{
+    let active=true;
+    api<EventChoice[]>("catering_events",{p_staff:staff}).then(rows=>{
+      if(!active)return;
+      setEvents(rows); setEvent(rows[0]?.id??"");
+    }).catch(()=>{if(active){setEvents([]);setNotice(t.error);}});
+    return()=>{active=false;};
+  },[api,staff,t.error]);
+  const load=useCallback(async()=>{
+    if(!event||inFlight.current)return;
+    const g=generation.current;
+    inFlight.current=true;
+    try{
+      const d=await api<Data>("catering_get",{p_event:event,p_staff:staff});
+      const o=admin?await api<Options>("catering_admin_get",{p_event:event}):null;
+      if(g!==generation.current)return;
+      setData(d);setOptions(o);setLast(Date.now());setOnline(true);
+    }catch{if(g===generation.current)setOnline(false);}
+    finally{inFlight.current=false;}
+  },[event,staff,admin,api]);
+  useEffect(()=>{
+    const initial=setTimeout(()=>void load(),0);
+    const timer=setInterval(()=>{if(document.visibilityState==="visible")void load();},6000);
+    return()=>{clearTimeout(initial);clearInterval(timer);};
+  },[load]);
+  const choose=(id:string)=>{
+    generation.current++;setEvent(id);setData(null);setOptions(null);setCart({});setStand(null);setNotice("");requestId.current=null;pendingRequest.current=null;setPending(false);
+  };
+  const act=async(fn:string,args:Record<string,unknown>,message=t.saved)=>{
+    if(busy)return false;
+    setBusy(true);setNotice("");
+    try{const result=await api(fn,{p_event:event,...args});if(result===false)throw Error("conflict");
+      setNotice(message);await load();return true;
+    }catch(e){const error=String(e);setNotice(error.includes("menu_changed")?t.priceChanged:error.includes("too_many_open")?t.tooMany:error.includes("setup_missing")?t.setupMissing:t.error);
+      await load();return false;
+    }finally{setBusy(false);}
+  };
+  const selectedStand=stand!==null && data?.stands.includes(stand)?stand:data?.stands.length===1?data.stands[0]:null;
+  const lines= data?.menu.filter(i=>i.available&&(cart[i.id]??0)>0).map(i=>({id:i.id,qty:cart[i.id],price_cents:i.price_cents}))??[];
+  const total=lines.reduce((n,i)=>n+i.price_cents*i.qty,0);
+  const qty=lines.reduce((n,i)=>n+i.qty,0);
+  const selectedUnavailable=Object.keys(cart).some(id=>(cart[id]??0)>0&&!data?.menu.some(i=>i.id===id&&i.available));
+  const order=async()=>{
+    if(selectedStand===null||!lines.length||!data?.enabled||qty>50||selectedUnavailable||!online)return;
+    if(!requestId.current){requestId.current=crypto.randomUUID();setPending(true);pendingRequest.current={stand:selectedStand,items:lines,event};}
+    const p=pendingRequest.current!;
+    const ok=await act("catering_request",{p_stand:p.stand,p_request:requestId.current,p_items:p.items},t.requestSent);
+    if(ok){requestId.current=null;pendingRequest.current=null;setPending(false);setCart({});}
+  };
+  // On an uncertain send, a retry uses the same ID and exact snapshot. Cart changes require explicit fresh selection.
+  const changeCart=(id:string,n:number)=>{if(busy)return;setCart(c=>({...c,[id]:Math.max(0,Math.min(50,(c[id]??0)+n))}));};
+  return <div className="mx-auto max-w-3xl space-y-4 pb-20">
+    <AreaHeader title={t.title}/>
+    <div className="flex flex-wrap gap-2 items-end">
+      <label className="grow min-w-0 text-sm font-bold">{t.event}
+        <select className="input w-full mt-1" value={event} disabled={busy||pending||!events?.length} onChange={e=>choose(e.target.value)}>
+          {events?.map(e=><option key={e.id} value={e.id}>{e.name}</option>)}
+        </select>
+      </label>
+      <button className="btn-ghost min-h-11" disabled={!event||busy} onClick={()=>void load()}>{t.refresh}</button>
+    </div>
+    {notice&&<p role="status" className="card font-semibold">{notice}</p>}
+    {!events&&<p>{t.loading}</p>}
+    {events?.length===0&&<p className="card">{t.none}</p>}
+    {!online&&<p role="alert" className="card border-sun">{t.offline}</p>}
+    {data&&<>
+      <section className="card space-y-2">
+        <p className="font-bold">{data.enabled ? `${t.wait}: ${data.wait_minutes??"–"} ${t.minutes}` : t.closed}</p>
+        {last&&<p className="text-sm text-cream/75">{t.lastSync}: {new Date(last).toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</p>}
+        {!staff&&(data.stands.length?<label className="block font-bold">{t.stand}<select className="input w-full mt-1" value={selectedStand??""} disabled={busy||pending} onChange={e=>setStand(e.target.value?Number(e.target.value):null)}><option value="" disabled>–</option>{data.stands.map(s=><option key={s} value={s}>{t.stand} {standText(event,s)}</option>)}</select></label>:<p>{t.noStand}</p>)}
+      </section>
+      {!staff&&<section aria-label={t.menu} className="space-y-3">
+        {!data.menu.length&&<p className="card">{t.noItems}</p>}
+        {categories.map(category=>{const items=data.menu.filter(i=>i.category===category);return items.length>0&&<section key={category} className="space-y-2"><h2 className="text-xl">{t[category]}</h2>{items.map(i=><div key={i.id} className="card flex items-center justify-between gap-2">
+          <div className="min-w-0"><p className="font-bold break-words">{i.name}</p><p>{money(i.price_cents,locale)} {!i.available&&<span className="text-cream/70"> · {t.unavailable}</span>}</p></div>
+          <div className="flex items-center gap-1 shrink-0">
+            <button type="button" aria-label={`${i.name}: ${t.removeQty}`} className="btn-ghost min-h-11 min-w-11" disabled={busy||pending||!cart[i.id]} onClick={()=>changeCart(i.id,-1)}>−</button>
+            <span aria-label={t.qty}>{cart[i.id]??0}</span>
+            <button type="button" aria-label={`${i.name}: ${t.addQty}`} className="btn-ghost min-h-11 min-w-11" disabled={busy||pending||!i.available||!data.enabled||qty>=50} onClick={()=>changeCart(i.id,1)}>+</button>
+          </div></div>)}</section>})}
+        <div className="card space-y-2 sticky bottom-16">
+          <p className="font-bold text-lg">{t.sum}: {money(total,locale)}</p>
+          <p className="text-sm">{t.notice}</p>
+          <button className="btn-primary w-full min-h-12" disabled={!data.enabled||!online||busy||selectedStand===null||!lines.length||selectedUnavailable||qty>50} onClick={()=>void order()}>{t.request}</button>
+          {pending&&<button className="btn-ghost w-full" disabled={busy||!online} onClick={()=>{requestId.current=null;pendingRequest.current=null;setPending(false);setCart({});void load();}}>{locale==="de"?"Auswahl zurücksetzen (Bestellungen prüfen)":"Reset selection (check orders)"}</button>}
+        </div>
+      </section>}
+      <section className="space-y-2">
+        <h2 className="text-xl">{staff?t.orders:t.mine}</h2>
+        {!data.orders.length&&<p className="card">{t.empty}</p>}
+        {data.orders.map(o=><article key={o.id} className="card space-y-2">
+          <div className="flex flex-wrap justify-between items-center"><h3 className="text-lg font-bold">{t.stand} {standText(event,o.stand_nr)} · {t[o.status]}</h3><time dateTime={o.created_at}>{new Date(o.created_at).toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit"})}</time></div>
+          <ul>{o.items.map(i=><li key={i.id}>{i.qty} × {i.name} · {money(i.price_cents*i.qty,locale)}</li>)}</ul>
+          <p className="font-bold">{t.sum}: {money(o.total_cents,locale)}</p>
+          {staff&&event===NYCS&&<Link className="btn-ghost block min-h-11 text-center" href={standPath(event,o.stand_nr)}>{t.map}</Link>}
+          {staff&&(o.status==="requested"||o.status==="preparing")&&<div className="flex gap-2 flex-wrap">
+            <button className="btn-primary grow min-h-11" disabled={busy||!online} onClick={()=>void act("catering_status",{p_id:o.id,p_status:o.status==="requested"?"preparing":"delivered"})}>{o.status==="requested"?t.prepare:t.deliver}</button>
+            <button className="btn-ghost min-h-11" disabled={busy||!online} onClick={()=>void act("catering_status",{p_id:o.id,p_status:"cancelled"})}>{t.cancel}</button>
+          </div>}
+        </article>)}
+      </section>
+      {admin&&options&&<details className="card space-y-3"><summary className="cursor-pointer font-bold">{t.setup}</summary>
+        <ConfigForm key={event+":"+data.enabled+":"+data.wait_minutes} t={t} data={data} busy={busy||!online} save={(enabled,wait)=>void act("catering_admin_config",{p_enabled:enabled,p_wait:wait})}/>
+        <h3 className="font-bold">{t.staff}</h3>
+        {options.staff.map(u=><label key={u.id} className="flex items-center gap-2 min-h-11"><input type="checkbox" checked={u.allowed} disabled={busy||!online} onChange={e=>void act("catering_admin_staff",{p_user:u.id,p_allow:e.target.checked})}/>{u.name}</label>)}
+        <h3 className="font-bold">{t.menu}</h3>
+        {data.menu.map(i=><ItemForm key={i.id+JSON.stringify(i)} t={t} item={i} busy={busy||!online} save={args=>act("catering_admin_item",args)}/>)}
+        <ItemForm t={t} busy={busy||!online} save={args=>act("catering_admin_item",args)}/>
+        <h3 className="font-bold">{t.stands}</h3><p className="text-sm">{t.standHint}</p>
+        {options.dealers.map(d=><StandForm key={d.id+JSON.stringify(d.stands)} t={t} event={event} dealer={d} busy={busy||!online} save={stands=>void act("catering_admin_stands",{p_user:d.id,p_stands:stands})}/>)}
+      </details>}
+    </>}
+  </div>;
+}
+function ConfigForm({data,t,busy,save}:{data:Data;t:Copy;busy:boolean;save:(enabled:boolean,wait:number|null)=>void}){
+  const [enabled,setEnabled]=useState(data.enabled);const [wait,setWait]=useState(data.wait_minutes?.toString()??"");
+  return <form className="space-y-2" onSubmit={e=>{e.preventDefault();save(enabled,wait?Number(wait):null);}}>
+    <label className="flex gap-2 min-h-11 items-center"><input type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/>{t.open}</label>
+    <label className="block">{t.wait} ({t.minutes})<input className="input w-full" type="number" min={1} max={240} required={enabled} value={wait} onChange={e=>setWait(e.target.value)}/></label>
+    <button className="btn-primary w-full" disabled={busy}>{t.save}</button>
+  </form>;
+}
+function ItemForm({item,t,busy,save}:{item?:Item;t:Copy;busy:boolean;save:(a:Record<string,unknown>)=>Promise<boolean>}){
+  const [name,setName]=useState(item?.name??"");const [category,setCategory]=useState<Category>(item?.category??"drink");const [price,setPrice]=useState(item?(item.price_cents/100).toFixed(2):"");const [available,setAvailable]=useState(item?.available??false);
+  async function submit(e:FormEvent){e.preventDefault();if(!price.trim())return;const p=Number(price);if(!Number.isFinite(p)||p<0||p>1000)return;const ok=await save({p_id:item?.id??null,p_name:name,p_category:category,p_price:Math.round(p*100),p_available:available});if(ok&&!item){setName("");setPrice("");setAvailable(false);}}
+  return <form onSubmit={e=>void submit(e)} className="space-y-2 border border-cream/20 rounded-lg p-2">
+    {!item&&<h4 className="font-bold">{t.add}</h4>}
+    <label className="block">{t.name}<input className="input w-full" required maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label>
+    <label className="block">{t.category}<select className="input w-full" value={category} onChange={e=>setCategory(e.target.value as Category)}>{categories.map(c=><option key={c} value={c}>{t[c]}</option>)}</select></label>
+    <label className="block">{t.price}<input className="input w-full" type="number" min={0} step="0.01" max={1000} required value={price} onChange={e=>setPrice(e.target.value)}/></label>
+    <label className="flex items-center gap-2 min-h-11"><input type="checkbox" checked={available} onChange={e=>setAvailable(e.target.checked)}/>{t.available}</label>
+    <button className="btn-ghost w-full" disabled={busy}>{t.save}</button>
+  </form>;
+}
+function StandForm({event,dealer,t,busy,save}:{event:string;dealer:Options["dealers"][number];t:Copy;busy:boolean;save:(s:number[])=>void}){
+  const [values,setValues]=useState(dealer.stands);const [raw,setRaw]=useState(dealer.stands.join(","));
+  return <details className="border border-cream/20 rounded-lg p-2">
+    <summary className="cursor-pointer">{dealer.name} · {dealer.stands.map(n=>standText(event,n)).join(", ")||"–"}</summary>
+    {event===NYCS?<div className="grid grid-cols-2 gap-1 max-h-60 overflow-auto">{FLOOR_DEALERS.map(d=><label key={d.nr} className="flex items-center gap-1 min-h-11"><input type="checkbox" checked={values.includes(d.nr)} onChange={e=>setValues(prev=>e.target.checked?[...prev,d.nr]:prev.filter(n=>n!==d.nr))}/>{standLabel(d.nr)} · {d.name}</label>)}</div>:<input className="input w-full" aria-label={t.stand} value={raw} onChange={e=>setRaw(e.target.value)}/>}
+    <button className="btn-ghost w-full mt-2" disabled={busy} onClick={()=>save(event===NYCS?values:raw.split(",").map(n=>Number(n.trim())).filter(n=>Number.isInteger(n)&&n>0))}>{t.save}</button>
+  </details>;
+}

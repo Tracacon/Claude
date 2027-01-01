@@ -49,6 +49,7 @@ export default async function MyProfilePage({ params, searchParams }: PageProps<
       {roleRequest === null && me.role === "member" && !me.view && !isDealerProfile(profile) && (
         <Link href="/rolle" className="card mb-2 block border-brand/50 bg-brand/10 text-sm font-semibold"><InlineIcon name="tag" /> {tRole("banner")}</Link>
       )}
+      {isDealerProfile(profile) && <Link href="/haendler/catering" className="card block mb-2 font-semibold">{locale === "de" ? "Stand-Catering" : "Stand catering"} →</Link>}
       <ProfileView profile={profile} listings={listings} collection={collection} binders={binders} collectionValuation={valuation} highlights={highlights} events={events} posts={posts} tab={tab} offerFilter={parseOfferFilter(sp.angebot)} collectionMark={parseCollectionMark(sp.filter)} collectionBinder={typeof sp.binder === "string" ? sp.binder : null} loggedIn basePath="/profil" menu={menu ? <span className="md:hidden"><UserMenu data={menu} variant="sheet" /></span> : undefined} />
     </div>
   );

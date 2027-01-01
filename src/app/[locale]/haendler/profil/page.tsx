@@ -30,6 +30,7 @@ export default async function DealerShopEditPage({ params }: PageProps<"/[locale
     <section className="mx-auto max-w-lg space-y-4">
       <Link href="/profil" className="link inline-flex min-h-11 items-center text-sm">← {t("backToProfile")}</Link>
       <AreaHeader eyebrow={tp("area")} title={tp("title")} intro={tp("linked")} />
+      <Link href="/haendler/catering" className="btn-primary w-full">{locale === "de" ? "Stand-Catering" : "Stand catering"}</Link>
       <h2 className="text-xl">{tp("events")}</h2>
       <ul className="space-y-3">{linked.map(({event_id,event,shop})=>
         <li key={event_id} className="card space-y-2">

@@ -23,6 +23,7 @@ export default async function TeamPage({ params }: PageProps<"/[locale]/team">) 
 
   const ui = await getTranslations("AreaUX");
   const desk: AreaLink[] = [
+    { href: "/team/catering", icon: "shop", label: locale === "de" ? "Stand-Catering" : "Stand catering" },
     // Den Einlass steuern nur Admins. Das Team erreicht über denselben Weg allein die Tageskasse.
     role === "admin"
       ? { href: "/team/einlass", icon: "door", label: entry("title"), hint: ui("entryHint") }
