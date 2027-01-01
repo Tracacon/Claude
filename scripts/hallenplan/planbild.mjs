@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const plan = await import(pathToFileURL(resolve("src/lib/event-floor-plan.ts")).href);
 const font = (w) => readFileSync(`node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-${w}-normal.woff2`).toString("base64");
-const FILL = { purple: "#653aa5", red: "#d84b60", lime: "#b9ed74" };
+const FILL = { purple: "#653aa5", red: "#d84b60", lime: "#b9ed74", turquoise: "#52cbd4" };
 const AREA = { wc: "WC", coat: "GARDEROBE", trade: "TRADE AREA", food: "DRINKS & FOOD", chill: "CHILL AREA" };
 const MARK = { entrance: "EINGANG", exit: "AUSGANG", cashDesk: "TAGESKASSE" };
 
@@ -26,7 +26,7 @@ const markers = plan.FLOOR_MARKERS.map((m) => {
   return `<g transform="translate(${m.x} ${m.y})"><rect x="${-w / 2}" y="-13" width="${w}" height="26" rx="6" fill="${m.fill}"/><text text-anchor="middle" dominant-baseline="central" fill="#fff" font-size="15" font-weight="800">${MARK[m.key]}</text></g>`;
 }).join("");
 const tables = plan.FLOOR_TABLES.map((t) => t.nr
-  ? `<rect x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h}" rx="1.5" fill="${FILL[t.color]}" stroke="#fff" stroke-width="0.8"/>`
+  ? `<rect x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h}"${t.angle ? ` transform="rotate(${t.angle} ${t.x+t.w/2} ${t.y+t.h/2})"` : ""} rx="1.5" fill="${FILL[t.color]}" stroke="#fff" stroke-width="0.8"/>`
   : `<rect x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h}" rx="1.5" fill="#fff" stroke="#8a8f98" stroke-width="1.2" stroke-dasharray="3 2"/>`).join("");
 // Fortlaufende Standnummer statt interner Nummer
 const badges = plan.FLOOR_BADGES.map(([nr, x, y]) =>
@@ -46,7 +46,7 @@ svg{display:block;width:100%;height:auto}svg text{font-family:BC,sans-serif}svg 
 <rect x="${bridge.bridge[0]}" y="${bridge.bridge[1]}" width="${bridge.bridge[2]}" height="${bridge.bridge[3]}" fill="#d4f4e9"/><path d="${bridge.arrows}" fill="none" stroke="#146456" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
 ${markers}${tables}${badges}</svg></div></div>`;
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
 const page = await browser.newPage({ viewport: { width: 1100, height: 735 }, deviceScaleFactor: 1 });
 await page.setContent(html);
 await page.evaluate(() => document.fonts.ready);

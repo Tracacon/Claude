@@ -76,10 +76,10 @@ describe("3D-Rundgang Gameplay: Tür-Gleiten, Tischkanten & Wandabstand der Figu
     expect(pos.x).toBeGreaterThan(startX + 0.6);
   });
 
-  it("hält alle 45 Händlerplätze mit deutlichem Wandabstand innerhalb ihrer Händlerfläche", () => {
+  it("hält alle 46 Händlerplätze mit deutlichem Wandabstand innerhalb ihrer Händlerfläche", () => {
     const hall = loadHall();
     const spots = Object.entries(hall.dealerSpots);
-    expect(spots).toHaveLength(45);
+    expect(spots).toHaveLength(46);
     for (const [nr, spot] of spots) {
       const wallM = hall.wallClearance(spot.x, spot.z) * hall.metresPerUnit;
       expect(hall.dealerNavigation.canStand(spot.x, spot.z), `Stand ${nr}`).toBe(true);

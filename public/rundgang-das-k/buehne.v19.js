@@ -23,7 +23,9 @@ window.PaperStage = (() => {
   };
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  let rotatingBooth = null;
   function project(x, z, h = 0) {
+    if(rotatingBooth) [x,z]=DasK.objectPoint(rotatingBooth,x-rotatingBooth.x,z-rotatingBooth.z);
     return [x*basis.xx+z*basis.xz, x*basis.yx+z*basis.yz-h*basis.h];
   }
   function unproject(x, y) {
@@ -746,7 +748,10 @@ window.PaperStage = (() => {
             label(ctx,px,py-77,"Dani",{size:10,fg:"#ffdd95"});
           }
         }
-        else drawPaperProp(ctx,entry);
+        else {
+          rotatingBooth=entry.kind==="booth"&&entry.angle?entry:null;
+          try { drawPaperProp(ctx,entry); } finally { rotatingBooth=null; }
+        }
       }
       if(!playerDrawn)drawVisitor(ctx,state);
       ctx.restore();
@@ -926,6 +931,9 @@ window.PaperStage = (() => {
       const [x,z]=coordinate(p.x-p.w/2,p.z-p.d/2);
       if(p.kind==="cafe-table"&&p.round){
         ctx.beginPath();ctx.ellipse(x+p.w*scale/2,z+p.d*scale/2,p.w*scale/2,p.d*scale/2,0,0,Math.PI*2);ctx.fill();
+      }else if(p.kind==="booth"&&p.angle){
+        polygon(ctx,DasK.objectOutline(p).map(([px,pz])=>coordinate(px,pz)),ctx.fillStyle,"#202829a0");
+        continue;
       }else ctx.fillRect(x,z,p.w*scale,p.d*scale);
       if(p.kind==="booth"){
         ctx.strokeStyle="#202829a0";ctx.lineWidth=1;

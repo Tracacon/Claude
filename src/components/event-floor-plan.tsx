@@ -156,6 +156,7 @@ export function EventFloorPlan({ logos, brands = {}, infos = {}, characters = {}
                 y={tb.y}
                 width={tb.w}
                 height={tb.h}
+                transform={tb.angle ? `rotate(${tb.angle} ${tb.x + tb.w / 2} ${tb.y + tb.h / 2})` : undefined}
                 rx="1.5"
                 fill={on ? "#ffd23f" : tb.nr ? TABLE_FILL[tb.color] : "#fff"}
                 stroke={on ? "#120d17" : tb.nr ? "#fff" : "#8a8f98"}

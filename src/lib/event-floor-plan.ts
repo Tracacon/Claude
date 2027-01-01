@@ -5,7 +5,7 @@
  * Koordinaten in PDF-Punkten, auf den Planausschnitt verschoben. Gilt nur für diesen einen Termin.
  */
 
-export type FloorTable = { x: number; y: number; w: number; h: number; nr: number | null; color: "purple" | "red" | "lime" | "turquoise" };
+export type FloorTable = { x: number; y: number; w: number; h: number; angle?: number; nr: number | null; color: "purple" | "red" | "lime" | "turquoise" };
 export type FloorArea = { key: string; d?: string; rect?: [number, number, number, number]; fill: string; label: { x: number; y: number } };
 
 export const FLOOR_VIEWBOX = "0 0 1050 620";
@@ -81,6 +81,8 @@ export const FLOOR_DEALERS: { nr: number; name: string; odoo?: number }[] = [
   { nr: 41, name: "Patriks Trödelladen", odoo: 320 },
   { nr: 20, name: "Michael Be.", odoo: 349 },
   { nr: 22, name: "Dejan", odoo: 25 },
+  // Finaler Aufbauplan 01.01.2027, Blatt 4–6: reservierter Stand 46; Händlername noch nicht eindeutig bestätigt.
+  { nr: 46, name: "Stand 46" },
 ];
 
 /**
@@ -111,7 +113,7 @@ export function formatStationDisplayName(name: string, internalStandNr?: number 
 }
 
 /** Standnummer-Schilder: [Nummer, x, y] */
-export const FLOOR_BADGES: [number, number, number][] = [[2, 301.7, 211.6], [3, 930.9, 72.9], [43, 832, 72.9], [5, 874.1, 72.4], [6, 581.5, 273.6], [7, 312.8, 90.9], [8, 1012.6, 189.3], [9, 387.3, 212], [9, 486, 212], [10, 913, 128.4], [45, 950.1, 286.9], [44, 950.1, 315.1], [12, 949.3, 164.4], [13, 873.1, 297.1], [14, 892.8, 260.8], [15, 778, 318.5], [16, 778, 347.2], [17, 749.2, 72.4], [18, 380.8, 95.1], [19, 167.7, 167], [20, 950.5, 386.2], [21, 756.7, 185], [22, 950.5, 429], [23, 778, 375.4], [24, 1012.6, 119.1], [25, 856, 240.7], [26, 778, 403.8], [27, 870.1, 185], [28, 778, 432.4], [29, 844.4, 297.1], [30, 757.5, 242.3], [31, 450.8, 152.5], [32, 856, 353.3], [33, 60.6, 139.6], [34, 287.5, 152.5], [35, 266.9, 268], [36, 720.7, 288.6], [37, 771.2, 128.9], [38, 884.2, 352.8], [39, 844.8, 409.7], [40, 570.9, 191.8], [41, 892.8, 401.1], [47, 525.5, 274.1], [4, 624.4, 273.6], [42, 777.7, 276.2], [11, 574.1, 94.3]];
+export const FLOOR_BADGES: [number, number, number][] = [[2, 301.7, 211.6], [3, 930.9, 72.9], [43, 832, 72.9], [5, 874.1, 72.4], [6, 581.5, 273.6], [7, 312.8, 90.9], [8, 1012.6, 189.3], [9, 387.3, 212], [9, 486, 212], [10, 913, 128.4], [45, 950.1, 286.9], [44, 950.1, 315.1], [12, 949.3, 164.4], [13, 873.1, 297.1], [14, 892.8, 260.8], [15, 778, 318.5], [16, 778, 347.2], [17, 749.2, 72.4], [18, 380.8, 95.1], [19, 167.7, 167], [20, 950.5, 386.2], [21, 756.7, 185], [22, 950.5, 429], [23, 778, 375.4], [24, 1012.6, 119.1], [25, 856, 240.7], [26, 778, 403.8], [27, 870.1, 185], [28, 778, 432.4], [29, 844.4, 297.1], [30, 757.5, 242.3], [31, 450.8, 152.5], [32, 856, 353.3], [33, 60.6, 139.6], [34, 287.5, 152.5], [35, 266.9, 268], [36, 720.7, 288.6], [37, 771.2, 128.9], [38, 884.2, 352.8], [39, 844.8, 409.7], [40, 570.9, 191.8], [41, 892.8, 401.1], [47, 525.5, 274.1], [4, 624.4, 273.6], [42, 777.7, 276.2], [11, 574.1, 94.3], [46, 950.2, 258.6]];
 
 /** Einzelne Tische; nr = Standnummer, null = freier Tisch (laut Tracacon steht dort niemand). */
 export const FLOOR_TABLES: FloorTable[] = [
@@ -125,6 +127,7 @@ export const FLOOR_TABLES: FloorTable[] = [
   { x: 546.1, y: 89.1, w: 27.4, h: 10.3, nr: 11, color: "red" },
   { x: 574.3, y: 89.1, w: 28.3, h: 10.3, nr: 11, color: "red" },
   { x: 298.6, y: 85.7, w: 28.3, h: 10.3, nr: 7, color: "purple" },
+  { x: 288, y: 73.8, w: 10.6, h: 22.2, nr: 7, color: "purple" },
   { x: 1007.5, y: 161.9, w: 10.3, h: 27.4, nr: 8, color: "purple" },
   { x: 1007.5, y: 189.3, w: 10.3, h: 27.4, nr: 8, color: "purple" },
   { x: 344.9, y: 206.4, w: 27.4, h: 11.1, nr: 9, color: "purple" },
@@ -136,7 +139,8 @@ export const FLOOR_TABLES: FloorTable[] = [
   { x: 870.5, y: 123.3, w: 27.4, h: 10.3, nr: 10, color: "red" },
   { x: 899.6, y: 123.3, w: 27.4, h: 10.3, nr: 10, color: "red" },
   { x: 927.9, y: 123.3, w: 27.4, h: 10.3, nr: 10, color: "red" },
-  { x: 945.0, y: 244.9, w: 10.3, h: 27.4, nr: null, color: "lime" },
+  { x: 945.0, y: 244.9, w: 10.3, h: 27.4, nr: 46, color: "red" },
+  { x: 955.2, y: 217.1, w: 10.3, h: 27.4, angle: 40, nr: 46, color: "red" },
   { x: 945.0, y: 273.2, w: 10.3, h: 27.4, nr: 45, color: "purple" },
   { x: 944.2, y: 150.7, w: 10.2, h: 27.4, nr: 12, color: "purple" },
   { x: 927.0, y: 179.9, w: 27.4, h: 10.2, nr: 12, color: "purple" },
