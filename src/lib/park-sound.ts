@@ -3,7 +3,7 @@
  * Eine eigene Musikdatei bleibt nur auf diesem Gerät (IndexedDB) und wird nicht hochgeladen.
  */
 import type { ParkCue } from "./entry-announcements";
-import { recordedParkAsset } from "./park-recorded-cues";
+import { recordedParkAsset, recordedParkSequence } from "./park-recorded-cues";
 
 const FADE = 1.2;
 const DB = "tracacon-park";
@@ -38,6 +38,7 @@ export class ParkSound {
   private duck = 1;
   private voice: HTMLAudioElement | null = null;
   private spokenText: string | null = null;
+  private speech: { abort: AbortController; source?: AudioBufferSourceNode; gain?: GainNode; timer?: ReturnType<typeof setTimeout> } | null = null;
   private cueTimer: ReturnType<typeof setTimeout> | null = null;
   private line: ParkCue[] = [];
   private activeTag: "wait-time" | undefined;
@@ -110,7 +111,7 @@ export class ParkSound {
       const isQr = (c: ParkCue | undefined) => typeof c === "object" && "speech" in c && c.speech === qr;
       files = files.filter((c,i) => !isQr(c) && !(typeof c === "object" && "signal" in c && isQr(files[i+1])));
     }
-    if (this.voice || this.cueTimer !== null) this.line.push(...files);
+    if (this.voice || this.speech || this.cueTimer !== null) this.line.push(...files);
     else this.say(files);
   }
 
@@ -127,6 +128,18 @@ export class ParkSound {
       this.voice.pause();
       this.voice = null;
     }
+    if (this.speech) {
+      const job = this.speech;
+      this.speech = null;
+      job.abort.abort();
+      if (job.timer !== undefined) clearTimeout(job.timer);
+      if (job.source) {
+        job.source.onended = null;
+        try { job.source.stop(); } catch { /* already stopped */ }
+        job.source.disconnect();
+      }
+      job.gain?.disconnect();
+    }
     this.spokenText = null;
     if (!this.on || !files.length) return;
     const [first, ...rest] = files;
@@ -141,6 +154,12 @@ export class ParkSound {
         }, 600);
         return;
       }
+    }
+    const sequence = recordedParkSequence(first);
+    if (sequence && sequence.length > 1) {
+      if (typeof first !== "string" && "speech" in first) this.spokenText = first.speech;
+      this.recordedSpeech(sequence);
+      return;
     }
     const asset = recordedParkAsset(first);
     // Keep the visual announcement and its signal. Missing original speech
@@ -168,6 +187,60 @@ export class ParkSound {
       done();
     }, 20_000);
     voice.play().catch(done);
+  }
+
+  /** Decode the whole spoken number/phrase before output. A failed asset or
+   * cancelled state change must never cause a partial ticket call. */
+  private recordedSpeech(ids: string[]) {
+    const ctx = this.context;
+    if (!ctx) { this.say(this.line); return; }
+    const job: NonNullable<ParkSound["speech"]> = { abort: new AbortController() };
+    this.speech = job;
+    const done = () => {
+      if (job.timer !== undefined) clearTimeout(job.timer);
+      if (this.speech !== job) return;
+      this.speech = null;
+      job.abort.abort();
+      this.spokenText = null;
+      job.source?.disconnect();
+      job.gain?.disconnect();
+      this.say(this.line);
+    };
+    job.timer = setTimeout(() => { job.abort.abort(); done(); }, 8_000);
+    void (async () => {
+      const unique = [...new Set(ids)];
+      const decoded = new Map(await Promise.all(unique.map(async id => {
+        const response = await fetch(`/park/${id}.mp3`, { signal: job.abort.signal });
+        if (!response.ok) throw new Error("Missing voice recording");
+        return [id, await ctx.decodeAudioData(await response.arrayBuffer())] as const;
+      })));
+      if (job.timer !== undefined) clearTimeout(job.timer);
+      if (this.speech !== job || job.abort.signal.aborted) return;
+      const clips = ids.map(id => decoded.get(id)!);
+      const space = Math.round(ctx.sampleRate * 0.045);
+      const samples = clips.reduce((n, clip) => n + clip.length + space, 0) - space;
+      const buffer = ctx.createBuffer(1, samples, ctx.sampleRate);
+      const channel = buffer.getChannelData(0);
+      let offset = 0;
+      for (const clip of clips) {
+        if (clip.sampleRate !== ctx.sampleRate) throw new Error("Unexpected voice sample rate");
+        channel.set(clip.getChannelData(0), offset);
+        offset += clip.length + space;
+      }
+      const source = ctx.createBufferSource(), gain = ctx.createGain();
+      job.source = source; job.gain = gain;
+      source.buffer = buffer;
+      gain.gain.value = Math.min(1, this.volume * 1.6);
+      source.connect(gain); gain.connect(ctx.destination);
+      source.onended = done;
+      source.start();
+      job.timer = setTimeout(() => {
+        if (this.speech !== job) return;
+        source.onended = null;
+        try { source.stop(); } catch { /* already stopped */ }
+        done();
+      }, (buffer.duration + 3) * 1000);
+    })().catch(done);
   }
 
   /** Sanfte, klar unterscheidbare Signale, kein Alarmton. */
@@ -213,7 +286,8 @@ export class ParkSound {
 
   private mix(passed: number) {
     if (this.voice) this.voice.volume = Math.min(1, this.volume * 1.6);
-    const target = this.voice || this.cueTimer !== null ? 0.12 : this.quiet ? 0.3 : 1;
+    if (this.speech?.gain) this.speech.gain.gain.value = Math.min(1, this.volume * 1.6);
+    const target = this.voice || this.speech || this.cueTimer !== null ? 0.12 : this.quiet ? 0.3 : 1;
     this.duck += (target - this.duck) * Math.min(1, passed * 5);
     const current = this.players[this.active].audio;
     const other = this.players[1 - this.active].audio;
