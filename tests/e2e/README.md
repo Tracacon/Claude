@@ -56,6 +56,10 @@ Kamera im Preis-Check (gleicher Server wie `scan_flow.py`, frischer Testserver):
 
 Kleine Fehler (Passwort zurücksetzen, Marktplatz, Drucken): `python3 tests/e2e/kleine_fehler_flow.py http://localhost:3005`
 
+Warteplatz ohne klare Antwort: `python3 tests/e2e/ausgabe_unklar_flow.py http://localhost:3005` (Testserver `desk_wait_mock.py`; für den Einlass `kasse_audit_mock.py` und Zusatz `einlass`)
+
+Kasse nach Netzabbruch (Testserver `kasse_audit_mock.py` mit `KASSE_AUDIT_PHASE_FILE`): `python3 tests/e2e/kasse_retry_flow.py http://localhost:3005`
+
 Fehlende Texte im Browser (alle Seiten samt Team): `python3 tests/e2e/browser_texte_flow.py http://localhost:3005`
 
 Binder-Seite bei schlechtem Netz (gleicher Server, frischer Testserver): `python3 tests/e2e/page_scan_flow.py http://localhost:3005`

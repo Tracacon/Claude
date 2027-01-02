@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import QRCode from "qrcode";
 import { Link } from "@/i18n/navigation";
+import { allRows } from "@/lib/all-rows";
 import { requireRole } from "@/lib/auth";
 import { setStationActive } from "@/lib/actions/stations";
 import { formatStationDisplayName } from "@/lib/event-floor-plan";
@@ -39,12 +40,12 @@ export default async function TeamStationsPage({ params }: PageProps<"/[locale]/
   const supabase = await createClient();
   const [{ data, error }, claims] = await Promise.all([
     supabase.from("event_stations").select("id, code, name, scans, stempel, abzeichen, preis, max_claims, opens_at, closes_at, active").order("created_at", { ascending: false }),
-    supabase.from("event_station_claims").select("station_id").limit(100000),
+    allRows<{ station_id: string }>((from, to) => supabase.from("event_station_claims").select("station_id").order("station_id").order("user_id").range(from, to)),
   ]);
   if (error) console.error("event_stations", error.message);
   if (claims.error) console.error("event_station_claims", claims.error.message);
   const count: Record<string, number> = {};
-  for (const c of (claims.data ?? []) as { station_id: string }[]) count[c.station_id] = (count[c.station_id] ?? 0) + 1;
+  for (const c of claims.data ?? []) count[c.station_id] = (count[c.station_id] ?? 0) + 1;
   const origin = await appOrigin();
   const stations = await Promise.all(((data ?? []) as Station[]).map(async (s) => {
     const url = `${origin}/qr/${s.code}`;
