@@ -5,7 +5,7 @@ import { PriceTag } from "@/components/listing-card";
 import { AreaHeader } from "@/components/area-navigation";
 import { Link } from "@/i18n/navigation";
 import { requireProfile } from "@/lib/auth";
-import { photoUrl, type ListingStatus, type Offer, type Tcg } from "@/lib/marketplace";
+import { collectionImage, type ListingStatus, type Offer, type Tcg } from "@/lib/marketplace";
 import { groupMine, MINE_VIEWS, parseMineView } from "@/lib/my-listings";
 import { createClient } from "@/lib/supabase/server";
 
@@ -40,8 +40,13 @@ export default async function MyListingsPage({ params, searchParams }: PageProps
   setRequestLocale(locale);
   const profile = await requireProfile();
   const supabase = await createClient();
-  const { data } = await supabase.rpc("my_listings");
+  // Kartenbild und „VB“ liefert my_listings nicht mit
+  const [{ data }, { data: extra }] = await Promise.all([
+    supabase.rpc("my_listings"),
+    supabase.from("listings").select("id, card_image, negotiable").eq("owner_id", profile.id).order("created_at", { ascending: false }),
+  ]);
   const all = (data ?? []) as Mine[];
+  const extras = new Map((extra ?? []).map((x) => [x.id as string, x as { card_image: string | null; negotiable: boolean }]));
   const groups = groupMine(all);
   const view = parseMineView((await searchParams).ansicht);
   const items = groups[view];
@@ -76,12 +81,15 @@ export default async function MyListingsPage({ params, searchParams }: PageProps
         <p className="card text-cream/70">{all.length === 0 ? t("mineEmpty") : t(`mineEmpty_${view}`)}</p>
       ) : (
         <ul className="space-y-2">
-          {items.map((l) => (
+          {items.map((l) => {
+            const more = extras.get(l.id);
+            const image = collectionImage({ owner_id: profile.id, cover_photo_id: l.cover_photo_id, card_image: more?.card_image });
+            return (
             <li key={l.id}>
               <Link href={`/marktplatz/${l.id}`} className="card flex gap-3 p-3 hover:border-brand/50 sm:p-3">
                 <div className="h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-night-3">
-                  {l.cover_photo_id && (
-                    <img src={photoUrl(profile.id, l.cover_photo_id, "thumb")} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  {image && (
+                    <img src={image} alt="" loading="lazy" className="h-full w-full object-cover" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -89,9 +97,12 @@ export default async function MyListingsPage({ params, searchParams }: PageProps
                   <p className="text-xs text-cream/60">
                     {tTcg(l.tcg)} · {format.dateTime(new Date(l.created_at), { dateStyle: "short" })}
                   </p>
-                  <p className="text-sm font-bold text-brand-ink">
-                    <PriceTag offer={l.offer} cents={l.price_cents} negotiable={false} />
-                  </p>
+                  {/* Reine Sammlungskarten stehen nicht zum Tausch oder Verkauf */}
+                  {l.status !== "collection" && (
+                    <p className="text-sm font-bold text-brand-ink">
+                      <PriceTag offer={l.offer} cents={l.price_cents} negotiable={more?.negotiable ?? false} />
+                    </p>
+                  )}
                   {l.status === "removed" && l.removed_reason && (
                     <p className="mt-1 line-clamp-2 text-xs text-danger">{l.removed_reason}</p>
                   )}
@@ -101,7 +112,8 @@ export default async function MyListingsPage({ params, searchParams }: PageProps
                 </span>
               </Link>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </div>

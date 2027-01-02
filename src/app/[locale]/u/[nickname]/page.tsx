@@ -1,3 +1,4 @@
+import { safeDecode } from "@/lib/safe-decode";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
@@ -15,7 +16,7 @@ import { ProfileMoreMenu } from "@/components/profile-more-menu";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/u/[nickname]">): Promise<Metadata> {
   const { nickname } = await params;
-  return { title: `@${decodeURIComponent(nickname)}` };
+  return { title: `@${safeDecode(nickname)}` };
 }
 
 export default async function PublicProfilePage({ params, searchParams }: PageProps<"/[locale]/u/[nickname]">) {
@@ -24,7 +25,7 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
   const sp = await searchParams;
   const tour = typeof sp.rundgang === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(sp.rundgang)
     ? sp.rundgang : null;
-  const nickname = decodeURIComponent(raw);
+  const nickname = safeDecode(raw);
   const [profile, me] = await Promise.all([getPublicProfile(nickname), getMyProfile()]);
   if (!profile) notFound();
   if (profile.is_me && !tour) {

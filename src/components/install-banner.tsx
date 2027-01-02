@@ -119,7 +119,7 @@ export function InstallBanner() {
     <div
       role="dialog"
       aria-labelledby="install-title"
-      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] z-40 mx-auto max-w-md rounded-2xl border border-brand/50 bg-night-2 p-3 shadow-2xl sm:bottom-6"
+      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] z-40 mx-auto max-w-md rounded-2xl border border-brand/50 bg-night-2 p-3 shadow-2xl md:bottom-6"
     >
       <div className="flex items-center gap-3">
         <img src="/icons/icon-192.png" alt="" width={36} height={36} className="size-9 shrink-0 rounded-lg" />

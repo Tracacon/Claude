@@ -187,16 +187,19 @@ export async function requestResetCode(_prev: ResetState, formData: FormData): P
   const parsed = emailSchema.safeParse({ email: formData.get("email") ?? "" });
   if (!parsed.success) return { step: "email", email: str(formData, "email"), errors: toFieldErrors(parsed.error) };
 
+  // Klappt das erneute Senden nicht, bleibt das Code-Feld offen: Der erste Code gilt weiter.
+  const resend = formData.get("resend") === "1";
+  const failed = resend ? "code" : "email";
   const supabase = await createClient();
   // shouldCreateUser: false – hier entstehen keine neuen Konten
   const { error } = await supabase.auth.signInWithOtp({ email: parsed.data.email, options: { shouldCreateUser: false, captchaToken: botToken(formData) } });
   if (error && isRateLimited(error.status, error.code)) {
-    return { step: "email", email: parsed.data.email, errors: { _form: "rate_limited" } };
+    return { step: failed, email: parsed.data.email, errors: { _form: "rate_limited" } };
   }
   // Supabase prüft das vor der Adresse: verrät nicht, ob es das Konto gibt
-  if (isBotCheckError(error?.code)) return { step: "email", email: parsed.data.email, errors: { _form: "bot_check_failed" } };
+  if (isBotCheckError(error?.code)) return { step: failed, email: parsed.data.email, errors: { _form: "bot_check_failed" } };
   // Gleiche Antwort für bekannte und unbekannte Adressen
-  return { step: "code", email: parsed.data.email, resent: formData.get("resend") === "1" };
+  return { step: "code", email: parsed.data.email, resent: resend };
 }
 
 export async function verifyResetCode(_prev: ResetState, formData: FormData): Promise<ResetState> {

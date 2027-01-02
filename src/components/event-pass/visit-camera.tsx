@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { physicalQr } from "@/lib/event-pass/physical-model";
 
-type Copy = { start: string; instruction: string; cancel: string; unavailable: string; pending: string };
+type Copy = { start: string; instruction: string; cancel: string; unavailable: string; pending: string; unknown: string };
 export function VisitCamera({ locale, copy }: { locale: string; copy: Copy }) {
   const video = useRef<HTMLVideoElement>(null);
   const camera = useRef<MediaStream | null>(null);
@@ -12,6 +12,7 @@ export function VisitCamera({ locale, copy }: { locale: string; copy: Copy }) {
   const [active, setActive] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
+  const [unknown, setUnknown] = useState(false);
 
   function stopCamera() {
     attempt.current++;
@@ -26,6 +27,7 @@ export function VisitCamera({ locale, copy }: { locale: string; copy: Copy }) {
     starting.current = true;
     const run = ++attempt.current;
     setError(false);
+    setUnknown(false);
     setPending(true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" } } });
@@ -60,9 +62,10 @@ export function VisitCamera({ locale, copy }: { locale: string; copy: Copy }) {
         canvas.height = Math.round(v.videoHeight * scale);
         ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
         const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const qr = decoder(frame.data, frame.width, frame.height, { inversionAttempts: "dontInvert" });
+        const qr = decoder(frame.data, frame.width, frame.height, { inversionAttempts: "attemptBoth" });
         const path = qr ? physicalQr(qr.data, window.location.host, locale) : null;
         if (path) { stopped = true; stopCamera(); window.location.assign(path); }
+        else if (qr?.data) setUnknown(true);
       } catch {
         // Ein unlesbares Kamerabild darf den Scan nicht beenden.
       } finally { busy = false; }
@@ -76,6 +79,7 @@ export function VisitCamera({ locale, copy }: { locale: string; copy: Copy }) {
       <div className="grid gap-2">
         <video ref={video} muted playsInline autoPlay className="max-h-80 w-full rounded-lg bg-black object-cover" aria-label={copy.start} />
         <p>{copy.instruction}</p>
+        {unknown && <p role="status" className="font-bold">{copy.unknown}</p>}
         <button type="button" className="min-h-11 justify-self-start font-bold underline" onClick={() => { stopCamera(); setActive(false); }}>{copy.cancel}</button>
       </div>}
     {!active && <p>{copy.instruction}</p>}

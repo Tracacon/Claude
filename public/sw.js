@@ -27,15 +27,13 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const url = new URL(event.notification.data?.url || "/aktivitaet", self.location.origin).href;
+  // Nur Fenster, die dieser Dienst steuert: Andere lassen sich nicht weiterleiten, dann öffnet sich ein neues.
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-      for (const client of list) {
-        if (new URL(client.url).origin === self.location.origin && "focus" in client) {
-          client.navigate(url);
-          return client.focus();
-        }
-      }
-      return self.clients.openWindow(url);
+    self.clients.matchAll({ type: "window" }).then((list) => {
+      const client = list.find((c) => new URL(c.url).origin === self.location.origin && "focus" in c);
+      if (!client) return self.clients.openWindow(url);
+      // Beides zugleich: Bei langsamem Netz soll die App trotzdem sofort nach vorn kommen.
+      return Promise.allSettled([client.navigate(url), client.focus()]);
     }),
   );
 });

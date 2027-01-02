@@ -1,3 +1,4 @@
+import { safeDecode } from "@/lib/safe-decode";
 import { InlineIcon } from "@/components/area-icons";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -21,7 +22,7 @@ import { getProfileCollection, getPublicProfile } from "@/lib/profiles";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/u/[nickname]/binder/[id]">): Promise<Metadata> {
   const { nickname } = await params;
-  return { title: `@${decodeURIComponent(nickname)}` };
+  return { title: `@${safeDecode(nickname)}` };
 }
 
 function toPocket(i: CollectionItem, pocket: number, value?: OwnerCardValueInfo): PocketCard {
@@ -44,7 +45,7 @@ function toPocket(i: CollectionItem, pocket: number, value?: OwnerCardValueInfo)
 export default async function BinderPage({ params }: PageProps<"/[locale]/u/[nickname]/binder/[id]">) {
   const { locale, nickname: raw, id } = await params;
   setRequestLocale(locale);
-  const nickname = decodeURIComponent(raw);
+  const nickname = safeDecode(raw);
   const loose = id === NO_BINDER;
   if (!loose && !UUID_PATTERN.test(id)) notFound();
 

@@ -267,9 +267,10 @@ window.ZusammenProbe=(()=>{
       if(version!==cameraVersion||!dialog.open)return;
       stopCamera();
       const reason=error?.name;
-      if(reason==="NotAllowedError"||reason==="SecurityError"||reason==="NotFoundError"||reason==="AbortError"){
+      if(reason==="NotAllowedError"||reason==="SecurityError"||reason==="AbortError"){
         // Ohne Website-Freigabe: die Kamera-App des Geräts nutzen, dafür sind keine Einstellungen nötig.
-        photoNote("Die Kamera-App deines Geräts wird geöffnet.",false,"busy");
+        // Manche Browser erlauben das nach der Ablehnung nicht mehr, deshalb kein „wird geöffnet“ stehen lassen.
+        photoNote("Die Kamera ist für diese Seite nicht freigegeben. Öffnet sich keine Kamera-App, wähle ein Foto aus.",false,"error");
         cameraPicker.click();return;
       }
       photoNote(

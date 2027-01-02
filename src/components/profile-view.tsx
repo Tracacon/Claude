@@ -234,7 +234,7 @@ export async function ProfileView({
           {p.can_view && (p.website || p.website2 || p.instagram) && (
             <div className="flex flex-col items-start gap-0.5">
               {[p.website, p.website2].filter((x): x is string => Boolean(x)).map((w) => (
-                <a key={w} href={w} target="_blank" rel="noopener noreferrer nofollow ugc" className="inline-flex max-w-full items-center gap-1 text-sm font-semibold text-brand-light hover:underline">
+                <a key={w} href={w} target="_blank" rel="noopener noreferrer nofollow ugc" className="inline-flex max-w-full items-center gap-1 text-sm font-semibold text-brand-ink hover:underline">
                   <span aria-hidden><InlineIcon name="link" /></span>
                   <span className="truncate">{w.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "")}</span>
                 </a>

@@ -54,6 +54,8 @@ python3 tests/e2e/scan_flow.py http://127.0.0.1:3005
 
 Kamera im Preis-Check (gleicher Server wie `scan_flow.py`, frischer Testserver): `python3 tests/e2e/price_camera_flow.py http://localhost:3005` prüft Sofortstart, nur eine Kamera-Anfrage für mehrere Karten und das Ausschalten beim Verlassen.
 
+Kleine Fehler (Passwort zurücksetzen, Marktplatz, Drucken): `python3 tests/e2e/kleine_fehler_flow.py http://localhost:3005`
+
 Warteplatz ohne klare Antwort: `python3 tests/e2e/ausgabe_unklar_flow.py http://localhost:3005` (Testserver `desk_wait_mock.py`; für den Einlass `kasse_audit_mock.py` und Zusatz `einlass`)
 
 Kasse nach Netzabbruch (Testserver `kasse_audit_mock.py` mit `KASSE_AUDIT_PHASE_FILE`): `python3 tests/e2e/kasse_retry_flow.py http://localhost:3005`

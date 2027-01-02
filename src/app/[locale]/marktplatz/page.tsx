@@ -5,7 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { connection } from "next/server";
 import { ListingCard } from "@/components/listing-card";
 import { SavedSearchButton } from "@/components/saved-search-button";
-import { Link } from "@/i18n/navigation";
+import { Link, redirect } from "@/i18n/navigation";
 import { getMyProfile } from "@/lib/auth";
 import { getCardLikes } from "@/lib/card-likes";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -61,6 +61,7 @@ export default async function MarketPage({ params, searchParams }: PageProps<"/[
   const page = Math.max(1, Number.parseInt(typeof sp.seite === "string" ? sp.seite : "1", 10) || 1);
 
   let items: ListingSummary[] = [];
+  let pastEnd = false;
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("search_listings", {
@@ -76,6 +77,7 @@ export default async function MarketPage({ params, searchParams }: PageProps<"/[
     });
     if (error) console.error("search_listings", error.message);
     items = (data ?? []) as ListingSummary[];
+    pastEnd = !error && page > 1 && items.length === 0;
   }
   const total = items[0] ? Number(items[0].total_count) : 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -114,6 +116,9 @@ export default async function MarketPage({ params, searchParams }: PageProps<"/[
     ...(sort !== "newest" ? { sort } : {}),
     ...(p > 1 ? { seite: String(p) } : {}),
   });
+
+  // Alte Adresse hinter der letzten Seite: zur ersten, statt „nichts gefunden“ zu behaupten
+  if (pastEnd) redirect({ href: { pathname: "/marktplatz", query: query(1) }, locale });
 
   return (
     <div className="space-y-5">
