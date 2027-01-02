@@ -51,6 +51,7 @@ export function BottomNav({ loggedIn, onboarded, menu, labels, scanHref }: {
         ) : (
           <Link
             href={loggedIn ? "/willkommen" : "/anmelden"}
+            prefetch={loggedIn ? undefined : false}
             aria-label={loggedIn ? labels.profile : labels.login}
             aria-current={activeSection === "profile" ? "page" : undefined}
             className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 py-2.5 font-semibold text-cream/75"

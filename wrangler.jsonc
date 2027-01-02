@@ -20,6 +20,10 @@
   // Kartenkatalog für die Bilderkennung (aufgebaut von scripts/katalog, siehe README dort)
   "vectorize": [{ "binding": "KARTEN", "index_name": "tracacon-karten" }],
   // Bremse gegen zu viele Anfragen pro Minute (siehe src/lib/rate-limit.ts)
+  // RL_ANON_* und RL_IP_FLOOD zählen je Internetadresse: In der Messehalle teilen sich hunderte Gäste eine.
+  // Gemessen am 01.01.2027: Ankunft über den Messepass 9 Anfragen, Startseite mit Scrollen 18 (Seite und Vorladen der Hauptbereiche).
+  // 500 Gäste in derselben Minute × 18 = 9.000, deshalb RL_ANON_READ 10.000. RL_IP_FLOOD zählt Angemeldete und Scans mit: doppelt so viel.
+  // RL_ANON_WRITE 300: Anmelden, Registrieren und Warteplatz übernehmen. Scans zählen je Gast über RL_MESSE_SCAN, nicht hier.
   "ratelimits": [
     { "name": "RL_RUNDGANG_FOTO", "namespace_id": "1106", "simple": { "limit": 4, "period": 60 } },
     { "name": "RL_RUNDGANG_FOTO_GESAMT", "namespace_id": "1109", "simple": { "limit": 30, "period": 60 } },
@@ -27,10 +31,10 @@
     { "name": "RL_RUNDGANG_CONNECT", "namespace_id": "1108", "simple": { "limit": 12, "period": 60 } },
     { "name": "RL_USER_READ", "namespace_id": "1101", "simple": { "limit": 1200, "period": 60 } },
     { "name": "RL_USER_WRITE", "namespace_id": "1102", "simple": { "limit": 60, "period": 60 } },
-    { "name": "RL_ANON_READ", "namespace_id": "1103", "simple": { "limit": 1200, "period": 60 } },
+    { "name": "RL_ANON_READ", "namespace_id": "1103", "simple": { "limit": 10000, "period": 60 } },
     { "name": "RL_MESSE_SCAN", "namespace_id": "1112", "simple": { "limit": 30, "period": 60 } },
-    { "name": "RL_ANON_WRITE", "namespace_id": "1104", "simple": { "limit": 120, "period": 60 } },
-    { "name": "RL_IP_FLOOD", "namespace_id": "1105", "simple": { "limit": 4000, "period": 60 } }
+    { "name": "RL_ANON_WRITE", "namespace_id": "1104", "simple": { "limit": 300, "period": 60 } },
+    { "name": "RL_IP_FLOOD", "namespace_id": "1105", "simple": { "limit": 20000, "period": 60 } }
   ],
   // Im Cloudflare-Dashboard eingetragene Werte (z. B. Impressumsangaben OPERATOR_…) beim Veröffentlichen behalten
   "keep_vars": true,

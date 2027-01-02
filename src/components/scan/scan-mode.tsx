@@ -201,8 +201,8 @@ export type ScanModeProps = {
   binder: string | null;
   /** Gewünschtes Fach (aus einem leeren Fach im Binder) */
   pocket: number | null;
-  /** Belegte Fächer je Binder, um eine freie Seite vorzuschlagen */
-  occupied: Record<string, number[]>;
+  /** Belegte Fächer je Binder, um eine freie Seite vorzuschlagen; null = konnten nicht geladen werden */
+  occupied: Record<string, number[]> | null;
   left: number | null;
   /** left ist das Scan-Guthaben (Mitglied) statt der Tagesgrenze (Team/Admin) */
   credit?: boolean;
@@ -252,7 +252,7 @@ export function ScanMode(props: ScanModeProps) {
   const [flash, setFlash] = useState(0);
   const [busy, setBusy] = useState(0);
   const [torch, setTorch] = useState<boolean | null>(null);
-  const [page, setPage] = useState(() => firstFreePage(props.occupied[props.binder ?? ""] ?? []));
+  const [page, setPage] = useState(() => firstFreePage(props.occupied?.[props.binder ?? ""] ?? []));
   const [photo, setPhoto] = useState<{ url: string; width: number; height: number; data: ImageData } | null>(null);
   const [quad, setQuad] = useState<Quad | null>(null);
   /** Hat die App die Karten auf dem Foto selbst gefunden? Dann muss man die Ecken nicht verschieben */
@@ -1208,7 +1208,7 @@ export function ScanMode(props: ScanModeProps) {
               onChange={(e) => {
                 const b = e.target.value || null;
                 setStack((s) => ({ ...s, binder: b }));
-                setPage(firstFreePage(props.occupied[b ?? ""] ?? []));
+                setPage(firstFreePage(props.occupied?.[b ?? ""] ?? []));
               }}
               className="input"
             >
@@ -1222,10 +1222,11 @@ export function ScanMode(props: ScanModeProps) {
               <label htmlFor="scan-page" className="label">{t("whichPage")}</label>
               <select id="scan-page" value={page} onChange={(e) => setPage(Number(e.target.value))} className="input">
                 {Array.from({ length: pages }, (_, i) => i + 1).map((p) => {
-                  const used = (props.occupied[stack.binder!] ?? []).filter((x) => Math.floor(x / 9) === p - 1).length;
-                  return <option key={p} value={p}>{t("pageOption", { page: p, used })}</option>;
+                  const used = (props.occupied?.[stack.binder!] ?? []).filter((x) => Math.floor(x / 9) === p - 1).length;
+                  return <option key={p} value={p}>{props.occupied ? t("pageOption", { page: p, used }) : t("pageOptionPlain", { page: p })}</option>;
                 })}
               </select>
+              {!props.occupied && <p role="alert" className="mt-1 text-sm font-bold">{t("occupiedUnknown")}</p>}
             </div>
           )}
           {left !== null && <p className="text-sm text-cream/70">{props.credit ? t("creditLeft", { count: left }) : t("left", { count: left })}</p>}
