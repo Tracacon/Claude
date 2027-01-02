@@ -74,6 +74,7 @@ Zwei KIs ändern nie gleichzeitig dieselben Dateien. Ist ein Bereich belegt: Dan
 | QR-Etiketten für Händler, Verkauf scannen, Verkaufsliste (`src/components/labels`, `src/lib/labels*`, `/haendler/etiketten`, `/haendler/verkauf`, `/haendler/verkaeufe`, `/e/<code>`) | Claude | dieser PR | Schritt 1 zur Übernahme; Schritt 2 (Einkaufspreis, Export) folgt |
 | Startseiten: „Neu dabei“, freiwillige Anzeige auf tracacon.de (App-Feed, Privatsphäre, eigener Lesezugang) | Dot | #162 | zur Prüfung |
 | Preis-Check ohne Konto (`/preis`, `src/lib/guest-scan.ts`, `src/components/scan/guest-offer.tsx`, `/team/preis-qr`) | Claude | #308 (übernommen) | Auftrag von Daniel: 10 Gratis-Scans, danach Konto |
+| Hallenzähler: Tipp sofort sichtbar und sofort übertragen (`use-hall-ticks.ts`, `hall-ticks.ts`, `hall-counter.tsx`, `hall-guest-counter.tsx`) | Claude | dieser PR | Auftrag von Daniel am 02.01.; höchstens 20 Übertragungen pro Minute und Gerät wie bisher; keine SQL |
 | Lebendige Bedienung (`src/components/motion`, `src/lib/motion.ts`, letzter Abschnitt in `globals.css`) | Claude | dieser PR | Auftrag von Daniel: Herz, gleitende Reiter, Schalter, Ladebalken, Schimmer; Abläufe unverändert |
 
 Ältere Pull Requests (Stand 12. Dezember): #45 (Foto-Zuschnitt), #56 (Zurück wie Instagram, Gesten), #91 und #93 (japanische Karten)

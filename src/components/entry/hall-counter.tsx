@@ -7,7 +7,7 @@ import { hallJoin, hallScan, hallSet, hallTickMany } from "@/lib/actions/kasse";
 import type { HallStation, KasseHall } from "@/lib/kasse";
 import { HallReadOrder, hallStatus, type HallClock } from "@/lib/hall";
 import {useHallTicks} from "./use-hall-ticks";
-import type {HallDelta,HallTick} from "@/lib/hall-ticks";
+import {withOwnTaps,type HallDelta,type HallTick} from "@/lib/hall-ticks";
 
 type Place = HallStation | "scan";
 type Fail = { error: string };
@@ -15,7 +15,7 @@ type Run = (job: () => Promise<KasseHall | Fail>) => Promise<KasseHall | Fail>;
 
 /**
  * Alle drei Sekunden ein reiner lesender Request. Der sparsame 25s-Heartbeat und bestätigte
- * Zählstapel melden Aktivität. Unbestätigte Tipps erscheinen separat und ersetzen nie den Serverstand.
+ * Zählstapel melden Aktivität. Eigene Tipps zeigt das zählende Handy sofort mit an; gespeichert gilt nur der Serverstand.
  */
 function useHall(event: string, rehearsal: boolean, station: HallStation | null, localPending: RefObject<boolean>) {
   const [hall, setHall] = useState<KasseHall | null>(null);
@@ -199,6 +199,9 @@ export function HallCounter({ event, rehearsal, admin, station = false, compact 
     if("error" in r)return r;
   },[counting,event,rehearsal,actor,run]);
   const ticks=useHallTicks(scope,sendBatch,localPending);
+  // Anzeige sofort beim Tippen; alle Prüfungen und Korrekturen rechnen weiter mit dem bestätigten Stand
+  // Nach dem Neuladen ist offen, ob alte Tipps schon gebucht sind: dann die Halle nur mit dem bestätigten Stand zeigen
+  const shown=hall&&counting&&!ticks.restored?withOwnTaps(hall,counting,ticks.shown):hall;
 
   // Gewählte Zählstelle merken, damit ein Neuladen nicht aus der Zählung wirft
   useEffect(() => {
@@ -233,9 +236,9 @@ export function HallCounter({ event, rehearsal, admin, station = false, compact 
 
   return <div className="space-y-3" data-testid="hall-counter">
     {/* Kurz oben: so voll ist es gerade */}
-    {hall && <div className="card flex items-baseline justify-between gap-2 py-3" data-testid="hall-top">
-      <span className="font-bold">{t("now")}</span>
-      <b className="text-3xl font-black tabular-nums" data-testid="hall-inside">{hall.inside}{hall.capacity ? <span className="text-cream/60"> / {hall.capacity}</span> : null}</b>
+    {shown && <div className="card flex items-baseline justify-between gap-2 py-3" data-testid="hall-top">
+      <span className="font-bold">{t("now")}{ticks.late&&<small className="block text-danger" data-testid="hall-provisional">{t("provisional")}</small>}</span>
+      <b className="text-3xl font-black tabular-nums" data-testid="hall-inside">{shown.inside}{shown.capacity ? <span className="text-cream/60"> / {shown.capacity}</span> : null}</b>
     </div>}
     {hall?.people && hall.paidWait == null && <p role="alert" className="rounded-xl border-2 border-danger bg-danger/10 p-2 text-sm font-bold">{t("paidWaitMissing")}</p>}
 
@@ -254,15 +257,16 @@ export function HallCounter({ event, rehearsal, admin, station = false, compact 
         <button type="button" className="btn-ghost min-h-11 text-sm" disabled={!!ticks.count||changing} onClick={() => choose(null)}>{t("leave")}</button>
       </div>
       <p className="text-sm text-cream/75">{t(`placeHelp.${counting}`)}</p>
-      <button type="button" className={`${counting === "band" ? "btn-primary" : "btn-danger"} min-h-48 w-full text-7xl font-black tabular-nums`} disabled={!hall?.people||!ticks.ready||hall.mine!==counting||changing}
+      <button type="button" className={`${counting === "band" ? "btn-primary" : "btn-danger"} min-h-48 w-full touch-manipulation select-none text-7xl font-black tabular-nums`} disabled={!hall?.people||!ticks.ready||hall.mine!==counting||changing}
         aria-label={t(counting === "band" ? "tickIn" : "tickOut")} onClick={() => tick(1)}>+1</button>
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" className="btn-ghost min-h-14 text-xl font-black" disabled={!hall?.people||!ticks.ready||hall.mine!==counting||changing} aria-label={t(counting === "band" ? "tickInMany" : "tickOutMany", { count: 5 })} onClick={() => tick(5)}>+5</button>
-        <button type="button" className="btn-ghost min-h-14 text-base font-bold" disabled={!hall?.people||!ticks.ready||hall.mine!==counting||changing||ticks.restored||mineCount+ticks.delta<1} onClick={() => tick(-1)}>{t("undo")}</button>
+        <button type="button" className="btn-ghost min-h-14 touch-manipulation select-none text-xl font-black" disabled={!hall?.people||!ticks.ready||hall.mine!==counting||changing} aria-label={t(counting === "band" ? "tickInMany" : "tickOutMany", { count: 5 })} onClick={() => tick(5)}>+5</button>
+        <button type="button" className="btn-ghost min-h-14 touch-manipulation select-none text-base font-bold" disabled={!hall?.people||!ticks.ready||hall.mine!==counting||changing||ticks.restored||mineCount+ticks.delta<1} onClick={() => tick(-1)}>{t("undo")}</button>
       </div>
-      <p className="text-lg font-bold tabular-nums" data-testid="hall-mine">{t("mine", { count: mineCount })}</p>
-      {ticks.count>0 && <div role="status" className="rounded-xl border-2 border-sun bg-sun/15 p-3 font-bold" data-testid="hall-pending">
-        <p>{t("batchPending",{count:ticks.count,delta:ticks.delta})}</p><p className="text-sm">{t(ticks.error?"batchRetryHint":"batchWaitHint")}</p>
+      <p className="text-lg font-bold tabular-nums" data-testid="hall-mine">{t("mine", { count: mineCount+ticks.shown })}</p>
+      <p className="text-sm text-cream/75" data-testid="hall-saving" data-saved={!ticks.count}>{ticks.count?t("saving"):t("saved")}</p>
+      {ticks.late && <div role="status" className="rounded-xl border-2 border-sun bg-sun/15 p-3 font-bold" data-testid="hall-pending">
+        <p>{t("batchPending",{count:ticks.count,delta:ticks.delta})}</p><p className="text-sm">{t(ticks.restored?"batchRestoredHint":ticks.error?"batchRetryHint":"batchWaitHint")}</p>
         {ticks.error&&<button type="button" className="btn-ghost min-h-11 w-full" onClick={ticks.retry}>{t("batchRetry")}</button>}
       </div>}
       {ticks.storageWarning&&<p role="alert" className="error">{t("batchStorage")}</p>}
@@ -279,9 +283,9 @@ export function HallCounter({ event, rehearsal, admin, station = false, compact 
 
     {errorText && <p role="alert" className="error">{errorText}</p>}
 
-    {hall && <details className="card" open={!place}>
+    {shown && <details className="card" open={!place}>
       <summary className="cursor-pointer text-lg font-bold">{t("overviewTitle")}</summary>
-      <div className="mt-3"><Overview event={event} rehearsal={rehearsal} hall={hall} clock={clock} admin={admin&&!ticks.count} big run={run} setError={setError} /></div>
+      <div className="mt-3"><Overview event={event} rehearsal={rehearsal} hall={shown} clock={clock} admin={admin&&!ticks.count} big run={run} setError={setError} /></div>
     </details>}
   </div>;
 }
