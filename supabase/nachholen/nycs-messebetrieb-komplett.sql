@@ -221,7 +221,8 @@ begin
  select * into c from public.catering_config where event_id=p_event;
  return jsonb_build_object(
    'enabled',coalesce(c.enabled,false),'wait_minutes',c.wait_minutes,
-   'menu',coalesce((select jsonb_agg(jsonb_build_object('id',id,'name',name,'category',category,'price_cents',price_cents,'available',available) order by category,name)
+   'photo_supported',to_regprocedure('public.catering_admin_item_v2(uuid,uuid,text,text,integer,boolean,text,text,text,uuid)') is not null,
+   'menu',coalesce((select jsonb_agg(jsonb_build_object('id',id,'name',name,'category',category,'price_cents',price_cents,'available',available,'description',to_jsonb(catering_menu)->'description','photo_path',to_jsonb(catering_menu)->'photo_path') order by category,name)
      from public.catering_menu where event_id=p_event),'[]'::jsonb),
    'stands',case when not p_staff then coalesce((select jsonb_agg(stand_nr order by stand_nr) from public._catering_stands(p_event,auth.uid())),'[]'::jsonb) else '[]'::jsonb end,
    'orders',coalesce((select jsonb_agg(jsonb_build_object('id',o.id,'stand_nr',o.stand_nr,'items',o.items,'total_cents',o.total_cents,'status',o.status,'created_at',o.created_at,'updated_at',o.updated_at)
@@ -278,7 +279,7 @@ begin
  'staff',coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'name',p.nickname,'allowed',s.user_id is not null) order by p.nickname)
  from public.profiles p left join public.catering_staff s on s.user_id=p.id and s.event_id=p_event where p.role='team' and p.nickname is not null),'[]'::jsonb),
  'dealers',coalesce((select jsonb_agg(jsonb_build_object('id',a.user_id,'name',a.name,'stands',coalesce((select jsonb_agg(stand_nr) from public._catering_stands(p_event,a.user_id)),'[]'::jsonb)) order by a.name)
- from public._dealer_access a where a.event_id=p_event and a.status='approved'),'[]'::jsonb));
+ from public.dealer_approvals a where a.event_id=p_event and a.status='approved'),'[]'::jsonb));
 end;$$;
 create or replace function public.catering_admin_config(p_event uuid,p_enabled boolean,p_wait integer)
 returns void language plpgsql security definer set search_path='' as $$
@@ -324,7 +325,7 @@ returns void language plpgsql security definer set search_path='' as $$
 begin
  if not public.is_admin() then raise exception 'forbidden' using errcode='42501';end if;
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('catering:'||p_event::text,0));
- if not exists(select 1 from public._dealer_access where user_id=p_user and event_id=p_event and status='approved') then raise exception 'invalid_dealer';end if;
+ if not exists(select 1 from public.dealer_approvals where user_id=p_user and event_id=p_event and status='approved') then raise exception 'invalid_dealer';end if;
  if p_stands is null or cardinality(p_stands) not between 1 and 10 then raise exception 'invalid_stand';end if;
  -- NYCS: ausschließlich Stand-IDs des echten Plans; andere Veranstaltungen: individuell geprüfte Standnummer.
  if p_event='c770cd6b-d38a-4269-ab29-d157e2c71f03'::uuid and exists(select 1 from unnest(p_stands) s where s not in (
