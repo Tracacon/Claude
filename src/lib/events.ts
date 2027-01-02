@@ -1,4 +1,5 @@
 import "server-only";
+import { applyDasKDealerReplacements } from "./event-floor-dealers";
 import { portalMode } from "./dealer-portal";
 import { after } from "next/server";
 import { cache } from "react";
@@ -132,7 +133,11 @@ export const getEvent = cache(async (id: string): Promise<EventDetail | null> =>
     console.error("get_event", error.message);
     return null;
   }
-  return (data as EventDetail | null) ?? null;
+  const event = (data as EventDetail | null) ?? null;
+  if (event?.id === "c770cd6b-d38a-4269-ab29-d157e2c71f03" && event.details) {
+    return { ...event, details: applyDasKDealerReplacements(event.details) };
+  }
+  return event;
 });
 
 export async function getEventListings(id: string, page: number, pageSize: number) {

@@ -1,11 +1,11 @@
-import type { buildDealers, Dealer, FloorBrands, OdooRegistration } from "./event-details";
+import type { buildDealers, Dealer, EventDetails, FloorBrands, OdooRegistration } from "./event-details";
 import { FLOOR_DEALERS } from "./event-floor-plan";
 
 /** Ein oder mehrere Händler pro Stand; jede Gruppe hat ihre eigenen Ersatzquellen. */
 export type FloorLogos = Record<number, readonly (readonly string[])[]>;
 
 const LOCAL_LOGOS = new Set([3, 9, 18, 19, 24, 30, 31, 32, 33, 35]);
-const PRIVATE_STANDS = new Set([2, 4, 7, 8, 10, 11, 13, 14, 16, 17, 20, 22, 23, 26, 27, 38, 39, 42, 46]);
+const PRIVATE_STANDS = new Set([2, 4, 7, 8, 10, 11, 13, 14, 16, 17, 20, 22, 23, 26, 27, 36, 38, 39, 42, 46, 47]);
 const LOGO_HOSTS = new Set(["tracacon.de", "www.tracacon.de", "tracacon.odoo.com"]);
 
 // Geprüfte Abweichungen zwischen Buchungsname/Standplan und Shopprofil.
@@ -106,4 +106,23 @@ export function floorDealerDisplayName(name: string) {
   const shortened = `${first} ${Array.from(last).slice(0, 2).join("")}.`;
   const knownPrivateLabels = ["René Ak.", ...FLOOR_DEALERS.filter(s => PRIVATE_STANDS.has(s.nr)).map(s => s.name)];
   return knownPrivateLabels.find(label => normalized(label) === normalized(shortened)) ?? name;
+}
+
+/** Veranstalterbestätigte Nachbesetzung am 2. Januar: Event 9 (DAS K) allein.
+ * Unabhängig vom verzögerten Buchungsabgleich; keine Änderung an Buchungen oder Konten.
+ * Für die neuen privaten Stände gibt es noch kein bestätigtes Logo/Shopprofil.
+ */
+export function applyDasKDealerReplacements(details: EventDetails): EventDetails {
+  const replacements = [
+    { nr: 36, name: "Danijel Be.", aliases: ["Hey, Tze!", "Danijel Bevanda", "Danijel Be."] },
+    { nr: 47, name: "Maximilian Sc.", aliases: ["TRACACON", "Maximilian Scholz", "Max Scholz", "Maximilian Sc.", "Max Sc."] },
+  ];
+  const replacedNames = new Set(replacements.flatMap(r => r.aliases.map(normalized)));
+  const list = (details.dealers ?? []).filter(d => !replacedNames.has(normalized(d.name)));
+  const floor_brands = { ...details.floor_brands };
+  for (const {nr, name} of replacements) {
+    floor_brands[nr] = {name, logo: null};
+    list.push({ name, logo_url: null, tcgs: [], other: null, products: [], link_url: null, link_label: null });
+  }
+  return { ...details, dealers: list, floor_brands };
 }

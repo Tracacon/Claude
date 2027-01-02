@@ -5,7 +5,8 @@ Die **interne Nummer** ist der stabile Planschlüssel. Für die bisherigen Händ
 
 Über die Standkarte im Hallenplan lässt sich ein Link teilen. Der Parameter `stand` enthält immer die interne ID. So führt `?stand=42#hallenplan` zu Ahmet Is. an Stand 28 und `?stand=34#hallenplan` zu About Mew an Stand 6. Michael Be. hat jetzt das Schild 44. Die Links mit Odoo-Partnernummern zu befüllen wäre falsch.
 
-TRACACON (12) und Nick 3 Corners (13) haben jeweils zwei Tische an der Trade Area, Robin Gi. einen. Stand 46 hat zwei Tische (senkrecht und schräg darüber); Stand 2 (interne Nr. 7) hat jetzt zwei Tische in L-Form. Der Veranstalter hat den Kurznamen Burak Ko. für Stand 46 bestätigt; keine Odoo-ID oder Logo-Zuordnung ohne eindeutige Quelle. Am 19.12. haben Dejan (jetzt 45) und Tims Pokéladen die Plätze getauscht, beide mit zwei Tischen. Tims Pokéladen heißt neu „Franken Cards“ (jetzt 17, Odoo-Kontakt 390; der alte Kontakt 335 „Franken Cards“ hat keine Buchung). Das alte Logo „Tims Pokémon Laden“ wurde entfernt, ein neues Franken-Cards-Logo steht noch aus. Ahmet Is. (28) hat zwei Tische.
+Maximilian Sc. (12; zuvor TRACACON) und Nick 3 Corners (13) haben jeweils zwei Tische an der Trade Area, Robin Gi. einen. Stand 46 hat zwei Tische (senkrecht und schräg darüber); Stand 2 (interne Nr. 7) hat jetzt zwei Tische in L-Form. Der Veranstalter hat den Kurznamen Burak Ko. für Stand 46 bestätigt; keine Odoo-ID oder Logo-Zuordnung ohne eindeutige Quelle. Am 19.12. haben Dejan (jetzt 45) und Tims Pokéladen die Plätze getauscht, beide mit zwei Tischen. Tims Pokéladen heißt neu „Franken Cards“ (jetzt 17, Odoo-Kontakt 390; der alte Kontakt 335 „Franken Cards“ hat keine Buchung). Das alte Logo „Tims Pokémon Laden“ wurde entfernt, ein neues Franken-Cards-Logo steht noch aus. Ahmet Is. (28) hat zwei Tische.
+Am 02.01.2027 bestätigte der Veranstalter die Nachbesetzung: Danijel Be. (26, interne Nr. 36, ein Tisch) und Maximilian Sc. (12, interne Nr. 47, zwei Tische). Keine alten Logo- oder Profilzuordnungen übernehmen; Tischgeometrie unverändert.
 Planbild neu erzeugen: `node --experimental-strip-types scripts/hallenplan/planbild.mjs`.
 
 | Interne Nummer | Standnummer im Plan | Händler |
@@ -21,7 +22,7 @@ Planbild neu erzeugen: `node --experimental-strip-types scripts/hallenplan/planb
 | 9 | 9 | Schwaben TCG |
 | 40 | 10 | Atelier Love Murrat |
 | 35 | 11 | Strongvision |
-| 47 | 12 | TRACACON |
+| 47 | 12 | Maximilian Sc. |
 | 6 | 13 | Nick 3 Corners |
 | 4 | 14 | Robin Gi. |
 | 17 | 15 | Theodoros Pa. |
@@ -35,7 +36,7 @@ Planbild neu erzeugen: `node --experimental-strip-types scripts/hallenplan/planb
 | 27 | 23 | Nick Kö. |
 | 12 | 24 | RoCollector |
 | 8 | 25 | Pascal Be. |
-| 36 | 26 | Hey, Tze! |
+| 36 | 26 | Danijel Be. |
 | 30 | 27 | Pokémago & DOCA CARDS |
 | 42 | 28 | Ahmet Is. |
 | 25 | 29 | Poke J J J |
