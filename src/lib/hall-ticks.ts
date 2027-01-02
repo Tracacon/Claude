@@ -1,9 +1,18 @@
+import type {HallStation,KasseHall} from "@/lib/kasse";
+
 /** A physical tap has a stable operation ID; acknowledgements, never local guesses, move the confirmed total. */
 export type HallDelta = -1 | 1 | 5;
 export type HallTick = {op:string;delta:HallDelta};
 export type SavedHallTick = HallTick & {order:number};
 export const HALL_BATCH_LIMIT=100;
+/** Steady tapping never sends more often than this, so one device stays at 20 writes per minute. */
 export const HALL_BATCH_INTERVAL=3000;
+/** A single tap after a pause is sent almost at once; only a quick double tap is still joined. */
+export const HALL_FIRST_DELAY=200;
+/** From here on waiting taps are no longer normal: show the large notice. */
+export const HALL_LATE_AFTER=6000;
+/** Milliseconds until the next request may start. */
+export const hallSendDelay=(wanted:number,lastWrite:number,now:number)=>Math.max(wanted,lastWrite+HALL_BATCH_INTERVAL-now,0);
 const prefix=(scope:string)=>`tc-hall-buffer:v1:${scope}:`;
 const valid=(x:unknown):x is SavedHallTick => {
   if(typeof x!=="object"||x===null)return false;
@@ -27,6 +36,13 @@ export function saveHallTick(storage:Storage,scope:string,operation:SavedHallTic
 }
 export function removeHallTick(storage:Storage,scope:string,op:string){storage.removeItem(prefix(scope)+op);}
 export const tickDelta=(ops:readonly HallTick[])=>ops.reduce((sum,o)=>sum+o.delta,0);
+
+/** What the counting phone shows at once: the confirmed stand plus its own taps still on the way. Never sent to the server. */
+export function withOwnTaps(hall:KasseHall,station:HallStation,delta:number):KasseHall{
+  if(!delta)return hall;
+  return {...hall,inside:Math.max(0,hall.inside+(station==="band"?delta:-delta)),[station]:(hall[station]??0)+delta,
+    people:hall.people?.map(p=>p.id===hall.me?{...p,[station]:p[station]+delta}:p)};
+}
 
 /** Separate the sent snapshot from taps arriving while a request is in flight. */
 export class HallTickBuffer {

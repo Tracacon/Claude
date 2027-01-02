@@ -138,12 +138,13 @@ export function HallGuestCounter({event}:{event:string}) {
     {state?.place&&isSelectableHallPlace(event,state.place)&&!choosing&&<section className="card space-y-3" data-testid="hall-guest-station">
       <div className="flex items-center justify-between gap-2"><h2 className="text-xl font-black">{t(`places.${state.place}`)}</h2><button className="btn-ghost min-h-11 text-sm" disabled={busy||!!ticks.count||legacyWarning} onClick={()=>setChoosing(true)}>{t("change")}</button></div>
       <p className="text-sm font-bold">{t(hallPlaceRule(state.place))}</p>
-      <p className="text-center text-5xl font-black tabular-nums" data-testid="hall-guest-count">{state.count}</p>
-      <button type="button" disabled={busy||!ticks.ready||legacyWarning} className={`${state.place==="entrance"?"btn-primary":"btn-danger"} min-h-40 w-full text-7xl font-black`} onClick={()=>tick(1)} aria-label={t("one")}>+1</button>
-      <div className="grid grid-cols-2 gap-2"><button type="button" disabled={busy||!ticks.ready||legacyWarning} className="btn-ghost min-h-14 text-2xl font-black" onClick={()=>tick(5)} aria-label={t("five")}>+5</button><button type="button" disabled={busy||!ticks.ready||legacyWarning||ticks.restored||state.count+ticks.delta<1} className="btn-ghost min-h-14" onClick={()=>tick(-1)}>{t("undo")}</button></div>
+      <p className="text-center text-5xl font-black tabular-nums" data-testid="hall-guest-count">{state.count+ticks.shown}</p>
+      <p className="-mt-2 text-center text-sm text-cream/75" data-testid="hall-guest-saving" data-saved={!ticks.count}>{ticks.count?t("saving"):t("saved")}</p>
+      <button type="button" disabled={busy||!ticks.ready||legacyWarning} className={`${state.place==="entrance"?"btn-primary":"btn-danger"} min-h-40 w-full touch-manipulation select-none text-7xl font-black`} onClick={()=>tick(1)} aria-label={t("one")}>+1</button>
+      <div className="grid grid-cols-2 gap-2"><button type="button" disabled={busy||!ticks.ready||legacyWarning} className="btn-ghost min-h-14 touch-manipulation select-none text-2xl font-black" onClick={()=>tick(5)} aria-label={t("five")}>+5</button><button type="button" disabled={busy||!ticks.ready||legacyWarning||ticks.restored||state.count+ticks.delta<1} className="btn-ghost min-h-14 touch-manipulation select-none" onClick={()=>tick(-1)}>{t("undo")}</button></div>
       <p className="text-sm text-cream/75">{t("ends",{time:new Date(state.expires).toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Berlin"})})}</p>
     </section>}
-    {ticks.count>0&&state&&<section role="status" className="card space-y-2 border-2 border-sun" data-testid="hall-guest-pending">
+    {ticks.late&&state&&<section role="status" className="card space-y-2 border-2 border-sun" data-testid="hall-guest-pending">
       <p className="font-bold">{t("batchPending",{count:ticks.count,delta:ticks.delta})}</p><p>{t(ticks.error?"batchRetryHint":"batchWaitHint")}</p>
       {ticks.error&&<button className="btn-primary w-full" onClick={ticks.retry}>{t("retry")}</button>}
     </section>}

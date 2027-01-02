@@ -1,10 +1,10 @@
 "use client";
 import {useCallback,useEffect,useRef,useState,type RefObject} from "react";
-import {HallTickBuffer,HALL_BATCH_INTERVAL,loadHallTicks,saveHallTick,removeHallTick,type HallDelta,type HallTick,type SavedHallTick} from "@/lib/hall-ticks";
+import {HallTickBuffer,HALL_BATCH_INTERVAL,HALL_FIRST_DELAY,HALL_LATE_AFTER,hallSendDelay,loadHallTicks,saveHallTick,removeHallTick,type HallDelta,type HallTick,type SavedHallTick} from "@/lib/hall-ticks";
 
 type Send=(ops:HallTick[])=>Promise<{error?:string}|void>;
-type View={scope:string|null;count:number;delta:number;error:string;storageWarning:boolean;restored:boolean};
-const empty:View={scope:null,count:0,delta:0,error:"",storageWarning:false,restored:false};
+type View={scope:string|null;count:number;delta:number;error:string;storageWarning:boolean;restored:boolean;acks:number};
+const empty:View={scope:null,count:0,delta:0,error:"",storageWarning:false,restored:false,acks:0};
 
 /** One local queue per event, mode, station and verified user/guest. A lost response retries the same UUIDs. */
 export function useHallTicks(scope:string|null,send:Send,pendingRef:RefObject<boolean>){
@@ -16,6 +16,8 @@ export function useHallTicks(scope:string|null,send:Send,pendingRef:RefObject<bo
   const lastOrder=useRef(0);
   const lastWrite=useRef(0);
   const retryDelay=useRef(HALL_BATCH_INTERVAL);
+  const acks=useRef(0);
+  const [lateAt,setLateAt]=useState(-1);
   const busy=useRef(false);
   const blocked=useRef(false);
   const error=useRef("");
@@ -25,10 +27,10 @@ export function useHallTicks(scope:string|null,send:Send,pendingRef:RefObject<bo
 
   const publish=useCallback(()=>{
     pendingRef.current=buffer.current.pending>0;
-    setView({scope:scopeRef.current,count:buffer.current.pending,delta:buffer.current.delta,error:error.current,storageWarning:storageWarning.current,restored:restoredPending.current});
+    setView({scope:scopeRef.current,count:buffer.current.pending,delta:buffer.current.delta,error:error.current,storageWarning:storageWarning.current,restored:restoredPending.current,acks:acks.current});
   },[pendingRef]);
-  // Recurring drain keeps at most one network request in flight and starts a request no more
-  // frequently than every three seconds. A failed request never removes an operation from the buffer.
+  // Recurring drain keeps at most one network request in flight. The first tap after a pause goes out
+  // at once; while tapping continues, a request starts no more frequently than every three seconds. A failed request never removes an operation from the buffer.
   useEffect(()=>{
     let cancelled=false;
     const clear=()=>{if(timer.current!==null){clearTimeout(timer.current);timer.current=null;}};
@@ -38,7 +40,7 @@ export function useHallTicks(scope:string|null,send:Send,pendingRef:RefObject<bo
     const schedule=(delay:number)=>{
       clear();
       if(!scope||cancelled||!buffer.current.pending||busy.current||blocked.current)return;
-      timer.current=setTimeout(()=>void flush(),Math.max(delay,lastWrite.current+HALL_BATCH_INTERVAL-Date.now()));
+      timer.current=setTimeout(()=>void flush(),hallSendDelay(delay,lastWrite.current,Date.now()));
     };
     async function flush(){
       timer.current=null;
@@ -59,10 +61,10 @@ export function useHallTicks(scope:string|null,send:Send,pendingRef:RefObject<bo
         blocked.current=result.error!=="unavailable";
         retryDelay.current=Math.min(60000,retryDelay.current*2);
       }else {
-        buffer.current.acknowledge(batch);if(!buffer.current.pending)restoredPending.current=false;retryDelay.current=HALL_BATCH_INTERVAL;
+        buffer.current.acknowledge(batch);if(!buffer.current.pending)restoredPending.current=false;retryDelay.current=HALL_BATCH_INTERVAL;acks.current++;
       }
       publish();
-      schedule(retryDelay.current);
+      schedule(result?.error?retryDelay.current:0);
     }
     const restore=setTimeout(()=>{
       if(scope){
@@ -75,7 +77,7 @@ export function useHallTicks(scope:string|null,send:Send,pendingRef:RefObject<bo
       }
       publish();schedule(HALL_BATCH_INTERVAL);
     },0);
-    const wake=()=>schedule(HALL_BATCH_INTERVAL);
+    const wake=()=>schedule(HALL_FIRST_DELAY);
     const retry=()=>{blocked.current=false;error.current="";retryDelay.current=HALL_BATCH_INTERVAL;publish();schedule(0);};
     window.addEventListener("online",wake);
     window.addEventListener("tc-hall-tick",wake);
@@ -89,6 +91,14 @@ export function useHallTicks(scope:string|null,send:Send,pendingRef:RefObject<bo
     return()=>window.removeEventListener("beforeunload",warn);
   },[view.count]);
 
+  // No acknowledgement for a while although taps are waiting: no longer the normal short moment.
+  const waiting=view.count>0;
+  useEffect(()=>{
+    if(!waiting)return;
+    const id=setTimeout(()=>setLateAt(view.acks),HALL_LATE_AFTER);
+    return()=>clearTimeout(id);
+  },[waiting,view.acks]);
+
   const enqueue=useCallback((delta:HallDelta,confirmed:number)=>{
     const current=scopeRef.current;
     if(!current||current!==scope||view.scope!==scope||blocked.current)return false;
@@ -97,10 +107,10 @@ export function useHallTicks(scope:string|null,send:Send,pendingRef:RefObject<bo
     const operation:SavedHallTick={op:crypto.randomUUID(),delta,order:lastOrder.current};
     try{saveHallTick(localStorage,current,operation);}catch{storageWarning.current=true;publish();return false;}
     buffer.current.add(operation);publish();
-    // Do not restart the debounce for each tap: steady streams still flush every three seconds.
+    // Do not restart the timer for each tap: steady streams still flush every three seconds.
     if(timer.current===null&&!busy.current&&!blocked.current)window.dispatchEvent(new Event("tc-hall-tick"));
     return true;
   },[scope,view.scope,publish]);
   const retry=useCallback(()=>window.dispatchEvent(new Event("tc-hall-retry")),[]);
-  return {...view,ready:scope!==null&&scope===view.scope&&!view.storageWarning&&(!view.error||view.error==="unavailable"),enqueue,retry};
+  return {...view,late:waiting&&(!!view.error||view.storageWarning||view.restored||lateAt===view.acks),shown:scope===view.scope?view.delta:0,ready:scope!==null&&scope===view.scope&&!view.storageWarning&&(!view.error||view.error==="unavailable"),enqueue,retry};
 }

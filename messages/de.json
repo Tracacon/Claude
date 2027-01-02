@@ -3828,9 +3828,9 @@
     }
   },
   "Hall": {
-    "batchPending": "{count} Tipps ausstehend · Änderung {delta} Personen (noch nicht bestätigt).",
-    "batchWaitHint": "Wird automatisch übertragen. Bitte auf dieser Seite bleiben; der angezeigte Zählerstand ist der zuletzt bestätigte Stand.",
-    "batchRetryHint": "Diese Tipps bleiben gespeichert. Nicht erneut zählen. Verbindung prüfen und Einlassleitung bei anhaltender Störung informieren.",
+    "batchPending": "{count} Tipps noch nicht übertragen · Änderung {delta} Personen.",
+    "batchWaitHint": "Sie sind auf diesem Handy gesichert, in deiner Zahl schon enthalten und werden automatisch übertragen. Bitte auf dieser Seite bleiben.",
+    "batchRetryHint": "Die Tipps sind gesichert und in deiner Zahl schon enthalten. Nicht erneut zählen. Verbindung prüfen und bei anhaltender Störung die Einlassleitung informieren.",
     "batchRetry": "Übertragung erneut versuchen",
     "batchStorage": "Lokale Zählsicherung nicht verfügbar oder eine alte Zählung ist offen. Nicht weiter tippen; Einlassleitung informieren und von Hand mitzählen.",
     "title": "Auslastung der Halle",
@@ -3911,12 +3911,14 @@
     "liveCount": "Echter Messetag",
     "liveLater": "Der echte Zähler öffnet 4 Stunden vor Beginn. Bis dahin geht nur die Probe.",
     "backEvents": "Alle Termine",
-    "tooEarly": "Der echte Zähler öffnet erst 4 Stunden vor Beginn. Zum Üben: <link>Probe öffnen</link>."
+    "tooEarly": "Der echte Zähler öffnet erst 4 Stunden vor Beginn. Zum Üben: <link>Probe öffnen</link>.",
+    "saving": "Wird gespeichert …",
+    "saved": "✓ Alles gespeichert"
   },
   "HallGuest": {
-    "batchPending": "{count} Tipps ausstehend · Änderung {delta} Personen (noch nicht bestätigt).",
-    "batchWaitHint": "Wird automatisch übertragen. Bitte auf dieser Seite bleiben; der angezeigte Zählerstand ist der zuletzt bestätigte Stand.",
-    "batchRetryHint": "Diese Tipps bleiben gespeichert. Nicht erneut zählen. Verbindung prüfen und Einlassleitung bei anhaltender Störung informieren.",
+    "batchPending": "{count} Tipps noch nicht übertragen · Änderung {delta} Personen.",
+    "batchWaitHint": "Sie sind auf diesem Handy gesichert, in deiner Zahl schon enthalten und werden automatisch übertragen. Bitte auf dieser Seite bleiben.",
+    "batchRetryHint": "Die Tipps sind gesichert und in deiner Zahl schon enthalten. Nicht erneut zählen. Verbindung prüfen und bei anhaltender Störung die Einlassleitung informieren.",
     "batchRetry": "Übertragung erneut versuchen",
     "batchStorage": "Lokale Zählsicherung nicht verfügbar oder eine alte Zählung ist offen. Nicht weiter tippen; Einlassleitung informieren und von Hand mitzählen.",
     "security": "Security · Gastzugang",
@@ -3974,7 +3976,9 @@
       "limit": "Zu viele aktive Gastzugänge. Alte Zugänge beenden.",
       "missing": "Die neue Gastzugangs-SQL ist noch nicht ausgeführt.",
       "closed": "Zählung beendet."
-    }
+    },
+    "saving": "Wird gespeichert …",
+    "saved": "✓ Alles gespeichert"
   },
   "KasseAccess": {
     "title": "Zugang zur Tageskasse",

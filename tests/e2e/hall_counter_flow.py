@@ -62,13 +62,16 @@ with sync_playwright() as pw:
         card.get_by_label("Höchstzahl").fill("20")
         card.get_by_role("button", name="Speichern").click()
         expect(card.get_by_test_id("hall-inside")).to_have_text("0 / 20")
+        # Kompakte Übersicht: Summe und „wer zählt“ sind zugeklappt
+        card.get_by_test_id("hall-sum").locator("xpath=..").locator("summary").click()
+        card.locator("summary", has_text="zähl").last.click()
         expect(card.get_by_text("Noch niemand an einer Zählstelle.")).to_be_visible()
         if shots:
             card.screenshot(path=f"{shots}/zaehler-unsicher.png")
         # Ohne Scannerstand: Zahl korrigieren abgelehnt (würde später doppelt zählen)
         card.get_by_role("button", name="Zahl korrigieren oder Höchstzahl setzen").click()
-        expect(card.get_by_test_id("hall-fix-wait")).to_be_visible()
         card.get_by_label("Jetzt drinnen").fill("5")
+        expect(card.get_by_test_id("hall-fix-wait")).to_be_visible()
         card.get_by_role("button", name="Speichern").click()
         expect(card.get_by_role("alert")).to_contain_text("Erst einen frischen Scannerstand nachtragen")
         card.get_by_role("button", name="Abbrechen").click()
@@ -96,6 +99,8 @@ with sync_playwright() as pw:
         shot(anna, "zaehler-baendchen")
         fits(anna)
 
+        for page in (anna, ben):
+            expect(page.get_by_test_id("hall-saving")).to_have_attribute("data-saved", "true")
         # Neu laden: Anna bleibt an ihrer Zählstelle
         anna.reload(wait_until="domcontentloaded")
         expect(anna.get_by_test_id("hall-station")).to_have_attribute("data-station", "band")
@@ -107,7 +112,7 @@ with sync_playwright() as pw:
         scan = ben.get_by_test_id("hall-scan")
         scan.get_by_label("Gescannte Tickets laut Scanner (Gesamtzahl)").fill("17")
         scan.get_by_role("button", name="Stand speichern").click()
-        expect(scan.get_by_role("status")).to_have_text("Gespeichert. Die Belegung ist aktualisiert.")
+        expect(scan.get_by_role("status")).to_have_text("Gespeichert: 17 gescannte Tickets · 18 Personen aktuell drinnen.")
         expect(ben.get_by_test_id("hall-inside").first).to_have_text("18 / 20")
         # Kleiner als vorher: Hinweis, speichern geht trotzdem
         scan.get_by_label("Gescannte Tickets laut Scanner (Gesamtzahl)").fill("12")
@@ -121,7 +126,7 @@ with sync_playwright() as pw:
         expect(card.get_by_role("status").filter(has_text="Fast voll")).to_have_text("Fast voll: noch 2 Plätze. Einlasspause vorbereiten.")
         summe = card.get_by_test_id("hall-sum")
         expect(summe).to_contain_text(re.compile(r"Gescannte Tickets.*von Ben.*17", re.S))
-        expect(summe).to_contain_text("Rein mit Bändchen+2")
+        expect(summe).to_contain_text("Manueller Einlass / Wiedereinlass+2")
         expect(summe).to_contain_text("Alle tatsächlichen Abgänge−1")
         people = card.get_by_test_id("hall-people")
         expect(people.locator("li")).to_have_count(2)

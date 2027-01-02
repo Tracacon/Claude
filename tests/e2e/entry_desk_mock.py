@@ -78,7 +78,7 @@ class EntryHandler(Handler):
             hall["scans"].append(dict(scanned=data["p_scanned"], at=now_iso(), by=profiles[uid]["nickname"], user=uid))
         elif name == "entry_hall_set":
             if profiles[uid]["role"] != "admin": return self.send(403, {"code": "42501", "message": "forbidden"})
-            same = data["p_inside"] == max(0, raw() + hall["correction"])
+            same = data["p_inside"] is None or data["p_inside"] == max(0, raw() + hall["correction"])
             fresh = hall["scans"] and (now - datetime.fromisoformat(hall["scans"][-1]["at"].replace("Z", "+00:00"))).total_seconds() < 600
             if not same and not fresh: return self.send(200, {"error": "scan_old"})
             hall["capacity"] = data["p_capacity"]

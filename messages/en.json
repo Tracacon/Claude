@@ -3828,9 +3828,9 @@
     }
   },
   "Hall": {
-    "batchPending": "{count} taps pending · Change of {delta} people (not confirmed yet).",
-    "batchWaitHint": "Sending automatically. Stay on this page; the displayed count is the last confirmed count.",
-    "batchRetryHint": "These taps are saved. Do not count them again. Check the connection and notify admissions management if the problem persists.",
+    "batchPending": "{count} taps not sent yet · Change of {delta} people.",
+    "batchWaitHint": "They are kept on this phone, already included in your number and sent automatically. Please stay on this page.",
+    "batchRetryHint": "The taps are kept and already included in your number. Do not count them again. Check the connection and notify admissions management if the problem persists.",
     "batchRetry": "Retry transmission",
     "batchStorage": "Local count backup unavailable or an older count is pending. Stop tapping; inform admissions management and count manually.",
     "title": "Hall occupancy",
@@ -3911,12 +3911,14 @@
     "liveCount": "Real fair day",
     "liveLater": "The real counter opens 4 hours before the start. Until then only the rehearsal works.",
     "backEvents": "All events",
-    "tooEarly": "The real counter opens 4 hours before the start. To practise: <link>open the rehearsal</link>."
+    "tooEarly": "The real counter opens 4 hours before the start. To practise: <link>open the rehearsal</link>.",
+    "saving": "Saving …",
+    "saved": "✓ All saved"
   },
   "HallGuest": {
-    "batchPending": "{count} taps pending · Change of {delta} people (not confirmed yet).",
-    "batchWaitHint": "Sending automatically. Stay on this page; the displayed count is the last confirmed count.",
-    "batchRetryHint": "These taps are saved. Do not count them again. Check the connection and notify admissions management if the problem persists.",
+    "batchPending": "{count} taps not sent yet · Change of {delta} people.",
+    "batchWaitHint": "They are kept on this phone, already included in your number and sent automatically. Please stay on this page.",
+    "batchRetryHint": "The taps are kept and already included in your number. Do not count them again. Check the connection and notify admissions management if the problem persists.",
     "batchRetry": "Retry transmission",
     "batchStorage": "Local count backup unavailable or an older count is pending. Stop tapping; inform admissions management and count manually.",
     "security": "Security · guest access",
@@ -3974,7 +3976,9 @@
       "limit": "Too many active guest accesses. Revoke older ones.",
       "missing": "The new guest access SQL has not been applied.",
       "closed": "Counting ended."
-    }
+    },
+    "saving": "Saving …",
+    "saved": "✓ All saved"
   },
   "KasseAccess": {
     "title": "Access to the box office",
