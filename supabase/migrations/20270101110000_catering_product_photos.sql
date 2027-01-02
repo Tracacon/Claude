@@ -44,10 +44,11 @@ grant execute on function public.catering_photo_path(uuid,uuid) to authenticated
 
 -- Das bestehende RPC bleibt kompatibel: beim Speichern von Preis o.ä. bleiben Beschreibung und Foto erhalten.
 -- Neue Oberfläche speichert beides atomar. Ein Bild wird nur referenziert, wenn es im privaten Event-Ordner liegt.
+drop function if exists public.catering_admin_item_v2(uuid,uuid,text,text,integer,boolean,text,text,text);
 create or replace function public.catering_admin_item_v2(p_event uuid,p_id uuid,p_name text,p_category text,p_price integer,
- p_available boolean,p_description text,p_photo_action text,p_photo_path text)
+ p_available boolean,p_description text,p_photo_action text,p_photo_path text,p_create_id uuid)
 returns uuid language plpgsql security definer set search_path='' as $$
-declare v uuid;
+declare v uuid; existing_event uuid;
 begin
  if not public.is_admin() then raise exception 'forbidden' using errcode='42501';end if;
  if p_photo_action is null or p_photo_action not in ('keep','replace','remove') or
@@ -57,15 +58,29 @@ begin
    or not exists(select 1 from storage.objects where bucket_id='catering-photos' and name=p_photo_path))
  then raise exception 'invalid_photo';end if;
  if p_description is null or char_length(trim(p_description))>300 then raise exception 'invalid_description';end if;
- -- Das bestehende RPC hält denselben Event-Lock, prüft die Rolle und speichert Preis/Menü in derselben Transaktion.
- v:=public.catering_admin_item(p_event,p_id,p_name,p_category,p_price,p_available);
+ -- Stabiler neuer Produktschlüssel über verlorene Antworten hinweg. Dieselbe UUID kann
+ -- ausschließlich dasselbe Produkt in derselben Messe wieder bearbeiten. Der alte RPC bleibt unverändert.
+ if (p_id is null and p_create_id is null) or (p_id is not null and p_create_id is not null) then raise exception 'invalid_item';end if;
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('catering:'||p_event::text,0));
+ if p_id is null then
+   select event_id into existing_event from public.catering_menu where id=p_create_id;
+   if found then
+     if existing_event<>p_event then raise exception 'invalid_item';end if;
+     v:=public.catering_admin_item(p_event,p_create_id,p_name,p_category,p_price,p_available);
+   else
+     insert into public.catering_menu(id,event_id,name,category,price_cents,available)
+       values(p_create_id,p_event,trim(p_name),p_category,p_price,p_available) returning id into v;
+   end if;
+ else
+   v:=public.catering_admin_item(p_event,p_id,p_name,p_category,p_price,p_available);
+ end if;
  update public.catering_menu set description=trim(p_description),photo_path=case p_photo_action
    when 'replace' then p_photo_path when 'remove' then null else photo_path end
  where event_id=p_event and id=v;
  return v;
 end;$$;
-revoke all on function public.catering_admin_item_v2(uuid,uuid,text,text,integer,boolean,text,text,text) from public,anon;
-grant execute on function public.catering_admin_item_v2(uuid,uuid,text,text,integer,boolean,text,text,text) to authenticated;
+revoke all on function public.catering_admin_item_v2(uuid,uuid,text,text,integer,boolean,text,text,text,uuid) from public,anon;
+grant execute on function public.catering_admin_item_v2(uuid,uuid,text,text,integer,boolean,text,text,text,uuid) to authenticated;
 create or replace function public.catering_get(p_event uuid,p_staff boolean)
 returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare c public.catering_config%rowtype;

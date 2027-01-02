@@ -8,6 +8,7 @@ from mock_supabase import profiles
 class ProductMock(CateringMock):
     menu=[dict(id=ITEM,name="Testgetränk",category="drink",price_cents=350,available=True,description="",photo_path=None)]
     images={}
+    lose_first_create=True
     def allowed(self):
         who=self.me()
         return who and (profiles[who["id"]]["role"]=="admin" or who["email"]=="dealer-test@example.com" or who["email"]=="cat-test@example.com")
@@ -22,13 +23,16 @@ class ProductMock(CateringMock):
         if name=="catering_admin_item_v2":
             who=self.me()
             if not who or profiles[who["id"]]["role"]!="admin":return self.send(403,{"message":"forbidden"})
-            row=next((x for x in self.menu if x["id"]==data["p_id"]),None)
+            row=next((x for x in self.menu if x["id"]==(data["p_id"] or data["p_create_id"])),None)
             if row is None:
-                row=dict(id=str(uuid.uuid4()),photo_path=None);self.menu.append(row)
+                row=dict(id=data["p_create_id"],photo_path=None);self.menu.append(row)
             row.update(name=data["p_name"],category=data["p_category"],price_cents=data["p_price"],available=data["p_available"],description=data["p_description"])
             if data["p_photo_action"]=="replace":
                 assert data["p_photo_path"] in self.images; row["photo_path"]=data["p_photo_path"]
             elif data["p_photo_action"]=="remove":row["photo_path"]=None
+            if not data["p_id"] and type(self).lose_first_create:
+                type(self).lose_first_create=False
+                return self.send(503,{"message":"simulated response lost after commit"})
             return self.send(200,row["id"])
         return super().rpc_inner(name,data)
     def do_POST(self):
@@ -45,6 +49,7 @@ class ProductMock(CateringMock):
                     if b"image/" in head.lower():data=content.rsplit(b"\r\n",1)[0];break
             key=path.removeprefix(prefix)
             assert data[:2]==b"\xff\xd8" and data[-2:]==b"\xff\xd9"
+            if key in self.images:return self.send(409,{"statusCode":"409","error":"Duplicate","message":"Resource already exists"})
             self.images[key]=data
             return self.send(200,{"Key":"catering-photos/"+key,"Id":key})
         return super().do_POST()

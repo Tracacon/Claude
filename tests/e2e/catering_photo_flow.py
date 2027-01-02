@@ -36,7 +36,10 @@ with sync_playwright() as pw:
         new.get_by_label("Preis (€)").fill("2.50")
         new.get_by_label("Verfügbar").check()
         new.get_by_role("button",name="Speichern").click()
-        expect(admin.get_by_text(re.compile("Testsnack · 2,50"))).to_be_visible(timeout=12000)
+        expect(admin.get_by_text("Nicht gespeichert oder nicht erreichbar. Bitte erneut versuchen.",exact=True)).to_be_visible(timeout=12000)
+        expect(new.get_by_label("Bezeichnung")).to_have_value("Testsnack")
+        new.get_by_role("button",name="Speichern").click()
+        expect(admin.get_by_text(re.compile("Testsnack · 2,50"))).to_have_count(1,timeout=12000)
         edit=admin.locator("details").filter(has=admin.locator("summary").get_by_text(re.compile("Testsnack · 2,50"))).last
         edit.locator("summary").click()
         form=edit.locator("form")

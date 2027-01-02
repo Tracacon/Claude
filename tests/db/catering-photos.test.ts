@@ -10,8 +10,8 @@ const rpc=async<T=unknown>(who:string|null,sql:string,args:unknown[]=[]) =>
  (await t.as<{r:T}>(who,`select public.${sql} as r`,args)).rows[0].r;
 const upload=(who:string,path:string)=>t.as(who,"insert into storage.objects(bucket_id,name) values('catering-photos',$1)",[path]);
 const read=(who:string|null,path:string)=>t.as(who,"select name from storage.objects where bucket_id='catering-photos' and name=$1",[path]);
-const edit=(who:string,id:string|null,action:string,path:string|null,desc="Echte Beschreibung",ev=event)=>
- rpc<string>(who,"catering_admin_item_v2($1,$2,'Testprodukt','food',390,true,$3,$4,$5)",[ev,id,desc,action,path]);
+const edit=(who:string,id:string|null,action:string,path:string|null,desc="Echte Beschreibung",ev=event,newId:string|null=id?null:crypto.randomUUID())=>
+ rpc<string>(who,"catering_admin_item_v2($1,$2,'Testprodukt','food',390,true,$3,$4,$5,$6)",[ev,id,desc,action,path,newId]);
 beforeAll(async()=>{
  t=await createDb();
  for(const [id,n] of [[admin,"BossPhoto"],[dealer,"DealerPhoto"],[other,"OtherPhoto"],[cat,"CatPhoto"],[visitor,"VisitorPhoto"]])await t.member(id,n);
@@ -74,4 +74,14 @@ it("unavailable products cannot be ordered again; Cat still sees original order 
  await rpc(admin,"catering_admin_item($1,$2,'Umbenannt','food',500,false)",[event,item]);
  await expect(rpc(dealer,"catering_request($1,12,$2,$3)",[event,crypto.randomUUID(),payload])).rejects.toThrow(/menu_changed/);
  expect(await rpc(cat,"catering_get($1,true)",[event])).toMatchObject({orders:[{id,total_cents:780,items:[{name:"Testprodukt",qty:2,price_cents:390}]}]});
+});
+
+it("lost create response retry uses the same product UUID, never creates a duplicate or writes across events",async()=>{
+ const stableId=crypto.randomUUID();
+ expect(await edit(admin,null,"keep",null,"Erste Eingabe",event,stableId)).toBe(stableId);
+ expect(await edit(admin,null,"keep",null,"Korrektur",event,stableId)).toBe(stableId);
+ expect((await t.db.query("select count(*)::int as n from public.catering_menu where id=$1",[stableId])).rows).toEqual([{n:1}]);
+ expect((await t.db.query("select description from public.catering_menu where id=$1",[stableId])).rows).toEqual([{description:"Korrektur"}]);
+ await expect(edit(admin,null,"keep",null,"Fremde Messe",event2,stableId)).rejects.toThrow(/invalid_item/);
+ expect((await t.db.query("select event_id from public.catering_menu where id=$1",[stableId])).rows).toEqual([{event_id:event}]);
 });

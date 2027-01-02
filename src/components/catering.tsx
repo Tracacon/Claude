@@ -40,6 +40,7 @@ export function Catering({locale,staff,admin}:Props) {
   const [busy,setBusy]=useState(false);
   const [uploading,setUploading]=useState(false);
   const uploadLock=useRef(false);
+  const photoPaths=useRef(new WeakMap<Blob,string>());
   const [pending,setPending]=useState(false);
   const requestId=useRef<string|null>(null);
   const pendingRequest=useRef<{stand:number;items:{id:string;qty:number;price_cents:number}[];event:string}|null>(null);
@@ -96,19 +97,21 @@ export function Catering({locale,staff,admin}:Props) {
     let path:string|null=null;
     try{
       if(photoAction==="replace"&&photo){
-        path=`${event}/${crypto.randomUUID()}.jpg`;
+        path=photoPaths.current.get(photo)??`${event}/${crypto.randomUUID()}.jpg`;
+        photoPaths.current.set(photo,path);
         const bucket=(db.current??=createClient()).storage.from(CATERING_PHOTO_BUCKET);
         const {error}=await bucket.upload(path,photo,{contentType:"image/jpeg",upsert:false});
-        if(error)throw error;
+        if(error&&!("code" in error && error.code==="ResourceAlreadyExists")&&!("statusCode" in error && error.statusCode==="409")&&!("statusCode" in error && error.statusCode==="Duplicate"))throw error;
       }
       const ok=await act("catering_admin_item_v2",{...args,p_photo_action:photoAction,p_photo_path:path});
-      // RLS prevents deleting any referenced object, including if RPC succeeded but response was lost.
-      const obsolete=ok&&photoAction!=="keep"?item?.photo_path:!ok?path:null;
+      // Keep a possibly committed new upload until the response is confirmed; retry uses the same path.
+      // Delete only the prior known object after successful replacement/removal. RLS protects any reference.
+      const previous=item?.photo_path??data.menu.find(i=>i.id===args.p_create_id)?.photo_path;
+      const obsolete=ok&&photoAction!=="keep"&&previous!==path?previous:null;
       if(obsolete)void (db.current??=createClient()).storage.from(CATERING_PHOTO_BUCKET).remove([obsolete]).catch(()=>{});
       return ok;
     }catch{
       setNotice(t.photoUpload);
-      if(path)void (db.current??=createClient()).storage.from(CATERING_PHOTO_BUCKET).remove([path]).catch(()=>{});
       return false;
     }finally{uploadLock.current=false;setUploading(false);}
   };
@@ -213,6 +216,7 @@ function ItemForm({event,item,t,busy,photoSupported,save}:{event:string;item?:It
   const [processing,setProcessing]=useState(false);
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
+  const createId=useRef<string|null>(null);
   useEffect(()=>{
     if(!photo)return;
     const url=URL.createObjectURL(photo);
@@ -235,9 +239,13 @@ function ItemForm({event,item,t,busy,photoSupported,save}:{event:string;item?:It
     const p=Number(price);if(!Number.isFinite(p)||p<0||p>1000)return;
     setSaving(true);setError("");try{
       const args:Record<string,unknown>={p_id:item?.id??null,p_name:name,p_category:category,p_price:Math.round(p*100),p_available:available};
-      if(photoSupported)args.p_description=description;
+      if(photoSupported){
+        args.p_description=description;
+        if(!item&&!createId.current)createId.current=crypto.randomUUID();
+        args.p_create_id=item?null:createId.current;
+      }
       const ok=await save(args,photoAction,photo);
-      if(ok&&!item){setName("");setPrice("");setDescription("");setAvailable(false);setPhoto(null);setPreview(undefined);setPhotoAction("keep");}
+      if(ok&&!item){createId.current=null;setName("");setPrice("");setDescription("");setAvailable(false);setPhoto(null);setPreview(undefined);setPhotoAction("keep");}
     }finally{setSaving(false);}
   }
   const image=photoAction==="remove"?undefined:photoAction==="replace"?preview:cateringPhotoUrl(event,item?.id??"",item?.photo_path);
