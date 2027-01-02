@@ -3312,7 +3312,7 @@
     "hubLogin": "Already booked a table?",
     "hubLoginButton": "I already have an app account",
     "hubRegister": "First visit? Create an app account",
-    "hubLoginHint": "Your tracacon.de website account is separate from the app. On your first visit, create an app account using the same email address as your table booking. Use that address for Google sign-in too. Then request your dealer profile here.",
+    "hubLoginHint": "Your tracacon.de website account is separate from the app. On your first visit, create an app account using the same email address as your table booking. If Google sign-in fails, register by email and confirm the code. Then request your dealer profile here.",
     "demoHint": "Dealer view for the team: the shows here are samples taken from real dates. You can try everything, logo and “What I bring” are saved. Nobody else sees any of this.",
     "fieldCity": "Where are you from?",
     "fieldCityPlaceholder": "e.g. Stuttgart",

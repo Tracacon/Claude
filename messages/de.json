@@ -3312,7 +3312,7 @@
     "hubLogin": "Du hast schon einen Tisch gebucht?",
     "hubLoginButton": "Ich habe bereits ein App-Konto",
     "hubRegister": "Erstmals hier? App-Konto erstellen",
-    "hubLoginHint": "Dein Konto auf tracacon.de ist nicht dein App-Konto. Erstelle beim ersten Besuch ein separates App-Konto mit derselben E-Mail-Adresse wie bei deiner Tischbuchung. Nutze auch bei Google dieselbe Adresse. Beantrage danach hier dein Händlerprofil.",
+    "hubLoginHint": "Dein Konto auf tracacon.de ist nicht dein App-Konto. Erstelle beim ersten Besuch ein separates App-Konto mit derselben E-Mail-Adresse wie bei deiner Tischbuchung. Falls Google nicht funktioniert, registriere dich per E-Mail und bestätige den Code. Beantrage danach hier dein Händlerprofil.",
     "demoHint": "Händler-Ansicht fürs Team: Die Messen hier sind Beispiele aus den echten Terminen. Du kannst alles ausprobieren, Logo und „Das bringe ich mit“ werden gespeichert. Andere sehen davon nichts.",
     "fieldCity": "Woher kommst du?",
     "fieldCityPlaceholder": "z. B. Stuttgart",
