@@ -6,10 +6,11 @@ import { portalMode, websiteAccount, websiteTables } from "@/lib/dealer-portal";
 import { myPortal } from "@/lib/dealer-portal-server";
 import { getMyProfile } from "@/lib/auth";
 import { eventDay } from "@/lib/event-format";
-import { getEvents } from "@/lib/events";
+import { getEvent, getEvents } from "@/lib/events";
 import { getMyDealerOverview } from "@/lib/dealer-demo";
 import { createClient } from "@/lib/supabase/server";
 import { DealerRequestForm } from "./request-form";
+import { DealerSelfClaimForm } from "./self-claim-form";
 import { AreaHeader, AreaLinkGroup } from "@/components/area-navigation";
 
 type MyRequest = { event_id: string; event: string; name: string; status: "pending" | "approved" | "rejected" };
@@ -38,12 +39,23 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
   const query = await searchParams;
   const target = query.messe;
   const more = query.weitere === "1";
-  const invitedFor = typeof target === "string" ? upcoming.find(e => e.id === target) : undefined;
+  const nycs = "c770cd6b-d38a-4269-ab29-d157e2c71f03";
+  const claimFlag = process.env.TRACACON_NYCS_SELFCLAIM === "true" && portalMode() === "off";
+  const claimEnabled = claimFlag && me?.nickname && me.role === "member" && (target === undefined || target === nycs);
+  // list_events(false) enthält auch laufende Termine. Bei einem direkten NYCS-
+  // Link bleibt das Anmelde-/Registrierungsziel selbst bei kurzer Liste erhalten.
+  const currentNycs = claimEnabled || (claimFlag && target === nycs)
+    ? upcoming.find(e => e.id === nycs) ?? await getEvent(nycs) : null;
+  const currentNycsOpen = currentNycs && Date.parse(currentNycs.ends_at) > Date.now()
+    && (!("published" in currentNycs) || currentNycs.published) ? currentNycs : null;
+  const claimEvent = claimEnabled ? currentNycsOpen : null;
+  const invitedFor = typeof target === "string"
+    ? upcoming.find(e => e.id === target) ?? (target === nycs ? currentNycsOpen ?? undefined : undefined)
+    : undefined;
   if (!more && linked?.length && (!invitedFor || linked.some(e=>e.event_id === invitedFor.id))) {
     return redirect({href:"/haendler/profil",locale});
   }
   const mine = me?.nickname ? await getMyDealerOverview(me) : { events: [], demo: false };
-  if (!more && !invitedFor && mine.events.length > 0) redirect({ href: "/profil", locale });
   // Beispiel-Messen der Händler-Ansicht des Teams zählen nicht als Freigabe
   const approved = mine.demo ? [] : mine.events;
   const again = approved.length > 0 || Boolean(linked?.length);
@@ -54,6 +66,10 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
     if (error) console.error("my_dealer_requests", error.message);
     requests = Array.isArray(data) ? (data as MyRequest[]) : [];
   }
+  const nycsRequest = requests.find(r => r.event_id === nycs);
+  const canClaim = Boolean(claimEvent && !approved.some(e => e.event_id === nycs)
+    && (!nycsRequest || nycsRequest.status === "pending"));
+  if (!more && !invitedFor && mine.events.length > 0 && !canClaim) redirect({ href: "/profil", locale });
   const asked = new Set([...requests.map((r) => r.event_id), ...approved.map((e) => e.event_id), ...(linked ?? []).map((e) => e.event_id)]);
   const open = (invitedFor ? [invitedFor] : upcoming).filter((e) => !asked.has(e.id)).slice(0, 10)
     .map((e) => ({ id: e.id, label: [e.name, eventDay(e, locale)].filter(Boolean).join(" · ") }));
@@ -83,6 +99,8 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
       {me && !me.nickname && !portal && (
         <a href={`/${locale}/weiter/haendler${invitedFor ? `-${invitedFor.id}` : ""}`} className="btn-primary min-h-11 w-full text-center">{tp("complete")}</a>
       )}
+
+      {canClaim && <DealerSelfClaimForm locale={locale} pendingRequest={nycsRequest?.status === "pending"} />}
 
       <section className="space-y-3" aria-labelledby="haendler-messen" data-testid="dealer-events">
         <div>
