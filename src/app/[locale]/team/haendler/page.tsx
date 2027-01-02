@@ -11,7 +11,7 @@ import { dealerOutreach, type DealerBookingRow } from "@/lib/dealer-outreach";
 import { hasDasKHallPlan } from "@/lib/event-hall-plan";
 import { FLOOR_DEALERS, standLabel } from "@/lib/event-floor-plan";
 import { createClient } from "@/lib/supabase/server";
-import { decideDealer } from "@/lib/actions/dealer-accounts";
+import { Decide } from "./decide-form";
 import { BulkOutreach } from "./bulk-outreach";
 import { InviteForm } from "./invite-form";
 
@@ -25,18 +25,6 @@ type Pending = {
   user_id: string; event_id: string; event: string; nickname: string | null;
   name: string; note: string | null; created_at: string; booking: string | null;
 };
-
-/** Knopf fürs Team: freigeben, ablehnen oder Freigabe zurücknehmen */
-function Decide({ user, event, approve, label }: { user: string; event: string; approve: boolean; label: string }) {
-  return (
-    <form action={decideDealer}>
-      <input type="hidden" name="user" value={user} />
-      <input type="hidden" name="event" value={event} />
-      <input type="hidden" name="approve" value={approve ? "1" : "0"} />
-      <button className={`min-h-11 w-full ${approve ? "btn-primary" : "btn-ghost"}`}>{label}</button>
-    </form>
-  );
-}
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/team/haendler">): Promise<Metadata> {
   const { locale } = await params;
@@ -131,7 +119,7 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
               </>
             )}
             {!failed && a.bookings.length > 0 && (
-              <details>
+              <details open={a.bookings.some(b => b.user_id && !b.status && (mode === "off" || b.portal !== "preview"))}>
               <summary className="link min-h-11 cursor-pointer py-3 text-sm font-bold">{outreach("bookingDetails")}</summary>
               <ul className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
                 {a.bookings.map((b, index) => (
@@ -143,7 +131,7 @@ export default async function TeamDealerAccountsPage({ params }: PageProps<"/[lo
                       {hasPlan && standOf(b.odoo_partner_id) && <span className="text-xs text-cream/60"> · {t("standShort", { nr: standLabel(standOf(b.odoo_partner_id)!) })}</span>}
                     </span>
                     {b.nickname && <Link href={`/u/${b.nickname}`} className="link max-w-full text-xs [overflow-wrap:anywhere]">@{b.nickname}</Link>}
-                    {b.nickname && <span className="text-xs text-cream/60">{t(`status_${b.status ?? "none"}`)}</span>}
+                    {b.user_id ? <span className="text-xs text-cream/60">{t(`status_${b.status ?? "none"}`)}</span> : <span className="text-xs text-cream/60">{t("noMatchedAccount")}</span>}
                     {b.user_id && !b.status && (mode === "off" || b.portal !== "preview") && <Decide user={b.user_id} event={e.id} approve label={t("approve")} />}
                   </li>
                 ))}

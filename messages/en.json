@@ -3109,6 +3109,12 @@
     "message": "Hi everyone! If you are exhibiting at {event}, you can now apply for a dealer profile in the TRACACON app. Once approved, you can show off your shop and listings. Sign in with your existing account or register for free. Apply here: {url}"
   },
   "DealerAccounts": {
+    "noMatchedAccount": "No verified app account with the booking email",
+    "decisionSaving": "Saving …",
+    "decisionSaved": "Approval status saved.",
+    "decisionError_invalid": "No matching account. Check the booking and verified app email.",
+    "decisionError_forbidden": "Not permitted. Sign in again as team or admin.",
+    "decisionError_generic": "Could not save approval status. Please try again.",
     "reviewSent": "Thanks! The team will check your booking. Keep using your existing account.",
     "reviewButton": "Ask the team to check my booking",
     "badge": "Dealer",
