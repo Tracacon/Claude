@@ -1,6 +1,6 @@
 import "server-only";
 import { portalBookings, portalMode, type PortalOwner } from "./dealer-portal";
-import { approvedFloorBrands } from "./event-floor-dealers";
+import { applyDasKDealerReplacements, approvedFloorBrands } from "./event-floor-dealers";
 import { hasDasKHallPlan } from "./event-hall-plan";
 import { fixBrand } from "@/lib/brand";
 import {
@@ -276,7 +276,7 @@ export async function fetchOdooEvents(since: Date, onBookings?: (b: OdooBookings
       const x = extras?.get(e.odoo_id);
       if (extras) Object.assign(details, { dealers: x?.dealers ?? [], tables: x?.tables ?? null,
         ...(hasDasKHallPlan(e) ? {floor_brands: x?.floor_brands ?? {}} : {}) });
-      if (Object.keys(details).length) e.details = details;
+      if (Object.keys(details).length) e.details = extras && e.odoo_id === 9 && hasDasKHallPlan(e) ? applyDasKDealerReplacements(details) : details;
     }
     if (extras && onBookings) {
       onBookings(upcoming.map((e) => ({ odoo_id: e.odoo_id, bookings: extras.get(e.odoo_id)?.bookings ?? [] })));

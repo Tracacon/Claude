@@ -84,7 +84,9 @@ describe("Odoo Händlerportal",()=>{
     expect(contacts).toHaveBeenCalledWith([{odoo_id:9,bookings:[expect.objectContaining({email,portal_uid:511})]}]);
     expect(models).not.toContain("account.move");
     expect(JSON.stringify(events)).not.toMatch(/@example|portal_uid|partner_id|portal_reason/);
-    expect(events[0].details?.dealers).toHaveLength(1);
+    // Nur der Odoo-genehmigte Shop, zusätzlich die zwei vom Veranstalter
+    // bestätigten neutralen Standlabels für genau diesen Termin (keine Kontofreigabe).
+    expect(events[0].details?.dealers?.map(d => d.name)).toEqual(["Shop", "Danijel Be.", "Maximilian Sc."]);
   });
 
   it("liefert Planname und Logo nach dem Haken auch ohne ein App-Konto",async()=>{
@@ -98,7 +100,10 @@ describe("Odoo Händlerportal",()=>{
     expect(JSON.stringify(brands)).not.toMatch(/@example|portal_uid|partner_id/);
     odoo("res.users",false);
     const [notApproved] = await fetchOdooEvents(new Date("2026-01-01"));
-    expect(notApproved.details?.floor_brands).toEqual({});
+    expect(notApproved.details?.floor_brands).toEqual({
+      36: { name: "Danijel Be.", logo: null },
+      47: { name: "Maximilian Sc.", logo: null },
+    });
   });
 
   it("unterscheidet fehlende Odoo-Leserechte von einer leeren Händlerliste",async()=>{
