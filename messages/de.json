@@ -3828,9 +3828,11 @@
     }
   },
   "Hall": {
+    "provisional": "Vorläufig, wird abgeglichen",
     "batchPending": "{count} Tipps noch nicht übertragen · Änderung {delta} Personen.",
     "batchWaitHint": "Sie sind auf diesem Handy gesichert, in deiner Zahl schon enthalten und werden automatisch übertragen. Bitte auf dieser Seite bleiben.",
     "batchRetryHint": "Die Tipps sind gesichert und in deiner Zahl schon enthalten. Nicht erneut zählen. Verbindung prüfen und bei anhaltender Störung die Einlassleitung informieren.",
+    "batchRestoredHint": "Diese Tipps sind von vor dem Neuladen und gesichert. Die App gleicht sie gerade ab, bis dahin ist die Zahl vorläufig. Nicht erneut zählen.",
     "batchRetry": "Übertragung erneut versuchen",
     "batchStorage": "Lokale Zählsicherung nicht verfügbar oder eine alte Zählung ist offen. Nicht weiter tippen; Einlassleitung informieren und von Hand mitzählen.",
     "title": "Auslastung der Halle",
@@ -3919,6 +3921,7 @@
     "batchPending": "{count} Tipps noch nicht übertragen · Änderung {delta} Personen.",
     "batchWaitHint": "Sie sind auf diesem Handy gesichert, in deiner Zahl schon enthalten und werden automatisch übertragen. Bitte auf dieser Seite bleiben.",
     "batchRetryHint": "Die Tipps sind gesichert und in deiner Zahl schon enthalten. Nicht erneut zählen. Verbindung prüfen und bei anhaltender Störung die Einlassleitung informieren.",
+    "batchRestoredHint": "Diese Tipps sind von vor dem Neuladen und gesichert. Die App gleicht sie gerade ab, bis dahin ist die Zahl vorläufig. Nicht erneut zählen.",
     "batchRetry": "Übertragung erneut versuchen",
     "batchStorage": "Lokale Zählsicherung nicht verfügbar oder eine alte Zählung ist offen. Nicht weiter tippen; Einlassleitung informieren und von Hand mitzählen.",
     "security": "Security · Gastzugang",

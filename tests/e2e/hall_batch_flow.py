@@ -70,6 +70,37 @@ with sync_playwright() as pw:
         team.unroute("**/zaehler?probe=1")
         team.reload(wait_until="domcontentloaded")
         expect(team.get_by_test_id("hall-mine")).to_have_text("Von dir gezählt: 89")
+        # Saved on the server, answer lost, page reloaded: never counted twice on screen, at the entrance and the exit
+        team.on("dialog",lambda d:d.accept())
+        team.add_init_script("""window.halls=[];new MutationObserver(()=>{const e=document.querySelector('[data-testid="hall-inside"]');
+          if(e&&window.halls.at(-1)!==e.textContent)window.halls.push(e.textContent);}).observe(document,{childList:true,characterData:true,subtree:true});""")
+        for five,inside,mine in (("5 Personen mit Bändchen rein","94","94"),("5 Personen raus","89","5")):
+            if mine=="5":
+                team.get_by_role("button",name="Zählstelle wechseln").click()
+                team.get_by_role("button",name=re.compile("^Ausgang")).click()
+            gone=[]
+            def lose_tick(route):
+                if '"ops"' in (route.request.post_data or ""):
+                    if not gone:
+                        assert route.fetch().ok
+                        gone.append(1)
+                    route.abort()
+                else:
+                    route.continue_()
+            team.route("**/zaehler?probe=1",lose_tick)
+            team.get_by_role("button",name=five).click()
+            expect(team.get_by_test_id("hall-pending")).to_be_visible()
+            assert gone
+            team.reload(wait_until="domcontentloaded")
+            expect(team.get_by_test_id("hall-provisional")).to_be_visible()
+            expect(team.get_by_test_id("hall-pending")).to_contain_text("vor dem Neuladen")
+            expect(team.get_by_test_id("hall-inside").first).to_have_text(inside)
+            expect(team.get_by_test_id("hall-mine")).to_have_text("Von dir gezählt: "+mine)
+            team.unroute("**/zaehler?probe=1")
+            expect(team.get_by_test_id("hall-saving")).to_have_attribute("data-saved","true")
+            expect(team.get_by_test_id("hall-provisional")).to_have_count(0)
+            expect(team.get_by_test_id("hall-inside").first).to_have_text(inside)
+            assert team.evaluate("window.halls")==[inside],team.evaluate("window.halls")
         # Guest identity and independent counter, rapid taps with a disconnected phone.
         team.get_by_role("button",name="Security-Gastzugang · QR-Code").click()
         team.get_by_role("button",name="Neuen Einmal-QR erstellen").click()

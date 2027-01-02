@@ -3828,9 +3828,11 @@
     }
   },
   "Hall": {
+    "provisional": "Provisional, being matched",
     "batchPending": "{count} taps not sent yet · Change of {delta} people.",
     "batchWaitHint": "They are kept on this phone, already included in your number and sent automatically. Please stay on this page.",
     "batchRetryHint": "The taps are kept and already included in your number. Do not count them again. Check the connection and notify admissions management if the problem persists.",
+    "batchRestoredHint": "These taps are from before the reload and are kept. The app is matching them now; until then the number is provisional. Do not count them again.",
     "batchRetry": "Retry transmission",
     "batchStorage": "Local count backup unavailable or an older count is pending. Stop tapping; inform admissions management and count manually.",
     "title": "Hall occupancy",
@@ -3919,6 +3921,7 @@
     "batchPending": "{count} taps not sent yet · Change of {delta} people.",
     "batchWaitHint": "They are kept on this phone, already included in your number and sent automatically. Please stay on this page.",
     "batchRetryHint": "The taps are kept and already included in your number. Do not count them again. Check the connection and notify admissions management if the problem persists.",
+    "batchRestoredHint": "These taps are from before the reload and are kept. The app is matching them now; until then the number is provisional. Do not count them again.",
     "batchRetry": "Retry transmission",
     "batchStorage": "Local count backup unavailable or an older count is pending. Stop tapping; inform admissions management and count manually.",
     "security": "Security · guest access",

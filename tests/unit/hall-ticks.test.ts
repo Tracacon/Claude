@@ -32,6 +32,11 @@ describe("count queue",()=>{
   while(now<160_000){now+=hallSendDelay(sent?0:HALL_FIRST_DELAY,last,now);last=now;sent++;now+=150;}
   expect(sent).toBeLessThanOrEqual(21);
  });
+ it("does not add taps from before a reload to the confirmed stand",()=>{
+  const b=new HallTickBuffer([op(1,5)]);b.add(op(2));
+  expect([b.delta,b.freshDelta,b.restored]).toEqual([6,1,true]);
+  b.acknowledge([op(1,5)]);expect([b.delta,b.freshDelta,b.restored]).toEqual([1,1,false]);
+ });
  it("adds own taps to the shown numbers only, in the right direction",()=>{
   const hall={inside:10,capacity:20,at:null,band:4,out:2,me:"a",people:[{id:"a",name:"A",station:"band",active:true,band:3,out:1},{id:"b",name:"B",station:"band",active:true,band:1,out:1}]} as unknown as KasseHall;
   const up=withOwnTaps(hall,"band",5);

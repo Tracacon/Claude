@@ -3,8 +3,8 @@ import {useCallback,useEffect,useRef,useState,type RefObject} from "react";
 import {HallTickBuffer,HALL_BATCH_INTERVAL,HALL_FIRST_DELAY,HALL_LATE_AFTER,hallSendDelay,loadHallTicks,saveHallTick,removeHallTick,type HallDelta,type HallTick,type SavedHallTick} from "@/lib/hall-ticks";
 
 type Send=(ops:HallTick[])=>Promise<{error?:string}|void>;
-type View={scope:string|null;count:number;delta:number;error:string;storageWarning:boolean;restored:boolean;acks:number};
-const empty:View={scope:null,count:0,delta:0,error:"",storageWarning:false,restored:false,acks:0};
+type View={scope:string|null;count:number;delta:number;fresh:number;error:string;storageWarning:boolean;restored:boolean;acks:number};
+const empty:View={scope:null,count:0,delta:0,fresh:0,error:"",storageWarning:false,restored:false,acks:0};
 
 /** One local queue per event, mode, station and verified user/guest. A lost response retries the same UUIDs. */
 export function useHallTicks(scope:string|null,send:Send,pendingRef:RefObject<boolean>){
@@ -27,7 +27,7 @@ export function useHallTicks(scope:string|null,send:Send,pendingRef:RefObject<bo
 
   const publish=useCallback(()=>{
     pendingRef.current=buffer.current.pending>0;
-    setView({scope:scopeRef.current,count:buffer.current.pending,delta:buffer.current.delta,error:error.current,storageWarning:storageWarning.current,restored:restoredPending.current,acks:acks.current});
+    setView({scope:scopeRef.current,count:buffer.current.pending,delta:buffer.current.delta,fresh:buffer.current.freshDelta,error:error.current,storageWarning:storageWarning.current,restored:restoredPending.current,acks:acks.current});
   },[pendingRef]);
   // Recurring drain keeps at most one network request in flight. The first tap after a pause goes out
   // at once; while tapping continues, a request starts no more frequently than every three seconds. A failed request never removes an operation from the buffer.
@@ -61,7 +61,7 @@ export function useHallTicks(scope:string|null,send:Send,pendingRef:RefObject<bo
         blocked.current=result.error!=="unavailable";
         retryDelay.current=Math.min(60000,retryDelay.current*2);
       }else {
-        buffer.current.acknowledge(batch);if(!buffer.current.pending)restoredPending.current=false;retryDelay.current=HALL_BATCH_INTERVAL;acks.current++;
+        buffer.current.acknowledge(batch);restoredPending.current=buffer.current.restored;retryDelay.current=HALL_BATCH_INTERVAL;acks.current++;
       }
       publish();
       schedule(result?.error?retryDelay.current:0);
@@ -112,5 +112,5 @@ export function useHallTicks(scope:string|null,send:Send,pendingRef:RefObject<bo
     return true;
   },[scope,view.scope,publish]);
   const retry=useCallback(()=>window.dispatchEvent(new Event("tc-hall-retry")),[]);
-  return {...view,late:waiting&&(!!view.error||view.storageWarning||view.restored||lateAt===view.acks),shown:scope===view.scope?view.delta:0,ready:scope!==null&&scope===view.scope&&!view.storageWarning&&(!view.error||view.error==="unavailable"),enqueue,retry};
+  return {...view,late:waiting&&(!!view.error||view.storageWarning||view.restored||lateAt===view.acks),shown:scope===view.scope?view.fresh:0,ready:scope!==null&&scope===view.scope&&!view.storageWarning&&(!view.error||view.error==="unavailable"),enqueue,retry};
 }

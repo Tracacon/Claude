@@ -47,9 +47,14 @@ export function withOwnTaps(hall:KasseHall,station:HallStation,delta:number):Kas
 /** Separate the sent snapshot from taps arriving while a request is in flight. */
 export class HallTickBuffer {
   private entries:SavedHallTick[];
-  constructor(initial:SavedHallTick[]=[]){this.entries=[...initial];}
+  private old:Set<string>;
+  constructor(initial:SavedHallTick[]=[]){this.entries=[...initial];this.old=new Set(initial.map(x=>x.op));}
   get pending(){return this.entries.length;}
   get delta(){return tickDelta(this.entries);}
+  /** Taps from before a reload: the server may or may not have them already. */
+  get restored(){return this.entries.some(x=>this.old.has(x.op));}
+  /** Only taps made since loading are certainly missing in the confirmed stand. */
+  get freshDelta(){return tickDelta(this.entries.filter(x=>!this.old.has(x.op)));}
   add(entry:SavedHallTick){if(!this.entries.some(x=>x.op===entry.op))this.entries.push(entry);}
   batch():HallTick[]{return this.entries.slice(0,HALL_BATCH_LIMIT).map(({op,delta})=>({op,delta}));}
   acknowledge(ops:readonly HallTick[]){const ids=new Set(ops.map(o=>o.op));this.entries=this.entries.filter(o=>!ids.has(o.op));}

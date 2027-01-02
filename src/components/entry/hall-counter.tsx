@@ -200,7 +200,8 @@ export function HallCounter({ event, rehearsal, admin, station = false, compact 
   },[counting,event,rehearsal,actor,run]);
   const ticks=useHallTicks(scope,sendBatch,localPending);
   // Anzeige sofort beim Tippen; alle Prüfungen und Korrekturen rechnen weiter mit dem bestätigten Stand
-  const shown=hall&&counting?withOwnTaps(hall,counting,ticks.shown):hall;
+  // Nach dem Neuladen ist offen, ob alte Tipps schon gebucht sind: dann die Halle nur mit dem bestätigten Stand zeigen
+  const shown=hall&&counting&&!ticks.restored?withOwnTaps(hall,counting,ticks.shown):hall;
 
   // Gewählte Zählstelle merken, damit ein Neuladen nicht aus der Zählung wirft
   useEffect(() => {
@@ -236,7 +237,7 @@ export function HallCounter({ event, rehearsal, admin, station = false, compact 
   return <div className="space-y-3" data-testid="hall-counter">
     {/* Kurz oben: so voll ist es gerade */}
     {shown && <div className="card flex items-baseline justify-between gap-2 py-3" data-testid="hall-top">
-      <span className="font-bold">{t("now")}</span>
+      <span className="font-bold">{t("now")}{ticks.late&&<small className="block text-danger" data-testid="hall-provisional">{t("provisional")}</small>}</span>
       <b className="text-3xl font-black tabular-nums" data-testid="hall-inside">{shown.inside}{shown.capacity ? <span className="text-cream/60"> / {shown.capacity}</span> : null}</b>
     </div>}
     {hall?.people && hall.paidWait == null && <p role="alert" className="rounded-xl border-2 border-danger bg-danger/10 p-2 text-sm font-bold">{t("paidWaitMissing")}</p>}
@@ -265,7 +266,7 @@ export function HallCounter({ event, rehearsal, admin, station = false, compact 
       <p className="text-lg font-bold tabular-nums" data-testid="hall-mine">{t("mine", { count: mineCount+ticks.shown })}</p>
       <p className="text-sm text-cream/75" data-testid="hall-saving" data-saved={!ticks.count}>{ticks.count?t("saving"):t("saved")}</p>
       {ticks.late && <div role="status" className="rounded-xl border-2 border-sun bg-sun/15 p-3 font-bold" data-testid="hall-pending">
-        <p>{t("batchPending",{count:ticks.count,delta:ticks.delta})}</p><p className="text-sm">{t(ticks.error?"batchRetryHint":"batchWaitHint")}</p>
+        <p>{t("batchPending",{count:ticks.count,delta:ticks.delta})}</p><p className="text-sm">{t(ticks.restored?"batchRestoredHint":ticks.error?"batchRetryHint":"batchWaitHint")}</p>
         {ticks.error&&<button type="button" className="btn-ghost min-h-11 w-full" onClick={ticks.retry}>{t("batchRetry")}</button>}
       </div>}
       {ticks.storageWarning&&<p role="alert" className="error">{t("batchStorage")}</p>}

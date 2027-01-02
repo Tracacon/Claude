@@ -145,7 +145,7 @@ export function HallGuestCounter({event}:{event:string}) {
       <p className="text-sm text-cream/75">{t("ends",{time:new Date(state.expires).toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Berlin"})})}</p>
     </section>}
     {ticks.late&&state&&<section role="status" className="card space-y-2 border-2 border-sun" data-testid="hall-guest-pending">
-      <p className="font-bold">{t("batchPending",{count:ticks.count,delta:ticks.delta})}</p><p>{t(ticks.error?"batchRetryHint":"batchWaitHint")}</p>
+      <p className="font-bold">{t("batchPending",{count:ticks.count,delta:ticks.delta})}</p><p>{t(ticks.restored?"batchRestoredHint":ticks.error?"batchRetryHint":"batchWaitHint")}</p>
       {ticks.error&&<button className="btn-primary w-full" onClick={ticks.retry}>{t("retry")}</button>}
     </section>}
     {(ticks.storageWarning||legacyWarning)&&<p role="alert" className="error">{t("batchStorage")}</p>}
