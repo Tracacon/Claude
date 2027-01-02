@@ -21,6 +21,21 @@ beforeAll(async()=>{
  await t.db.query("insert into public.dealer_approvals(user_id,event_id,name,status,source) values ($1,$2,'Dealer','approved','booking'),($3,$4,'Other','approved','booking')",[dealer,event,other,event2]);
  await rpc(admin,"catering_admin_staff($1,$2,true)",[event,cat]);
 });
+
+it("admin setup loads approved dealers directly and keeps photo capability after the catch-up script",async()=>{
+ const opts=await rpc<{dealers:{id:string;name:string;stands:number[]}[]}>(admin,"catering_admin_get($1)",[event]);
+ expect(opts.dealers).toEqual([{id:dealer,name:"Dealer",stands:[]}]);
+ await expect(rpc(dealer,"catering_admin_get($1)",[event])).rejects.toThrow(/forbidden/);
+ // Reproduce re-running the base function from the published combined SQL, without activating the real NYCS.
+ const catchup=readFileSync("supabase/nachholen/nycs-messebetrieb-komplett.sql","utf8");
+ const definition=catchup.match(/create or replace function public\.catering_get\([\s\S]*?end;\$\$;/i)?.[0];
+ expect(definition).toBeTruthy();
+ await t.db.exec(definition!);
+ expect(await rpc(admin,"catering_get($1,true)",[event])).toMatchObject({photo_supported:true,menu:[]});
+ // Restore the exact production migration after probing the catch-up definition.
+ await t.db.exec(readFileSync("supabase/migrations/20270102095742_catering_restore_product_photos_and_dealer_approval.sql","utf8"));
+});
+
 it("private JPEG storage, only admins can upload scoped objects",async()=>{
  expect((await t.db.query("select public,file_size_limit,allowed_mime_types from storage.buckets where id='catering-photos'")).rows[0]).toEqual({public:false,file_size_limit:524288,allowed_mime_types:["image/jpeg"]});
  await expect(upload(dealer,path1)).rejects.toThrow(/row-level security/);
