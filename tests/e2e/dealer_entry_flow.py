@@ -54,7 +54,8 @@ with sync_playwright() as pw:
     dealer_page(g)
     g.screenshot(path=f"{OUT}/2-haendler-gast.png", full_page=True)
     events = g.get_by_test_id("dealer-events").bounding_box()["y"]
-    assert events < g.get_by_text("Du hast schon einen Tisch gebucht?").bounding_box()["y"]
+    assert g.get_by_test_id("dealer-account-entry").bounding_box()["y"] < events
+    assert g.get_by_test_id("dealer-account-entry").get_by_role("link").first.get_attribute("href").endswith("?registrieren=1")
     g.get_by_test_id("dealer-events").get_by_role("link").first.click()
     expect(g).to_have_url(re.compile(r"/de/termine/[0-9a-f-]+#haendler$"))
     for path in ("anmelden", "registrieren"):

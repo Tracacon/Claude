@@ -68,6 +68,22 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
         { href: "/meine-inserate", icon: "bag", label: t("hubMineShop"), hint: t("hubMineShopHint") },
       ]} />}
 
+      {!me && !portal && (
+        <section className="card space-y-3 border-brand/50" data-testid="dealer-account-entry">
+          <h2 className="text-lg font-bold">{t("hubLogin")}</h2>
+          <p className="text-sm text-cream/85">{t("hubLoginHint")}</p>
+          <div className="grid gap-2">
+            {/* Kein Vorabladen: /weiter merkt sich das Ziel in einem Cookie */}
+            <a href={`/${locale}/weiter/haendler${invitedFor ? `-${invitedFor.id}` : ""}?registrieren=1`} className="btn-primary min-h-11 text-center">{t("hubRegister")}</a>
+            <a href={`/${locale}/weiter/haendler${invitedFor ? `-${invitedFor.id}` : ""}`} className="btn-ghost min-h-11 text-center">{t("hubLoginButton")}</a>
+          </div>
+        </section>
+      )}
+
+      {me && !me.nickname && !portal && (
+        <a href={`/${locale}/weiter/haendler${invitedFor ? `-${invitedFor.id}` : ""}`} className="btn-primary min-h-11 w-full text-center">{tp("complete")}</a>
+      )}
+
       <section className="space-y-3" aria-labelledby="haendler-messen" data-testid="dealer-events">
         <div>
           <h2 id="haendler-messen" className="text-xl font-bold">{t("hubEventsTitle")}</h2>
@@ -128,17 +144,7 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
             </details>
           ) : <DealerRequestForm events={open} shopName={shopName} />)}
         </section>
-      ) : portal ? null : (
-        <section className="card space-y-3">
-          <p className="font-semibold">{t("hubLogin")}</p>
-          <div className="flex flex-wrap gap-2">
-            {/* Kein Vorabladen: /weiter merkt sich das Ziel in einem Cookie */}
-            <a href={`/${locale}/weiter/haendler${invitedFor ? `-${invitedFor.id}` : ""}`} className="btn-primary flex-1">{t("hubLoginButton")}</a>
-            <a href={`/${locale}/weiter/haendler${invitedFor ? `-${invitedFor.id}` : ""}?registrieren=1`} className="btn-ghost flex-1">{t("hubRegister")}</a>
-          </div>
-          <p className="hint mt-0">{t("hubLoginHint")}</p>
-        </section>
-      )}
+      ) : null}
     </div>
   );
 }

@@ -38,7 +38,11 @@ export function ResetForm({ botKey }: { botKey?: string | null }) {
             <FormError code={requestState.errors?._form} />
             <button type="submit" className="btn-primary w-full" disabled={requesting}>{t("sendCode")}</button>
           </form>
-          <Link href="/anmelden" className="link text-sm">← {t("backToLogin")}</Link>
+          <div className="space-y-3">
+            <Link href="/anmelden" className="link inline-flex min-h-11 items-center text-sm">← {t("backToLogin")}</Link>
+            <p className="text-sm text-cream/80">{t("noCodeHelp")}</p>
+            <Link href="/registrieren" className="btn-ghost w-full min-h-11 text-center">{t("createAppAccount")}</Link>
+          </div>
         </>
       )}
 
@@ -59,6 +63,8 @@ export function ResetForm({ botKey }: { botKey?: string | null }) {
               <BotCheck siteKey={botKey} attempt={requestState} />
             </form>
           </div>
+          <p className="text-sm text-cream/80">{t("noCodeHelp")}</p>
+          <Link href="/registrieren" className="btn-ghost min-h-11 w-full text-center">{t("createAppAccount")}</Link>
         </>
       )}
 
