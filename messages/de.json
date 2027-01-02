@@ -3107,6 +3107,12 @@
     "message": "Hallo zusammen! Wenn ihr bei {event} ausstellt, könnt ihr jetzt euer Händlerprofil in der TRACACON-App beantragen. Nach Freigabe könnt ihr euch und eure Angebote in der App präsentieren. Meldet euch mit eurem bestehenden Konto an oder registriert euch kostenlos. Hier geht’s zum Antrag: {url}"
   },
   "DealerAccounts": {
+    "noMatchedAccount": "Kein bestätigtes App-Konto unter Buchungs-E-Mail",
+    "decisionSaving": "Wird gespeichert …",
+    "decisionSaved": "Freigabestatus gespeichert.",
+    "decisionError_invalid": "Keine eindeutige Kontozuordnung. Buchung und bestätigte App-E-Mail prüfen.",
+    "decisionError_forbidden": "Keine Berechtigung. Bitte erneut als Team oder Admin anmelden.",
+    "decisionError_generic": "Freigabestatus konnte nicht gespeichert werden. Bitte erneut versuchen.",
     "reviewSent": "Danke! Das Team prüft die Zuordnung deiner Buchung. Nutze bis dahin dein bestehendes Konto.",
     "reviewButton": "Buchung prüfen lassen",
     "badge": "Händler",
