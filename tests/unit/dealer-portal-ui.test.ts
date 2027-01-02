@@ -92,3 +92,14 @@ it("führt verbundene Händler von der Übersicht weiter in ihr Profil",async()=
   expect(html).toContain("/haendler/profil");
   expect(html).toContain("Freie Messe");
 });
+
+
+it("stellt im bisherigen Händlerzugang das App-Konto vor die Messe-Liste und bewahrt das konkrete Ziel",async()=>{
+  vi.stubEnv("TRACACON_DEALER_PORTAL","off");
+  state.profile.mockResolvedValueOnce(null);
+  const html=renderToStaticMarkup(await DealerHubPage({...page,searchParams:Promise.resolve({messe:"messe"})}));
+  expect(html.indexOf("dealer-account-entry")).toBeLessThan(html.indexOf("dealer-events"));
+  expect(html).toContain("/de/weiter/haendler-messe?registrieren=1");
+  expect(html).toContain("Dein Konto auf tracacon.de ist nicht dein App-Konto");
+  expect(html.indexOf("Erstmals hier? App-Konto erstellen")).toBeLessThan(html.indexOf("Ich habe bereits ein App-Konto"));
+});
