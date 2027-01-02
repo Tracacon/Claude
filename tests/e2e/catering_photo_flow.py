@@ -17,9 +17,10 @@ def pixels(page,color):
     return base64.b64decode(page.evaluate("(color)=>{const c=document.createElement('canvas');c.width=48;c.height=48;const x=c.getContext('2d');x.fillStyle=color;x.fillRect(0,0,48,48);return c.toDataURL('image/png').split(',')[1]}",color))
 def photo(form,page,color,camera=False):
     chooser=form.get_by_label("Foto aufnehmen" if camera else "Bild auswählen",exact=True)
+    expect(chooser).to_be_enabled(timeout=12000)
     if camera:expect(chooser).to_have_attribute("capture","environment")
     chooser.set_input_files(dict(name="synthetic.png",mimeType="image/png",buffer=pixels(page,color)))
-    expect(form.get_by_alt_text("Produktfoto-Vorschau")).to_be_visible(timeout=15000)
+    expect(form.get_by_alt_text("Produktfoto-Vorschau")).to_have_attribute("src",re.compile(r"^blob:"),timeout=15000)
 with sync_playwright() as pw:
     with pw.chromium.launch(executable_path=os.environ.get("CHROME_PATH"),args=["--no-sandbox","--disable-dev-shm-usage"]) as browser:
         admin=browser.new_context(viewport={"width":360,"height":800}).new_page()
@@ -59,6 +60,7 @@ with sync_playwright() as pw:
         expect(dealer.get_by_text("Beschreibung geändert")).to_be_visible(timeout=12000)
         image=dealer.get_by_alt_text("Testsnack",exact=True)
         expect(image).to_be_visible()
+        image.scroll_into_view_if_needed()
         dealer.wait_for_function("(sel)=>{const img=document.querySelector(sel);return img&&img.complete&&img.naturalWidth>0}",arg="img[alt=Testsnack]",timeout=12000)
         response=dealer.request.get(base+url)
         assert response.status==200 and response.headers["cache-control"].startswith("private, no-store")
@@ -70,9 +72,16 @@ with sync_playwright() as pw:
         dealer.get_by_role("button",name="Snacks",exact=True).click()
         expect(dealer.get_by_alt_text("Testsnack",exact=True)).to_be_visible()
         assert dealer.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        admin.bring_to_front()
+        setup=admin.locator("details").filter(has=admin.get_by_text("Catering einrichten",exact=True)).first
+        if setup.get_attribute("open") is None:setup.locator("summary").first.click()
+        edit=admin.locator("details").filter(has=admin.locator("summary").get_by_text(re.compile("Testsnack · 2,50"))).last
+        if edit.get_attribute("open") is None:edit.locator("summary").click()
+        form=edit.locator("form")
         form.get_by_role("button",name="Foto entfernen",exact=True).click()
         form.get_by_role("button",name="Speichern").click()
         expect(edit.locator("summary img")).to_have_count(0,timeout=12000)
+        dealer.bring_to_front()
         expect(dealer.get_by_alt_text("Testsnack",exact=True)).to_have_count(0,timeout=15000)
         assert dealer.request.get(base+url).status==404
         print("OK: 360px admin camera/gallery preview, create, text-only preserve, replace, private photo API, 390px dealer filter, remove and unauthorized denial")

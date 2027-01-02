@@ -45,11 +45,12 @@ export function Catering({locale,staff,admin}:Props) {
   const requestId=useRef<string|null>(null);
   const pendingRequest=useRef<{stand:number;items:{id:string;qty:number;price_cents:number}[];event:string}|null>(null);
   const generation=useRef(0);
-  const inFlight=useRef(false);
+  const inFlight=useRef<Promise<void>|null>(null);
   const db=useRef<ReturnType<typeof createClient>|null>(null);
-  const api=useCallback(async<T,>(fn:string,args:Record<string,unknown>)=> {
+  const api=useCallback(async<T,>(fn:string,args:Record<string,unknown>,timeout?:number)=> {
     db.current ??= createClient();
-    const res=await db.current.rpc(fn,args);
+    const query=db.current.rpc(fn,args);
+    const res=await (timeout?query.abortSignal(AbortSignal.timeout(timeout)):query);
     if(res.error) throw Error(res.error.message);
     return res.data as T;
   },[]);
@@ -61,20 +62,27 @@ export function Catering({locale,staff,admin}:Props) {
     }).catch(()=>{if(active){setEvents([]);setNotice(t.error);}});
     return()=>{active=false;};
   },[api,staff,t.error]);
-  const load=useCallback(async()=>{
-    if(!event||inFlight.current)return;
+  const load=useCallback(async(force=false)=>{
+    if(!event)return;
     const g=generation.current;
-    inFlight.current=true;
-    try{
-      const d=await api<Data>("catering_get",{p_event:event,p_staff:staff});
-      const o=admin?await api<Options>("catering_admin_get",{p_event:event}):null;
+    while(inFlight.current){
+      if(!force)return;
+      await inFlight.current;
       if(g!==generation.current)return;
-      setData(d);setOptions(o);setLast(Date.now());setOnline(true);
-    }catch{if(g===generation.current)setOnline(false);}
-    finally{inFlight.current=false;}
+    }
+    const current=(async()=>{
+      try{
+        const d=await api<Data>("catering_get",{p_event:event,p_staff:staff},8000);
+        const o=admin?await api<Options>("catering_admin_get",{p_event:event},8000):null;
+        if(g!==generation.current)return;
+        setData(d);setOptions(o);setLast(Date.now());setOnline(true);
+      }catch{if(g===generation.current)setOnline(false);}
+    })();
+    inFlight.current=current;
+    try{await current;}finally{if(inFlight.current===current)inFlight.current=null;}
   },[event,staff,admin,api]);
   useEffect(()=>{
-    const initial=setTimeout(()=>void load(),0);
+    const initial=setTimeout(()=>void load(true),0);
     const timer=setInterval(()=>{if(document.visibilityState==="visible")void load();},6000);
     return()=>{clearTimeout(initial);clearInterval(timer);};
   },[load]);
@@ -85,9 +93,8 @@ export function Catering({locale,staff,admin}:Props) {
     if(busy)return false;
     setBusy(true);setNotice("");
     try{const result=await api(fn,{p_event:event,...args});if(result===false)throw Error("conflict");
-      setNotice(message);await load();return true;
-    }catch(e){const error=String(e);setNotice(error.includes("menu_changed")?t.priceChanged:error.includes("too_many_open")?t.tooMany:error.includes("setup_missing")?t.setupMissing:t.error);
-      await load();return false;
+      await load(true);setNotice(message);return true;
+    }catch(e){const error=String(e);await load(true);setNotice(error.includes("menu_changed")?t.priceChanged:error.includes("too_many_open")?t.tooMany:error.includes("setup_missing")?t.setupMissing:t.error);return false;
     }finally{setBusy(false);}
   };
   const saveItem=async(item:Item|undefined,args:Record<string,unknown>,photoAction:"keep"|"replace"|"remove",photo:Blob|null)=>{
@@ -205,7 +212,7 @@ function ConfigForm({data,t,busy,save}:{data:Data;t:Copy;busy:boolean;save:(enab
 function ProductImage({url,name}:{url?:string;name:string}){
   // Private API URLs and local object URLs cannot use the shared Next image cache.
   // eslint-disable-next-line @next/next/no-img-element
-  return url?<img src={url} alt={name} className="h-16 w-16 shrink-0 rounded-lg object-cover bg-night-3" loading="lazy" decoding="async"/>:null;
+  return url?<img src={url} alt={name} width={64} height={64} className="h-16 w-16 shrink-0 rounded-lg object-cover bg-night-3" loading="lazy" decoding="async"/>:null;
 }
 function ItemForm({event,item,t,busy,photoSupported,save}:{event:string;item?:Item;t:Copy;busy:boolean;photoSupported:boolean;save:(a:Record<string,unknown>,action:"keep"|"replace"|"remove",photo:Blob|null)=>Promise<boolean>}){
   const [name,setName]=useState(item?.name??"");const [category,setCategory]=useState<Category>(item?.category??"drink");const [price,setPrice]=useState(item?(item.price_cents/100).toFixed(2):"");const [available,setAvailable]=useState(item?.available??false);
@@ -224,7 +231,7 @@ function ItemForm({event,item,t,busy,photoSupported,save}:{event:string;item?:It
     return()=>{clearTimeout(timer);URL.revokeObjectURL(url);};
   },[photo]);
   async function choosePhoto(file:File|undefined){
-    if(!file||processing||saving)return;
+    if(!file||processing||saving||busy)return;
     setError("");setProcessing(true);
     try{
       if(!validCateringSource(file))throw Error("file");
@@ -262,11 +269,11 @@ function ItemForm({event,item,t,busy,photoSupported,save}:{event:string;item?:It
       {processing&&<p role="status">{t.photoPreparing}</p>}
       {error&&<p role="alert" className="text-sm">{error}</p>}
     </div>}
-    <label className="block">{t.name}<input className="input w-full" required maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label>
-    {photoSupported&&<label className="block">{t.description}<textarea className="input w-full" rows={2} maxLength={300} value={description} onChange={e=>setDescription(e.target.value)}/></label>}
-    <label className="block">{t.category}<select className="input w-full" value={category} onChange={e=>setCategory(e.target.value as Category)}>{categories.map(c=><option key={c} value={c}>{t[c]}</option>)}</select></label>
-    <label className="block">{t.price}<input className="input w-full" type="number" min={0} step="0.01" max={1000} required value={price} onChange={e=>setPrice(e.target.value)}/></label>
-    <label className="flex items-center gap-2 min-h-11"><input type="checkbox" checked={available} onChange={e=>setAvailable(e.target.checked)}/>{t.available}</label>
+    <label className="block">{t.name}<input className="input w-full" disabled={locked} required maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label>
+    {photoSupported&&<label className="block">{t.description}<textarea className="input w-full" disabled={locked} rows={2} maxLength={300} value={description} onChange={e=>setDescription(e.target.value)}/></label>}
+    <label className="block">{t.category}<select className="input w-full" disabled={locked} value={category} onChange={e=>setCategory(e.target.value as Category)}>{categories.map(c=><option key={c} value={c}>{t[c]}</option>)}</select></label>
+    <label className="block">{t.price}<input className="input w-full" type="number" min={0} step="0.01" max={1000} disabled={locked} required value={price} onChange={e=>setPrice(e.target.value)}/></label>
+    <label className="flex items-center gap-2 min-h-11"><input type="checkbox" disabled={locked} checked={available} onChange={e=>setAvailable(e.target.checked)}/>{t.available}</label>
     <button className="btn-ghost w-full" disabled={locked}>{t.save}</button>
   </form>;
 }
