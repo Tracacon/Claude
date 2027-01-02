@@ -17,14 +17,20 @@ class FakeUtterance {
 }
 class FakeContext {
   currentTime = 0;
+  sampleRate = 100;
   destination = {};
+  decodeAudioData() {return Promise.resolve(this.createBuffer(1,100,100));}
+  createBuffer(_channels:number,length:number,sampleRate:number) {const data=new Float32Array(length);return {length,sampleRate,duration:length/sampleRate,getChannelData:()=>data};}
+  createBufferSource() { const source = {buffer:null as unknown,onended:null as (()=>void)|null,connect:()=>{},disconnect:()=>{},start:()=>{},stop:()=>{}}; sources.push(source);return source; }
   resume() { return Promise.resolve(); }
   close() { return Promise.resolve(); }
   createOscillator() {
     return { type: "", frequency: { value: 0 }, connect: () => ({ connect: () => {} }), start: () => toneStarts(), stop: () => {} };
   }
-  createGain() { return { gain: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} } }; }
+  createGain() { return { gain: { value:0,setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} },connect:()=>{},disconnect:()=>{} }; }
 }
+const sources: Array<{onended:(()=>void)|null;buffer:unknown}> = [];
+const loadVoice=vi.fn(async(url: string, opts?: RequestInit)=>({ok:!!url && !opts?.signal?.aborted,arrayBuffer:async()=>new ArrayBuffer(10)}));
 const speak = vi.fn();
 const cancel = vi.fn();
 const getVoices = vi.fn(() => [{ lang: "de-DE", localService: true, default: true }]);
@@ -36,7 +42,8 @@ const current = () => FakeAudio.items.at(-1)!;
 const recorded = () => FakeAudio.items.filter(a=>!a.src.endsWith("/musik.mp3")).map(a=>a.src);
 beforeEach(() => {
   vi.useFakeTimers();
-  FakeAudio.items.length = 0;
+  FakeAudio.items.length = 0; sources.length=0;loadVoice.mockClear();
+  vi.stubGlobal("fetch",loadVoice);
   speak.mockClear();cancel.mockClear();getVoices.mockClear();toneStarts.mockClear();
   vi.stubGlobal("Audio", FakeAudio);
   vi.stubGlobal("AudioContext", FakeContext);
@@ -85,16 +92,20 @@ describe("Durchsage-Warteschlange", () => {
     player.append([{signal:"notice"},{speech:qr}]);
     expect(recorded()).toEqual([]);
     expect(toneStarts).toHaveBeenCalledTimes(2);
-    vi.advanceTimersByTime(600);expect(current().src).toBe("/park/kasse-zu.mp3");
+    await vi.advanceTimersByTimeAsync(600);
+    expect(sources.length).toBe(1);
+    expect(loadVoice.mock.calls.map(args=>args[0])).toEqual(["/park/voice/call-e-many.mp3","/park/voice/digit-4.mp3","/park/voice/until.mp3","/park/voice/digit-6.mp3","/park/voice/to-entrance.mp3"]);
+    sources[0].onended?.();expect(current().src).toBe("/park/kasse-zu.mp3");
     current().onended?.();expect(toneStarts).toHaveBeenCalledTimes(4);
     vi.advanceTimersByTime(600);
-    expect(toneStarts).toHaveBeenCalledTimes(4);expect(recorded()).toEqual(["/park/kasse-zu.mp3"]);player.dispose();
+    expect(toneStarts).toHaveBeenCalledTimes(4);expect(recorded()).toEqual(["/park/kasse-zu.mp3","/park/voice/handoff.mp3"]);player.dispose();
   });
   it("nutzt bei fehlender Aufnahme nur den exakt passenden statischen Originalclip", async () => {
     const player=new ParkSound();await player.start();
     player.say([{speech:FULL,fallback:"pause"}, {speech:"Wartezeit 10 Minuten",fallback:"pause"},"late16","ende"]);
     expect(current().src).toBe("/park/pause.mp3");
-    current().onended?.();expect(recorded()).toEqual(["/park/pause.mp3","/park/ende.mp3"]);
+    current().onended?.();expect(recorded()).toEqual(["/park/pause.mp3","/park/voice/late16.mp3"]);
+    current().onended?.();expect(recorded()).toEqual(["/park/pause.mp3","/park/voice/late16.mp3","/park/ende.mp3"]);
     player.dispose();
   });
   it("bleibt auch im vollständigen Browser ohne Ersatz-TTS; nächste MP3 bleibt verfügbar", async () => {
@@ -120,8 +131,31 @@ it("wartende Korrektursignale werden zusammengefasst, laufende alte Zeit und Fre
   expect(current().src).toBe("/park/fanfare.mp3");
   player.append([{signal:"confirm"},{speech:"Wartenummern E 1 bis 5, bitte zum Haupteingang."}]);
   current().onended?.(); expect(toneStarts).toHaveBeenCalledTimes(6);
-  vi.advanceTimersByTime(1_200);
+  await vi.advanceTimersByTimeAsync(1_200);
   expect(toneStarts).toHaveBeenCalledTimes(6);
   expect(recorded()).toEqual(["/park/pause.mp3","/park/kasse-zu.mp3","/park/fanfare.mp3"]);
+  expect(sources.length).toBe(1);
+  player.dispose();
+});
+
+it("aborts a decoded sequence immediately and ignores late completions", async () => {
+  const player=new ParkSound(); await player.start();
+  player.say([{speech:"Wartenummer E 32, bitte zum Haupteingang."}]);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(sources.length).toBe(1);
+  const stale=sources[0].onended;
+  player.say(["regular"]);
+  expect(sources[0].onended).toBeNull();
+  stale?.();
+  expect(current().src).toBe("/park/regular.mp3");
+  player.dispose();
+});
+it("missing clip prevents any partial number and continues to next safe cue", async () => {
+  const player=new ParkSound(); await player.start();
+  loadVoice.mockResolvedValueOnce({ok:false,arrayBuffer:async()=>new ArrayBuffer(0)});
+  player.say([{speech:"Wartenummer E 32, bitte zum Haupteingang."},"regular"]);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(sources.length).toBe(0);
+  expect(current().src).toBe("/park/regular.mp3");
   player.dispose();
 });
