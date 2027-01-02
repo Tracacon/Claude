@@ -68,17 +68,27 @@ export async function requestDealer(_prev: DealerRequestState, fd: FormData): Pr
   return { error: data === "name" || data === "note" || data === "event" || data === "approved" || data === "rejected" ? data : "generic" };
 }
 
+export type DealerDecisionState = { ok?: true; error?: "invalid" | "forbidden" | "generic" };
+
 /** Team: Händler freigeben, ablehnen oder eine Freigabe zurücknehmen */
-export async function decideDealer(fd: FormData) {
+export async function decideDealer(_previous: DealerDecisionState, fd: FormData): Promise<DealerDecisionState> {
   await requireRole("team", "admin");
   const user = text(fd, "user");
   const event = text(fd, "event");
-  const approve = text(fd, "approve") === "1";
-  if (!UUID_PATTERN.test(user) || !UUID_PATTERN.test(event)) return;
+  const decision = text(fd, "approve");
+  if (!UUID_PATTERN.test(user) || !UUID_PATTERN.test(event) || !["0", "1"].includes(decision)) return { error: "invalid" };
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("team_dealer_decide", { p_user: user, p_event: event, p_approve: approve });
-  if (error || data !== "ok") console.error("team_dealer_decide", error?.message ?? data);
+  try {
+    const { data, error } = await supabase.rpc("team_dealer_decide", { p_user: user, p_event: event, p_approve: decision === "1" });
+    if (error || data !== "ok") {
+      console.error("team_dealer_decide", error?.message ?? data);
+      return { error: error?.code === "42501" ? "forbidden" : data === "invalid" ? "invalid" : "generic" };
+    }
+  } catch {
+    return { error: "generic" };
+  }
   revalidatePath("/[locale]/team/haendler", "page");
   revalidatePath("/[locale]/haendler", "page");
   revalidatePath("/[locale]/profil", "page");
+  return { ok: true };
 }
