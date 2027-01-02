@@ -11,6 +11,9 @@ const request=(who:string,ev=event,stand=3,price=350,req=crypto.randomUUID())=>
  rpc<string>(who,"catering_request($1,$2,$3,$4)",[ev,stand,req,JSON.stringify([{id:item,qty:2,price_cents:price}])]);
 beforeAll(async()=>{
  t=await createDb();
+ // This legacy integration suite tests post-opening ordering; the exact NYCS cutoff is tested separately.
+ // Only the clock boundary is moved in this disposable database, not production.
+ await t.db.exec(readFileSync("supabase/migrations/20270102175719_nycs_catering_opening_gate.sql","utf8").replaceAll("2027-01-03T09:00:00Z","1900-01-01T00:00:00Z"));
  for(const [id,n] of [[admin,"Boss"],[cat,"Cat"],[staff,"Team"],[dealer,"Hooked"],[second,"Other"],[visitor,"Visitor"]])await t.member(id,n);
  await t.db.query("update public.profiles set role='admin' where id=$1",[admin]);
  await t.db.query("update public.profiles set role='team' where id=any($1::uuid[])",[[cat,staff]]);

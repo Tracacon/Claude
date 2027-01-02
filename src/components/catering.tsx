@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "@/i18n/navigation";
 import { AreaHeader } from "@/components/area-navigation";
+import { CateringMenuPreview } from "@/components/catering-preview";
+import type { MenuPreviewGroup } from "@/lib/catering-preview";
 import { FLOOR_DEALERS, standLabel, standPath } from "@/lib/event-floor-plan";
 import { createClient } from "@/lib/supabase/client";
 import { prepareImage } from "@/lib/image";
@@ -14,18 +16,18 @@ type Item = { id: string; name: string; category: Category; price_cents: number;
 type Line = { id: string; name: string; qty: number; price_cents: number };
 type Status = "requested"|"preparing"|"delivered"|"cancelled";
 type Order = { id: string; stand_nr: number; items: Line[]; total_cents: number; status: Status; created_at: string };
-type Data = { enabled: boolean; wait_minutes: number|null; photo_supported?: boolean; menu: Item[]; stands: number[]; orders: Order[] };
+type Data = { enabled: boolean; configured_enabled?: boolean; before_opening?: boolean; wait_minutes: number|null; photo_supported?: boolean; menu: Item[]; stands: number[]; orders: Order[] };
 type Options = { staff: {id:string;name:string;allowed:boolean}[]; dealers:{id:string;name:string;stands:number[]}[] };
 type EventChoice = {id:string;name:string};
-type Props = {locale:string;staff:boolean;admin:boolean};
+type Props = {locale:string;staff:boolean;admin:boolean;preview?:MenuPreviewGroup[]};
 const words = {
- de:{title:"Stand-Catering",none:"Keine freigegebene Messe vorhanden.",event:"Messe",refresh:"Aktualisieren",loading:"Wird geladen …",error:"Nicht gespeichert oder nicht erreichbar. Bitte erneut versuchen.",closed:"Catering ist zurzeit geschlossen.",wait:"Voraussichtliche Wartezeit",minutes:"Min.",stand:"Stand",noStand:"Deinem Konto ist noch kein Stand zugeordnet. Bitte wende dich ans Team.",menu:"Speisekarte",unavailable:"Nicht verfügbar",drink:"Getränke",food:"Speisen",snack:"Snacks",sum:"Gesamtpreis",request:"Bestellung anfragen",notice:"Anfrage zur Lieferung an deinen Stand. Keine Online-Zahlung. Das Team bestätigt die Bestellung durch den Status.",orders:"Bestellungen",mine:"Deine Bestellungen",requested:"Angefragt",preparing:"In Vorbereitung",delivered:"Übergeben",cancelled:"Abgesagt",prepare:"Vorbereiten",deliver:"Übergeben",cancel:"Absagen",map:"Im Hallenplan zeigen",empty:"Noch keine Bestellungen.",setup:"Catering einrichten",open:"Bestellungen annehmen",save:"Speichern",staff:"Catering-Team freigeben",add:"Neues Angebot",name:"Bezeichnung",price:"Preis (€)",category:"Kategorie",available:"Verfügbar",stands:"Standzuordnung korrigieren",standHint:"Standnummern auswählen (mehrere möglich).",priceChanged:"Das Angebot hat sich geändert. Kontrolliere bitte deine Auswahl und Preise.",tooMany:"Du hast bereits drei offene Anfragen.",saved:"Gespeichert",requestSent:"Anfrage gesendet.",qty:"Menge",addQty:"Hinzufügen",removeQty:"Entfernen",lastSync:"Letzte Aktualisierung",offline:"Verbindung unterbrochen. Angaben könnten veraltet sein.",noItems:"Noch keine Angebote verfügbar.",setupMissing:"Zum Öffnen zuerst verfügbare Angebote, Wartezeit und Catering-Team einrichten.",all:"Alles",description:"Beschreibung (optional)",camera:"Foto aufnehmen",gallery:"Bild auswählen",removePhoto:"Foto entfernen",photoError:"Das Bild konnte nicht verarbeitet werden. Bitte JPEG, PNG oder WebP wählen (max. 20 MB).",photoPreparing:"Foto wird vorbereitet …",photoUpload:"Foto konnte nicht gespeichert werden. Deine Eingaben bleiben erhalten.",photoPreview:"Produktfoto-Vorschau",edit:"Bearbeiten",newItem:"Neues Produkt",photoUpgrade:"Fotos und Beschreibung sind nach der Datenbank-Aktualisierung verfügbar."},
- en:{title:"Stand catering",none:"No approved event available.",event:"Event",refresh:"Refresh",loading:"Loading …",error:"Could not save or connect. Please try again.",closed:"Catering is currently closed.",wait:"Estimated wait",minutes:"min",stand:"Stand",noStand:"No stand is assigned to your account yet. Please contact the team.",menu:"Menu",unavailable:"Unavailable",drink:"Drinks",food:"Food",snack:"Snacks",sum:"Total",request:"Request order",notice:"Request delivery to your stand. No online payment. The team confirms the order through its status.",orders:"Orders",mine:"Your orders",requested:"Requested",preparing:"Preparing",delivered:"Delivered",cancelled:"Cancelled",prepare:"Prepare",deliver:"Delivered",cancel:"Cancel",map:"Show on floor plan",empty:"No orders yet.",setup:"Catering setup",open:"Accept orders",save:"Save",staff:"Authorize catering team",add:"New item",name:"Name",price:"Price (€)",category:"Category",available:"Available",stands:"Correct stand assignment",standHint:"Select stand numbers (multiple possible).",priceChanged:"The menu has changed. Please check your selection and prices.",tooMany:"You already have three open requests.",saved:"Saved",requestSent:"Request sent.",qty:"Quantity",addQty:"Add",removeQty:"Remove",lastSync:"Last update",offline:"Connection lost. Information may be outdated.",noItems:"No items available yet.",setupMissing:"Configure available items, a waiting time and catering staff before opening.",all:"All",description:"Description (optional)",camera:"Take photo",gallery:"Choose picture",removePhoto:"Remove photo",photoError:"The picture could not be processed. Choose JPEG, PNG or WebP (max. 20 MB).",photoPreparing:"Preparing photo …",photoUpload:"The photo could not be saved. Your input is retained.",photoPreview:"Product photo preview",edit:"Edit",newItem:"New product",photoUpgrade:"Photos and descriptions will be available after the database update."}
+ de:{title:"Stand-Catering",none:"Keine freigegebene Messe vorhanden.",event:"Messe",refresh:"Aktualisieren",loading:"Wird geladen …",error:"Nicht gespeichert oder nicht erreichbar. Bitte erneut versuchen.",closed:"Catering ist zurzeit geschlossen. Die Speisekarte ist weiterhin sichtbar.",beforeOpen:"Die Speisekarte ist schon verfügbar. Bestellungen frühestens ab 03.01., 10:00 Uhr (nach Freigabe durch das Catering-Team).",waitUnknown:"Wartezeit wird vom Team bestätigt.",scheduleHint:"Die Freigabe kann jetzt gespeichert werden; neue Bestellungen sind frühestens ab 10:00 Uhr möglich.",waitOptional:"(optional)",wait:"Voraussichtliche Wartezeit",minutes:"Min.",stand:"Stand",noStand:"Deinem Konto ist noch kein Stand zugeordnet. Bitte wende dich ans Team.",menu:"Speisekarte",unavailable:"Nicht verfügbar",drink:"Getränke",food:"Speisen",snack:"Snacks",sum:"Gesamtpreis",request:"Bestellung anfragen",notice:"Anfrage zur Lieferung an deinen Stand. Keine Online-Zahlung. Das Team bestätigt die Bestellung durch den Status.",orders:"Bestellungen",mine:"Deine Bestellungen",requested:"Angefragt",preparing:"In Vorbereitung",delivered:"Übergeben",cancelled:"Abgesagt",prepare:"Vorbereiten",deliver:"Übergeben",cancel:"Absagen",map:"Im Hallenplan zeigen",empty:"Noch keine Bestellungen.",setup:"Catering einrichten",open:"Bestellungen annehmen",save:"Speichern",staff:"Catering-Team freigeben",add:"Neues Angebot",name:"Bezeichnung",price:"Preis (€)",category:"Kategorie",available:"Verfügbar",stands:"Standzuordnung korrigieren",standHint:"Standnummern auswählen (mehrere möglich).",priceChanged:"Das Angebot hat sich geändert. Kontrolliere bitte deine Auswahl und Preise.",tooMany:"Du hast bereits drei offene Anfragen.",saved:"Gespeichert",requestSent:"Anfrage gesendet.",qty:"Menge",addQty:"Hinzufügen",removeQty:"Entfernen",lastSync:"Letzte Aktualisierung",offline:"Verbindung unterbrochen. Angaben könnten veraltet sein.",noItems:"Noch keine Angebote verfügbar.",setupMissing:"Zum Öffnen zuerst verfügbare Angebote und Catering-Team einrichten (bei anderen Messen auch die Wartezeit).",all:"Alles",description:"Beschreibung (optional)",camera:"Foto aufnehmen",gallery:"Bild auswählen",removePhoto:"Foto entfernen",photoError:"Das Bild konnte nicht verarbeitet werden. Bitte JPEG, PNG oder WebP wählen (max. 20 MB).",photoPreparing:"Foto wird vorbereitet …",photoUpload:"Foto konnte nicht gespeichert werden. Deine Eingaben bleiben erhalten.",photoPreview:"Produktfoto-Vorschau",edit:"Bearbeiten",newItem:"Neues Produkt",photoUpgrade:"Fotos und Beschreibung sind nach der Datenbank-Aktualisierung verfügbar."},
+ en:{title:"Stand catering",none:"No approved event available.",event:"Event",refresh:"Refresh",loading:"Loading …",error:"Could not save or connect. Please try again.",closed:"Catering is currently closed. The menu remains visible.",beforeOpen:"The menu is available now. Orders from 3 January at 10 am at the earliest, once the catering team opens requests.",waitUnknown:"The team will confirm the waiting time.",scheduleHint:"Save the approval now; new orders are possible from 10 am at the earliest.",waitOptional:"(optional)",wait:"Estimated wait",minutes:"min",stand:"Stand",noStand:"No stand is assigned to your account yet. Please contact the team.",menu:"Menu",unavailable:"Unavailable",drink:"Drinks",food:"Food",snack:"Snacks",sum:"Total",request:"Request order",notice:"Request delivery to your stand. No online payment. The team confirms the order through its status.",orders:"Orders",mine:"Your orders",requested:"Requested",preparing:"Preparing",delivered:"Delivered",cancelled:"Cancelled",prepare:"Prepare",deliver:"Delivered",cancel:"Cancel",map:"Show on floor plan",empty:"No orders yet.",setup:"Catering setup",open:"Accept orders",save:"Save",staff:"Authorize catering team",add:"New item",name:"Name",price:"Price (€)",category:"Category",available:"Available",stands:"Correct stand assignment",standHint:"Select stand numbers (multiple possible).",priceChanged:"The menu has changed. Please check your selection and prices.",tooMany:"You already have three open requests.",saved:"Saved",requestSent:"Request sent.",qty:"Quantity",addQty:"Add",removeQty:"Remove",lastSync:"Last update",offline:"Connection lost. Information may be outdated.",noItems:"No items available yet.",setupMissing:"Configure available items and catering staff before opening (plus a waiting time for other events).",all:"All",description:"Description (optional)",camera:"Take photo",gallery:"Choose picture",removePhoto:"Remove photo",photoError:"The picture could not be processed. Choose JPEG, PNG or WebP (max. 20 MB).",photoPreparing:"Preparing photo …",photoUpload:"The photo could not be saved. Your input is retained.",photoPreview:"Product photo preview",edit:"Edit",newItem:"New product",photoUpgrade:"Photos and descriptions will be available after the database update."}
 };
 type Copy = typeof words.de;
 const standText = (event:string,nr:number) => event===NYCS?standLabel(nr):nr;
 const money = (n:number,locale:string) => new Intl.NumberFormat(locale,{style:"currency",currency:"EUR"}).format(n/100);
-export function Catering({locale,staff,admin}:Props) {
+export function Catering({locale,staff,admin,preview=[]}:Props) {
   const t = locale==="de"?words.de:words.en;
   const [events,setEvents]=useState<EventChoice[]|null>(null);
   const [event,setEvent]=useState("");
@@ -94,7 +96,7 @@ export function Catering({locale,staff,admin}:Props) {
     setBusy(true);setNotice("");
     try{const result=await api(fn,{p_event:event,...args});if(result===false)throw Error("conflict");
       await load(true);setNotice(message);return true;
-    }catch(e){const error=String(e);await load(true);setNotice(error.includes("menu_changed")?t.priceChanged:error.includes("too_many_open")?t.tooMany:error.includes("setup_missing")?t.setupMissing:t.error);return false;
+    }catch(e){const error=String(e);await load(true);setNotice(error.includes("menu_changed")?t.priceChanged:error.includes("too_many_open")?t.tooMany:error.includes("setup_missing")?t.setupMissing:error.includes("closed")?(data?.before_opening?t.beforeOpen:t.closed):t.error);return false;
     }finally{setBusy(false);}
   };
   const saveItem=async(item:Item|undefined,args:Record<string,unknown>,photoAction:"keep"|"replace"|"remove",photo:Blob|null)=>{
@@ -149,10 +151,11 @@ export function Catering({locale,staff,admin}:Props) {
     {notice&&<p role="status" className="card font-semibold">{notice}</p>}
     {!events&&<p>{t.loading}</p>}
     {events?.length===0&&<p className="card">{t.none}</p>}
+    {!staff&&events&&!events.some(e=>e.id===NYCS)&&<CateringMenuPreview locale={locale} groups={preview} account/>}
     {!online&&<p role="alert" className="card border-sun">{t.offline}</p>}
     {data&&<>
       <section className="card space-y-2">
-        <p className="font-bold">{data.enabled ? `${t.wait}: ${data.wait_minutes??"–"} ${t.minutes}` : t.closed}</p>
+        <p className="font-bold">{data.enabled ? (data.wait_minutes===null?t.waitUnknown:`${t.wait}: ${data.wait_minutes} ${t.minutes}`) : data.before_opening?t.beforeOpen:t.closed}</p>
         {last&&<p className="text-sm text-cream/75">{t.lastSync}: {new Date(last).toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</p>}
         {!staff&&(data.stands.length?<label className="block font-bold">{t.stand}<select className="input w-full mt-1" value={selectedStand??""} disabled={busy||pending} onChange={e=>setStand(e.target.value?Number(e.target.value):null)}><option value="" disabled>–</option>{data.stands.map(s=><option key={s} value={s}>{t.stand} {standText(event,s)}</option>)}</select></label>:<p>{t.noStand}</p>)}
       </section>
@@ -166,7 +169,7 @@ export function Catering({locale,staff,admin}:Props) {
             <span aria-label={t.qty}>{cart[i.id]??0}</span>
             <button type="button" aria-label={`${i.name}: ${t.addQty}`} className="btn-ghost min-h-11 min-w-11" disabled={busy||pending||!i.available||!data.enabled||qty>=50} onClick={()=>changeCart(i.id,1)}>+</button>
           </div></div>)}</section>})}
-        <div className="card space-y-2 sticky bottom-[var(--bottom-nav)] md:bottom-4">
+        <div className={`card space-y-2 ${data.enabled&&qty>0?"sticky bottom-[var(--bottom-nav)] md:bottom-4":""}`}>
           <p className="font-bold text-lg">{t.sum}: {money(total,locale)}</p>
           <p className="text-sm">{t.notice}</p>
           <button className="btn-primary w-full min-h-12" disabled={!data.enabled||!online||busy||selectedStand===null||!lines.length||selectedUnavailable||qty>50} onClick={()=>void order()}>{t.request}</button>
@@ -188,7 +191,7 @@ export function Catering({locale,staff,admin}:Props) {
         </article>)}
       </section>
       {admin&&options&&<details className="card space-y-3"><summary className="cursor-pointer font-bold">{t.setup}</summary>
-        <ConfigForm key={event+":"+data.enabled+":"+data.wait_minutes} t={t} data={data} busy={busy||uploading||!online} save={(enabled,wait)=>void act("catering_admin_config",{p_enabled:enabled,p_wait:wait})}/>
+        <ConfigForm key={event+":"+(data.configured_enabled??data.enabled)+":"+data.wait_minutes} event={event} t={t} data={data} busy={busy||uploading||!online} save={(enabled,wait)=>void act("catering_admin_config",{p_enabled:enabled,p_wait:wait})}/>
         <h3 className="font-bold">{t.staff}</h3>
         {options.staff.map(u=><label key={u.id} className="flex items-center gap-2 min-h-11"><input type="checkbox" checked={u.allowed} disabled={busy||uploading||!online} onChange={e=>void act("catering_admin_staff",{p_user:u.id,p_allow:e.target.checked})}/>{u.name}</label>)}
         <h3 className="font-bold">{t.menu}</h3>
@@ -201,11 +204,12 @@ export function Catering({locale,staff,admin}:Props) {
     </>}
   </div>;
 }
-function ConfigForm({data,t,busy,save}:{data:Data;t:Copy;busy:boolean;save:(enabled:boolean,wait:number|null)=>void}){
-  const [enabled,setEnabled]=useState(data.enabled);const [wait,setWait]=useState(data.wait_minutes?.toString()??"");
+function ConfigForm({event,data,t,busy,save}:{event:string;data:Data;t:Copy;busy:boolean;save:(enabled:boolean,wait:number|null)=>void}){
+  const [enabled,setEnabled]=useState(data.configured_enabled??data.enabled);const [wait,setWait]=useState(data.wait_minutes?.toString()??"");
   return <form className="space-y-2" onSubmit={e=>{e.preventDefault();save(enabled,wait?Number(wait):null);}}>
     <label className="flex gap-2 min-h-11 items-center"><input type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/>{t.open}</label>
-    <label className="block">{t.wait} ({t.minutes})<input className="input w-full" type="number" min={1} max={240} required={enabled} value={wait} onChange={e=>setWait(e.target.value)}/></label>
+    <label className="block">{t.wait} ({t.minutes}) {event===NYCS&&t.waitOptional}<input className="input w-full" type="number" min={1} max={240} required={enabled&&event!==NYCS} value={wait} onChange={e=>setWait(e.target.value)}/></label>
+    {event===NYCS&&data.before_opening&&<p className="text-sm">{t.scheduleHint}</p>}
     <button className="btn-primary w-full" disabled={busy}>{t.save}</button>
   </form>;
 }

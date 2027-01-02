@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { DealerRequestForm } from "./request-form";
 import { DealerSelfClaimForm } from "./self-claim-form";
 import { AreaHeader, AreaLinkGroup } from "@/components/area-navigation";
+import { CateringEntryCard } from "@/components/catering-preview";
 
 type MyRequest = { event_id: string; event: string; name: string; status: "pending" | "approved" | "rejected" };
 
@@ -81,6 +82,7 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
   return (
     <div className="mx-auto max-w-md space-y-5">
       <AreaHeader eyebrow={tp("area")} title={t("hubTitle")} intro={t("hubIntro")} />
+      {upcoming.some(e=>e.id===nycs) && <CateringEntryCard locale={locale} nycs/>}
 
       {again && <AreaLinkGroup title={t("hubMine")} items={[
         { href: linked?.length ? "/haendler/profil" : "/profil", icon: "shop", label: t("hubMineProfile"), hint: t("hubMineProfileHint") },

@@ -280,7 +280,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
               <DescBlocks blocks={box} />
             </div>
           )}
-          <DescBlocks blocks={rest} />
+          <DescBlocks blocks={rest} cateringAnchor={id==="c770cd6b-d38a-4269-ab29-d157e2c71f03"} />
         </section>
       )}
 
@@ -378,7 +378,7 @@ function Parts({ parts }: { parts: TextPart[] }) {
 }
 
 /** Beschreibung aus Odoo: Überschriften, Absätze und Aufzählungen (nur Text, kein HTML) */
-function DescBlocks({ blocks }: { blocks: DescBlock[] }) {
+function DescBlocks({ blocks, cateringAnchor=false }: { blocks: DescBlock[]; cateringAnchor?: boolean }) {
   const out: React.ReactNode[] = [];
   for (let i = 0; i < blocks.length; i++) {
     const b = blocks[i];
@@ -394,7 +394,7 @@ function DescBlocks({ blocks }: { blocks: DescBlock[] }) {
         </ul>,
       );
     } else if (b.type === "h") {
-      out.push(<h3 key={i} className="pt-1 font-display text-lg font-semibold"><Parts parts={b.parts} /></h3>);
+      out.push(<h3 key={i} id={cateringAnchor&&b.parts.map(p=>p.text).join("").trim()==="Speisen & Getränke"?"speisekarte":undefined} className="scroll-mt-24 pt-1 font-display text-lg font-semibold"><Parts parts={b.parts} /></h3>);
     } else {
       out.push(<p key={i} className="text-sm leading-relaxed text-cream/85"><Parts parts={b.parts} /></p>);
     }
