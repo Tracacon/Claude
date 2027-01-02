@@ -46,7 +46,10 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
   // Link bleibt das Anmelde-/Registrierungsziel selbst bei kurzer Liste erhalten.
   const currentNycs = claimEnabled || (claimFlag && target === nycs)
     ? upcoming.find(e => e.id === nycs) ?? await getEvent(nycs) : null;
-  const currentNycsOpen = currentNycs && Date.parse(currentNycs.ends_at) > Date.now()
+  // Upcoming-list RPC already filters by ends_at. The explicit detail RPC
+  // separately supplies is_past so direct links use the same server-side clock.
+  const currentNycsOpen = currentNycs
+    && (!("is_past" in currentNycs) || !currentNycs.is_past)
     && (!("published" in currentNycs) || currentNycs.published) ? currentNycs : null;
   const claimEvent = claimEnabled ? currentNycsOpen : null;
   const invitedFor = typeof target === "string"

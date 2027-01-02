@@ -26,7 +26,7 @@ const page=(query:Record<string,string>={})=>({params:Promise.resolve({locale:"d
 const html=async(query:Record<string,string>={})=>renderToStaticMarkup(await DealerHubPage(page(query)));
 beforeEach(()=>{
  vi.resetAllMocks();vi.stubEnv("TRACACON_DEALER_PORTAL","off");vi.stubEnv("TRACACON_NYCS_SELFCLAIM","true");
- state.profile.mockResolvedValue({role:"member",nickname:"Sammler"});state.events.mockResolvedValue([current,next]);state.event.mockResolvedValue(current);state.mine.mockResolvedValue({events:[],demo:false});state.requests.mockReturnValue([]);
+ state.profile.mockResolvedValue({role:"member",nickname:"Sammler"});state.events.mockResolvedValue([current,next]);state.event.mockResolvedValue({...current,is_past:false,published:true});state.mine.mockResolvedValue({events:[],demo:false});state.requests.mockReturnValue([]);
 });
 afterEach(()=>vi.unstubAllEnvs());
 it("shows a verified-profile claim before the long event list while the fair is in progress",async()=>{
@@ -55,7 +55,7 @@ it("never displays claim to guests, team profiles, wrong event or after event en
  state.profile.mockResolvedValueOnce(null);const guest=await html();expect(guest).not.toContain('data-testid="nycs-self-claim"');expect(guest.match(/data-testid="dealer-account-entry"/g)).toHaveLength(1);
  state.profile.mockResolvedValueOnce({role:"team",nickname:"Team"});expect(await html()).not.toContain('data-testid="nycs-self-claim"');
  expect(await html({messe:other})).not.toContain('data-testid="nycs-self-claim"');
- state.events.mockResolvedValue([next]);state.event.mockResolvedValue({...current,ends_at:new Date(Date.now()-1000).toISOString()});expect(await html({messe:nycs})).not.toContain('data-testid="nycs-self-claim"');
+ state.events.mockResolvedValue([next]);state.event.mockResolvedValue({...current,is_past:true,published:true,ends_at:new Date(Date.now()-1000).toISOString()});expect(await html({messe:nycs})).not.toContain('data-testid="nycs-self-claim"');
 });
 it("feature flag off leaves default experience and does not fetch another event",async()=>{
  vi.stubEnv("TRACACON_NYCS_SELFCLAIM","false");state.events.mockResolvedValue([next]);expect(await html({messe:nycs})).not.toContain('data-testid="nycs-self-claim"');expect(state.event).not.toHaveBeenCalled();
