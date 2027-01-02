@@ -82,7 +82,7 @@ export default async function DealerHubPage({ params, searchParams }: PageProps<
   return (
     <div className="mx-auto max-w-md space-y-5">
       <AreaHeader eyebrow={tp("area")} title={t("hubTitle")} intro={t("hubIntro")} />
-      {upcoming.some(e=>e.id===nycs) && <CateringEntryCard locale={locale}/>}
+      {upcoming.some(e=>e.id===nycs) && <CateringEntryCard locale={locale} nycs/>}
 
       {again && <AreaLinkGroup title={t("hubMine")} items={[
         { href: linked?.length ? "/haendler/profil" : "/profil", icon: "shop", label: t("hubMineProfile"), hint: t("hubMineProfileHint") },

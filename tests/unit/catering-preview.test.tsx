@@ -236,17 +236,18 @@ it("extracts only the 19 public list items and keeps exact names/prices",()=>{
  expect(groups.flatMap(g=>g.items).join(" ")).not.toContain("Unser Konzept");
  const html=renderToStaticMarkup(<CateringMenuPreview locale="de" groups={groups}/>);
  expect(html).toContain("Speisekarte");expect(html).toContain("6,50 €");
- expect(html).not.toContain("Bestellung anfragen");
+ expect(html).not.toContain("Bestellung anfragen");expect(html).toContain("03.01. ab 10 Uhr");
 });
 it("links clearly to public catering with prior registration and no ordering promise",()=>{
- const tile=renderToStaticMarkup(<CateringEntryCard locale="de"/>);
- expect(tile).toContain('href="/haendler/catering"');expect(tile).toContain("Speisekarte");expect(tile).toContain("frühestens ab 10 Uhr");
+ const tile=renderToStaticMarkup(<CateringEntryCard locale="de" nycs/>);
+ expect(tile).toContain('href="/haendler/catering"');expect(tile).toContain("Speisekarte");expect(tile).toContain("frühestens ab 10 Uhr");expect(tile).toContain("New Year Cardshow · 03.01.");
+ const generic=renderToStaticMarkup(<CateringEntryCard locale="de"/>);expect(generic).not.toContain("ab 10 Uhr");
  const empty=renderToStaticMarkup(<CateringMenuPreview locale="de" groups={[]}/>);
  expect(empty).toContain("#speisekarte");expect(empty).toContain("Als Händler anmelden oder registrieren");
 });
 
 it("the direct catering entry renders the public menu without a login and preserves gated dealer UI",async()=>{
- const route={params:Promise.resolve({locale:"de"})};
+ const route={params:Promise.resolve({locale:"de"}),searchParams:Promise.resolve({})};
  mock.event.mockResolvedValue({published:true,details:{description:source}});
  mock.profile.mockResolvedValueOnce(null);
  const guest=renderToStaticMarkup(await CateringPage(route));
